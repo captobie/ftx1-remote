@@ -41,6 +41,7 @@ struct FilterPanel<Controller: RigController>: View {
                     .fixedSize()
                 }
                 secondRow
+                ClarifierControl<Controller>(touchSized: true, twoLines: true)
             }
             VStack(alignment: .leading, spacing: 12) {
                 sideAndDisplay
@@ -58,6 +59,7 @@ struct FilterPanel<Controller: RigController>: View {
                     NarrowControl<Controller>()
                     IFNotchControl<Controller>()
                 }
+                ClarifierControl<Controller>(touchSized: true, twoLines: true)
             }
         }
         .padding(12)
@@ -83,6 +85,7 @@ struct FilterPanel<Controller: RigController>: View {
                 IFShiftControl<Controller>()
             }
             secondRow
+            ClarifierControl<Controller>(touchSized: true, twoLines: true)
         }
         .fixedSize()
     }

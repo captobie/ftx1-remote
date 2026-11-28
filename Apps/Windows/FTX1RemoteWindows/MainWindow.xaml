@@ -142,7 +142,12 @@
                         <!-- Like the Mac's VFODisplayBox: the C4FM reflector / "APRS" line (height
                              reserved so nothing jumps), then the caller on the left and the
                              frequency on the right. -->
-                        <TextBlock x:Name="C4fmReflectorAText" Foreground="{ThemeResource AppSecondaryTextBrush}" FontSize="12" Height="14" />
+                        <StackPanel Orientation="Horizontal" Spacing="10" Height="14">
+                            <TextBlock x:Name="C4fmReflectorAText" Foreground="{ThemeResource AppSecondaryTextBrush}" FontSize="12" Height="14" />
+                            <!-- RX/TX CLAR, TX in orange while it moves the transmitter
+                                 (MainWindow.UpdateClarifierIndicators). -->
+                            <TextBlock x:Name="ClarifierAText" FontSize="12" Height="14" />
+                        </StackPanel>
                         <Grid x:Name="FrequencyAGrid">
                             <TextBlock x:Name="C4fmCallsignAText" FontSize="20" FontWeight="SemiBold" Foreground="DodgerBlue" FontFamily="Consolas" VerticalAlignment="Center" HorizontalAlignment="Left" />
                             <TextBlock x:Name="FrequencyAText" Text="—" FontSize="32" FontFamily="Consolas" HorizontalAlignment="Right" />
@@ -239,7 +244,12 @@
                         <!-- Like the Mac's VFODisplayBox: the C4FM reflector / "APRS" line (height
                              reserved so nothing jumps), then the caller on the left and the
                              frequency on the right. -->
-                        <TextBlock x:Name="C4fmReflectorBText" Foreground="{ThemeResource AppSecondaryTextBrush}" FontSize="12" Height="14" />
+                        <StackPanel Orientation="Horizontal" Spacing="10" Height="14">
+                            <TextBlock x:Name="C4fmReflectorBText" Foreground="{ThemeResource AppSecondaryTextBrush}" FontSize="12" Height="14" />
+                            <!-- RX/TX CLAR, TX in orange while it moves the transmitter
+                                 (MainWindow.UpdateClarifierIndicators). -->
+                            <TextBlock x:Name="ClarifierBText" FontSize="12" Height="14" />
+                        </StackPanel>
                         <Grid x:Name="FrequencyBGrid">
                             <TextBlock x:Name="C4fmCallsignBText" FontSize="20" FontWeight="SemiBold" Foreground="DodgerBlue" FontFamily="Consolas" VerticalAlignment="Center" HorizontalAlignment="Left" />
                             <TextBlock x:Name="FrequencyBText" Text="—" FontSize="32" FontFamily="Consolas" HorizontalAlignment="Right" />

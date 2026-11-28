@@ -257,8 +257,11 @@ tracked here.
 
 Single dense window: VFO A/B, S/SWR meters, waterfall/oscilloscope with
 per-channel (Main/Sub) mute and volume/squelch sliders, band/mode selectors,
-filter controls and display, memory list and scan buttons, and the numbered
-MENU grid, all visible at once. The **Tools** menu opens FT8, FT4, CW,
+filter controls and display, the clarifier (RX/TX CLAR, ±10/±100 Hz,
+CLEAR — an orange TX CLAR tag on the VFO box whenever it moves the
+transmit frequency, and the transmit gate checks the shifted frequency),
+memory list and scan buttons, and the numbered MENU grid, all visible at
+once. The **Tools** menu opens FT8, FT4, CW,
 RTTY/PSK, CW Key, WebSDR and the APRS list/messages/map windows. Settings has tabs for
 rigctld (Local/Remote mode, which rigctld), Audio (input/output devices,
 transmit audio output), C4FM (WPSD hotspot), APRS, Station, Logbook, Home
@@ -275,8 +278,8 @@ A switch at the top picks the route — **Desktop hub** (a Mac or Windows app)
 or **Pi direct** — and both screens offer much the same: SUB/MAIN VFO boxes
 (tap for frequency entry, mode buttons, band picker or the memory channel
 list), a meter + mute/SQL/VOL strip per receiver, swap, V/M, memory scan,
-hold-to-talk PTT with its transmit lock, the filter block and the MENU grid
-with Deep Settings. The FM page's S.LIST/M.LIST and the **CW** button open
+hold-to-talk PTT with its transmit lock, the filter block (with the
+clarifier) and the MENU grid with Deep Settings. The FM page's S.LIST/M.LIST and the **CW** button open
 the APRS lists and the CW decoder/sender in place of the filter block and
 grid. The **SDR** button opens MyKiwiSDR (native audio and waterfall from
 your own KiwiSDR) or a WebSDR page (KiwiSDR, classic WebSDR or OpenWebRX)

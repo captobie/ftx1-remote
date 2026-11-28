@@ -221,6 +221,27 @@
     "value" : true
   },
   {
+    "cmd" : "set_clarifier_offset",
+    "value" : {
+      "hz" : -150,
+      "side" : 1
+    }
+  },
+  {
+    "cmd" : "set_clarifier_rx",
+    "value" : {
+      "on" : true,
+      "side" : 0
+    }
+  },
+  {
+    "cmd" : "set_clarifier_tx",
+    "value" : {
+      "on" : false,
+      "side" : 1
+    }
+  },
+  {
     "cmd" : "set_squelch_type",
     "value" : 1
   },

@@ -187,6 +187,10 @@ public sealed partial class MainWindow
         _splitOn,
         _singleReceive,
         _txSideSub,
-        new TransmitSignal(_lastState.FrequencyHz, _lastState.Mode, _lastState.MainIsC4fm == true),
-        new TransmitSignal(_lastState.SecondaryFrequencyHz ?? 0, _lastState.SubMode, _lastState.SubIsC4fm == true));
+        // Each side with its own TX clarifier: APRS judges the side it
+        // will key as if that side transmits.
+        new TransmitSignal(_lastState.FrequencyHz, _lastState.Mode, _lastState.MainIsC4fm == true,
+            Clarifier.TransmitOffsets(false, false, _lastState.MainClarifier, null)),
+        new TransmitSignal(_lastState.SecondaryFrequencyHz ?? 0, _lastState.SubMode, _lastState.SubIsC4fm == true,
+            Clarifier.TransmitOffsets(false, true, null, _lastState.SubClarifier)));
 }

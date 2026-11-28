@@ -42,19 +42,30 @@ public static class TransmitGate
         {
             return Loc.S("transmitGate.transmitDisabled");
         }
-        if (BandPlan.BandContaining(transmitter.FrequencyHz) is null)
+        // The dial and, with TX CLAR on, the dial plus its offset: a
+        // clarifier that carries the signal over a band or privilege edge
+        // blocks too (the Mac's TransmitGate).
+        foreach (var hz in transmitter.CandidateFrequenciesHz)
         {
-            return Loc.S("transmitGate.transmitDisabledOutsideAn");
-        }
-        if (privileges is not null)
-        {
-            if (transmitter.ModeKey is null)
+            var viaClarifier = hz != transmitter.FrequencyHz;
+            if (BandPlan.BandContaining(hz) is null)
             {
-                return Loc.S("transmitGate.transmitDisabledTheTransmitting");
+                return viaClarifier
+                    ? Loc.F("transmitGate.clarifierOutsideBand", FormatMHz(hz))
+                    : Loc.S("transmitGate.transmitDisabledOutsideAn");
             }
-            if (!privileges.Allows(transmitter))
+            if (privileges is not null)
             {
-                return Loc.F("transmitGate.transmitDisabledXOn", transmitter.ModeDisplayName, FormatMHz(transmitter.FrequencyHz), privileges.Name);
+                if (transmitter.ModeKey is null)
+                {
+                    return Loc.S("transmitGate.transmitDisabledTheTransmitting");
+                }
+                if (!privileges.Allows(transmitter with { FrequencyHz = hz }))
+                {
+                    return viaClarifier
+                        ? Loc.F("transmitGate.clarifierOutsidePrivileges", transmitter.ModeDisplayName, FormatMHz(hz), privileges.Name)
+                        : Loc.F("transmitGate.transmitDisabledXOn", transmitter.ModeDisplayName, FormatMHz(hz), privileges.Name);
+                }
             }
         }
         return null;

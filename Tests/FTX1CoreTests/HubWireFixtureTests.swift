@@ -59,6 +59,8 @@ final class HubWireFixtureTests: XCTestCase {
         state.singleReceive = false
         state.audioChannelsSwapped = true
         state.txMeters = TXMeterReadings(comp: 5, alc: 10, idd: 120, vdd: 138)
+        state.mainClarifier = ClarifierState(offsetHz: -150, rxOn: true, txOn: false)
+        state.subClarifier = ClarifierState(offsetHz: 9990, rxOn: false, txOn: true)
         return state
     }
 
@@ -179,6 +181,9 @@ final class HubWireFixtureTests: XCTestCase {
         .setTXW(false),
         .setTXSide(.sub),
         .setSplit(true),
+        .setClarifierOffset(side: .sub, hz: -150),
+        .setClarifierRX(side: .main, on: true),
+        .setClarifierTX(side: .sub, on: false),
         .setSquelchType(1),
         .setToneFreq(index: 12),
         .setDCSCode(index: 3),

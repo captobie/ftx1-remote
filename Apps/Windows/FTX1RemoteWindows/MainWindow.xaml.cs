@@ -292,6 +292,13 @@ public sealed partial class MainWindow : Window
         MenuGridHost.Child = _menuGrid;
         _filterPanel = new FilterPanel(_lastState);
         _filterPanel.StatusMessage += message => StatusText.Text = message;
+        _filterPanel.IsTransmitting = () => _pttHeld || _digiSender.IsTransmitting || _aprsTransmitter.IsTransmitting
+            || _freeDvSender.IsActive || _hubTx?.KeyedBy is not null;
+        _filterPanel.ClarifierChanged += () =>
+        {
+            UpdateClarifierIndicators();
+            UpdateTransmitControls();
+        };
         FilterPanelHost.Child = _filterPanel;
         ScopeHost.Child = _scope;
         _scopeProcessor = new ScopeProcessor(
@@ -1019,6 +1026,9 @@ public sealed partial class MainWindow : Window
         // pairs a frequency with a stale VFO/Memory reading.
         var mainMemory = await ReadMemoryStateAsync(client, sub: false);
         var subMemory = await ReadMemoryStateAsync(client, sub: true);
+        // Both clarifiers, every poll (FilterPanel.RefreshClarifiersAsync).
+        await _filterPanel.RefreshClarifiersAsync(client);
+        UpdateClarifierIndicators();
 
         var slowTier = _pollCount++ % AppSettings.SlowPollEvery == 0;
         if (slowTier)
@@ -2172,10 +2182,50 @@ public sealed partial class MainWindow : Window
         EnforcePrivilegesWhileKeyed();
     }
 
+    /// The VFO boxes' clarifier line (the Mac's ClarifierIndicator): "RX
+    /// CLAR +120" while RX CLAR is on, "TX CLAR +150" in orange while TX
+    /// CLAR moves the transmitter. In split the left box is the split TX
+    /// VFO and shows only the TX clarifier that may move it.
+    private void UpdateClarifierIndicators()
+    {
+        var split = _splitOn == true;
+        SetClarifierText(ClarifierAText, _lastState.MainClarifier, showRx: true);
+        var subOrSplit = split
+            ? (_lastState.MainClarifier is { ShiftsTransmit: true } ? _lastState.MainClarifier : _lastState.SubClarifier ?? _lastState.MainClarifier)
+            : _lastState.SubClarifier;
+        SetClarifierText(ClarifierBText, subOrSplit, showRx: !split);
+    }
+
+    private static void SetClarifierText(TextBlock text, ClarifierState? clarifier, bool showRx)
+    {
+        var parts = new List<string>();
+        if (clarifier is { RxOn: true } && showRx)
+        {
+            parts.Add(Loc.F("clarifierIndicator.rx", Clarifier.Label(clarifier.OffsetHz)));
+        }
+        if (clarifier is { TxOn: true })
+        {
+            parts.Add(Loc.F("clarifierIndicator.tx", Clarifier.Label(clarifier.OffsetHz)));
+        }
+        text.Text = string.Join("   ", parts);
+        if (clarifier is { ShiftsTransmit: true })
+        {
+            text.Foreground = new SolidColorBrush(Microsoft.UI.Colors.DarkOrange);
+            text.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
+        }
+        else
+        {
+            text.ClearValue(TextBlock.ForegroundProperty);
+            text.ClearValue(TextBlock.FontWeightProperty);
+        }
+    }
+
     /// The frequency and mode the rig transmits on (TransmitGate.Transmitter).
+    /// With the TX clarifier offsets that may move it (Clarifier.TransmitOffsets).
     private TransmitSignal TransmitterNow() => TransmitGate.Transmitter(_splitOn, _txSideSub,
         new TransmitSignal(_lastState.FrequencyHz, _lastState.Mode, _lastState.MainIsC4fm == true),
-        new TransmitSignal(_lastState.SecondaryFrequencyHz ?? 0, _lastState.SubMode, _lastState.SubIsC4fm == true));
+        new TransmitSignal(_lastState.SecondaryFrequencyHz ?? 0, _lastState.SubMode, _lastState.SubIsC4fm == true))
+        with { ClarifierOffsetsHz = Clarifier.TransmitOffsets(_splitOn, _txSideSub, _lastState.MainClarifier, _lastState.SubClarifier) };
 
     /// Why a transmit action would be refused right now (null: it goes
     /// through) — Enable Transmit, the amateur bands and, when chosen, the
@@ -2208,7 +2258,11 @@ public sealed partial class MainWindow : Window
             _privilegeUnkeySent = false;
             return;
         }
-        if (_activePrivileges is null || _privilegeUnkeySent
+        // Also with the guardrail off while a TX clarifier offset is on: a
+        // front-panel offset change mid-transmission can carry the signal
+        // over a band edge (this window's clarifier is locked while keyed).
+        var clarifierShifts = Clarifier.TransmitWarningHz(_splitOn, _txSideSub, _lastState.MainClarifier, _lastState.SubClarifier) != 0;
+        if ((_activePrivileges is null && !clarifierShifts) || _privilegeUnkeySent
             || TransmitGate.BlockReason(TransmitAction.PttOn, true, TransmitterNow(), _activePrivileges) is not { } reason)
         {
             return;

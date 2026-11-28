@@ -200,6 +200,8 @@ public class HubWireTests
         FilterSide = FilterSide.Sub,
         FilterWidthIndex = 9,
         IfShiftHz = -120,
+        MainClarifier = new ClarifierState(-150, true, false),
+        SubClarifier = new ClarifierState(9990, false, true),
         NotchEnabled = true,
         NotchHz = 1500,
         ContourEnabled = false,

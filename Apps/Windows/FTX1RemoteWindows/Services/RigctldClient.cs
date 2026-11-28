@@ -494,6 +494,35 @@ public sealed class RigctldClient : IAsyncDisposable
     public Task SetIFShiftHzAsync(int p1, int hz, CancellationToken cancellationToken = default) =>
         SendRawFireAndForgetAsync($"IS{p1}0{(hz < 0 ? "-" : "+")}{Math.Abs(hz):0000}", cancellationToken);
 
+    /// One side's clarifier from "IF" (MAIN) / "OI" (SUB): offset and both
+    /// enables in one read (Models/Clarifier.cs). Null for another shape.
+    public async Task<ClarifierState?> GetClarifierAsync(FilterSide side, CancellationToken cancellationToken = default)
+    {
+        var prefix = Clarifier.InformationRead(side);
+        var reply = await SendRawCommandAsync(prefix, cancellationToken: cancellationToken).ConfigureAwait(false);
+        return Clarifier.ParseInformation(reply, prefix);
+    }
+
+    /// "CF<s>01±dddd", clamped.
+    public Task SetClarifierOffsetAsync(FilterSide side, int hz, CancellationToken cancellationToken = default) =>
+        SendRawFireAndForgetAsync(Clarifier.OffsetCommand(side, hz), cancellationToken);
+
+    /// Sets one clarifier enable and keeps the other as the rig has it:
+    /// "CF<s>00<rx><tx>000" sets both, so the current pair is read first
+    /// ("CF<s>00"). Throws, sending nothing, if that read fails — never
+    /// guesses the other flag (it could be TX CLAR).
+    public async Task SetClarifierEnableAsync(FilterSide side, bool? rx = null, bool? tx = null,
+        CancellationToken cancellationToken = default)
+    {
+        var reply = await SendRawCommandAsync(Clarifier.EnablesRead(side), cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (Clarifier.ParseEnables(reply, side) is not { } current)
+        {
+            throw new InvalidOperationException($"unexpected clarifier reply \"{reply}\"");
+        }
+        await SendRawFireAndForgetAsync(Clarifier.EnablesCommand(side, rx ?? current.Rx, tx ?? current.Tx), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     /// Reads a "<CMD><0|1>;" on/off setting, e.g. "VX" -> "VX1;" -> true.
     /// Looks only at the first character after the prefix, so it must not
     /// be used for on/off states carried in a multi-digit field (the Swift

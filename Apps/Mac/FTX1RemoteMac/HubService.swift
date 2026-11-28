@@ -1597,6 +1597,14 @@ final class HubService: ObservableObject {
             }
             return
         }
+        if Self.isClarifierTransmitChange(command) {
+            // A TX clarifier change moves the transmit frequency; not while
+            // keyed, like SPLIT (the transmit gate checked the old one).
+            guard rigState.canChangeClarifierTransmit else {
+                Self.connectionLogger.notice("Ignored clarifier change while transmitting: \(String(describing: command), privacy: .public)")
+                return
+            }
+        }
         if case .setSplit(let on) = command {
             guard canChangeSplit else {
                 Self.connectionLogger.notice("Ignored split \(on ? "on" : "off", privacy: .public): not connected or transmitting")
@@ -1676,7 +1684,11 @@ final class HubService: ObservableObject {
             privilegeUnkeySent = false
             return
         }
-        guard activePrivileges != nil, !privilegeUnkeySent,
+        // Also with the guardrail off while a TX clarifier offset is on: a
+        // front-panel offset change mid-transmission can carry the signal
+        // over a band edge (the app's own clarifier controls are refused
+        // while keyed).
+        guard activePrivileges != nil || rigState.transmitClarifierWarningHz != 0, !privilegeUnkeySent,
               let reason = TransmitGate.blockReason(transmitEnabled: true, state: rigState, privileges: activePrivileges)
         else { return }
         privilegeUnkeySent = true
@@ -1708,6 +1720,7 @@ final class HubService: ObservableObject {
              .setDisplayDimmer, .setDisplayLevel, .setDisplayPeak, .setDisplayMarker, .setDisplayColor, .setMicGain,
              .setAMCLevel, .setVox, .setVoxGain, .setVoxDelay, .setDNF, .setAGC, .setMicEQ,
              .setProcLevel, .setNBLevel, .setDNRLevel, .setFilterWidth, .setIFShift, .setNotch, .setNotchFrequency, .setContour, .setContourFrequency, .setAPF, .setAPFOffset, .setNarrow, .setFilterSide, .setAntSelect, .setTXW, .setTXSide, .setSplit, .setSquelchType,
+             .setClarifierOffset, .setClarifierRX, .setClarifierTX,
              .setToneFreq, .setDCSCode, .setRepeaterShift, .setAPRSBeaconType, .setFMChannelStep,
              .setMenuItem, .setVFOMemoryMode, .setMemoryChannel, .stepMemoryChannel,
              .setSubMemoryChannel, .stepSubMemoryChannel, .recallMemoryChannel, .setMemoryScan,
@@ -1726,6 +1739,15 @@ final class HubService: ObservableObject {
     /// (`.setMode`) and "CH" (`.stepMemoryChannel`) follow the rig's
     /// active side, which a SUB scan made SUB, so they stop either side's
     /// scan; restoring first lands them on MAIN as meant.
+    /// Clarifier commands that can move the transmit frequency: any offset
+    /// change, and TX CLAR on/off. RX CLAR alone never does.
+    private static func isClarifierTransmitChange(_ command: RigCommand) -> Bool {
+        switch command {
+        case .setClarifierOffset, .setClarifierTX: return true
+        default: return false
+        }
+    }
+
     private static func memoryScanStop(for command: RigCommand, scanSide: FilterSide) -> Bool? {
         if isTransmitCapable(command) { return false }
         switch command {
@@ -1859,6 +1881,8 @@ final class HubService: ObservableObject {
         case .setTXW(let on): rigState.txwEnabled = on
         case .setTXSide(let side): rigState.txSide = side
         case .setSplit(let on): rigState.splitEnabled = on
+        case .setClarifierOffset, .setClarifierRX, .setClarifierTX:
+            rigState.applyClarifierCommand(command)
         case .setSquelchType(let mode): rigState.squelchType = mode
         case .setToneFreq(let index): rigState.ctcssToneIndex = index
         case .setDCSCode(let index): rigState.dcsCodeIndex = index
@@ -2722,6 +2746,12 @@ final class HubService: ObservableObject {
         var secondaryMode = (try? await rigctld.getModeCode(p1: 1))
             .flatMap { $0 }
             .flatMap(RigMode.init(catModeCode:))
+        // Both clarifiers ("IF"/"OI": offset + RX/TX in one read each).
+        // Fast tier, not slow: a front-panel TX CLAR change moves the
+        // transmit frequency, and the warning and the transmit gate should
+        // see it within a tick. A failed read keeps the last value.
+        let mainClarifier = (try? await rigctld.getClarifier(side: .main)).flatMap { $0 }
+        let subClarifier = (try? await rigctld.getClarifier(side: .sub)).flatMap { $0 }
         // "VM0" reads VFO-vs-memory mode with its fixed MAIN-side P1 baked
         // in — see RigState.vfoMemoryMode. Only bother reading the memory
         // channel itself while actually in Memory mode, to avoid a wasted
@@ -2830,6 +2860,8 @@ final class HubService: ObservableObject {
         rigState.lastUpdated = Date()
         rigState.secondaryFrequencyHz = secondaryFrequencyHz ?? rigState.secondaryFrequencyHz
         rigState.secondaryMode = secondaryMode ?? rigState.secondaryMode
+        rigState.mainClarifier = mainClarifier ?? rigState.mainClarifier
+        rigState.subClarifier = subClarifier ?? rigState.subClarifier
         rigState.powerLevel = powerLevel
         rigState.smeterDb = smeterDb
         rigState.txMeters = txMeters

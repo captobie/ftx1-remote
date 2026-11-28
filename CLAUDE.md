@@ -3500,6 +3500,66 @@ raspberrypi), unlike the WebSDR window, which embeds the page. Tools →
 
 ## TXW (MENU grid SSB 21, 2026-11-27; enabled — "TS" was wired and rig-confirmed 2026-08-29 but shown disabled; now a toggle on Mac/iPad (both routes, Pi direct reads it with the menu settings) and Windows (grid toggle, SSB-page read, hub push + dispatch through MenuGrid). Not re-tested on the rig; Windows not built.)
 
+## Clarifier (CLAR, all apps, 2026-11-28; unit-tested, all three Apple apps built, MAIN's CAT behavior probed on the rig — display/tone, SUB and anything keyed not yet; Windows not built)
+
+User request: RX, TX and RX+TX clarifier per side, on every route.
+
+- **CAT** (`FTX1Core/RigState/Clarifier.swift`, Windows `Models/
+  Clarifier.cs`): "CF<s>00<rx><tx>000" sets both enables (no single-flag
+  form, so `RigctldClient.setClarifierEnable` reads "CF<s>00" first and
+  writes the other flag back, inside the queue; a failed read sends
+  nothing), "CF<s>01±dddd" the offset. Reads: "IF" (MAIN) / "OI" (SUB)
+  carry offset + RX + TX in one answer (2-char prefix, 5 channel, 9
+  frequency, ±dddd, RX, TX) — the hub's fast tier reads both every tick,
+  Pi direct (`readsFilters`) every tick, Windows every poll. Answer shapes
+  confirmed read-only on the rig 2026-11-28 (`CF00000000;`,
+  `CF001+0000;`, `IF00000007050690+000000300000;`). Range ±9999 Hz in
+  1 Hz steps (rig-confirmed on MAIN: +0155, −0007, ±9999 stored and read
+  back, in CF and IF; the IF/OI tables' 9990 is wrong, errata §8); the
+  slider stops at ±9990 to stay on its 10 Hz grid. Also rig-confirmed on
+  MAIN: the offset and both enables are independent (an offset set with
+  both off is kept; TX CLAR on alone reads "CF00001000"; nothing keys).
+  **SUB refused every CF write with "?;"** while on memory channel 1 in
+  C4FM (431.075) — memory mode or FM/C4FM, not yet told apart; the app
+  sends anyway and the next poll puts the state back. Hamlib 4.7.2's
+  RIT/XIT can't parse the real answers (RPRT -8), hence raw CAT. **Don't
+  probe those verbs on the live rig**: each RPRT -8 made rigctld close and
+  reopen the rig, and it came back with its current VFO set to SUB
+  ("f currVFO" = SUB's frequency while the rig had VS0), so every app
+  "F currVFO"/"M currVFO" went to SUB (on a memory channel, ignored) —
+  tuning in the app "didn't hold" (2026-11-28). Fixed with a bare
+  `V Main` to the Pi's rigctld (sends VS0, which the rig already had).
+- **Wire**: `RigCommand.setClarifierOffset(side:hz:)` / `setClarifierRX`
+  / `setClarifierTX` (`{side, hz}` / `{side, on}`), `RigState.
+  mainClarifier`/`subClarifier` (`ClarifierState`: offsetHz, rxOn, txOn;
+  absent from an older hub). Windows hub parses and pushes them.
+- **"FA" includes the RX clarifier** (rig-confirmed 2026-11-28: RX CLAR
+  +210 on 7.043.020 read "FA007043230;" while IF's VFO field stayed
+  007043020), so MAIN's box and `frequencyHz` show the clarified receive
+  frequency while RX CLAR is on — whether that matches the rig's own
+  display isn't checked yet. Assumed the same for SUB's `f Sub`.
+- **Transmit gate**: `RigState.transmitFrequencyCandidatesHz` — the
+  frequency as read, plus the real transmit frequency: read − RX offset
+  (back to the VFO) + TX offset (`transmitCandidateOffsetsHz`); in split
+  "FB" plus either side's TX offset (which side's TX CLAR moves the split
+  TX VFO isn't known yet) — and `TransmitGate.blockReason` checks every
+  one against the bands and the license guardrail. So RX CLAR alone near
+  an edge blocks too (the VFO, where it transmits, can be outside). Not
+  changed: the logbooks and FreeDV's sideband check still use
+  `transmitFrequencyHz` as read, so a QSO logged with RX CLAR on gets the
+  clarified receive frequency. An offset change or TX CLAR on/off is refused while
+  keyed (`canChangeClarifierTransmit`, hub, Pi direct, Windows); the
+  mid-transmission unkey (`enforcePrivilegesWhileKeyed`) also runs while a
+  TX offset is on with the guardrail off, for front-panel changes.
+- **UI**: `ClarifierControl` (`FTX1Core/UI/`, a third Filter row on the
+  Mac and the iPad's `FilterPanel`, `touchSized` there; two lines in a
+  narrow column) for the selected filter side; nudges send from the last
+  value sent until the rig answers (the iPad hub route has no optimistic
+  update). `VFODisplayBox(clarifier:)` shows "RX CLAR ±n" and, orange,
+  "TX CLAR ±n" on the indicator line; the split TX box shows only the TX
+  one (`splitTransmitClarifier`). No iPhone UI. Demo Mode's
+  `SimulatedRig` answers CF/IF/OI.
+
 ## D-COLOR (MENU grid SSB 5, 2026-11-27; unit-tested and Simulator-rig tested, the read seen on the real rig; set not yet tried on the rig, Windows not built)
 
 The rig's own scope color scheme, COLOR-1…COLOR-11 — "SS"'s COLOR

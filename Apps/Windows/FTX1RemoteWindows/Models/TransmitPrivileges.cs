@@ -55,8 +55,18 @@ public sealed class TransmitEmissionJsonConverter : JsonConverter<TransmitEmissi
 /// The transmitting side's signal: frequency and mode, the gate's input.
 /// This app's RigMode has no C4FM (RigState carries MainIsC4fm/SubIsC4fm
 /// beside it), so C4FM is a flag here; Swift's RigMode.c4fm.
-public readonly record struct TransmitSignal(long FrequencyHz, RigMode? Mode, bool IsC4fm = false)
+/// <paramref name="ClarifierOffsetsHz"/>: the TX clarifier offsets that may
+/// move it (Clarifier.TransmitOffsets); the gate checks the frequency with
+/// each of them too.
+public readonly record struct TransmitSignal(long FrequencyHz, RigMode? Mode, bool IsC4fm = false,
+    IReadOnlyList<int>? ClarifierOffsetsHz = null)
 {
+    /// Every frequency the rig could transmit on: the dial, then the dial
+    /// plus each TX clarifier offset (RigState.swift's
+    /// transmitFrequencyCandidatesHz).
+    public IEnumerable<long> CandidateFrequenciesHz =>
+        new[] { FrequencyHz }.Concat((ClarifierOffsetsHz ?? []).Where(o => o != 0).Select(o => FrequencyHz + o)).Distinct();
+
     /// Swift's RigMode raw value — what PrivilegeSegment.OnlyModes holds.
     /// Null while the mode isn't known.
     public string? ModeKey => IsC4fm ? "C4FM" : Mode?.RawValue();

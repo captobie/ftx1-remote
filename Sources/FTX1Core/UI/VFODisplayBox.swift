@@ -82,6 +82,9 @@ public struct VFODisplayBox: View {
     /// Band-picker callback (`RigCommand.setBand`). `nil` (the default)
     /// leaves the popover without one.
     let onSetBand: ((String) -> Void)?
+    /// This side's clarifier, shown on the indicator line (see
+    /// `ClarifierIndicator`). nil = not shown.
+    let clarifier: ClarifierState?
 
     @State private var isEditing = false
     /// Settings → Appearance's theme (`VFOTheme`); nil outside
@@ -109,7 +112,8 @@ public struct VFODisplayBox: View {
         memoryList: MemoryListSnapshot? = nil,
         onRefreshMemoryList: (() -> Void)? = nil,
         currentBand: String? = nil,
-        onSetBand: ((String) -> Void)? = nil
+        onSetBand: ((String) -> Void)? = nil,
+        clarifier: ClarifierState? = nil
     ) {
         self.label = label
         self.frequencyHz = frequencyHz
@@ -132,6 +136,7 @@ public struct VFODisplayBox: View {
         self.onRefreshMemoryList = onRefreshMemoryList
         self.currentBand = currentBand
         self.onSetBand = onSetBand
+        self.clarifier = clarifier
     }
 
     /// Whether the memory popover shows the channel list.
@@ -238,6 +243,9 @@ public struct VFODisplayBox: View {
                         Text(scanIndicator)
                             .font(.caption2)
                             .foregroundStyle(themed(vfo.secondary))
+                    }
+                    if let clarifier, !isScanning {
+                        ClarifierIndicator(clarifier: clarifier)
                     }
                 }
             }

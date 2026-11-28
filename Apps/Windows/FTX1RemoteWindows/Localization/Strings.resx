@@ -159,6 +159,12 @@
   <data name="buttonValueColor.yellow" xml:space="preserve">
     <value>Yellow</value>
   </data>
+  <data name="clarifierIndicator.rx" xml:space="preserve">
+    <value>RX CLAR {0}</value>
+  </data>
+  <data name="clarifierIndicator.tx" xml:space="preserve">
+    <value>TX CLAR {0}</value>
+  </data>
   <data name="common.addToFavorites" xml:space="preserve">
     <value>Add to Favorites</value>
   </data>
@@ -812,6 +818,30 @@
   </data>
   <data name="filterPanel.center" xml:space="preserve">
     <value>Center</value>
+  </data>
+  <data name="filterPanel.clarifier" xml:space="preserve">
+    <value>Clarifier</value>
+  </data>
+  <data name="filterPanel.clarifierClear" xml:space="preserve">
+    <value>CLEAR</value>
+  </data>
+  <data name="filterPanel.clarifierClearHelp" xml:space="preserve">
+    <value>Set the clarifier offset to 0</value>
+  </data>
+  <data name="filterPanel.clarifierLocked" xml:space="preserve">
+    <value>The clarifier offset and TX CLAR can't change while transmitting</value>
+  </data>
+  <data name="filterPanel.clarifierNudge" xml:space="preserve">
+    <value>Clarifier {0}</value>
+  </data>
+  <data name="filterPanel.clarifierOffset" xml:space="preserve">
+    <value>Clarifier offset</value>
+  </data>
+  <data name="filterPanel.clarifierRxHelp" xml:space="preserve">
+    <value>RX clarifier on/off: moves what this receiver hears by the offset</value>
+  </data>
+  <data name="filterPanel.clarifierTxHelp" xml:space="preserve">
+    <value>TX clarifier on/off: moves what this side transmits by the offset. Locked while transmitting</value>
   </data>
   <data name="filterPanel.contourOnOff" xml:space="preserve">
     <value>Contour on/off</value>
@@ -2616,6 +2646,12 @@
   </data>
   <data name="themePresets.icyMint" xml:space="preserve">
     <value>Icy Mint</value>
+  </data>
+  <data name="transmitGate.clarifierOutsideBand" xml:space="preserve">
+    <value>Transmit disabled: with the clarifier, the rig transmits on {0} MHz, outside an amateur band</value>
+  </data>
+  <data name="transmitGate.clarifierOutsidePrivileges" xml:space="preserve">
+    <value>Transmit disabled: with the clarifier, {0} on {1} MHz is outside {2} privileges</value>
   </data>
   <data name="transmitGate.transmitDisabled" xml:space="preserve">
     <value>Transmit disabled</value>

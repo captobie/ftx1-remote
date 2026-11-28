@@ -100,3 +100,28 @@ Known/suspected errors are listed in docs/ftx1-cat-manual-errata.md.
   Prefer labels observed on the radio.
 - Any Deep Settings item not read back from hardware is unverified.
 ```
+
+---
+
+## 8. Checked against the radio
+
+Unlike sections 1–6, these were tested on the user's FTX-1 (over the Pi's
+rigctld, raw `W …; ;` reads).
+
+### CF — CLAR (clarifier), 2026-11-28
+
+| What | Manual (CAT p. 7–8, IF/OI/MR p. 15–18) | Radio | Status |
+|------|----------------------------------------|-------|--------|
+| Enables answer | `CF P1 P2 P3 P4 P5 P6 P7 P8;`, P3=0: P4 RX, P5 TX, P6–P8 `000` | `CF000;` → `CF00000000;`, `CF100;` → `CF10000000;` | Matches |
+| Offset answer | P3=1: P4 `+`/`-`, P5–P8 4 digits | `CF001;` → `CF001+0000;`, `CF101;` → `CF101+0000;` | Matches |
+| IF / OI clarifier fields | sign + 4 digits after the 9-digit frequency, then RX, TX | `IF00000007050690+000000300000;`, `OI00001431075000+000000H10000;` | Matches |
+| Offset range | CF table: `0000 - 9999 Hz`; IF/OI/MR tables: `0000 - 9990 (Hz)` | MAIN: `CF001+9999`, `CF001-9999`, `CF001+0155`, `CF001-0007` all stored and read back as sent, in `CF001;` and `IF;` (`IF…-999910…`) | **IF/OI/MR tables wrong**: ±9999 in 1 Hz steps, as the CF table says |
+| Enables vs offset | Implied separate (P3=0 / P3=1) | Offset set with both enables off was kept; RX on kept it; TX on alone read `CF00001000` (rig not keyed, `TX0;`) | Matches: independent |
+| "FA" with RX CLAR on | Not stated | `FA007043230;` with RX CLAR +210 on a 7.043.020 VFO; `IF` P2 kept `007043020` | Undocumented: FA reads the clarified receive frequency, IF the VFO |
+| SUB side (P1=1) | Documented like MAIN | `CF101+0200` and `CF10010000` answered `?;` with SUB on memory channel 1, C4FM, 431.075 MHz | **Open** — memory mode or FM/C4FM? Not documented either way |
+| Title | Index "CLAR (Clarifier)", detail "CLAR ON/OFF" | — | Label only (item 20) |
+
+Not a manual error, but found on the way: Hamlib 4.7.2's FTX-1 RIT/XIT
+(`rigs/yaesu/ftx1/ftx1_clarifier.c`) wants a 12-character enables answer
+(the rig's is 11) and reads P3 as the RX flag, so `j`/`z`/`u RIT`/`u XIT`
+all answer `RPRT -8` on the real rig. The app uses raw `CF` instead.

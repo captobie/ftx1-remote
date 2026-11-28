@@ -75,6 +75,8 @@ public sealed class RigStateWire
     [JsonPropertyName("dnrLevel")] public int? DnrLevel { get; set; }
     [JsonPropertyName("filterWidthIndex")] public int? FilterWidthIndex { get; set; }
     [JsonPropertyName("ifShiftHz")] public int? IfShiftHz { get; set; }
+    [JsonPropertyName("mainClarifier")] public ClarifierWire? MainClarifier { get; set; }
+    [JsonPropertyName("subClarifier")] public ClarifierWire? SubClarifier { get; set; }
     [JsonPropertyName("notchEnabled")] public bool? NotchEnabled { get; set; }
     [JsonPropertyName("notchHz")] public int? NotchHz { get; set; }
     [JsonPropertyName("contourEnabled")] public bool? ContourEnabled { get; set; }
@@ -113,6 +115,17 @@ public sealed class RigStateWire
     /// 0 MAIN, 1 SUB.
     [JsonPropertyName("memoryScanSide")] public int? MemoryScanSide { get; set; }
     [JsonPropertyName("transmitEnabled")] public bool TransmitEnabled { get; set; }
+}
+
+/// ClarifierState (Clarifier.swift): one side's clarifier.
+public sealed class ClarifierWire
+{
+    [JsonPropertyName("offsetHz")] public int OffsetHz { get; set; }
+    [JsonPropertyName("rxOn")] public bool RxOn { get; set; }
+    [JsonPropertyName("txOn")] public bool TxOn { get; set; }
+
+    public static ClarifierWire? From(ClarifierState? state) =>
+        state is null ? null : new ClarifierWire { OffsetHz = state.OffsetHz, RxOn = state.RxOn, TxOn = state.TxOn };
 }
 
 /// TXMeterReadings (MeterSelection.swift): raw RM values, 0-255.
@@ -283,6 +296,8 @@ public static class RigStateWireMapper
             DnrLevel = s.DnrLevel,
             FilterWidthIndex = s.FilterWidthIndex,
             IfShiftHz = s.IfShiftHz,
+            MainClarifier = ClarifierWire.From(s.MainClarifier),
+            SubClarifier = ClarifierWire.From(s.SubClarifier),
             NotchEnabled = s.NotchEnabled,
             NotchHz = s.NotchHz,
             ContourEnabled = s.ContourEnabled,

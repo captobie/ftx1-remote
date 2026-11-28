@@ -159,6 +159,12 @@
   <data name="buttonValueColor.yellow" xml:space="preserve">
     <value>Jaune</value>
   </data>
+  <data name="clarifierIndicator.rx" xml:space="preserve">
+    <value>RX CLAR {0}</value>
+  </data>
+  <data name="clarifierIndicator.tx" xml:space="preserve">
+    <value>TX CLAR {0}</value>
+  </data>
   <data name="common.addToFavorites" xml:space="preserve">
     <value>Ajouter aux favoris</value>
   </data>
@@ -812,6 +818,30 @@
   </data>
   <data name="filterPanel.center" xml:space="preserve">
     <value>Centre</value>
+  </data>
+  <data name="filterPanel.clarifier" xml:space="preserve">
+    <value>Clarifier</value>
+  </data>
+  <data name="filterPanel.clarifierClear" xml:space="preserve">
+    <value>EFFACER</value>
+  </data>
+  <data name="filterPanel.clarifierClearHelp" xml:space="preserve">
+    <value>Remettre l’écart du clarifier à 0</value>
+  </data>
+  <data name="filterPanel.clarifierLocked" xml:space="preserve">
+    <value>L’écart du clarifier et TX CLAR ne peuvent pas changer pendant l’émission</value>
+  </data>
+  <data name="filterPanel.clarifierNudge" xml:space="preserve">
+    <value>Clarifier {0}</value>
+  </data>
+  <data name="filterPanel.clarifierOffset" xml:space="preserve">
+    <value>Écart du clarifier</value>
+  </data>
+  <data name="filterPanel.clarifierRxHelp" xml:space="preserve">
+    <value>Clarifier RX marche/arrêt : décale la réception de ce récepteur de l’écart</value>
+  </data>
+  <data name="filterPanel.clarifierTxHelp" xml:space="preserve">
+    <value>Clarifier TX marche/arrêt : décale l’émission de ce côté de l’écart. Verrouillé pendant l’émission</value>
   </data>
   <data name="filterPanel.contourOnOff" xml:space="preserve">
     <value>Contour marche/arrêt</value>
@@ -2616,6 +2646,12 @@
   </data>
   <data name="themePresets.icyMint" xml:space="preserve">
     <value>Menthe glacée</value>
+  </data>
+  <data name="transmitGate.clarifierOutsideBand" xml:space="preserve">
+    <value>Émission désactivée : avec le clarifier, le poste émet sur {0} MHz, hors bande amateur</value>
+  </data>
+  <data name="transmitGate.clarifierOutsidePrivileges" xml:space="preserve">
+    <value>Émission désactivée : avec le clarifier, {0} sur {1} MHz est hors des privilèges {2}</value>
   </data>
   <data name="transmitGate.transmitDisabled" xml:space="preserve">
     <value>Émission désactivée</value>

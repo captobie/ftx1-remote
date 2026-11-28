@@ -159,6 +159,12 @@
   <data name="buttonValueColor.yellow" xml:space="preserve">
     <value>Giallo</value>
   </data>
+  <data name="clarifierIndicator.rx" xml:space="preserve">
+    <value>RX CLAR {0}</value>
+  </data>
+  <data name="clarifierIndicator.tx" xml:space="preserve">
+    <value>TX CLAR {0}</value>
+  </data>
   <data name="common.addToFavorites" xml:space="preserve">
     <value>Aggiungi ai preferiti</value>
   </data>
@@ -812,6 +818,30 @@
   </data>
   <data name="filterPanel.center" xml:space="preserve">
     <value>Centro</value>
+  </data>
+  <data name="filterPanel.clarifier" xml:space="preserve">
+    <value>Clarifier</value>
+  </data>
+  <data name="filterPanel.clarifierClear" xml:space="preserve">
+    <value>AZZERA</value>
+  </data>
+  <data name="filterPanel.clarifierClearHelp" xml:space="preserve">
+    <value>Azzera lo scostamento del clarifier</value>
+  </data>
+  <data name="filterPanel.clarifierLocked" xml:space="preserve">
+    <value>Lo scostamento del clarifier e TX CLAR non si possono cambiare durante la trasmissione</value>
+  </data>
+  <data name="filterPanel.clarifierNudge" xml:space="preserve">
+    <value>Clarifier {0}</value>
+  </data>
+  <data name="filterPanel.clarifierOffset" xml:space="preserve">
+    <value>Scostamento del clarifier</value>
+  </data>
+  <data name="filterPanel.clarifierRxHelp" xml:space="preserve">
+    <value>Clarifier RX on/off: sposta la ricezione di questo ricevitore dello scostamento</value>
+  </data>
+  <data name="filterPanel.clarifierTxHelp" xml:space="preserve">
+    <value>Clarifier TX on/off: sposta la trasmissione di questo lato dello scostamento. Bloccato durante la trasmissione</value>
   </data>
   <data name="filterPanel.contourOnOff" xml:space="preserve">
     <value>Contour on/off</value>
@@ -2616,6 +2646,12 @@
   </data>
   <data name="themePresets.icyMint" xml:space="preserve">
     <value>Menta ghiacciata</value>
+  </data>
+  <data name="transmitGate.clarifierOutsideBand" xml:space="preserve">
+    <value>Trasmissione disattivata: con il clarifier, l’apparato trasmette su {0} MHz, fuori da una banda radioamatoriale</value>
+  </data>
+  <data name="transmitGate.clarifierOutsidePrivileges" xml:space="preserve">
+    <value>Trasmissione disattivata: con il clarifier, {0} su {1} MHz è fuori dai privilegi {2}</value>
   </data>
   <data name="transmitGate.transmitDisabled" xml:space="preserve">
     <value>Trasmissione disattivata</value>

@@ -199,6 +199,11 @@ public struct RigState: Codable, Equatable, Sendable {
     /// space and `RigctldClient.getIFShiftHz()` for why the generic
     /// `getRawInt` can't parse it). Positive slides the passband up.
     public var ifShiftHz: Int?
+    /// MAIN's clarifier (offset, RX/TX enables) — the FTX-1's raw "CF",
+    /// polled through "IF"; see `Clarifier`. nil until read.
+    public var mainClarifier: ClarifierState?
+    /// SUB's clarifier, polled through "OI". nil until read.
+    public var subClarifier: ClarifierState?
     /// Manual IF NOTCH on/off (the FTX-1's raw "BP" CAT command, P1 fixed
     /// to MAIN-side, P2=0 sub-function). Distinct from the auto notch/DNF
     /// (`dnfEnabled`, raw "BC"). The wire field is 3 digits (000/001), so
@@ -301,6 +306,113 @@ public struct RigState: Codable, Equatable, Sendable {
     public var transmitMode: RigMode? {
         splitEnabled != true && txSide == .sub ? secondaryMode : mode
     }
+    /// One side's clarifier.
+    public func clarifier(on side: FilterSide) -> ClarifierState? {
+        side == .main ? mainClarifier : subClarifier
+    }
+
+    /// Sets one side's clarifier.
+    public mutating func setClarifier(_ state: ClarifierState?, on side: FilterSide) {
+        if side == .main { mainClarifier = state } else { subClarifier = state }
+    }
+
+    /// The clarifier that shifts the transmitter, where that's known: SUB's
+    /// with TX:SUB, MAIN's otherwise. nil in split — which side's TX CLAR
+    /// moves the split TX VFO isn't confirmed on the rig yet, so
+    /// `transmitFrequencyCandidatesHz` counts both there.
+    public var transmitClarifier: ClarifierState? {
+        if splitEnabled == true { return nil }
+        return txSide == .sub ? subClarifier : mainClarifier
+    }
+
+    /// Every frequency the rig could transmit on, for the transmit gate,
+    /// as offsets from `transmitFrequencyHz` (`transmitFrequencyCandidatesHz`).
+    ///
+    /// With RX CLAR on, the rig's "FA" answers the *clarified receive*
+    /// frequency, not the VFO (rig-confirmed 2026-11-28: RX CLAR +210 Hz
+    /// on 7.043.020 read "FA007043230;" while "IF" kept 007043020), so the
+    /// VFO is `transmitFrequencyHz` minus the RX offset, and the rig
+    /// transmits on the VFO plus the TX offset. Assumed the same for SUB's
+    /// `f Sub` (not testable yet). In split, the split TX VFO ("FB") with
+    /// either side's TX offset — which side's TX CLAR moves it, and whether
+    /// "FB" includes an RX offset, isn't known yet.
+    public var transmitCandidateOffsetsHz: [Int] {
+        if splitEnabled == true {
+            return [mainClarifier, subClarifier].compactMap { $0?.transmitOffsetHz }
+        }
+        guard let clarifier = transmitClarifier else { return [] }
+        let rx = clarifier.rxOn ? clarifier.offsetHz : 0
+        return [-rx + clarifier.transmitOffsetHz]
+    }
+
+    /// The frequencies the transmit gate checks: the frequency as read
+    /// (kept, so the check never gets looser than before the clarifier
+    /// existed, and covers a poll that caught "FA" and the clarifier at
+    /// different moments) and each of `transmitCandidateOffsetsHz`. Empty
+    /// while the frequency is unread.
+    public var transmitFrequencyCandidatesHz: [Int] {
+        guard let base = transmitFrequencyHz, base > 0 else { return [] }
+        var result = [base]
+        for offset in transmitCandidateOffsetsHz where !result.contains(base + offset) {
+            result.append(base + offset)
+        }
+        return result
+    }
+
+    /// The TX clarifier offset to warn about on the transmitting side: the
+    /// transmitting side's in TX:MAIN/TX:SUB, and in split MAIN's if it
+    /// shifts, else SUB's. 0 when nothing shifts the transmitter.
+    public var transmitClarifierWarningHz: Int {
+        if splitEnabled == true {
+            if let main = mainClarifier, main.shiftsTransmit { return main.transmitOffsetHz }
+            return subClarifier?.transmitOffsetHz ?? 0
+        }
+        return transmitClarifier?.transmitOffsetHz ?? 0
+    }
+
+    /// Mirrors a clarifier command into the state (the hubs' optimistic
+    /// update). Returns false for any other command. An enable for a side
+    /// not read yet is left for the next read rather than invented.
+    @discardableResult
+    public mutating func applyClarifierCommand(_ command: RigCommand) -> Bool {
+        switch command {
+        case .setClarifierOffset(let side, let hz):
+            var clarifier = clarifier(on: side) ?? ClarifierState()
+            clarifier.offsetHz = Clarifier.clamped(hz)
+            setClarifier(clarifier, on: side)
+        case .setClarifierRX(let side, let on):
+            guard var clarifier = clarifier(on: side) else { return true }
+            clarifier.rxOn = on
+            setClarifier(clarifier, on: side)
+        case .setClarifierTX(let side, let on):
+            guard var clarifier = clarifier(on: side) else { return true }
+            clarifier.txOn = on
+            setClarifier(clarifier, on: side)
+        default:
+            return false
+        }
+        return true
+    }
+
+    /// What the split TX VFO's box shows (`ClarifierIndicator`): the TX
+    /// clarifier that may move it — MAIN's if it shifts, else SUB's (see
+    /// `transmitClarifierWarningHz`) — with RX CLAR left out, which belongs
+    /// to a receiver, not to this VFO. nil outside split.
+    public var splitTransmitClarifier: ClarifierState? {
+        guard splitEnabled == true else { return nil }
+        let source = mainClarifier?.shiftsTransmit == true ? mainClarifier : (subClarifier ?? mainClarifier)
+        guard var clarifier = source else { return nil }
+        clarifier.rxOn = false
+        return clarifier
+    }
+
+    /// Whether a clarifier change that can move the transmit frequency (an
+    /// offset, TX CLAR on/off) may be sent: not while keyed — the transmit
+    /// gate checked the frequency the rig started on.
+    public var canChangeClarifierTransmit: Bool {
+        !ptt && moxEnabled != true
+    }
+
     /// Whether SPLIT can be switched now: not transmitting (switching it
     /// moves the transmitter to the other VFO's frequency) and no memory
     /// scan running (the scan moves the TX side itself).

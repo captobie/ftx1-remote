@@ -234,6 +234,19 @@ public enum RigCommand: Sendable, Equatable {
     /// "ST" CAT command, a bare boolean with no MAIN/SUB P1 selector, like
     /// "TS". Split receives on MAIN and transmits on a second VFO ("FB").
     case setSplit(Bool)
+    /// One side's clarifier offset in Hz — see `RigState.mainClarifier`/
+    /// `Clarifier`. Raw "CF<s>01±dddd"; `CommandQueue` clamps it to
+    /// `Clarifier.offsetRange`. The side is explicit (not the filter side
+    /// `CommandQueue` holds), so a command can't land on the other side.
+    case setClarifierOffset(side: FilterSide, hz: Int)
+    /// One side's RX clarifier on/off. "CF" sets RX and TX in one write,
+    /// so `CommandQueue` reads that side's TX enable from the rig first and
+    /// writes it back unchanged.
+    case setClarifierRX(side: FilterSide, on: Bool)
+    /// One side's TX clarifier on/off — same read-then-write as
+    /// `setClarifierRX`, keeping RX. Turning it on can move the transmit
+    /// frequency, so the hubs refuse it (and offset changes) while keyed.
+    case setClarifierTX(side: FilterSide, on: Bool)
     /// Squelch type, 0-5 (OFF/ENC/TSQ/DCS/PR FREQ/REV TONE) — see
     /// `RigState.squelchType`. Maps to the FTX-1's raw "CT" CAT command, P1
     /// fixed to "0" (MAIN-side).
@@ -321,6 +334,33 @@ public enum RigCommand: Sendable, Equatable {
     /// can't decode it and ignores it.
     case setTransmitEnabled(Bool)
 
+    /// The three clarifier commands.
+    public var isClarifierCommand: Bool {
+        switch self {
+        case .setClarifierOffset, .setClarifierRX, .setClarifierTX: return true
+        default: return false
+        }
+    }
+
+    /// RX CLAR on/off — the one clarifier command that can't move the
+    /// transmit frequency.
+    public var isClarifierRXOnly: Bool {
+        if case .setClarifierRX = self { return true }
+        return false
+    }
+
+    /// Wire payload for `.setClarifierOffset`.
+    private struct ClarifierOffsetPayload: Codable, Sendable, Equatable {
+        let side: FilterSide
+        let hz: Int
+    }
+
+    /// Wire payload for `.setClarifierRX`/`.setClarifierTX`.
+    private struct ClarifierEnablePayload: Codable, Sendable, Equatable {
+        let side: FilterSide
+        let on: Bool
+    }
+
     /// Wire payload for `.setMemoryScan`.
     private struct MemoryScanPayload: Codable, Sendable, Equatable {
         let direction: MemoryScanDirection
@@ -406,6 +446,9 @@ public enum RigCommand: Sendable, Equatable {
         case setTXW = "set_txw"
         case setTXSide = "set_tx_side"
         case setSplit = "set_split"
+        case setClarifierOffset = "set_clarifier_offset"
+        case setClarifierRX = "set_clarifier_rx"
+        case setClarifierTX = "set_clarifier_tx"
         case setSquelchType = "set_squelch_type"
         case setToneFreq = "set_tone_freq"
         case setDCSCode = "set_dcs_code"
@@ -549,6 +592,15 @@ extension RigCommand: Codable {
             self = .setTXSide(try container.decode(FilterSide.self, forKey: .value))
         case .setSplit:
             self = .setSplit(try container.decode(Bool.self, forKey: .value))
+        case .setClarifierOffset:
+            let payload = try container.decode(ClarifierOffsetPayload.self, forKey: .value)
+            self = .setClarifierOffset(side: payload.side, hz: payload.hz)
+        case .setClarifierRX:
+            let payload = try container.decode(ClarifierEnablePayload.self, forKey: .value)
+            self = .setClarifierRX(side: payload.side, on: payload.on)
+        case .setClarifierTX:
+            let payload = try container.decode(ClarifierEnablePayload.self, forKey: .value)
+            self = .setClarifierTX(side: payload.side, on: payload.on)
         case .setSquelchType:
             self = .setSquelchType(try container.decode(Int.self, forKey: .value))
         case .setToneFreq:
@@ -756,6 +808,15 @@ extension RigCommand: Codable {
         case .setSplit(let on):
             try container.encode(CommandName.setSplit, forKey: .cmd)
             try container.encode(on, forKey: .value)
+        case .setClarifierOffset(let side, let hz):
+            try container.encode(CommandName.setClarifierOffset, forKey: .cmd)
+            try container.encode(ClarifierOffsetPayload(side: side, hz: hz), forKey: .value)
+        case .setClarifierRX(let side, let on):
+            try container.encode(CommandName.setClarifierRX, forKey: .cmd)
+            try container.encode(ClarifierEnablePayload(side: side, on: on), forKey: .value)
+        case .setClarifierTX(let side, let on):
+            try container.encode(CommandName.setClarifierTX, forKey: .cmd)
+            try container.encode(ClarifierEnablePayload(side: side, on: on), forKey: .value)
         case .setTXW(let on):
             try container.encode(CommandName.setTXW, forKey: .cmd)
             try container.encode(on, forKey: .value)

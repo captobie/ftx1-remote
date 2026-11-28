@@ -135,6 +135,27 @@ public sealed record SetAntSelect(int Value) : IntCommand(Value) { public overri
 public sealed record SetTxw(bool On) : BoolCommand(On) { public override string Name => "set_txw"; }
 public sealed record SetTxSide(FilterSide Side) : SideCommand(Side) { public override string Name => "set_tx_side"; }
 public sealed record SetSplit(bool On) : BoolCommand(On) { public override string Name => "set_split"; }
+
+/// One side's clarifier offset (RigCommand.setClarifierOffset): `{side, hz}`.
+public sealed record SetClarifierOffset(FilterSide Side, int Hz) : RigCommand
+{
+    public override string Name => "set_clarifier_offset";
+    public override JsonNode? WireValue => new JsonObject { ["side"] = (int)Side, ["hz"] = Hz };
+}
+
+/// One side's RX or TX clarifier on/off (setClarifierRX/setClarifierTX):
+/// `{side, on}`.
+public sealed record SetClarifierRx(FilterSide Side, bool On) : RigCommand
+{
+    public override string Name => "set_clarifier_rx";
+    public override JsonNode? WireValue => new JsonObject { ["side"] = (int)Side, ["on"] = On };
+}
+
+public sealed record SetClarifierTx(FilterSide Side, bool On) : RigCommand
+{
+    public override string Name => "set_clarifier_tx";
+    public override JsonNode? WireValue => new JsonObject { ["side"] = (int)Side, ["on"] = On };
+}
 public sealed record SetSquelchType(int Value) : IntCommand(Value) { public override string Name => "set_squelch_type"; }
 /// Index into RigCtcssTone.AllValuesHz.
 public sealed record SetToneFrequency(int Value) : IntCommand(Value) { public override string Name => "set_tone_freq"; }
@@ -300,6 +321,21 @@ public static class RigCommandWire
         Bool("set_txw", b => new SetTxw(b));
         Side("set_tx_side", s => new SetTxSide(s));
         Bool("set_split", b => new SetSplit(b));
+        p["set_clarifier_offset"] = v =>
+        {
+            var o = Object(v);
+            return new SetClarifierOffset(ReadSide(Field(o, "side")), ReadInt(Field(o, "hz")));
+        };
+        p["set_clarifier_rx"] = v =>
+        {
+            var o = Object(v);
+            return new SetClarifierRx(ReadSide(Field(o, "side")), ReadBool(Field(o, "on")));
+        };
+        p["set_clarifier_tx"] = v =>
+        {
+            var o = Object(v);
+            return new SetClarifierTx(ReadSide(Field(o, "side")), ReadBool(Field(o, "on")));
+        };
         Int("set_squelch_type", i => new SetSquelchType(i));
         Int("set_tone_freq", i => new SetToneFrequency(i));
         Int("set_dcs_code", i => new SetDcsCode(i));
