@@ -64,8 +64,16 @@ public readonly record struct TransmitSignal(long FrequencyHz, RigMode? Mode, bo
     /// Every frequency the rig could transmit on: the dial, then the dial
     /// plus each TX clarifier offset (RigState.swift's
     /// transmitFrequencyCandidatesHz).
-    public IEnumerable<long> CandidateFrequenciesHz =>
-        new[] { FrequencyHz }.Concat((ClarifierOffsetsHz ?? []).Where(o => o != 0).Select(o => FrequencyHz + o)).Distinct();
+    /// A struct's lambdas can't capture `this`, so the frequency is copied
+    /// to a local first.
+    public IEnumerable<long> CandidateFrequenciesHz
+    {
+        get
+        {
+            var dialHz = FrequencyHz;
+            return new[] { dialHz }.Concat((ClarifierOffsetsHz ?? []).Where(o => o != 0).Select(o => dialHz + o)).Distinct().ToArray();
+        }
+    }
 
     /// Swift's RigMode raw value — what PrivilegeSegment.OnlyModes holds.
     /// Null while the mode isn't known.
