@@ -111,7 +111,7 @@ struct ContentView: View {
                             .foregroundStyle(hub.rigState.swr == nil ? secondaryStyle : AnyShapeStyle(.primary))
                             .fixedSize()
                     }
-                    VFODisplayBox(label: "MAIN", frequencyHz: hub.rigState.frequencyHz, isActive: true, mode: hub.rigState.mode.displayName, txRxLabel: hub.rigState.mainTxRxLabel, callsign: hub.rigState.mode == .c4fm ? hub.rigState.c4fmCallsign : (hub.rigState.aprsActive ? hub.rigState.aprsLastCallsign : nil), reflector: hub.rigState.mode == .c4fm ? hub.rigState.c4fmReflector : nil, aprsActive: hub.rigState.aprsActive, onSetFrequency: { hub.send(.setFrequency(hz: $0)) }, vfoMemoryMode: hub.rigState.vfoMemoryMode, memoryChannel: hub.rigState.memoryChannel, memoryChannelTag: hub.rigState.memoryChannelTag, onSetMemoryChannel: { hub.send(.setMemoryChannel($0)) }, onStepMemoryChannel: { hub.send(.stepMemoryChannel(up: $0)) }, memoryScan: hub.rigState.memoryScan(on: .main))
+                    VFODisplayBox(label: "MAIN", frequencyHz: hub.rigState.frequencyHz, isActive: true, mode: hub.rigState.mode.displayName, txRxLabel: hub.rigState.mainTxRxLabel, callsign: hub.rigState.mode == .c4fm ? hub.rigState.c4fmCallsign : (hub.rigState.aprsActive ? hub.rigState.aprsLastCallsign : nil), reflector: hub.rigState.mode == .c4fm ? hub.rigState.c4fmReflector : nil, aprsActive: hub.rigState.aprsActive, onSetFrequency: { hub.send(.setFrequency(hz: $0)) }, vfoMemoryMode: hub.rigState.vfoMemoryMode, memoryChannel: hub.rigState.memoryChannel, memoryChannelTag: hub.rigState.memoryChannelTag, onSetMemoryChannel: { hub.send(.setMemoryChannel($0)) }, onStepMemoryChannel: { hub.send(.stepMemoryChannel(up: $0)) }, memoryScan: hub.rigState.memoryScan(on: .main), clarifier: hub.rigState.mainClarifier)
                 }
                 GridRow(alignment: .top) {
                     channelControls(isSub: true)
@@ -185,6 +185,11 @@ struct ContentView: View {
                         IFNotchControl<HubService>()
                         Spacer()
                     }
+                    // Row 3: the clarifier of the same side.
+                    HStack(spacing: 16) {
+                        ClarifierControl<HubService>()
+                        Spacer()
+                    }
                 }
                 FilterSideSelector<HubService>()
                 FilterDisplayHost(frames: hub.scopeFrames, scopeMode: scopeDisplayMode)
@@ -251,9 +256,9 @@ struct ContentView: View {
     @ViewBuilder
     private var subVFOBox: some View {
         if hub.rigState.splitEnabled == true {
-            VFODisplayBox(label: "SPLIT", frequencyHz: hub.rigState.secondaryFrequencyHz, isActive: true, mode: hub.rigState.mode.displayName, txRxLabel: hub.rigState.subTxRxLabel, onSetFrequency: { hub.send(.setSecondaryFrequency(hz: $0)) })
+            VFODisplayBox(label: "SPLIT", frequencyHz: hub.rigState.secondaryFrequencyHz, isActive: true, mode: hub.rigState.mode.displayName, txRxLabel: hub.rigState.subTxRxLabel, onSetFrequency: { hub.send(.setSecondaryFrequency(hz: $0)) }, clarifier: hub.rigState.splitTransmitClarifier)
         } else {
-            VFODisplayBox(label: "SUB", frequencyHz: hub.rigState.secondaryFrequencyHz, isActive: hub.rigState.singleReceive != true, mode: hub.rigState.secondaryMode?.displayName ?? "—", txRxLabel: hub.rigState.subTxRxLabel, callsign: hub.rigState.secondaryMode == .c4fm ? hub.rigState.c4fmCallsign : (hub.rigState.aprsSubActive ? hub.rigState.aprsSubLastCallsign : nil), reflector: hub.rigState.secondaryMode == .c4fm ? hub.rigState.c4fmReflector : nil, aprsActive: hub.rigState.aprsSubActive, onSetFrequency: { hub.send(.setSecondaryFrequency(hz: $0)) }, vfoMemoryMode: hub.rigState.subVfoMemoryMode, memoryChannel: hub.rigState.subMemoryChannel, memoryChannelTag: hub.rigState.subMemoryChannelTag, onSetMemoryChannel: { hub.send(.setSubMemoryChannel($0)) }, onStepMemoryChannel: { hub.send(.stepSubMemoryChannel(up: $0)) }, memoryScan: hub.rigState.memoryScan(on: .sub))
+            VFODisplayBox(label: "SUB", frequencyHz: hub.rigState.secondaryFrequencyHz, isActive: hub.rigState.singleReceive != true, mode: hub.rigState.secondaryMode?.displayName ?? "—", txRxLabel: hub.rigState.subTxRxLabel, callsign: hub.rigState.secondaryMode == .c4fm ? hub.rigState.c4fmCallsign : (hub.rigState.aprsSubActive ? hub.rigState.aprsSubLastCallsign : nil), reflector: hub.rigState.secondaryMode == .c4fm ? hub.rigState.c4fmReflector : nil, aprsActive: hub.rigState.aprsSubActive, onSetFrequency: { hub.send(.setSecondaryFrequency(hz: $0)) }, vfoMemoryMode: hub.rigState.subVfoMemoryMode, memoryChannel: hub.rigState.subMemoryChannel, memoryChannelTag: hub.rigState.subMemoryChannelTag, onSetMemoryChannel: { hub.send(.setSubMemoryChannel($0)) }, onStepMemoryChannel: { hub.send(.stepSubMemoryChannel(up: $0)) }, memoryScan: hub.rigState.memoryScan(on: .sub), clarifier: hub.rigState.subClarifier)
         }
     }
 

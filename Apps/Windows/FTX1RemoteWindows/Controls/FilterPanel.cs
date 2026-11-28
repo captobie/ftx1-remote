@@ -70,6 +70,15 @@ public sealed class FilterPanel : UserControl
     private readonly ToggleButton _narrowToggle = new() { Content = "N/W", VerticalAlignment = VerticalAlignment.Center };
     private readonly ToggleSliderRow _notchRow;
 
+    // CLAR (row 3): the selected side's clarifier, the Mac's ClarifierControl.
+    private readonly StackPanel _clarifierGroup = new() { Orientation = Orientation.Horizontal, Spacing = 6 };
+    private readonly ToggleButton _clarRxToggle = new() { Content = "RX", VerticalAlignment = VerticalAlignment.Center };
+    private readonly ToggleButton _clarTxToggle = new() { Content = "TX", VerticalAlignment = VerticalAlignment.Center };
+    private readonly CommitSlider _clarSlider;
+    private readonly TextBlock _clarLabel = ValueLabel(72);
+    private readonly Button _clarClearButton = new() { Content = Loc.S("filterPanel.clarifierClear"), VerticalAlignment = VerticalAlignment.Center };
+    private readonly List<Button> _clarNudges = [];
+
     private readonly ToggleButton _mainSideButton = SideButton(FilterSide.Main);
     private readonly ToggleButton _subSideButton = SideButton(FilterSide.Sub);
 
@@ -81,6 +90,12 @@ public sealed class FilterPanel : UserControl
 
     /// A command or read failed; MainWindow shows it on its status line.
     public event Action<string>? StatusMessage;
+
+    /// Whether this app is keying the rig right now (MainWindow's PTT and
+    /// transmit senders); with the rig's own PTT/MOX it locks the
+    /// clarifier's offset and TX CLAR, which would move the transmit
+    /// frequency after the gate checked it.
+    public Func<bool>? IsTransmitting { get; set; }
 
     public FilterPanel(RigState state)
     {
@@ -136,6 +151,31 @@ public sealed class FilterPanel : UserControl
         ToolTipService.SetToolTip(_narrowToggle, Loc.S("filterPanel.narrowFilterOnOff"));
         _narrowToggle.Click += (_, _) => _ = SetNarrowAsync(_state.NarrowEnabled != true);
 
+        _clarSlider = new CommitSlider(-Clarifier.SliderMaxHz, Clarifier.SliderMaxHz, Clarifier.StepHz, 160, Loc.S("filterPanel.clarifierOffset"),
+            rigValue: () => _state.ClarifierFor(_state.FilterSide)?.OffsetHz,
+            onChanging: hz => _clarLabel.Text = Clarifier.Label(Clarifier.Clamped(hz)),
+            onCommit: hz => _ = SetClarifierOffsetAsync(_state.FilterSide, hz));
+        ToolTipService.SetToolTip(_clarRxToggle, Loc.S("filterPanel.clarifierRxHelp"));
+        ToolTipService.SetToolTip(_clarTxToggle, Loc.S("filterPanel.clarifierTxHelp"));
+        ToolTipService.SetToolTip(_clarClearButton, Loc.S("filterPanel.clarifierClearHelp"));
+        _clarRxToggle.Click += (_, _) => _ = SetClarifierRxAsync(_state.FilterSide, _state.ClarifierFor(_state.FilterSide)?.RxOn != true);
+        _clarTxToggle.Click += (_, _) => _ = SetClarifierTxAsync(_state.FilterSide, _state.ClarifierFor(_state.FilterSide)?.TxOn != true);
+        _clarClearButton.Click += (_, _) => _ = SetClarifierOffsetAsync(_state.FilterSide, 0);
+        _clarifierGroup.Children.Add(Caption("CLAR"));
+        _clarifierGroup.Children.Add(_clarRxToggle);
+        _clarifierGroup.Children.Add(_clarTxToggle);
+        foreach (var delta in new[] { -100, -10 })
+        {
+            _clarifierGroup.Children.Add(NudgeButton(delta));
+        }
+        _clarifierGroup.Children.Add(_clarSlider.Slider);
+        foreach (var delta in new[] { 10, 100 })
+        {
+            _clarifierGroup.Children.Add(NudgeButton(delta));
+        }
+        _clarifierGroup.Children.Add(_clarLabel);
+        _clarifierGroup.Children.Add(_clarClearButton);
+
         _mainSideButton.Click += (_, _) => SelectSide(FilterSide.Main);
         _subSideButton.Click += (_, _) => SelectSide(FilterSide.Sub);
 
@@ -146,7 +186,7 @@ public sealed class FilterPanel : UserControl
             Spacing = 20,
             Children = { _contourRow.Panel, _apfRow.Panel, _narrowToggle, _notchRow.Panel },
         };
-        var rows = new StackPanel { Spacing = 8, VerticalAlignment = VerticalAlignment.Center, Children = { row1, row2 } };
+        var rows = new StackPanel { Spacing = 8, VerticalAlignment = VerticalAlignment.Center, Children = { row1, row2, _clarifierGroup } };
         var sides = new StackPanel
         {
             Spacing = 4,
@@ -203,6 +243,8 @@ public sealed class FilterPanel : UserControl
     public void ClearState()
     {
         ClearFilterFields();
+        _state.MainClarifier = null;
+        _state.SubClarifier = null;
         _state.SubMode = null;
         _singleReceive = null;
         RefreshUI();
@@ -223,6 +265,31 @@ public sealed class FilterPanel : UserControl
     }
 
     // Reads
+
+    /// Both clarifiers ("IF"/"OI"), every fast poll — a TX CLAR change on
+    /// the front panel moves the transmit frequency, so the gate and the
+    /// VFO boxes' warning should see it at once. A read that straddled a
+    /// clarifier command is dropped; a failed one keeps the last value.
+    public async Task RefreshClarifiersAsync(RigctldClient client)
+    {
+        var generationAtStart = _generation;
+        ClarifierState? main = null, sub = null;
+        try
+        {
+            main = await client.GetClarifierAsync(FilterSide.Main);
+            sub = await client.GetClarifierAsync(FilterSide.Sub);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write($"poll: clarifier read failed: {ex.Message}");
+        }
+        if (generationAtStart != _generation || !ReferenceEquals(client, _client))
+        {
+            return;
+        }
+        _state.MainClarifier = main ?? _state.MainClarifier;
+        _state.SubClarifier = sub ?? _state.SubClarifier;
+    }
 
     /// Reads the selected side's filter state — the slow poll tier, and the
     /// fast paths below. Same in-flight/pending shape as MenuGrid's: a
@@ -542,6 +609,81 @@ public sealed class FilterPanel : UserControl
         return true;
     }
 
+    // The clarifier — per side, given explicitly (the hub's commands name
+    // theirs); this row passes the selected filter side.
+
+    private bool ClarifierLocked => IsTransmitting?.Invoke() == true || _state.Ptt || _state.MoxEnabled == true;
+
+    public Task SetClarifierOffsetAsync(FilterSide side, int hz)
+    {
+        if (ClarifierLocked)
+        {
+            StatusMessage?.Invoke(Loc.S("filterPanel.clarifierLocked"));
+            return Task.CompletedTask;
+        }
+        var value = Clarifier.Clamped(hz);
+        return SendClarifierAsync(
+            () => _state.SetClarifier(side, (_state.ClarifierFor(side) ?? new ClarifierState(0, false, false)) with { OffsetHz = value }),
+            c => c.SetClarifierOffsetAsync(side, value));
+    }
+
+    public Task SetClarifierRxAsync(FilterSide side, bool on) =>
+        SendClarifierAsync(
+            () => { if (_state.ClarifierFor(side) is { } c) _state.SetClarifier(side, c with { RxOn = on }); },
+            c => c.SetClarifierEnableAsync(side, rx: on));
+
+    public Task SetClarifierTxAsync(FilterSide side, bool on)
+    {
+        if (ClarifierLocked)
+        {
+            StatusMessage?.Invoke(Loc.S("filterPanel.clarifierLocked"));
+            return Task.CompletedTask;
+        }
+        return SendClarifierAsync(
+            () => { if (_state.ClarifierFor(side) is { } c) _state.SetClarifier(side, c with { TxOn = on }); },
+            c => c.SetClarifierEnableAsync(side, tx: on));
+    }
+
+    private async Task SendClarifierAsync(Action applyOptimistic, Func<RigctldClient, Task> command)
+    {
+        if (_client is not { } client)
+        {
+            RefreshUI();
+            return;
+        }
+        _generation++;
+        applyOptimistic();
+        RefreshUI();
+        ClarifierChanged?.Invoke();
+        try
+        {
+            await command(client);
+        }
+        catch (Exception ex)
+        {
+            StatusMessage?.Invoke(Loc.F("filterPanel.xFailedY", Loc.S("filterPanel.clarifier"), ex.Message));
+        }
+        _generation++;
+    }
+
+    /// A clarifier command was applied here (optimistically): MainWindow
+    /// re-checks the transmit controls and the VFO boxes' warning.
+    public event Action? ClarifierChanged;
+
+    private Button NudgeButton(int delta)
+    {
+        var button = new Button
+        {
+            Content = delta > 0 ? $"+{delta}" : $"−{-delta}",
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        AutomationProperties.SetName(button, Loc.F("filterPanel.clarifierNudge", Clarifier.Label(delta)));
+        button.Click += (_, _) =>
+            _ = SetClarifierOffsetAsync(_state.FilterSide, (_state.ClarifierFor(_state.FilterSide)?.OffsetHz ?? 0) + delta);
+        _clarNudges.Add(button);
+        return button;
+    }
+
     // UI
 
     /// Re-renders every control and the display from RigState. Called after
@@ -606,6 +748,33 @@ public sealed class FilterPanel : UserControl
 
         // NOTCH
         _notchRow.Update(visible: hasFilter, enabled: IFNotch.IsSupported(mode));
+
+        // CLAR, the selected side's.
+        var clarifier = _state.ClarifierFor(_state.FilterSide);
+        var clarLocked = ClarifierLocked;
+        _clarRxToggle.IsChecked = clarifier?.RxOn == true;
+        _clarRxToggle.IsEnabled = clarifier is not null;
+        _clarTxToggle.IsChecked = clarifier?.TxOn == true;
+        _clarTxToggle.IsEnabled = clarifier is not null && !clarLocked;
+        _clarSlider.Slider.IsEnabled = clarifier is not null && !clarLocked;
+        _clarSlider.SetFromRig(clarifier?.OffsetHz, idle: 0);
+        foreach (var nudge in _clarNudges)
+        {
+            nudge.IsEnabled = clarifier is not null && !clarLocked;
+        }
+        if (!_clarSlider.IsDragging)
+        {
+            _clarLabel.Text = Clarifier.Label(clarifier?.OffsetHz);
+        }
+        if (clarifier is { ShiftsTransmit: true })
+        {
+            _clarLabel.Foreground = new SolidColorBrush(Colors.DarkOrange);
+        }
+        else
+        {
+            _clarLabel.ClearValue(TextBlock.ForegroundProperty);
+        }
+        _clarClearButton.IsEnabled = clarifier is { OffsetHz: not 0 } && !clarLocked;
 
         // MAIN / SUB
         _mainSideButton.IsChecked = _state.FilterSide == FilterSide.Main;

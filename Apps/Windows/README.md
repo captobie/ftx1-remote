@@ -1842,6 +1842,24 @@ right of the mode picker in the Mode / PTT row.
 - Strings: `tune.*` keys in all three resx files, copied from the Mac's
   catalog. No Desktop hub command: the iPad has no TUNE button.
 
+## Clarifier (2026-11-28; unit tests written, not yet built or run on the PC)
+
+The Mac's clarifier (repo root CLAUDE.md, "Clarifier"), ported: a third
+Filter row (`Controls/FilterPanel.cs`: CLAR, RX/TX toggles, −100/−10,
+slider, +10/+100, the signed offset, CLEAR) for the selected filter side;
+both sides read every poll through "IF"/"OI" (`FilterPanel.
+RefreshClarifiersAsync`); "TX CLAR +150 Hz" (orange while it moves the
+transmitter) on the VFO boxes' reflector line. `Models/Clarifier.cs` is
+`Clarifier.swift` translated (the Swift file stays the source of truth).
+The transmit gate checks the frequency read plus the real transmit
+frequency (`TransmitSignal.ClarifierOffsetsHz`: read − RX offset + TX
+offset, since "FA" answers the clarified receive frequency with RX CLAR
+on; in split either side's TX offset), and
+the mid-transmission unkey also runs while a TX offset is on with the
+guardrail off. Offset and TX CLAR are refused while keyed. Hub: the
+three new commands go to the panel's setters. Tests:
+`ClarifierTests.cs`; `HubCommandTests` now expects 76 commands.
+
 ## Split (2026-11-01; unit-tested, checked in the built app against a stand-in rigctld, then on the rig over the Pi, then tested by the user on the rig the same day, working)
 
 The Mac's split (repo root CLAUDE.md, "Split"), ported in

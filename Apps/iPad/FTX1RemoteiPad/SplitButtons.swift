@@ -53,6 +53,6 @@ struct SplitVFOBox: View {
     let onSetFrequency: ((Int) -> Void)?
 
     var body: some View {
-        VFODisplayBox(label: "SPLIT", frequencyHz: state.secondaryFrequencyHz, isActive: true, mode: state.mode.displayName, txRxLabel: state.subTxRxLabel, onSetFrequency: onSetFrequency)
+        VFODisplayBox(label: "SPLIT", frequencyHz: state.secondaryFrequencyHz, isActive: true, mode: state.mode.displayName, txRxLabel: state.subTxRxLabel, onSetFrequency: onSetFrequency, clarifier: state.splitTransmitClarifier)
     }
 }

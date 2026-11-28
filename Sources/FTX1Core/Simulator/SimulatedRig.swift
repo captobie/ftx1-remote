@@ -186,6 +186,9 @@ public final class SimulatedRig: @unchecked Sendable {
         "CO00": "0000", "CO01": "1000", "CO02": "0000", "CO03": String(format: "%04d", IFContour.apfCode(forHz: 0)),
         "CO10": "0000", "CO11": "1000", "CO12": "0000", "CO13": String(format: "%04d", IFContour.apfCode(forHz: 0)),
         "NA0": "0", "NA1": "0",
+        // Clarifier, per side: "CF<s>00" = RX, TX, "000"; "CF<s>01" = the
+        // signed offset (answers seen on the rig, 2026-11-28).
+        "CF000": "00000", "CF001": "+0000", "CF100": "00000", "CF101": "+0000",
     ]
 
     /// The Deep Settings catalog's items at a plausible value each, plus
@@ -296,6 +299,12 @@ public final class SimulatedRig: @unchecked Sendable {
     private func elapsedLocked() -> TimeInterval { clock() - startTime }
 
     private var cwPitchHz: Int { 300 + (Int(registers["KP"] ?? "40") ?? 40) * 10 }
+
+    /// The RX clarifier offset while RX CLAR is on, else 0.
+    private func rxClarifierHz(side: Int) -> Int {
+        guard registers["CF\(side)00"]?.first == "1", let offset = Int(registers["CF\(side)01"] ?? "") else { return 0 }
+        return offset
+    }
 
     private func effective(_ side: Int) -> (hz: Int, mode: Character) {
         let receiver = receivers[side]
@@ -415,7 +424,9 @@ public final class SimulatedRig: @unchecked Sendable {
 
     private func answer(_ body: String, now: TimeInterval) -> String? {
         switch body {
-        case "FA": return "FA" + String(format: "%09d", effective(0).hz) + ";"
+        // With RX CLAR on the real rig answers "FA" with the clarified
+        // receive frequency (2026-11-28); "IF" keeps the VFO.
+        case "FA": return "FA" + String(format: "%09d", effective(0).hz + rxClarifierHz(side: 0)) + ";"
         case "FB": return "FB" + String(format: "%09d", secondaryVFOHz) + ";"
         case "MD0": return "MD0\(effective(0).mode);"
         case "MD1": return "MD1\(effective(1).mode);"
@@ -437,6 +448,16 @@ public final class SimulatedRig: @unchecked Sendable {
             let side = body == "MC0" ? 0 : 1
             return body + String(format: "%05d", receivers[side].channel) + ";"
         case "TX": return "TX\(isTransmitting(now) ? 1 : 0);"
+        case "IF", "OI":
+            // The rig's own layout: channel (5), frequency (9), clarifier
+            // offset (±dddd), RX, TX, mode, then five fields this doesn't
+            // model.
+            let side = body == "IF" ? 0 : 1
+            let channel = receivers[side].memory ? String(format: "%05d", receivers[side].channel) : "00000"
+            let enables = registers["CF\(side)00"] ?? "00000"
+            return body + channel + String(format: "%09d", effective(side).hz)
+                + (registers["CF\(side)01"] ?? "+0000") + String(enables.prefix(2))
+                + "\(effective(side).mode)" + "00000;"
         case "SH0", "SH1":
             let side = body == "SH0" ? 0 : 1
             return body + width(side: side) + ";"

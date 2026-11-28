@@ -353,6 +353,15 @@ public actor CommandQueue {
         case .setSplit(let on):
             // "ST" is a bare boolean like "TS" below, no P1.
             try await rigctld.setRawBool("ST", on)
+        case .setClarifierOffset(let side, let hz):
+            try await rigctld.setClarifierOffset(side: side, hz: Clarifier.clamped(hz))
+        case .setClarifierRX(let side, let on):
+            // "CF" sets both enables at once: the other one is read from
+            // the rig right here, inside the queue, so nothing else can
+            // land between the read and the write.
+            try await rigctld.setClarifierEnable(side: side, rx: on)
+        case .setClarifierTX(let side, let on):
+            try await rigctld.setClarifierEnable(side: side, tx: on)
         case .setTXW(let on):
             // "TS" has no MAIN/SUB P1 selector at all — a bare boolean like
             // "MX"/"VX", not baked into a fixed-P1 mnemonic like most of the

@@ -325,6 +325,10 @@ public sealed class RigCommandDispatcher(IHubRigHost host)
             case SetApf c: await filter.SetApfAsync(c.On); break;
             case SetApfOffset c: await filter.SetApfOffsetAsync(c.Value); break;
             case SetNarrow c: await filter.SetNarrowAsync(c.On); break;
+            // The clarifier row's setters (refused there while keyed).
+            case SetClarifierOffset c: await filter.SetClarifierOffsetAsync(c.Side, c.Hz); break;
+            case SetClarifierRx c: await filter.SetClarifierRxAsync(c.Side, c.On); break;
+            case SetClarifierTx c: await filter.SetClarifierTxAsync(c.Side, c.On); break;
             case SetFilterSide c:
                 if (!filter.SelectSide(c.Side))
                 {

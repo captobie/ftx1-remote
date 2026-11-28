@@ -40,6 +40,11 @@
     "ifShiftHz" : -120,
     "keyerEnabled" : true,
     "lastUpdated" : 813758400,
+    "mainClarifier" : {
+      "offsetHz" : -150,
+      "rxOn" : true,
+      "txOn" : false
+    },
     "memoryChannel" : 2,
     "memoryChannelTag" : "RPT 2M",
     "memoryScan" : "paused",
@@ -66,6 +71,11 @@
     "smeterDb" : -12.5,
     "splitEnabled" : false,
     "squelchType" : 1,
+    "subClarifier" : {
+      "offsetHz" : 9990,
+      "rxOn" : false,
+      "txOn" : true
+    },
     "subMemoryChannel" : 100,
     "subMemoryChannelTag" : "NOAA",
     "subSmeterDb" : 3.25,

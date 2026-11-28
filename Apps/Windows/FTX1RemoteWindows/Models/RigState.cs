@@ -185,6 +185,25 @@ public sealed class RigState
     public int? FilterWidthIndex { get; set; }
     /// "IS<side>0", -1200..1200 Hz.
     public int? IfShiftHz { get; set; }
+    /// Each side's clarifier ("IF"/"OI", set with "CF") — not the selected
+    /// filter side's like the fields around it: both are read every poll.
+    /// Null until read.
+    public ClarifierState? MainClarifier { get; set; }
+    public ClarifierState? SubClarifier { get; set; }
+
+    public ClarifierState? ClarifierFor(FilterSide side) => side == FilterSide.Main ? MainClarifier : SubClarifier;
+
+    public void SetClarifier(FilterSide side, ClarifierState? value)
+    {
+        if (side == FilterSide.Main)
+        {
+            MainClarifier = value;
+        }
+        else
+        {
+            SubClarifier = value;
+        }
+    }
     /// "BP<side>0" manual notch (a 3-digit on/off field).
     public bool? NotchEnabled { get; set; }
     /// "BP<side>1", 10-3200 Hz.

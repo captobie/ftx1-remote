@@ -701,6 +701,20 @@ public final class PiDirectViewModel: ObservableObject {
             return
         case _ where readsFilters && command.isFilterSideCommand:
             break
+        case _ where readsFilters && command.isClarifierCommand:
+            // The clarifier, with the filter block (iPad). An offset or TX
+            // CLAR change moves the transmit frequency: not while keyed.
+            if !command.isClarifierRXOnly, !rigState.canChangeClarifierTransmit {
+                logger.notice("refusing clarifier change while transmitting: \(String(describing: command), privacy: .public)")
+                return
+            }
+            rigState.applyClarifierCommand(command)
+            commandGeneration += 1
+            Task {
+                await queue.enqueue(command)
+                await MainActor.run { self.commandGeneration += 1 }
+            }
+            return
         default:
             // RX-only proof of concept — see the type's doc comment.
             logger.notice("ignoring unsupported command \(String(describing: command), privacy: .public)")
@@ -1208,6 +1222,15 @@ public final class PiDirectViewModel: ObservableObject {
                 filterReadCursor = (filterReadCursor + 1) % reads.count
             }
             state.applyFilterSnapshot(snapshot, mode: mode)
+            // Both clarifiers every tick ("IF"/"OI", one read each): the TX
+            // CLAR offset feeds the transmit gate, so a front-panel change
+            // should show within a second.
+            if let main = (try? await rigctld.getClarifier(side: .main)).flatMap({ $0 }) {
+                state.mainClarifier = main
+            }
+            if let sub = (try? await rigctld.getClarifier(side: .sub)).flatMap({ $0 }) {
+                state.subClarifier = sub
+            }
         }
         tick += 1
 

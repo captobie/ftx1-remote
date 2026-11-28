@@ -159,6 +159,12 @@
   <data name="buttonValueColor.yellow" xml:space="preserve">
     <value>Amarillo</value>
   </data>
+  <data name="clarifierIndicator.rx" xml:space="preserve">
+    <value>RX CLAR {0}</value>
+  </data>
+  <data name="clarifierIndicator.tx" xml:space="preserve">
+    <value>TX CLAR {0}</value>
+  </data>
   <data name="common.addToFavorites" xml:space="preserve">
     <value>Añadir a Favoritos</value>
   </data>
@@ -812,6 +818,30 @@
   </data>
   <data name="filterPanel.center" xml:space="preserve">
     <value>Centro</value>
+  </data>
+  <data name="filterPanel.clarifier" xml:space="preserve">
+    <value>Clarificador</value>
+  </data>
+  <data name="filterPanel.clarifierClear" xml:space="preserve">
+    <value>BORRAR</value>
+  </data>
+  <data name="filterPanel.clarifierClearHelp" xml:space="preserve">
+    <value>Poner el desplazamiento del clarificador a 0</value>
+  </data>
+  <data name="filterPanel.clarifierLocked" xml:space="preserve">
+    <value>El desplazamiento del clarificador y TX CLAR no se pueden cambiar mientras se transmite</value>
+  </data>
+  <data name="filterPanel.clarifierNudge" xml:space="preserve">
+    <value>Clarificador {0}</value>
+  </data>
+  <data name="filterPanel.clarifierOffset" xml:space="preserve">
+    <value>Desplazamiento del clarificador</value>
+  </data>
+  <data name="filterPanel.clarifierRxHelp" xml:space="preserve">
+    <value>Clarificador de RX sí/no: desplaza lo que oye este receptor según el desplazamiento</value>
+  </data>
+  <data name="filterPanel.clarifierTxHelp" xml:space="preserve">
+    <value>Clarificador de TX sí/no: desplaza la frecuencia de transmisión de este lado según el desplazamiento. Bloqueado mientras se transmite</value>
   </data>
   <data name="filterPanel.contourOnOff" xml:space="preserve">
     <value>Contour sí/no</value>
@@ -2616,6 +2646,12 @@
   </data>
   <data name="themePresets.icyMint" xml:space="preserve">
     <value>Menta helada</value>
+  </data>
+  <data name="transmitGate.clarifierOutsideBand" xml:space="preserve">
+    <value>Transmisión desactivada: con el clarificador, el equipo transmite en {0} MHz, fuera de una banda de radioaficionado</value>
+  </data>
+  <data name="transmitGate.clarifierOutsidePrivileges" xml:space="preserve">
+    <value>Transmisión desactivada: con el clarificador, {0} en {1} MHz queda fuera de los privilegios de {2}</value>
   </data>
   <data name="transmitGate.transmitDisabled" xml:space="preserve">
     <value>Transmisión desactivada</value>

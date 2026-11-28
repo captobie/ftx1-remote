@@ -50,6 +50,7 @@ Conventions used throughout:
 | Phone / Data (emissions) | Sprechfunk / Daten | Fonía / Datos | |
 | Privileges (license) | Berechtigungen | Privilegios | |
 | Custom (license table) | Eigene | Personalizado | |
+| clarifier (CLAR) / offset | Clarifier / Versatz | clarificador / desplazamiento | Added 2026-11-28. The button stays "CLAR" (the rig's own label); de hams say "Clarifier" or "RIT", es "clarificador". CLEAR = LÖSCHEN / BORRAR. |
 | Polling (Settings tab) | Abfrage | Sondeo | |
 | prosigns | Betriebszeichen | prosignos | |
 | Done (sheet button) | Fertig | OK | Apple's macOS/iOS Spanish uses "OK" for Done; "Listo" is the alternative. |
@@ -114,6 +115,7 @@ Conventions, the same as es/de:
 | Their call | Corrispondente | Correspondant | Short field label for the QSO partner. |
 | grid square | locatore | locator | fr hams say "locator"; it "locatore" (or "QTH locator"). |
 | Logbook (Settings tab) / log | Log | Journal | it hams say "log"; fr "journal de trafic", shortened to "Journal". |
+| clarifier (CLAR) / offset | clarifier / scostamento | clarifier / écart | Added 2026-11-28. The button stays "CLAR"; CLEAR = AZZERA / EFFACER. |
 | log (verb) | registrare | enregistrer | fr "enregistrer" also means "save" and "record"; "loguer" is the slang alternative. |
 | worked before | già collegato | déjà contacté | |
 | keyer | keyer | keyer | Kept English. Alternatives: it "manipolatore elettronico", fr "manipulateur électronique". |

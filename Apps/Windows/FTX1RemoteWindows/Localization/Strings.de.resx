@@ -159,6 +159,12 @@
   <data name="buttonValueColor.yellow" xml:space="preserve">
     <value>Gelb</value>
   </data>
+  <data name="clarifierIndicator.rx" xml:space="preserve">
+    <value>RX CLAR {0}</value>
+  </data>
+  <data name="clarifierIndicator.tx" xml:space="preserve">
+    <value>TX CLAR {0}</value>
+  </data>
   <data name="common.addToFavorites" xml:space="preserve">
     <value>Zu Favoriten hinzufügen</value>
   </data>
@@ -812,6 +818,30 @@
   </data>
   <data name="filterPanel.center" xml:space="preserve">
     <value>Mitte</value>
+  </data>
+  <data name="filterPanel.clarifier" xml:space="preserve">
+    <value>Clarifier</value>
+  </data>
+  <data name="filterPanel.clarifierClear" xml:space="preserve">
+    <value>LÖSCHEN</value>
+  </data>
+  <data name="filterPanel.clarifierClearHelp" xml:space="preserve">
+    <value>Clarifier-Versatz auf 0 setzen</value>
+  </data>
+  <data name="filterPanel.clarifierLocked" xml:space="preserve">
+    <value>Clarifier-Versatz und TX CLAR lassen sich während des Sendens nicht ändern</value>
+  </data>
+  <data name="filterPanel.clarifierNudge" xml:space="preserve">
+    <value>Clarifier {0}</value>
+  </data>
+  <data name="filterPanel.clarifierOffset" xml:space="preserve">
+    <value>Clarifier-Versatz</value>
+  </data>
+  <data name="filterPanel.clarifierRxHelp" xml:space="preserve">
+    <value>RX-Clarifier ein/aus: verschiebt den Empfang dieses Empfängers um den Versatz</value>
+  </data>
+  <data name="filterPanel.clarifierTxHelp" xml:space="preserve">
+    <value>TX-Clarifier ein/aus: verschiebt die Sendefrequenz dieser Seite um den Versatz. Während des Sendens gesperrt</value>
   </data>
   <data name="filterPanel.contourOnOff" xml:space="preserve">
     <value>Contour ein/aus</value>
@@ -2616,6 +2646,12 @@
   </data>
   <data name="themePresets.icyMint" xml:space="preserve">
     <value>Eisminze</value>
+  </data>
+  <data name="transmitGate.clarifierOutsideBand" xml:space="preserve">
+    <value>Senden gesperrt: mit dem Clarifier sendet das Gerät auf {0} MHz, außerhalb eines Amateurfunkbands</value>
+  </data>
+  <data name="transmitGate.clarifierOutsidePrivileges" xml:space="preserve">
+    <value>Senden gesperrt: mit dem Clarifier liegt {0} auf {1} MHz außerhalb der Berechtigung {2}</value>
   </data>
   <data name="transmitGate.transmitDisabled" xml:space="preserve">
     <value>Senden gesperrt</value>
