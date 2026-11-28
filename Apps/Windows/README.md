@@ -1842,7 +1842,7 @@ right of the mode picker in the Mode / PTT row.
 - Strings: `tune.*` keys in all three resx files, copied from the Mac's
   catalog. No Desktop hub command: the iPad has no TUNE button.
 
-## Clarifier (2026-11-28; unit tests written, not yet built or run on the PC)
+## Clarifier (2026-11-28; built and tested by the user on the PC the same day, working)
 
 The Mac's clarifier (repo root CLAUDE.md, "Clarifier"), ported: a third
 Filter row (`Controls/FilterPanel.cs`: CLAR, RX/TX toggles, −100/−10,

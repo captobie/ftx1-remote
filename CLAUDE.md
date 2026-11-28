@@ -3500,7 +3500,7 @@ raspberrypi), unlike the WebSDR window, which embeds the page. Tools →
 
 ## TXW (MENU grid SSB 21, 2026-11-27; enabled — "TS" was wired and rig-confirmed 2026-08-29 but shown disabled; now a toggle on Mac/iPad (both routes, Pi direct reads it with the menu settings) and Windows (grid toggle, SSB-page read, hub push + dispatch through MenuGrid). Not re-tested on the rig; Windows not built.)
 
-## Clarifier (CLAR, all apps, 2026-11-28; unit-tested, all three Apple apps built, MAIN's CAT behavior probed on the rig — display/tone, SUB and anything keyed not yet; Windows not built)
+## Clarifier (CLAR, all apps, 2026-11-28; unit-tested, MAIN's CAT behavior probed on the rig, then tested by the user on the Mac and on Windows the same day, working — SUB and anything keyed not yet)
 
 User request: RX, TX and RX+TX clarifier per side, on every route.
 
