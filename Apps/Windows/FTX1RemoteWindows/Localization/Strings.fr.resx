@@ -1456,7 +1456,7 @@
     <value>Échanger le canal audio joué comme Main et comme Sub : à utiliser si l'audio ne correspond pas au VFO sous lequel il se trouve.</value>
   </data>
   <data name="mainWindow.switchMAINBetweenVFO" xml:space="preserve">
-    <value>Basculer MAIN entre VFO et mode mémoire (V/M du poste)</value>
+    <value>Basculer MAIN ou SUB entre VFO et mode mémoire (V/M du poste)</value>
   </data>
   <data name="mainWindow.switchTheTransmitSide" xml:space="preserve">
     <value>Basculer le côté émission entre MAIN et SUB</value>

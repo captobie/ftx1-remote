@@ -490,6 +490,7 @@ public sealed partial class MainWindow : IHubRigHost
     Task IHubRigHost.SetTxSideAsync(bool sub) => SetTxSideAsync(sub);
     Task IHubRigHost.SetSplitAsync(bool on) => SetSplitAsync(on);
     Task IHubRigHost.SetVfoMemoryModeAsync(bool memory) => SetVfoMemoryModeAsync(memory);
+    Task IHubRigHost.SetSubVfoMemoryModeAsync(bool memory) => SetSubVfoMemoryModeAsync(memory);
     Task IHubRigHost.SetMemoryChannelAsync(bool sub, int channel) => SetMemoryChannelAsync(sub, channel);
     Task IHubRigHost.StepMemoryChannelAsync(bool sub, bool up) => StepMemoryChannelAsync(sub, up);
     Task IHubRigHost.RecallMemoryChannelAsync(int channel, bool sub) => RecallMemoryChannelAsync(channel, sub);

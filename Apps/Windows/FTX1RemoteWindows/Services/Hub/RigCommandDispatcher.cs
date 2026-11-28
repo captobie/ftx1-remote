@@ -45,6 +45,8 @@ public interface IHubRigHost
     /// Refused while transmitting or scanning, as on the window's button.
     Task SetSplitAsync(bool on);
     Task SetVfoMemoryModeAsync(bool memory);
+    /// Refused in split and single-receive display, as on the window's menu.
+    Task SetSubVfoMemoryModeAsync(bool memory);
     Task SetMemoryChannelAsync(bool sub, int channel);
     Task StepMemoryChannelAsync(bool sub, bool up);
     Task RecallMemoryChannelAsync(int channel, bool sub);
@@ -338,6 +340,7 @@ public sealed class RigCommandDispatcher(IHubRigHost host)
 
             // Memory channels and scan
             case SetVfoMemoryMode c: await host.SetVfoMemoryModeAsync(c.On); break;
+            case SetSubVfoMemoryMode c: await host.SetSubVfoMemoryModeAsync(c.On); break;
             case SetMemoryChannel c: await host.SetMemoryChannelAsync(sub: false, c.Value); break;
             case SetSubMemoryChannel c: await host.SetMemoryChannelAsync(sub: true, c.Value); break;
             case StepMemoryChannel c: await host.StepMemoryChannelAsync(sub: false, up: c.On); break;

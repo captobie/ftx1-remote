@@ -64,7 +64,7 @@ public static class HubCommandPolicy
         {
             SetFrequency or SetMode or SetBand or SwapActiveVfo or StepMemoryChannel => HubScanStop.Restore,
             SetVfoMemoryMode or SetMemoryChannel => scanSub ? null : HubScanStop.Restore,
-            SetSecondaryFrequency or SetSecondaryMode or SetSubMemoryChannel or StepSubMemoryChannel =>
+            SetSecondaryFrequency or SetSecondaryMode or SetSubVfoMemoryMode or SetSubMemoryChannel or StepSubMemoryChannel =>
                 scanSub ? HubScanStop.Restore : null,
             RecallMemoryChannel recall => recall.Sub == scanSub ? HubScanStop.Restore : null,
             _ => null,

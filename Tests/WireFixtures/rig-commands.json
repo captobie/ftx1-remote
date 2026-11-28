@@ -279,6 +279,10 @@
     "value" : true
   },
   {
+    "cmd" : "set_sub_vfo_memory_mode",
+    "value" : false
+  },
+  {
     "cmd" : "set_memory_channel",
     "value" : 2
   },

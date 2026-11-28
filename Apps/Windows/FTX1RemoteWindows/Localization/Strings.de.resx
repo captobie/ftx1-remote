@@ -1456,7 +1456,7 @@
     <value>Tauschen, welcher Audiokanal als Main und als Sub spielt – verwenden, wenn das Audio nicht zum VFO darüber passt.</value>
   </data>
   <data name="mainWindow.switchMAINBetweenVFO" xml:space="preserve">
-    <value>MAIN zwischen VFO und Speichermodus umschalten (V/M des Geräts)</value>
+    <value>MAIN oder SUB zwischen VFO und Speichermodus umschalten (V/M des Geräts)</value>
   </data>
   <data name="mainWindow.switchTheTransmitSide" xml:space="preserve">
     <value>Sendeseite zwischen MAIN und SUB wechseln</value>

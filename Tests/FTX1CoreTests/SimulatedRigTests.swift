@@ -214,6 +214,25 @@ final class SimulatedRigTests: XCTestCase {
         await apply(.stepSubMemoryChannel(up: true))
         let wrapped = try await client.getRawInt("MC1")
         XCTAssertEqual(wrapped, 1)
+
+        // SUB's own V/M ("VM1"), out and back in. The rig ignores a bare
+        // "VM100" unless SUB is the selected side, so the command wraps it
+        // in "VS1" … and puts the side back.
+        let sideBefore = try await client.getRawDigit("VS")
+        await apply(.setSubVFOMemoryMode(memory: false))
+        let subVFO = try await client.getRawInt("VM1")
+        XCTAssertEqual(subVFO, 0)
+        let sideAfterExit = try await client.getRawDigit("VS")
+        XCTAssertEqual(sideAfterExit, sideBefore)
+        await apply(.setSubVFOMemoryMode(memory: true))
+        let subMemory = try await client.getRawInt("VM1")
+        XCTAssertEqual(subMemory, 11)
+        let subChannel = try await client.getRawInt("MC1")
+        XCTAssertEqual(subChannel, 1)
+        let sideAfterEntry = try await client.getRawDigit("VS")
+        XCTAssertEqual(sideAfterEntry, sideBefore)
+        let mainUntouched = try await client.getRawInt("VM0")
+        XCTAssertEqual(mainUntouched, 0)
     }
 
     func testSwapExchangesSidesAndAudioStaysWithTheReceiver() async throws {

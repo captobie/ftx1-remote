@@ -1578,6 +1578,14 @@ final class HubService: ObservableObject {
             }
             return
         }
+        if case .setSubVFOMemoryMode = command {
+            // In split the left box is MAIN's TX VFO and in single-receive
+            // display SUB isn't shown: a SUB V/M there would be invisible.
+            guard rigState.splitEnabled != true, rigState.singleReceive != true else {
+                Self.connectionLogger.notice("Ignored SUB V/M in split or single-receive display")
+                return
+            }
+        }
         if case .setFilterSide(let side) = command {
             // The Sub receiver isn't shown in single-receive display, so a
             // Sub filter selection there would be invisible (the UI
@@ -1722,7 +1730,7 @@ final class HubService: ObservableObject {
              .setProcLevel, .setNBLevel, .setDNRLevel, .setFilterWidth, .setIFShift, .setNotch, .setNotchFrequency, .setContour, .setContourFrequency, .setAPF, .setAPFOffset, .setNarrow, .setFilterSide, .setAntSelect, .setTXW, .setTXSide, .setSplit, .setSquelchType,
              .setClarifierOffset, .setClarifierRX, .setClarifierTX,
              .setToneFreq, .setDCSCode, .setRepeaterShift, .setAPRSBeaconType, .setFMChannelStep,
-             .setMenuItem, .setVFOMemoryMode, .setMemoryChannel, .stepMemoryChannel,
+             .setMenuItem, .setVFOMemoryMode, .setSubVFOMemoryMode, .setMemoryChannel, .stepMemoryChannel,
              .setSubMemoryChannel, .stepSubMemoryChannel, .recallMemoryChannel, .setMemoryScan,
              .refreshMemoryList, .setAudioChannelsSwapped, .setTransmitEnabled:
             return false
@@ -1755,7 +1763,8 @@ final class HubService: ObservableObject {
             return true
         case .setVFOMemoryMode, .setMemoryChannel:
             return scanSide == .main ? true : nil
-        case .setSecondaryFrequency, .setSecondaryMode, .setSubMemoryChannel, .stepSubMemoryChannel:
+        case .setSecondaryFrequency, .setSecondaryMode, .setSubVFOMemoryMode,
+             .setSubMemoryChannel, .stepSubMemoryChannel:
             return scanSide == .sub ? true : nil
         case .recallMemoryChannel(_, let sub):
             return (sub ? FilterSide.sub : .main) == scanSide ? true : nil
@@ -1892,6 +1901,15 @@ final class HubService: ObservableObject {
         case .setVFOMemoryMode(let memory):
             rigState.vfoMemoryMode = memory ? .memory : .vfo
             if memory { Task { await refreshAfterEnteringMemory() } }
+        case .setSubVFOMemoryMode(let memory):
+            // SUB's frequency/mode come with the next fast tier.
+            rigState.subVfoMemoryMode = memory ? .memory : .vfo
+            if memory {
+                Task { await refreshMemoryChannel(sub: true) }
+            } else {
+                rigState.subMemoryChannel = nil
+                rigState.subMemoryChannelTag = nil
+            }
         case .setMemoryChannel, .stepMemoryChannel:
             // No optimistic value: the rig ignores a blank channel (and
             // "CH" skips them), so the requested/±1 number would show a

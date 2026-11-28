@@ -22,6 +22,7 @@ import Foundation
 /// `currVFO` follows it; "SV" swaps the two sides' contents while each
 /// receiver's L/R audio stays put (`audioSwapped`) — except in single-
 /// receive display; "VM000" leaves MAIN parked on the channel's values;
+/// "VM100" only works with "VS1" and SUB returns to its own VFO;
 /// a memory scan moves VS/FT to the scanning side, any stop stops both
 /// sides, "RI0" P7 is the whole radio's scan state, "SC;" reads back the
 /// last scan command; the keyer only transmits with BK-IN on, a second
@@ -530,7 +531,11 @@ public final class SimulatedRig: @unchecked Sendable {
             return true
         }
         if body.count == 5, body.hasPrefix("VM0") || body.hasPrefix("VM1"), let value = Int(body.dropFirst(3)) {
-            setMemoryMode(value == 11, side: body.hasPrefix("VM0") ? 0 : 1)
+            let side = body.hasPrefix("VM0") ? 0 : 1
+            // SUB leaves Memory only while it's the selected side ("VS1"):
+            // otherwise the rig takes "VM100" and ignores it.
+            if side == 1, value != 11, activeSide != 1 { return true }
+            setMemoryMode(value == 11, side: side)
             return true
         }
         if body.count == 8, body.hasPrefix("MC0") || body.hasPrefix("MC1"), let number = Int(body.dropFirst(3)) {
@@ -592,9 +597,10 @@ public final class SimulatedRig: @unchecked Sendable {
             if channels[receivers[side].channel] == nil, let first = channels.keys.min() {
                 receivers[side].channel = first
             }
-        } else if let channel = channels[receivers[side].channel] {
-            // Driven over CAT, "VM000" leaves the side parked on the
-            // channel's values (the app replays its VFO afterwards).
+        } else if side == 0, let channel = channels[receivers[side].channel] {
+            // Driven over CAT, "VM000" leaves MAIN parked on the channel's
+            // values (the app replays its VFO afterwards); SUB comes back
+            // on its own VFO.
             receivers[side].vfoHz = channel.hz
             receivers[side].vfoMode = channel.modeCode
         }

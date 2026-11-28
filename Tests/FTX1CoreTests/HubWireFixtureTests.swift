@@ -192,6 +192,7 @@ final class HubWireFixtureTests: XCTestCase {
         .setFMChannelStep(5),
         .setMenuItem(p1: 6, p2: 1, p3: 3, rawValue: "1"),
         .setVFOMemoryMode(memory: true),
+        .setSubVFOMemoryMode(memory: false),
         .setMemoryChannel(2),
         .stepMemoryChannel(up: true),
         .setSubMemoryChannel(100),

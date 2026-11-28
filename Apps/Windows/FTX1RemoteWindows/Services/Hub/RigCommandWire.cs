@@ -180,6 +180,8 @@ public sealed record SetMenuItem(int P1, int P2, int P3, string RawValue) : RigC
 
 /// true: enter Memory mode on MAIN; false: back to VFO.
 public sealed record SetVfoMemoryMode(bool On) : BoolCommand(On) { public override string Name => "set_vfo_memory_mode"; }
+/// The same for SUB ("VM1").
+public sealed record SetSubVfoMemoryMode(bool On) : BoolCommand(On) { public override string Name => "set_sub_vfo_memory_mode"; }
 public sealed record SetMemoryChannel(int Value) : IntCommand(Value) { public override string Name => "set_memory_channel"; }
 /// On = up.
 public sealed record StepMemoryChannel(bool On) : BoolCommand(On) { public override string Name => "step_memory_channel"; }
@@ -349,6 +351,7 @@ public static class RigCommandWire
                 ReadString(Field(o, "rawValue")));
         };
         Bool("set_vfo_memory_mode", b => new SetVfoMemoryMode(b));
+        Bool("set_sub_vfo_memory_mode", b => new SetSubVfoMemoryMode(b));
         Int("set_memory_channel", i => new SetMemoryChannel(i));
         Bool("step_memory_channel", b => new StepMemoryChannel(b));
         Int("set_sub_memory_channel", i => new SetSubMemoryChannel(i));

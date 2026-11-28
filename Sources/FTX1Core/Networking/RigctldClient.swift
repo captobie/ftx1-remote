@@ -488,6 +488,12 @@ public actor RigctldClient {
     public func sendRawCommand(_ cmd: String, timeout: Duration = .seconds(1)) async throws -> String {
         await acquireRoundTrip()
         defer { releaseRoundTrip() }
+        return try await rawReadHoldingLock(cmd, timeout: timeout)
+    }
+
+    /// `sendRawCommand`'s round trip, for a caller already holding the
+    /// round-trip lock.
+    private func rawReadHoldingLock(_ cmd: String, timeout: Duration = .seconds(1)) async throws -> String {
         Self.catLogger.debug("-> \(cmd, privacy: .public)")
         try await write("W \(cmd); ;")
         // On timeout, `withReplyTimeout` reconnects right away, because a
@@ -845,6 +851,44 @@ public actor RigctldClient {
     private func sendRawCommandFireAndForget(_ cmd: String) async throws {
         await acquireRoundTrip()
         defer { releaseRoundTrip() }
+        try await rawSetHoldingLock(cmd)
+    }
+
+    /// SUB's V/M ("VM1" P2 00 VFO / 11 Memory). The rig accepts "VM100"
+    /// but ignores it unless SUB is the selected side ("VS1"; rig-confirmed
+    /// 2026-11-28 in Local mode — with VS1 first SUB went to its VFO), so
+    /// this selects SUB, writes, and puts "VS" back — the same setting as
+    /// "FT", the TX side — even if the write fails. Entering Memory also
+    /// re-asserts "MC1" first, MAIN's undocumented precondition (see
+    /// `CommandQueue`'s `.setVFOMemoryMode`). One hold of the round-trip
+    /// lock for the whole sequence, so a poll read can't see TX:SUB in the
+    /// middle or land between "MC1" and "VM111".
+    public func setSubVFOMemoryMode(memory: Bool) async throws {
+        await acquireRoundTrip()
+        defer { releaseRoundTrip() }
+        let sideReply = try? await rawReadHoldingLock("VS")
+        let previousSide = sideReply.flatMap { $0.hasPrefix("VS") ? $0.dropFirst(2).first?.wholeNumberValue : nil } ?? 0
+        if previousSide != 1 { try await rawSetHoldingLock("VS1") }
+        do {
+            if memory {
+                let channelReply = try? await rawReadHoldingLock("MC1")
+                let channel = channelReply.flatMap { reply -> Int? in
+                    guard reply.hasPrefix("MC1") else { return nil }
+                    return Int(reply.dropFirst(3).prefix { $0.isNumber })
+                } ?? 1
+                try await rawSetHoldingLock(String(format: "MC1%05d", channel))
+            }
+            try await rawSetHoldingLock(memory ? "VM111" : "VM100")
+        } catch {
+            if previousSide != 1 { try? await rawSetHoldingLock("VS\(previousSide)") }
+            throw error
+        }
+        if previousSide != 1 { try await rawSetHoldingLock("VS\(previousSide)") }
+    }
+
+    /// `sendRawCommandFireAndForget`'s round trip, for a caller already
+    /// holding the round-trip lock.
+    private func rawSetHoldingLock(_ cmd: String) async throws {
         Self.catLogger.debug("-> \(cmd, privacy: .public) (set)")
         try await write("W \(cmd); 0")
         let reply = try await withReplyTimeout(cmd, .seconds(1), error: .rawCommandTimedOut) {
