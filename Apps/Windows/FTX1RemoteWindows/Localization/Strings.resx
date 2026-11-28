@@ -1456,7 +1456,7 @@
     <value>Swap which audio channel plays as Main and Sub — use if the audio doesn't match the VFO it's under.</value>
   </data>
   <data name="mainWindow.switchMAINBetweenVFO" xml:space="preserve">
-    <value>Switch MAIN between VFO and Memory mode (the rig's V/M)</value>
+    <value>Switch MAIN or SUB between VFO and Memory mode (the rig's V/M)</value>
   </data>
   <data name="mainWindow.switchTheTransmitSide" xml:space="preserve">
     <value>Switch the transmit side between MAIN and SUB</value>

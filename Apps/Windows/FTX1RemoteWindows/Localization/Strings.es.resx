@@ -1456,7 +1456,7 @@
     <value>Intercambiar qué canal de audio suena como Main y como Sub: usar si el audio no corresponde al VFO bajo el que aparece.</value>
   </data>
   <data name="mainWindow.switchMAINBetweenVFO" xml:space="preserve">
-    <value>Cambiar MAIN entre VFO y modo memoria (V/M del equipo)</value>
+    <value>Cambiar MAIN o SUB entre VFO y modo memoria (V/M del equipo)</value>
   </data>
   <data name="mainWindow.switchTheTransmitSide" xml:space="preserve">
     <value>Cambiar el lado de transmisión entre MAIN y SUB</value>

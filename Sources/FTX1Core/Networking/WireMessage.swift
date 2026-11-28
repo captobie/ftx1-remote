@@ -287,6 +287,10 @@ public enum RigCommand: Sendable, Equatable {
     /// state is preferred over a blind toggle command). Maps to the FTX-1's
     /// raw "VM" CAT command, P1 fixed to MAIN-side.
     case setVFOMemoryMode(memory: Bool)
+    /// SUB's VFO-vs-memory mode, the same as `.setVFOMemoryMode` with the
+    /// "VM" P1 = SUB. Its own command, not a side field on the MAIN one,
+    /// so an older hub just ignores it instead of switching MAIN.
+    case setSubVFOMemoryMode(memory: Bool)
     /// Directly selects a MAIN-side memory channel (`RigState.memoryChannelRange`) — see
     /// `RigState.memoryChannel`. Maps to the FTX-1's raw "MC" CAT command,
     /// P1 fixed to MAIN-side.
@@ -457,6 +461,7 @@ public enum RigCommand: Sendable, Equatable {
         case setFMChannelStep = "set_fm_channel_step"
         case setMenuItem = "set_menu_item"
         case setVFOMemoryMode = "set_vfo_memory_mode"
+        case setSubVFOMemoryMode = "set_sub_vfo_memory_mode"
         case setMemoryChannel = "set_memory_channel"
         case stepMemoryChannel = "step_memory_channel"
         case setSubMemoryChannel = "set_sub_memory_channel"
@@ -618,6 +623,8 @@ extension RigCommand: Codable {
             self = .setMenuItem(p1: payload.p1, p2: payload.p2, p3: payload.p3, rawValue: payload.rawValue)
         case .setVFOMemoryMode:
             self = .setVFOMemoryMode(memory: try container.decode(Bool.self, forKey: .value))
+        case .setSubVFOMemoryMode:
+            self = .setSubVFOMemoryMode(memory: try container.decode(Bool.self, forKey: .value))
         case .setMemoryChannel:
             self = .setMemoryChannel(try container.decode(Int.self, forKey: .value))
         case .stepMemoryChannel:
@@ -843,6 +850,9 @@ extension RigCommand: Codable {
             try container.encode(MenuItemPayload(p1: p1, p2: p2, p3: p3, rawValue: rawValue), forKey: .value)
         case .setVFOMemoryMode(let memory):
             try container.encode(CommandName.setVFOMemoryMode, forKey: .cmd)
+            try container.encode(memory, forKey: .value)
+        case .setSubVFOMemoryMode(let memory):
+            try container.encode(CommandName.setSubVFOMemoryMode, forKey: .cmd)
             try container.encode(memory, forKey: .value)
         case .setMemoryChannel(let channel):
             try container.encode(CommandName.setMemoryChannel, forKey: .cmd)

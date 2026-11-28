@@ -668,29 +668,70 @@ public sealed class RigctldClient : IAsyncDisposable
     /// (1 if none) is re-asserted first. Leaving it has no such
     /// precondition, but leaves Main parked on the channel's frequency/mode
     /// — the caller restores the VFO afterwards (MainWindow.SetVfoMemoryModeAsync).
-    public async Task SetVfoMemoryModeAsync(bool memory, CancellationToken cancellationToken = default)
+    /// <paramref name="sub"/> is the same with P1 = 1 (.setSubVFOMemoryMode),
+    /// wrapped in "VS1" … "VS" restore: the rig accepts "VM100" but ignores
+    /// it unless SUB is the selected side (rig-confirmed 2026-11-28 on the
+    /// Mac; RigctldClient.swift's setSubVFOMemoryMode). "VS" is the same
+    /// setting as "FT", the TX side. SUB comes back on its own VFO, so
+    /// there's nothing to restore afterwards.
+    public async Task SetVfoMemoryModeAsync(bool memory, bool sub = false, CancellationToken cancellationToken = default)
     {
-        if (!memory)
+        var p1 = sub ? "1" : "0";
+        int? previousSide = null;
+        if (sub)
+        {
+            try
+            {
+                previousSide = await GetRawIntAsync("VS", cancellationToken).ConfigureAwait(false) ?? 0;
+            }
+            catch (RigctldError)
+            {
+                previousSide = 0;
+            }
+        }
+        if (!memory && !sub)
         {
             await SetRawIntAsync("VM0", 0, digits: 2, cancellationToken).ConfigureAwait(false);
             return;
         }
-        int channel;
-        try
+        var channel = 1;
+        if (memory)
         {
-            channel = await GetRawIntAsync("MC0", cancellationToken).ConfigureAwait(false) ?? 1;
+            try
+            {
+                channel = await GetRawIntAsync("MC" + p1, cancellationToken).ConfigureAwait(false) ?? 1;
+            }
+            catch (RigctldError)
+            {
+                channel = 1;
+            }
         }
-        catch (RigctldError)
-        {
-            channel = 1;
-        }
-        // Both writes under one lock hold, so a poll read can't land
-        // between them and break "immediately before".
+        // All writes under one lock hold, so a poll read can't land between
+        // them: not between "MC" and "VM…11" ("immediately before"), and
+        // not see TX:SUB while "VS1" is in place.
         await _roundTripLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            await WriteRawSetAsync($"MC0{channel:00000}", cancellationToken).ConfigureAwait(false);
-            await WriteRawSetAsync("VM011", cancellationToken).ConfigureAwait(false);
+            var selectSub = sub && previousSide != 1;
+            if (selectSub)
+            {
+                await WriteRawSetAsync("VS1", cancellationToken).ConfigureAwait(false);
+            }
+            try
+            {
+                if (memory)
+                {
+                    await WriteRawSetAsync($"MC{p1}{channel:00000}", cancellationToken).ConfigureAwait(false);
+                }
+                await WriteRawSetAsync(memory ? $"VM{p1}11" : $"VM{p1}00", cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                if (selectSub)
+                {
+                    await WriteRawSetAsync($"VS{previousSide}", CancellationToken.None).ConfigureAwait(false);
+                }
+            }
         }
         finally
         {

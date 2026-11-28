@@ -324,29 +324,25 @@ struct ContentView: View {
               : "content.swapWhichAudioChannel")
     }
 
-    /// Toggles VFO A between VFO and Memory-channel mode — the rig's own
-    /// V/M concept, over CAT (see `RigState.vfoMemoryMode`, the FTX-1's raw
-    /// "VM" command). Explicit-set rather than a blind toggle command:
-    /// reads the current mode from `rigState` and sends the opposite as an
-    /// explicit target, per this project's established preference for
-    /// determining intent explicitly rather than trusting a symmetric
+    /// The rig's V/M (VFO vs Memory, raw "VM") for either receiver: a
+    /// menu of MAIN and SUB (`VFOMemoryMenuItems`), each sending that
+    /// side's opposite mode as an explicit target rather than a blind
     /// toggle (see git history on the "PR"/MIC EQ "backwards toggle" bug).
+    /// SUB is greyed in split and single-receive display. Bold and "on"
+    /// while either side is in a memory mode.
     private var vmToggleButton: some View {
-        Button {
-            // Compare against `.vfo`, not `.memory`: the rig has several
-            // non-plain-Memory VM sub-modes (PMS, P-01L~P-50U, 5MHz Band,
-            // EMG — see `VFOMemoryMode`), all reported as `.other(rawP2:)`.
-            // Comparing against `.memory` left any of those states reading
-            // as "not memory" and this button would re-send "enter Memory"
-            // forever instead of ever exiting to VFO — confirmed on real
-            // hardware 2026-09-17 landing in the 5MHz Band Memory sub-mode.
-            hub.send(.setVFOMemoryMode(memory: hub.rigState.vfoMemoryMode == .vfo))
+        let anyMemory = VFOMemoryMenuItems.anyMemory(hub.rigState)
+        return Menu {
+            VFOMemoryMenuItems(state: hub.rigState, send: hub.send)
         } label: {
             Text("V/M")
                 .font(.caption)
-                .fontWeight(hub.rigState.vfoMemoryMode == .vfo ? .regular : .bold)
+                .fontWeight(anyMemory ? .bold : .regular)
         }
-        .buttonStyle(ThemedButtonStyle(isOn: hub.rigState.vfoMemoryMode != .vfo, prominentWhenOn: false))
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .buttonStyle(ThemedButtonStyle(isOn: anyMemory, prominentWhenOn: false))
     }
 
     /// White on the orange tint while swapped; a theme's button face

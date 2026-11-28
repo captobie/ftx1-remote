@@ -430,6 +430,11 @@ public actor CommandQueue {
                 try await rigctld.setRawInt("MC0", currentChannel, digits: 5)
             }
             try await rigctld.setRawInt("VM0", memory ? 11 : 0, digits: 2)
+        case .setSubVFOMemoryMode(let memory):
+            // MAIN's above with P1 = 1, wrapped in "VS1"… so the rig takes
+            // it — see `RigctldClient.setSubVFOMemoryMode`. Unlike MAIN,
+            // SUB comes back on its own VFO frequency: nothing to replay.
+            try await rigctld.setSubVFOMemoryMode(memory: memory)
         case .setMemoryChannel(let channel):
             // "MC"'s P1 is fixed to "0" (MAIN-side); P2 is the 5-digit
             // channel number.

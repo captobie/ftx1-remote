@@ -281,15 +281,14 @@ struct HubControlView: View {
 
             MemoryScanButtons(state: state, isConnected: true, send: viewModel.send)
 
-            // Against `.vfo`, not `.memory`, as on the Mac: the rig's other
-            // channel modes (PMS, 5 MHz band...) must exit to VFO too.
-            Button {
-                viewModel.send(.setVFOMemoryMode(memory: state.vfoMemoryMode == .vfo))
+            // V/M for either receiver: a MAIN/SUB menu, as on the Mac.
+            Menu {
+                VFOMemoryMenuItems(state: state, send: viewModel.send)
             } label: {
                 Text("V/M")
-                    .fontWeight(state.vfoMemoryMode == .vfo ? .regular : .bold)
+                    .fontWeight(VFOMemoryMenuItems.anyMemory(state) ? .bold : .regular)
             }
-            .disabled(state.vfoMemoryMode == nil)
+            .disabled(state.vfoMemoryMode == nil && state.subVfoMemoryMode == nil)
 
             SplitButtons(state: state, send: viewModel.send, quickSplit: viewModel.quickSplit)
 

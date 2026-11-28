@@ -125,3 +125,12 @@ Not a manual error, but found on the way: Hamlib 4.7.2's FTX-1 RIT/XIT
 (`rigs/yaesu/ftx1/ftx1_clarifier.c`) wants a 12-character enables answer
 (the rig's is 11) and reads P3 as the RX flag, so `j`/`z`/`u RIT`/`u XIT`
 all answer `RPRT -8` on the real rig. The app uses raw `CF` instead.
+
+### VM — VFO / MEMORY CHANNEL on SUB, 2026-11-28
+
+Tested in Local mode (the Mac's rigctld, raw `W …; 0` sets and `W …; ;` reads).
+
+| What | Manual (CAT p. 26) | Radio | Status |
+|------|--------------------|-------|--------|
+| SUB to VFO | `VM P1 P2;`, P1 `1: SUB-side`, P2 `00: VFO` | With `VS0;` (MAIN selected) and SUB on CH 130: `VM100;` accepted (empty reply) but `VM1;` still read `VM111;`. After `VS1;`, the same `VM100;` read back `VM100;`, SUB on its VFO (`FB147520000;`, the channel was 443.125); `VS0;` then put the side back (`FT0;`), SUB staying in VFO | **Undocumented condition**: SUB's VM set only takes effect while SUB is the selected side (VS1) |
+| Frequency after leaving | Not stated | SUB came back on its own VFO frequency | Unlike MAIN, which `VM000;` leaves parked on the channel's values (found 2026-09-08) |

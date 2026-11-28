@@ -3171,6 +3171,25 @@ order as one task. Both refused while PTT/MOX is on or a memory scan runs
   `TransmitGate.Transmitter` is the `transmitFrequencyHz`/`transmitMode`
   rule there. See `Apps/Windows/README.md`'s "Split".
 
+## V/M for MAIN and SUB (all apps, 2026-11-28; SUB's CAT rule rig-probed in Local mode, then SUB both ways tested by the user from the Mac app on the rig the same day; iPad not tried; Windows not built)
+
+User request. The V/M button opens a SUB/MAIN menu ("SUB → MEM"/"MAIN →
+VFO", radio terms, not localized; SUB first like the Scan menu) on the
+Mac, both iPad routes and Windows (`VFOMemoryMenuItems` in `FTX1Core/
+UI/`, a MenuFlyout on Windows); bold/on while either side is in a memory
+mode. SUB is `RigCommand.setSubVFOMemoryMode` (`"set_sub_vfo_memory_mode"`,
+its own command so an older hub ignores it), greyed in split and single-
+receive display (`RigState.canChangeSubVFOMemoryMode`).
+- **The rig ignores "VM1xx" unless SUB is the selected side**: with
+  "VS0" it accepts "VM100" and SUB stays on its channel; after "VS1" it
+  works (errata §8). `RigctldClient.setSubVFOMemoryMode` reads "VS",
+  sets "VS1", re-asserts "MC1" when entering, writes "VM1", and puts "VS"
+  back (= "FT", the TX side) even on failure, all in one hold of the
+  round-trip lock so a poll can't see TX:SUB mid-way. Windows' client
+  does the same under `_roundTripLock`.
+- SUB comes back on its own VFO frequency, so unlike MAIN there's no
+  `lastVFOState`-style replay. Demo Mode's `SimulatedRig` models both.
+
 ## VFO frequency responsiveness (Mac, 2026-11-01; Local mode measured in the built app against the rig, then the dial confirmed by the user the same day: "feels instant"; Remote measured against the Pi, dial confirmed there by the user the same day too)
 
 User request, after rigplane-core followed the dial with no visible lag.

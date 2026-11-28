@@ -83,6 +83,7 @@ public class HubCommandTests
         ["set_fm_channel_step"] = typeof(SetFmChannelStep),
         ["set_menu_item"] = typeof(SetMenuItem),
         ["set_vfo_memory_mode"] = typeof(SetVfoMemoryMode),
+        ["set_sub_vfo_memory_mode"] = typeof(SetSubVfoMemoryMode),
         ["set_memory_channel"] = typeof(SetMemoryChannel),
         ["step_memory_channel"] = typeof(StepMemoryChannel),
         ["set_sub_memory_channel"] = typeof(SetSubMemoryChannel),
@@ -107,7 +108,7 @@ public class HubCommandTests
     public void FixtureHasEveryCommandOnce()
     {
         var names = FixtureCommands().Select(e => e.GetProperty("cmd").GetString()!).ToList();
-        Assert.Equal(76, names.Count);
+        Assert.Equal(77, names.Count);
         Assert.Equal(names.Count, names.Distinct().Count());
         Assert.Equal(ExpectedTypes.Keys.Order(), names.Order());
         Assert.Equal(ExpectedTypes.Keys.Order(), RigCommandWire.Names.Order());
@@ -350,6 +351,8 @@ public class HubCommandTests
     {
         Assert.Equal(HubScanStop.Restore, HubCommandPolicy.MemoryScanStop(new SetVfoMemoryMode(false), scanSub: false));
         Assert.Null(HubCommandPolicy.MemoryScanStop(new SetVfoMemoryMode(false), scanSub: true));
+        Assert.Equal(HubScanStop.Restore, HubCommandPolicy.MemoryScanStop(new SetSubVfoMemoryMode(false), scanSub: true));
+        Assert.Null(HubCommandPolicy.MemoryScanStop(new SetSubVfoMemoryMode(false), scanSub: false));
         Assert.Equal(HubScanStop.Restore, HubCommandPolicy.MemoryScanStop(new SetMemoryChannel(2), scanSub: false));
         Assert.Null(HubCommandPolicy.MemoryScanStop(new SetMemoryChannel(2), scanSub: true));
         Assert.Equal(HubScanStop.Restore, HubCommandPolicy.MemoryScanStop(new SetSecondaryFrequency(InBand), scanSub: true));

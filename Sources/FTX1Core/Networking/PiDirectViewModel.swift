@@ -398,7 +398,7 @@ public final class PiDirectViewModel: ObservableObject {
                 switch command {
                 case .setSubMemoryChannel, .stepSubMemoryChannel:
                     Task { @MainActor in self?.forceSlowReads = true }
-                case .swapActiveVFO, .setVFOMemoryMode, .setMemoryScan, .setTXSide, .setSplit:
+                case .swapActiveVFO, .setVFOMemoryMode, .setSubVFOMemoryMode, .setMemoryScan, .setTXSide, .setSplit:
                     Task { @MainActor in self?.commandApplied(command) }
                 case _ where Self.isMenuSetting(command) || command.isFilterSideCommand:
                     // A tick that read the field before the rig took the
@@ -584,6 +584,20 @@ public final class PiDirectViewModel: ObservableObject {
                 }
                 return
             }
+            Task { await queue.enqueue(command) }
+            return
+        case .setSubVFOMemoryMode:
+            // As MAIN's above, plus the hub's rule: SUB only while it's a
+            // receiver of its own (not split, not single-receive display).
+            if rigState.memoryScan == .scanning || rigState.memoryScan == .paused {
+                logger.notice("ignoring \(String(describing: command), privacy: .public) while the rig scans")
+                return
+            }
+            guard rigState.canChangeSubVFOMemoryMode else {
+                logger.notice("ignoring SUB V/M: split, single-receive display or not read yet")
+                return
+            }
+            // SUB comes back on its own VFO: nothing to replay.
             Task { await queue.enqueue(command) }
             return
         case .setBand(let name):
@@ -1070,6 +1084,12 @@ public final class PiDirectViewModel: ObservableObject {
                 rigState.frequencyHz = last.hz
                 rigState.mode = last.mode
             }
+        case .setSubVFOMemoryMode(let memory):
+            rigState.subVfoMemoryMode = memory ? .memory : .vfo
+            rigState.subMemoryChannel = nil
+            rigState.subMemoryChannelTag = nil
+            // The channel (or the VFO's values) on the next tick.
+            forceSlowReads = true
         case .setMemoryScan(let direction, let side):
             if direction == .off {
                 rigState.memoryScan = .stopped

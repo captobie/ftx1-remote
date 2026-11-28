@@ -1622,7 +1622,8 @@ public sealed partial class MainWindow : Window
         // No channel in split: that box is the TX VFO, whatever SUB is on.
         ShowMemoryLabel(MemoryChannelBText, _splitOn == true ? null : _lastState.SubVfoMemoryRaw, _lastState.SubMemoryChannel, _lastState.SubMemoryChannelTag);
         ShowScanningMemoryLabels();
-        VfoMemoryToggle.IsChecked = _lastState.VfoMemoryRaw is { } raw && raw != 0;
+        VfoMemoryToggle.IsChecked = _lastState.VfoMemoryRaw is { } raw && raw != 0
+            || _lastState.SubVfoMemoryRaw is { } subRaw && subRaw != 0;
         // ClearMemoryState runs on every connect and disconnect, after
         // _client is set or cleared, so this also keeps the window's
         // connected state current.
@@ -1652,8 +1653,74 @@ public sealed partial class MainWindow : Window
     /// the opposite (the project's rule since the "PR"/MIC EQ backwards-
     /// toggle bug). Compared against plain VFO, not Memory — see
     /// RigState.InVfoMode — so any sub-mode exits to VFO.
-    private async void VfoMemoryToggle_Click(object sender, RoutedEventArgs e) =>
-        await SetVfoMemoryModeAsync(_lastState.InVfoMode);
+    /// The button opens a SUB/MAIN menu (SUB first, the VFO boxes' order);
+    /// each item says what it does ("SUB → MEM"). Radio terms, so not
+    /// localized, as on the Mac.
+    private void VfoMemoryToggle_Click(object sender, RoutedEventArgs e)
+    {
+        // The click flipped the toggle; its state is the rig's, not the click's.
+        UpdateMemoryDisplay();
+        var flyout = new MenuFlyout();
+        var subInVfo = _lastState.SubVfoMemoryRaw == 0;
+        var sub = new MenuFlyoutItem
+        {
+            Text = $"SUB → {(subInVfo ? "MEM" : "VFO")}",
+            IsEnabled = IsConnected && CanChangeSubVfoMemoryMode,
+        };
+        sub.Click += async (_, _) => await SetSubVfoMemoryModeAsync(subInVfo);
+        var main = new MenuFlyoutItem
+        {
+            Text = $"MAIN → {(_lastState.InVfoMode ? "MEM" : "VFO")}",
+            IsEnabled = IsConnected && _lastState.VfoMemoryRaw is not null,
+        };
+        main.Click += async (_, _) => await SetVfoMemoryModeAsync(_lastState.InVfoMode);
+        flyout.Items.Add(sub);
+        flyout.Items.Add(main);
+        flyout.ShowAt(VfoMemoryToggle);
+    }
+
+    /// SUB's V/M is offered only while SUB is a receiver of its own: in
+    /// split the left box is MAIN's TX VFO, and in single-receive display
+    /// SUB isn't shown.
+    private bool CanChangeSubVfoMemoryMode =>
+        _lastState.SubVfoMemoryRaw is not null && _splitOn != true && _singleReceive != true;
+
+    /// SUB's V/M with an explicit target, also the Desktop hub's
+    /// set_sub_vfo_memory_mode. Unlike MAIN, SUB comes back on its own VFO
+    /// (rig-confirmed on the Mac), so nothing is replayed; the next poll
+    /// reads its frequency.
+    private async Task SetSubVfoMemoryModeAsync(bool enterMemory)
+    {
+        if (_client is not { } client)
+        {
+            UpdateMemoryDisplay();
+            return;
+        }
+        if (!CanChangeSubVfoMemoryMode)
+        {
+            AppLog.Write("memory: SUB V/M refused (split, single-receive display or VM1 unread)");
+            return;
+        }
+        await StopMemoryScanForAsync(client, onlySub: true, ScanStopTxSide.Restore);
+        _commandGeneration++;
+        _swapTracker.ResetBaseline();
+        AppLog.Write($"memory: SUB V/M (VM1 {_lastState.SubVfoMemoryRaw?.ToString() ?? "unread"}) — {(enterMemory ? "entering Memory" : "leaving to VFO")}");
+
+        _lastState.SubVfoMemoryRaw = enterMemory ? 11 : 0;
+        _lastState.SubMemoryChannel = null;
+        _lastState.SubMemoryChannelTag = null;
+        UpdateMemoryDisplay();
+        try
+        {
+            await client.SetVfoMemoryModeAsync(enterMemory, sub: true);
+            StatusText.Text = "";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = Loc.F("mainWindow.vMFailedX", ex.Message);
+            AppLog.Write($"memory: SUB V/M failed: {ex.Message}");
+        }
+    }
 
     /// V/M with an explicit target, also the Desktop hub's
     /// set_vfo_memory_mode. Leaving puts back Main's last VFO (_lastVfoState).
