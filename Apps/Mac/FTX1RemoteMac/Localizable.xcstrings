@@ -1,16 +1,12 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "" : {
-
-    },
+    "" : {},
     "– WPM" : {
       "extractionState" : "manual",
       "shouldTranslate" : false
     },
-    "—" : {
-
-    },
+    "—" : {},
     "— MHz" : {
       "extractionState" : "manual",
       "shouldTranslate" : false
@@ -6087,41 +6083,6 @@
         }
       }
     },
-    "content.running" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Läuft"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Running"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En ejecución"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En cours"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In esecuzione"
-          }
-        }
-      }
-    },
     "content.scan" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6227,41 +6188,6 @@
         }
       }
     },
-    "content.starting" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Startet…"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Starting…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Iniciando…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Démarrage…"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avvio…"
-          }
-        }
-      }
-    },
     "content.stop %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6293,41 +6219,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ferma %@"
-          }
-        }
-      }
-    },
-    "content.stopped" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gestoppt"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stopped"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Detenido"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arrêté"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fermato"
           }
         }
       }
@@ -10122,9 +10013,7 @@
       "extractionState" : "manual",
       "shouldTranslate" : false
     },
-    "FreeDV" : {
-
-    },
+    "FreeDV" : {},
     "freeDVLink.micIsRigInput" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12190,9 +12079,7 @@
         }
       }
     },
-    "FT4" : {
-
-    },
+    "FT4" : {},
     "FT8" : {
       "extractionState" : "manual",
       "shouldTranslate" : false

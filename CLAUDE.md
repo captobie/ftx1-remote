@@ -237,8 +237,9 @@ re-architecture.
   spawned"). Since `rigctldProcessState` has nothing to report in `.remote`
   (nothing was ever started), `HubService.isActive` is a new
   mode-independent flag (true from `startRigctld()` to `stopRigctld()`)
-  driving the connect/disconnect button instead, and `ContentView` hides the
-  process-state label entirely in `.remote` mode.
+  driving the connect/disconnect button instead, and `ContentView` shows the
+  process state only when rigctld failed to start, and only in `.local`
+  mode (2026-11-28: the button alone says connected or not).
 - **Timeouts**: plan is a single shared constant (not per-mode) sized for the
   Tailscale-hop case, since slack time costs nothing in `.local`.
   `HubService`'s `isFreshStart`/startup-grace-period reconnect logic no

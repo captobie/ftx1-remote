@@ -59,11 +59,14 @@ struct ContentView: View {
                 if case .failed(let problem) = hub.connectionState {
                     ConnectionProblemLabel(problem: problem)
                 }
-                // rigctldProcessState has nothing to report in .remote mode
-                // (see HubService.startRigctld()) — nothing is ever spawned
-                // there, so there's no process-lifecycle label worth showing.
-                if RigctldSettings.activeConnectionMode == .local {
-                    Text(rigctldProcessLabel)
+                // The Connect button shows whether the app is connected, so
+                // the rigctld process state appears only when it failed to
+                // start: that message (too old, another rig model…) isn't
+                // shown anywhere else. Local mode only — nothing is spawned
+                // in .remote mode (see HubService.startRigctld()).
+                if RigctldSettings.activeConnectionMode == .local,
+                   case .failed(let message) = hub.rigctldProcessState {
+                    Text("content.failed \(message)")
                         .themedSecondaryForeground()
                 }
                 Spacer()
@@ -682,15 +685,6 @@ struct ContentView: View {
 
     private var isRigctldActive: Bool {
         hub.isActive
-    }
-
-    private var rigctldProcessLabel: String {
-        switch hub.rigctldProcessState {
-        case .stopped: String(localized: "content.stopped")
-        case .starting: String(localized: "content.starting")
-        case .running: String(localized: "content.running")
-        case .failed(let message): String(localized: "content.failed \(message)")
-        }
     }
 
 }
