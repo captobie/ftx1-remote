@@ -3522,7 +3522,13 @@ User request: RX, TX and RX+TX clarifier per side, on every route.
   **SUB refused every CF write with "?;"** while on memory channel 1 in
   C4FM (431.075) — memory mode or FM/C4FM, not yet told apart; the app
   sends anyway and the next poll puts the state back. Hamlib 4.7.2's
-  RIT/XIT can't parse the real answers (RPRT -8), hence raw CAT.
+  RIT/XIT can't parse the real answers (RPRT -8), hence raw CAT. **Don't
+  probe those verbs on the live rig**: each RPRT -8 made rigctld close and
+  reopen the rig, and it came back with its current VFO set to SUB
+  ("f currVFO" = SUB's frequency while the rig had VS0), so every app
+  "F currVFO"/"M currVFO" went to SUB (on a memory channel, ignored) —
+  tuning in the app "didn't hold" (2026-11-28). Fixed with a bare
+  `V Main` to the Pi's rigctld (sends VS0, which the rig already had).
 - **Wire**: `RigCommand.setClarifierOffset(side:hz:)` / `setClarifierRX`
   / `setClarifierTX` (`{side, hz}` / `{side, on}`), `RigState.
   mainClarifier`/`subClarifier` (`ClarifierState`: offsetHz, rxOn, txOn;
