@@ -51,6 +51,16 @@
     "dnrLevel": 4,
     "filterWidthIndex": 9,
     "ifShiftHz": -120,
+    "mainClarifier": {
+      "offsetHz": -150,
+      "rxOn": true,
+      "txOn": false
+    },
+    "subClarifier": {
+      "offsetHz": 9990,
+      "rxOn": false,
+      "txOn": true
+    },
     "notchEnabled": true,
     "notchHz": 1500,
     "contourEnabled": false,
