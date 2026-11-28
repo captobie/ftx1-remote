@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// The clarifier (CLAR) for the receiver the filter block addresses
-/// (`RigState.activeFilterSide`, picked with `FilterSideSelector`): RX and
-/// TX chips, a slider, ±10/±100 Hz nudges, the signed offset and CLEAR.
+/// The clarifier (CLAR): RX and TX chips, a slider, ±10/±100 Hz nudges,
+/// the signed offset and CLEAR. Always MAIN's (`Clarifier.side`), whichever
+/// receiver the rest of the filter block addresses; a MAIN tag says so
+/// while the block is on SUB.
 /// Generic over `RigController` like the other Filter-block views, so the
 /// Mac and both iPad routes share it; `touchSized` gives the iPad 44 pt
 /// targets.
@@ -31,7 +32,7 @@ public struct ClarifierControl<Controller: RigController>: View {
     }
 
     public var body: some View {
-        let side = hub.rigState.activeFilterSide
+        let side = Clarifier.side
         let clarifier = hub.rigState.clarifier(on: side)
         // One line where it fits; in a narrow column (the iPad's SDR split
         // screen) the nudges and slider go on a second line.
@@ -59,7 +60,6 @@ public struct ClarifierControl<Controller: RigController>: View {
             try? await Task.sleep(for: .seconds(2))
             pendingHz = nil
         }
-        .onChange(of: side) { pendingHz = nil }
     }
 
     private func twoLineLayout(_ clarifier: ClarifierState?, side: FilterSide) -> some View {
@@ -80,6 +80,12 @@ public struct ClarifierControl<Controller: RigController>: View {
     @ViewBuilder
     private func enables(_ clarifier: ClarifierState?, side: FilterSide) -> some View {
         Text("clarifierControl.clar", bundle: .module)
+        if hub.rigState.activeFilterSide != Clarifier.side {
+            // The filter block is on SUB; CLAR still acts on MAIN.
+            Text(verbatim: "MAIN")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
 
         chip("clarifierControl.rx", isOn: clarifier?.rxOn ?? false, warn: false) {
             if let clarifier { hub.send(.setClarifierRX(side: side, on: !clarifier.rxOn)) }

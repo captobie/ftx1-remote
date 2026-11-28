@@ -143,26 +143,28 @@ final class ClarifierTests: XCTestCase {
         state.mainClarifier?.rxOn = false
         XCTAssertEqual(state.transmitFrequencyCandidatesHz, [14_074_000, 14_074_500])
         XCTAssertEqual(state.transmitClarifierWarningHz, 500)
-        // TX:SUB: SUB's clarifier, not MAIN's.
+        // TX:SUB: the rig's CLAR is MAIN's only. MAIN's TX offset is
+        // still counted (strict side); its RX offset doesn't touch "f Sub".
         state.txSide = .sub
+        XCTAssertEqual(state.transmitFrequencyCandidatesHz, [7_074_000, 7_074_500])
+        XCTAssertEqual(state.transmitClarifierWarningHz, 0)
+        XCTAssertNil(state.transmitClarifier)
+        state.mainClarifier?.txOn = false
+        state.mainClarifier?.rxOn = true
         XCTAssertEqual(state.transmitFrequencyCandidatesHz, [7_074_000])
-        state.subClarifier = ClarifierState(offsetHz: -300, rxOn: false, txOn: true)
-        XCTAssertEqual(state.transmitFrequencyCandidatesHz, [7_074_000, 7_073_700])
-        state.subClarifier?.rxOn = true
+        // A SUB clarifier is ignored (the rig has none in practice).
+        state.subClarifier = ClarifierState(offsetHz: -300, rxOn: true, txOn: true)
         XCTAssertEqual(state.transmitFrequencyCandidatesHz, [7_074_000])
-        XCTAssertEqual(state.transmitClarifierWarningHz, -300)
-        state.subClarifier?.txOn = false
-        XCTAssertEqual(state.transmitFrequencyCandidatesHz, [7_074_000, 7_074_300])
     }
 
-    func testSplitCountsBothSidesClarifiers() {
+    func testSplitUsesMainsClarifier() {
         var state = RigState(frequencyHz: 14_074_000, mode: .usb, ptt: false, lastUpdated: Date())
         state.splitEnabled = true
         state.secondaryFrequencyHz = 14_076_000  // the split TX VFO ("FB")
-        state.mainClarifier = ClarifierState(offsetHz: 200, rxOn: false, txOn: true)
+        state.mainClarifier = ClarifierState(offsetHz: 200, rxOn: true, txOn: true)
         state.subClarifier = ClarifierState(offsetHz: -100, rxOn: true, txOn: true)
-        XCTAssertNil(state.transmitClarifier)
-        XCTAssertEqual(state.transmitFrequencyCandidatesHz, [14_076_000, 14_076_200, 14_075_900])
+        XCTAssertEqual(state.transmitClarifier, state.mainClarifier)
+        XCTAssertEqual(state.transmitFrequencyCandidatesHz, [14_076_000, 14_076_200])
         XCTAssertEqual(state.transmitClarifierWarningHz, 200)
         XCTAssertEqual(state.splitTransmitClarifier, ClarifierState(offsetHz: 200, rxOn: false, txOn: true))
     }
@@ -224,11 +226,11 @@ final class ClarifierTests: XCTestCase {
         XCTAssertNil(TransmitGate.blockReason(transmitEnabled: true, state: state, privileges: general))
     }
 
-    func testGateInSplitChecksEitherSidesOffset() {
+    func testGateInSplitChecksMainsOffset() {
         var state = RigState(frequencyHz: 14_200_000, mode: .usb, ptt: false, lastUpdated: Date())
         state.splitEnabled = true
         state.secondaryFrequencyHz = 14_345_000
-        state.subClarifier = ClarifierState(offsetHz: 9000, rxOn: false, txOn: true)
+        state.mainClarifier = ClarifierState(offsetHz: 9000, rxOn: false, txOn: true)
         XCTAssertNotNil(TransmitGate.blockReason(transmitEnabled: true, state: state))
     }
 
@@ -288,7 +290,7 @@ final class SimulatedClarifierTests: XCTestCase {
         await queue.setOnCommandApplied { _, _ in }
     }
 
-    func testEnablesAndOffsetAreIndependentPerSide() async throws {
+    func testMainWorksAndSubIsRefused() async throws {
         let initial = try await client.getClarifier(side: .main)
         XCTAssertEqual(initial, ClarifierState())
         await apply(.setClarifierOffset(side: .main, hz: 150))
@@ -298,7 +300,8 @@ final class SimulatedClarifierTests: XCTestCase {
         let main = try await client.getClarifier(side: .main)
         let sub = try await client.getClarifier(side: .sub)
         XCTAssertEqual(main, ClarifierState(offsetHz: 150, rxOn: true, txOn: false))
-        XCTAssertEqual(sub, ClarifierState(offsetHz: -9999, rxOn: false, txOn: true))
+        // SUB's sets are refused ("?;"), as on the rig.
+        XCTAssertEqual(sub, ClarifierState())
         // As on the rig: "FA" includes MAIN's RX offset, "IF" doesn't.
         let fa = try await client.getFrequency()
         XCTAssertEqual(fa, 14_047_650)

@@ -568,6 +568,9 @@ public final class SimulatedRig: @unchecked Sendable {
             return true
         }
         if body.hasPrefix("ZI") { return true }
+        // The rig's CLAR works on MAIN only: SUB's "CF1…" sets answer "?;"
+        // (2026-11-28); its reads still answer, all off.
+        if body.hasPrefix("CF1") { return false }
         // A fixed-width register: the longest prefix whose width fits.
         let match = registers.keys
             .filter { body.hasPrefix($0) && body.count == $0.count + (registers[$0]?.count ?? 0) }

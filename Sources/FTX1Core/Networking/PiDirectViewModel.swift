@@ -1222,14 +1222,11 @@ public final class PiDirectViewModel: ObservableObject {
                 filterReadCursor = (filterReadCursor + 1) % reads.count
             }
             state.applyFilterSnapshot(snapshot, mode: mode)
-            // Both clarifiers every tick ("IF"/"OI", one read each): the TX
-            // CLAR offset feeds the transmit gate, so a front-panel change
-            // should show within a second.
+            // MAIN's clarifier every tick ("IF", one read; MAIN only, see
+            // `Clarifier.side`): the TX CLAR offset feeds the transmit
+            // gate, so a front-panel change should show within a second.
             if let main = (try? await rigctld.getClarifier(side: .main)).flatMap({ $0 }) {
                 state.mainClarifier = main
-            }
-            if let sub = (try? await rigctld.getClarifier(side: .sub)).flatMap({ $0 }) {
-                state.subClarifier = sub
             }
         }
         tick += 1

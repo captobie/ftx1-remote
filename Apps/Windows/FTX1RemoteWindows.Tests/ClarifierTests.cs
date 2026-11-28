@@ -83,15 +83,19 @@ public class ClarifierTests
         var main = new ClarifierState(500, false, true);
         var sub = new ClarifierState(-300, false, true);
         Assert.Equal(new[] { 500 }, Clarifier.TransmitOffsets(false, false, main, sub));
-        Assert.Equal(new[] { -300 }, Clarifier.TransmitOffsets(false, true, main, sub));
-        Assert.Equal(new[] { 500, -300 }, Clarifier.TransmitOffsets(true, false, main, sub));
+        // CLAR is MAIN's only: SUB's never counts; with TX:SUB, MAIN's TX
+        // offset still does (strict side), and in split it moves "FB".
+        Assert.Equal(new[] { 500 }, Clarifier.TransmitOffsets(false, true, main, sub));
+        Assert.Equal(new[] { 500 }, Clarifier.TransmitOffsets(true, false, main, sub));
+        Assert.Empty(Clarifier.TransmitOffsets(false, true, null, sub));
         Assert.Empty(Clarifier.TransmitOffsets(false, false, main with { TxOn = false }, sub));
         // RX CLAR on: "FA" reads the clarified RX frequency; the VFO is
         // below it (RX only), or the rig transmits on it (RX + TX).
         Assert.Equal(new[] { -500 }, Clarifier.TransmitOffsets(false, false, main with { RxOn = true, TxOn = false }, sub));
         Assert.Empty(Clarifier.TransmitOffsets(false, false, main with { RxOn = true }, sub));
         Assert.Equal(500, Clarifier.TransmitWarningHz(true, false, main, sub));
-        Assert.Equal(-300, Clarifier.TransmitWarningHz(true, false, main with { TxOn = false }, sub));
+        Assert.Equal(0, Clarifier.TransmitWarningHz(true, false, main with { TxOn = false }, sub));
+        Assert.Equal(0, Clarifier.TransmitWarningHz(false, true, main, sub));
     }
 
     [Fact]

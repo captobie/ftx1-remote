@@ -192,5 +192,5 @@ public sealed partial class MainWindow
         new TransmitSignal(_lastState.FrequencyHz, _lastState.Mode, _lastState.MainIsC4fm == true,
             Clarifier.TransmitOffsets(false, false, _lastState.MainClarifier, null)),
         new TransmitSignal(_lastState.SecondaryFrequencyHz ?? 0, _lastState.SubMode, _lastState.SubIsC4fm == true,
-            Clarifier.TransmitOffsets(false, true, null, _lastState.SubClarifier)));
+            Clarifier.TransmitOffsets(false, true, _lastState.MainClarifier, null)));
 }

@@ -2183,17 +2183,14 @@ public sealed partial class MainWindow : Window
     }
 
     /// The VFO boxes' clarifier line (the Mac's ClarifierIndicator): "RX
-    /// CLAR +120" while RX CLAR is on, "TX CLAR +150" in orange while TX
-    /// CLAR moves the transmitter. In split the left box is the split TX
-    /// VFO and shows only the TX clarifier that may move it.
+    /// CLAR +120" while MAIN's RX CLAR is on, "TX CLAR +150" in orange
+    /// while TX CLAR moves the transmitter. CLAR is MAIN's only, so the
+    /// left box shows it only in split, where that box is MAIN's split TX
+    /// VFO (TX CLAR alone).
     private void UpdateClarifierIndicators()
     {
-        var split = _splitOn == true;
         SetClarifierText(ClarifierAText, _lastState.MainClarifier, showRx: true);
-        var subOrSplit = split
-            ? (_lastState.MainClarifier is { ShiftsTransmit: true } ? _lastState.MainClarifier : _lastState.SubClarifier ?? _lastState.MainClarifier)
-            : _lastState.SubClarifier;
-        SetClarifierText(ClarifierBText, subOrSplit, showRx: !split);
+        SetClarifierText(ClarifierBText, _splitOn == true ? _lastState.MainClarifier : null, showRx: false);
     }
 
     private static void SetClarifierText(TextBlock text, ClarifierState? clarifier, bool showRx)

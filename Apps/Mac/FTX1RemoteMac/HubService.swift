@@ -2746,12 +2746,12 @@ final class HubService: ObservableObject {
         var secondaryMode = (try? await rigctld.getModeCode(p1: 1))
             .flatMap { $0 }
             .flatMap(RigMode.init(catModeCode:))
-        // Both clarifiers ("IF"/"OI": offset + RX/TX in one read each).
-        // Fast tier, not slow: a front-panel TX CLAR change moves the
-        // transmit frequency, and the warning and the transmit gate should
-        // see it within a tick. A failed read keeps the last value.
+        // MAIN's clarifier ("IF": offset + RX/TX in one read; the rig has
+        // no SUB clarifier in practice, see `Clarifier.side`). Fast tier,
+        // not slow: a front-panel TX CLAR change moves the transmit
+        // frequency, and the warning and the transmit gate should see it
+        // within a tick. A failed read keeps the last value.
         let mainClarifier = (try? await rigctld.getClarifier(side: .main)).flatMap { $0 }
-        let subClarifier = (try? await rigctld.getClarifier(side: .sub)).flatMap { $0 }
         // "VM0" reads VFO-vs-memory mode with its fixed MAIN-side P1 baked
         // in — see RigState.vfoMemoryMode. Only bother reading the memory
         // channel itself while actually in Memory mode, to avoid a wasted
@@ -2861,7 +2861,6 @@ final class HubService: ObservableObject {
         rigState.secondaryFrequencyHz = secondaryFrequencyHz ?? rigState.secondaryFrequencyHz
         rigState.secondaryMode = secondaryMode ?? rigState.secondaryMode
         rigState.mainClarifier = mainClarifier ?? rigState.mainClarifier
-        rigState.subClarifier = subClarifier ?? rigState.subClarifier
         rigState.powerLevel = powerLevel
         rigState.smeterDb = smeterDb
         rigState.txMeters = txMeters

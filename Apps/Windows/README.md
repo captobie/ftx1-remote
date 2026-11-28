@@ -1846,15 +1846,16 @@ right of the mode picker in the Mode / PTT row.
 
 The Mac's clarifier (repo root CLAUDE.md, "Clarifier"), ported: a third
 Filter row (`Controls/FilterPanel.cs`: CLAR, RX/TX toggles, −100/−10,
-slider, +10/+100, the signed offset, CLEAR) for the selected filter side;
-both sides read every poll through "IF"/"OI" (`FilterPanel.
+slider, +10/+100, the signed offset, CLEAR), always MAIN's — the rig's
+CLAR works on MAIN only (`Clarifier.Side`; a MAIN tag shows while the
+panel is on SUB); read every poll through "IF" (`FilterPanel.
 RefreshClarifiersAsync`); "TX CLAR +150 Hz" (orange while it moves the
-transmitter) on the VFO boxes' reflector line. `Models/Clarifier.cs` is
+transmitter) on MAIN's reflector line, and on the left box in split. `Models/Clarifier.cs` is
 `Clarifier.swift` translated (the Swift file stays the source of truth).
 The transmit gate checks the frequency read plus the real transmit
 frequency (`TransmitSignal.ClarifierOffsetsHz`: read − RX offset + TX
 offset, since "FA" answers the clarified receive frequency with RX CLAR
-on; in split either side's TX offset), and
+on; in split and with TX:SUB, MAIN's TX offset), and
 the mid-transmission unkey also runs while a TX offset is on with the
 guardrail off. Offset and TX CLAR are refused while keyed. Hub: the
 three new commands go to the panel's setters. Tests:

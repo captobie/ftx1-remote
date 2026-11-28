@@ -118,7 +118,7 @@ rigctld, raw `W …; ;` reads).
 | Offset range | CF table: `0000 - 9999 Hz`; IF/OI/MR tables: `0000 - 9990 (Hz)` | MAIN: `CF001+9999`, `CF001-9999`, `CF001+0155`, `CF001-0007` all stored and read back as sent, in `CF001;` and `IF;` (`IF…-999910…`) | **IF/OI/MR tables wrong**: ±9999 in 1 Hz steps, as the CF table says |
 | Enables vs offset | Implied separate (P3=0 / P3=1) | Offset set with both enables off was kept; RX on kept it; TX on alone read `CF00001000` (rig not keyed, `TX0;`) | Matches: independent |
 | "FA" with RX CLAR on | Not stated | `FA007043230;` with RX CLAR +210 on a 7.043.020 VFO; `IF` P2 kept `007043020` | Undocumented: FA reads the clarified receive frequency, IF the VFO |
-| SUB side (P1=1) | Documented like MAIN | `CF101+0200` and `CF10010000` answered `?;` with SUB on memory channel 1, C4FM, 431.075 MHz | **Open** — memory mode or FM/C4FM? Not documented either way |
+| SUB side (P1=1) | CF documents P1 `1: SUB-side`, and OI carries SUB clarifier fields; elsewhere the clarifier is described for MAIN only | `CF101+0200` and `CF10010000` answered `?;`; the user then found CLAR has no effect on SUB from the app or the front panel, receive or keyed | **Manual contradicts itself; the radio has CLAR on MAIN only** |
 | Title | Index "CLAR (Clarifier)", detail "CLAR ON/OFF" | — | Label only (item 20) |
 
 Not a manual error, but found on the way: Hamlib 4.7.2's FTX-1 RIT/XIT

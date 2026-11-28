@@ -43,6 +43,13 @@ public struct ClarifierState: Codable, Equatable, Sendable {
 /// these answers — it wants 12 characters and reads P3 as the RX flag —
 /// and answers RPRT -8, so the app uses the raw commands.
 public enum Clarifier {
+    /// The side the clarifier works on. The CAT manual's "CF" takes P1 =
+    /// SUB and "OI" carries SUB clarifier fields, but on the rig CLAR only
+    /// works on MAIN — from the app and from the front panel, receive and
+    /// keyed (user-tested 2026-11-28; SUB's CF sets answer "?;"). So the
+    /// controls, polling and transmit gate use MAIN's alone.
+    public static let side: FilterSide = .main
+
     /// The largest offset. The CF table says 0000-9999 Hz, the IF/OI
     /// tables 0000-9990; the rig took and read back ±9999 in 1 Hz steps
     /// (2026-11-28, MAIN; `ftx1-cat-manual-errata.md` §8).

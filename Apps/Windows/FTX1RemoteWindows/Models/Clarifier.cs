@@ -20,6 +20,11 @@ public sealed record ClarifierState(int OffsetHz, bool RxOn, bool TxOn)
 /// read all three. Answers checked against the rig, 2026-11-28.
 public static class Clarifier
 {
+    /// The side CLAR works on: MAIN only on the rig, from the app and the
+    /// front panel, receive and keyed (user-tested 2026-11-28; SUB's CF
+    /// sets answer "?;") — though the CAT manual's CF takes P1 = SUB.
+    public const FilterSide Side = FilterSide.Main;
+
     /// The CF table says 0000-9999 Hz, IF/OI 0000-9990; the rig took and
     /// read back ±9999 in 1 Hz steps (2026-11-28, MAIN).
     public const int MaxOffsetHz = 9999;
@@ -91,36 +96,31 @@ public static class Clarifier
     };
 
     /// Where the rig may transmit, as offsets from the frequency read —
-    /// RigState.swift's transmitCandidateOffsetsHz. With RX CLAR on, "FA"
-    /// answers the clarified receive frequency (rig-confirmed 2026-11-28),
-    /// so the VFO is that minus the RX offset and the rig transmits on the
-    /// VFO plus the TX offset. In split, either side's TX offset on "FB"
-    /// (which side's applies isn't known yet). Zeros left out.
+    /// RigState.swift's transmitCandidateOffsetsHz. Only MAIN's clarifier
+    /// counts (Side). With RX CLAR on, "FA" answers the clarified receive
+    /// frequency (rig-confirmed 2026-11-28), so the VFO is that minus the
+    /// RX offset and the rig transmits on the VFO plus the TX offset. In
+    /// split ("FB", MAIN's TX VFO) and with TX:SUB, MAIN's TX offset (with
+    /// TX:SUB only in case it applies, so the check stays strict). Zeros
+    /// left out. <paramref name="sub"/> is ignored; kept so callers read
+    /// the same as the Mac's.
     public static IReadOnlyList<int> TransmitOffsets(bool? splitOn, bool? txSideSub, ClarifierState? main, ClarifierState? sub)
     {
-        if (splitOn == true)
-        {
-            return new[] { main, sub }.Select(c => c?.TransmitOffsetHz ?? 0).Where(o => o != 0).Distinct().ToArray();
-        }
-        var side = txSideSub == true ? sub : main;
-        if (side is null)
+        if (main is null)
         {
             return [];
         }
-        var offset = -(side.RxOn ? side.OffsetHz : 0) + side.TransmitOffsetHz;
+        var offset = splitOn == true || txSideSub == true
+            ? main.TransmitOffsetHz
+            : -(main.RxOn ? main.OffsetHz : 0) + main.TransmitOffsetHz;
         return offset == 0 ? [] : [offset];
     }
 
-    /// The offset to warn about on the transmitter (RigState.swift's
-    /// transmitClarifierWarningHz): in split MAIN's if it shifts, else SUB's.
-    public static int TransmitWarningHz(bool? splitOn, bool? txSideSub, ClarifierState? main, ClarifierState? sub)
-    {
-        if (splitOn == true)
-        {
-            return main is { ShiftsTransmit: true } ? main.TransmitOffsetHz : sub?.TransmitOffsetHz ?? 0;
-        }
-        return (txSideSub == true ? sub : main)?.TransmitOffsetHz ?? 0;
-    }
+    /// The offset to warn about (RigState.swift's
+    /// transmitClarifierWarningHz): MAIN's while it moves the transmitter
+    /// (TX:MAIN or split), else 0.
+    public static int TransmitWarningHz(bool? splitOn, bool? txSideSub, ClarifierState? main, ClarifierState? sub) =>
+        splitOn != true && txSideSub == true ? 0 : main?.TransmitOffsetHz ?? 0;
 
     private static string Trimmed(string answer) => answer.Trim().TrimEnd(';', '\0');
 

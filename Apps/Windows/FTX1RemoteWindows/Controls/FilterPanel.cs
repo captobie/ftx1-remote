@@ -70,7 +70,10 @@ public sealed class FilterPanel : UserControl
     private readonly ToggleButton _narrowToggle = new() { Content = "N/W", VerticalAlignment = VerticalAlignment.Center };
     private readonly ToggleSliderRow _notchRow;
 
-    // CLAR (row 3): the selected side's clarifier, the Mac's ClarifierControl.
+    // CLAR (row 3): MAIN's clarifier, whichever side the rest of the panel
+    // addresses (the rig's CLAR works on MAIN only), the Mac's
+    // ClarifierControl. _clarMainTag shows while the panel is on SUB.
+    private readonly TextBlock _clarMainTag = new() { Text = "MAIN", FontSize = 11, Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center };
     private readonly StackPanel _clarifierGroup = new() { Orientation = Orientation.Horizontal, Spacing = 6 };
     private readonly ToggleButton _clarRxToggle = new() { Content = "RX", VerticalAlignment = VerticalAlignment.Center };
     private readonly ToggleButton _clarTxToggle = new() { Content = "TX", VerticalAlignment = VerticalAlignment.Center };
@@ -152,16 +155,17 @@ public sealed class FilterPanel : UserControl
         _narrowToggle.Click += (_, _) => _ = SetNarrowAsync(_state.NarrowEnabled != true);
 
         _clarSlider = new CommitSlider(-Clarifier.SliderMaxHz, Clarifier.SliderMaxHz, Clarifier.StepHz, 160, Loc.S("filterPanel.clarifierOffset"),
-            rigValue: () => _state.ClarifierFor(_state.FilterSide)?.OffsetHz,
+            rigValue: () => _state.ClarifierFor(Clarifier.Side)?.OffsetHz,
             onChanging: hz => _clarLabel.Text = Clarifier.Label(Clarifier.Clamped(hz)),
-            onCommit: hz => _ = SetClarifierOffsetAsync(_state.FilterSide, hz));
+            onCommit: hz => _ = SetClarifierOffsetAsync(Clarifier.Side, hz));
         ToolTipService.SetToolTip(_clarRxToggle, Loc.S("filterPanel.clarifierRxHelp"));
         ToolTipService.SetToolTip(_clarTxToggle, Loc.S("filterPanel.clarifierTxHelp"));
         ToolTipService.SetToolTip(_clarClearButton, Loc.S("filterPanel.clarifierClearHelp"));
-        _clarRxToggle.Click += (_, _) => _ = SetClarifierRxAsync(_state.FilterSide, _state.ClarifierFor(_state.FilterSide)?.RxOn != true);
-        _clarTxToggle.Click += (_, _) => _ = SetClarifierTxAsync(_state.FilterSide, _state.ClarifierFor(_state.FilterSide)?.TxOn != true);
-        _clarClearButton.Click += (_, _) => _ = SetClarifierOffsetAsync(_state.FilterSide, 0);
+        _clarRxToggle.Click += (_, _) => _ = SetClarifierRxAsync(Clarifier.Side, _state.ClarifierFor(Clarifier.Side)?.RxOn != true);
+        _clarTxToggle.Click += (_, _) => _ = SetClarifierTxAsync(Clarifier.Side, _state.ClarifierFor(Clarifier.Side)?.TxOn != true);
+        _clarClearButton.Click += (_, _) => _ = SetClarifierOffsetAsync(Clarifier.Side, 0);
         _clarifierGroup.Children.Add(Caption("CLAR"));
+        _clarifierGroup.Children.Add(_clarMainTag);
         _clarifierGroup.Children.Add(_clarRxToggle);
         _clarifierGroup.Children.Add(_clarTxToggle);
         foreach (var delta in new[] { -100, -10 })
@@ -266,18 +270,18 @@ public sealed class FilterPanel : UserControl
 
     // Reads
 
-    /// Both clarifiers ("IF"/"OI"), every fast poll — a TX CLAR change on
-    /// the front panel moves the transmit frequency, so the gate and the
-    /// VFO boxes' warning should see it at once. A read that straddled a
-    /// clarifier command is dropped; a failed one keeps the last value.
+    /// MAIN's clarifier ("IF"; MAIN only, Clarifier.Side), every fast
+    /// poll — a TX CLAR change on the front panel moves the transmit
+    /// frequency, so the gate and the VFO box's warning should see it at
+    /// once. A read that straddled a clarifier command is dropped; a failed
+    /// one keeps the last value.
     public async Task RefreshClarifiersAsync(RigctldClient client)
     {
         var generationAtStart = _generation;
-        ClarifierState? main = null, sub = null;
+        ClarifierState? main = null;
         try
         {
             main = await client.GetClarifierAsync(FilterSide.Main);
-            sub = await client.GetClarifierAsync(FilterSide.Sub);
         }
         catch (Exception ex)
         {
@@ -288,7 +292,6 @@ public sealed class FilterPanel : UserControl
             return;
         }
         _state.MainClarifier = main ?? _state.MainClarifier;
-        _state.SubClarifier = sub ?? _state.SubClarifier;
     }
 
     /// Reads the selected side's filter state — the slow poll tier, and the
@@ -679,7 +682,7 @@ public sealed class FilterPanel : UserControl
         };
         AutomationProperties.SetName(button, Loc.F("filterPanel.clarifierNudge", Clarifier.Label(delta)));
         button.Click += (_, _) =>
-            _ = SetClarifierOffsetAsync(_state.FilterSide, (_state.ClarifierFor(_state.FilterSide)?.OffsetHz ?? 0) + delta);
+            _ = SetClarifierOffsetAsync(Clarifier.Side, (_state.ClarifierFor(Clarifier.Side)?.OffsetHz ?? 0) + delta);
         _clarNudges.Add(button);
         return button;
     }
@@ -750,8 +753,9 @@ public sealed class FilterPanel : UserControl
         _notchRow.Update(visible: hasFilter, enabled: IFNotch.IsSupported(mode));
 
         // CLAR, the selected side's.
-        var clarifier = _state.ClarifierFor(_state.FilterSide);
+        var clarifier = _state.ClarifierFor(Clarifier.Side);
         var clarLocked = ClarifierLocked;
+        _clarMainTag.Visibility = _state.FilterSide == Clarifier.Side ? Visibility.Collapsed : Visibility.Visible;
         _clarRxToggle.IsChecked = clarifier?.RxOn == true;
         _clarRxToggle.IsEnabled = clarifier is not null;
         _clarTxToggle.IsChecked = clarifier?.TxOn == true;
