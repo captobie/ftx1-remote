@@ -1342,8 +1342,8 @@ truth for protocol and rules, and `Tests/KiwiSDRFixtures/` for recorded frames.
   hatched), then the ARRL plan with the FT8/FT4/JS8/WSPR/PSK31 dials; maritime
   bands show GMDSS frequencies. Data in `Models/BandHints.cs`; `BandHintsTests`
   mirror the Swift tests. Hover for the legend.
-- **DX spots (2026-11-29; written on the Mac without a .NET SDK — not yet
-  built, unit-tested or run on the PC)**: the Mac's Spots switch (`CLAUDE.md`,
+- **DX spots (2026-11-29; written on the Mac without a .NET SDK, then
+  tested live by the user on the PC the same day, working)**: the Mac's Spots switch (`CLAUDE.md`,
   "DX spots on the MyKiwiSDR waterfall"). A **Spots** toggle under the rig-link
   row, off whenever the window opens; callsign tags on two rows between the
   band bar and the waterfall, dashed lines down it; click a tag to tune (mode

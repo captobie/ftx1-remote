@@ -3567,7 +3567,7 @@ raspberrypi), unlike the WebSDR window, which embeds the page. Tools →
 - **Later, not started**: Sub following. (FT8/FT4 from MyKiwiSDR:
   see "Digital modes — FT8".)
 
-## DX spots on the MyKiwiSDR waterfall (all apps, 2026-11-29; unit-tested; iPad checked in the Simulator against a fake cluster node on loopback with the real Kiwi and Pi; Mac window built only (not opened, the Debug build's keychain prompt); Windows written without a .NET SDK, not built; no real cluster node tried)
+## DX spots on the MyKiwiSDR waterfall (all apps, 2026-11-29; unit-tested, checked in the iPad Simulator against a fake node, then tested live by the user the same day on the Mac, the iPad and Windows, all working)
 
 User request; user decisions: a DX cluster over telnet (not RBN or own
 decodes), Mac + iPad + Windows, callsign tags with click to tune. A
@@ -3615,8 +3615,8 @@ off when it closes (explicit-connect rule).
   `DxClusterTests` the same. Seen in the iPad Simulator: login bytes
   (`IAC WONT 24`, "TE5T\r\n"), tags on both rows, tapping an FT8 spot →
   14.074.000 USB, closing the pane → Spots off and MAIN audio back.
-  **Not yet**: a real node (callsign login, its prompt wording), the Mac
-  window on screen, Windows built at all.
+  Then tested live by the user on the Mac, the iPad and Windows
+  (2026-11-29), all working — so the Windows code builds and runs too.
 
 ## TXW (MENU grid SSB 21, 2026-11-27; enabled — "TS" was wired and rig-confirmed 2026-08-29 but shown disabled; now a toggle on Mac/iPad (both routes, Pi direct reads it with the menu settings) and Windows (grid toggle, SSB-page read, hub push + dispatch through MenuGrid). Not re-tested on the rig; Windows not built.)
 
