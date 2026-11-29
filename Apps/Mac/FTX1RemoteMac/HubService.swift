@@ -38,9 +38,24 @@ final class HubService: ObservableObject {
         case failed(RigLinkProblem)
     }
 
-    @Published private(set) var rigState = RigState(transmitEnabled: RigctldSettings.transmitEnabled) {
-        didSet { enforcePrivilegesWhileKeyed() }
+    /// The rig's state as the window and every subscriber see it. Writes
+    /// that don't change it are dropped: the poll tiers assign field by
+    /// field (~37 writes a second while idle, measured 2026-11-29, of
+    /// which ~2.5 changed anything), and `@Published` notifies on every
+    /// assignment, so each identical write re-rendered and re-laid-out the
+    /// whole main window (see also `fixedWindowMinimum`).
+    private(set) var rigState: RigState {
+        get { rigStateStorage }
+        set {
+            guard newValue != rigStateStorage else { return }
+            rigStateStorage = newValue
+            enforcePrivilegesWhileKeyed()
+        }
     }
+    /// Only changed values reach it (see `rigState`).
+    @Published private var rigStateStorage = RigState(transmitEnabled: RigctldSettings.transmitEnabled)
+    /// `rigState`'s changes, current value first (what `$rigState` was).
+    var rigStatePublisher: Published<RigState>.Publisher { $rigStateStorage }
     @Published private(set) var connectionState: ConnectionState = .disconnected
     private var wakeObserver: NSObjectProtocol?
     @Published private(set) var rigctldProcessState: RigctldProcessController.State = .stopped
@@ -320,7 +335,7 @@ final class HubService: ObservableObject {
     let ft4Store = FT8Store(mode: .ft4)
     /// The FT8/FT4 windows' "Upload to PSK Reporter" — fed every decode
     /// cycle, runs while either decodes. `lazy` so it can watch `$rigState` (PTT).
-    lazy var pskReporter = PSKReporterUploader(rigState: $rigState)
+    lazy var pskReporter = PSKReporterUploader(rigState: rigStatePublisher)
 
     /// Tools → CW's decoder. Fed both audio taps unconditionally below; it
     /// picks the selected receiver itself and drops everything while the
@@ -435,7 +450,7 @@ final class HubService: ObservableObject {
         freeDVKiwiModeCancellable = localSDRSource.$mode
             .removeDuplicates()
             .sink { [unowned receiver] mode in receiver.setMyKiwiSDRMode(mode) }
-        freeDVRigCancellable = $rigState.combineLatest($connectionState)
+        freeDVRigCancellable = rigStatePublisher.combineLatest($connectionState)
             .map { rig, connection in FreeDVRigInfo(state: rig, connected: connection == .connected) }
             .removeDuplicates()
             .sink { [unowned receiver] info in receiver.rigInfoChanged(info) }
@@ -467,7 +482,7 @@ final class HubService: ObservableObject {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         let reporter = FreeDVReporter(version: "FTX1Remote \(version)", logSubsystem: "com.ftx1remote.mac")
         freeDVReporterCancellables = [
-            $rigState.combineLatest(freeDVReceiver.$channel)
+            rigStatePublisher.combineLatest(freeDVReceiver.$channel)
                 .sink { [weak self] _, _ in
                     // After the publish, so the new values are read.
                     DispatchQueue.main.async { self?.updateFreeDVReporterFrequency() }
@@ -556,11 +571,11 @@ final class HubService: ObservableObject {
     /// Tools → CW Key: the Arduino key interface keying the rig over
     /// RTS/DTR — see `StraightKeyController`. Started in `start()`, so the
     /// key interface connects at launch (disarmed).
-    lazy var straightKey = StraightKeyController(rigState: $rigState, connection: $connectionState,
+    lazy var straightKey = StraightKeyController(rigState: rigStatePublisher, connection: $connectionState,
                                                  privileges: $activePrivileges)
     /// Wavelog CAT: the rig's frequency/mode reported to Wavelog — see
     /// `WavelogRadioReporter`. Started in `start()`.
-    lazy var wavelogRadio = WavelogRadioReporter(rigState: $rigState, connection: $connectionState)
+    lazy var wavelogRadio = WavelogRadioReporter(rigState: rigStatePublisher, connection: $connectionState)
     /// Wavelog → rig: spots clicked in Wavelog tune the rig — see
     /// `WavelogTuneListener`. Started in `start()` when turned on.
     lazy var wavelogTuner = WavelogTuneListener { [unowned self] request in
@@ -568,7 +583,7 @@ final class HubService: ObservableObject {
     }
     /// Worked-before for the CW window — see `WorkedStationsStore`.
     /// `lazy` so it can be handed `$rigState`.
-    lazy var workedStations = WorkedStationsStore(rigState: $rigState)
+    lazy var workedStations = WorkedStationsStore(rigState: rigStatePublisher)
     /// The memory list window's channels — see `MemoryListStore`. `lazy`
     /// so it can be handed `rigctld`.
     lazy var memoryList = MemoryListStore(rigctld: rigctld)
@@ -908,11 +923,11 @@ final class HubService: ObservableObject {
         }
         // Modes only while connected: before the first read, `rigState`
         // holds placeholder values (`mode` is USB).
-        cwRigCancellable = $rigState.combineLatest($connectionState)
+        cwRigCancellable = rigStatePublisher.combineLatest($connectionState)
             .map { rig, connection in CWRigInfo(state: rig, connected: connection == .connected) }
             .removeDuplicates()
             .sink { [weak self] info in self?.cwReceiver.rigInfoChanged(info) }
-        digiRigCancellable = $rigState.combineLatest($connectionState)
+        digiRigCancellable = rigStatePublisher.combineLatest($connectionState)
             .map { rig, connection in DigiRigInfo(state: rig, connected: connection == .connected) }
             .removeDuplicates()
             .sink { [weak self] info in self?.digiReceiver.rigInfoChanged(info) }

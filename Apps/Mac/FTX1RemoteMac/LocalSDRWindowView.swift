@@ -50,7 +50,10 @@ struct LocalSDRWindowView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(14)
-        .frame(minWidth: 720, minHeight: 480)
+        // The window's minimum without measuring the content on every
+        // update — the S-meter alone changes ~10 times a second
+        // (`fixedWindowMinimum`).
+        .fixedWindowMinimum(width: 720, height: 480)
         .navigationTitle("app.myKiwiSDR")
         .onAppear { frequencyDraft = Self.kHzText(model.frequencyHz) }
         .onChange(of: model.frequencyHz) { _, hz in

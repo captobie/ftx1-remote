@@ -13,6 +13,9 @@ struct FTX1RemoteMacApp: App {
                 .environmentObject(appDelegate.hub)
                 .appTheme()
         }
+        // The content no longer reports an ideal size (`fixedWindowMinimum`),
+        // so a first launch needs one; a saved window frame still wins.
+        .defaultSize(width: 1210, height: 820)
         .commands {
             CommandGroup(after: .appInfo) {
                 CheckForUpdatesView(updater: appDelegate.updaterController.updater)

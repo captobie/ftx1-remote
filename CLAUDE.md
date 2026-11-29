@@ -199,6 +199,39 @@ over Tailscale, without needing to be physically near the rig.
   Debug ~26% total with the scope on / ~10% off, Release ~22% / ~8%; what's
   left with the scope on is the genuine live redraw of the scope `Canvas`
   plus the FFT.
+- **Mac main-thread load (2026-11-29; measured with `sample`, a publish
+  counter and per-thread `ps` in Debug and Release builds against the rig
+  over the Pi)**: the main thread was at 86–100% in a Debug build with the
+  main, CW and MyKiwiSDR windows open (enough to make Kiwi audio stutter,
+  see "Local SDR"). Two causes, both fixed:
+  (1) `rigState` was written ~37 times a second while idle (the poll tiers
+  assign field by field) and only ~2.5 of those changed anything, but
+  `@Published` notifies on every assignment, so the window updated ~37
+  times a second for nothing. `HubService.rigState` is now a computed
+  property over `@Published private var rigStateStorage` that drops
+  unchanged writes (`enforcePrivilegesWhileKeyed` runs on real changes);
+  subscribers use `rigStatePublisher` (what `$rigState` was).
+  (2) Every window takes its size limits from its content, so after each
+  SwiftUI update its hosting view recomputed the content's minimum size —
+  a `sizeThatFits` pass over the whole tree, ~10× the actual layout
+  (`NSHostingView.updateConstraints` → `minSize`). The main, CW and
+  MyKiwiSDR roots now use `fixedWindowMinimum(width:height:)`
+  (`FixedWindowMinimum.swift`): a `GeometryReader` root (which doesn't
+  measure its children) plus the fixed minimum frame those windows already
+  had — checked by shrinking each window: 560×392, 920×692 and 720×512
+  with the title bar, the same before and after. The main `WindowGroup`
+  got `.defaultSize(width: 1210, height: 820)`, since the content no
+  longer reports an ideal size. Content placement is unchanged (centred,
+  overflowing evenly). Use the modifier on any new window root whose
+  minimum is a fixed frame anyway. After both, same setup with the
+  oscilloscope on and the rig connected (Kiwi not connected): Debug
+  main 30% / process 37%; Release 29% / 36%; main window alone with the
+  scope off, Debug, 13%. What's left is ordinary updates (meters, digits,
+  decoded text, the scope). Ruled out on the way: DX spots, and the
+  analog S-meter's needle animation (the window measured uses the Digital
+  style). A plain `xcodebuild -configuration Release` app won't launch
+  (ad-hoc signed Sparkle fails library validation); re-sign a copy with
+  `codesign --force --deep -s -` to measure Release locally.
 
 ## Remote rigctld (Option A) — in progress
 
@@ -3428,8 +3461,8 @@ raspberrypi), unlike the WebSDR window, which embeds the page. Tools →
   `KiwiPlayoutAdjuster` and the 30 s report; it then passes every frame,
   in order, through `chunks` to the main actor for the recording, the
   decoders and the S-meter. Without `onAudio` the client still yields
-  `.audio` events. Still open: why the main thread is that busy — the
-  main window costs far more per update than in September.
+  `.audio` events. The main-thread load itself was fixed the same day —
+  see "Mac main-thread load" under Architecture.
 - **Not tried**: a real waterfall-only failure with audio carrying on,
   `.silent` and a dropped connection on the decoder source.
 - **Windows port (2026-11-11; unit-tested and built, then tested by the user

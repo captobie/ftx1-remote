@@ -32,7 +32,7 @@ extension LocalSDRModel {
 
 extension HubService: SDRRigHost {
     var sdrRigState: RigState { rigState }
-    var sdrRigStatePublisher: AnyPublisher<RigState, Never> { $rigState.eraseToAnyPublisher() }
+    var sdrRigStatePublisher: AnyPublisher<RigState, Never> { rigStatePublisher.eraseToAnyPublisher() }
     var sdrRigConnected: Bool { connectionState == .connected }
     func sdrSend(_ command: RigCommand) { send(command) }
     func setSDRAudible(_ audible: Bool, source: SDRAudioSource) {

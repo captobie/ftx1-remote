@@ -10,7 +10,7 @@ extension HubService: CWKeyerLink {
     var cwRigState: RigState { rigState }
 
     var cwRigStatePublisher: AnyPublisher<RigState, Never> {
-        $rigState.eraseToAnyPublisher()
+        rigStatePublisher.eraseToAnyPublisher()
     }
 
     var cwSendBlock: CWSendBlock? {
