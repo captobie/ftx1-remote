@@ -107,7 +107,7 @@ struct PiDirectView: View {
             }
         }
         .sdrSession(isShowing: $showingSDR, routeConnected: viewModel.connectionState == .connected,
-                    model: sdrModels.piDirect, webModel: sdrModels.piDirectWeb)
+                    model: sdrModels.piDirect, webModel: sdrModels.piDirectWeb, sdrModels: sdrModels)
         // A press can't be released from the background; don't stay keyed.
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { viewModel.stopTransmit() }

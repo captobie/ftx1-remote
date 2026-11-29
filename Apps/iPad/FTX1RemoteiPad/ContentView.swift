@@ -140,7 +140,7 @@ struct HubControlView: View {
             }
         }
         .sdrSession(isShowing: $showingSDR, routeConnected: viewModel.connectionState == .connected,
-                    model: sdrModels.hub, webModel: sdrModels.hubWeb)
+                    model: sdrModels.hub, webModel: sdrModels.hubWeb, sdrModels: sdrModels)
         // A press can't be released from the background; don't stay keyed.
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { viewModel.stopTransmit() }

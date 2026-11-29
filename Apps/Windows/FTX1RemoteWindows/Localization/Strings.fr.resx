@@ -2007,6 +2007,15 @@
   <data name="settings.downloadX" xml:space="preserve">
     <value>Télécharger {0}</value>
   </data>
+  <data name="settings.dxCluster" xml:space="preserve">
+    <value>DX cluster</value>
+  </data>
+  <data name="settings.dxClusterHelp" xml:space="preserve">
+    <value>Pour l'interrupteur Spots de la fenêtre MyKiwiSDR. Hôte ou hôte:port (telnet ; port 23 par défaut) ; vide = dxc.ve7cc.net:23. Connexion avec l'indicatif de Paramètres → Station. Régler les filtres du nœud depuis une session telnet.</value>
+  </data>
+  <data name="settings.dxClusterNode" xml:space="preserve">
+    <value>Nœud</value>
+  </data>
   <data name="settings.eachReceiverIsDecoded" xml:space="preserve">
     <value>Chaque récepteur est décodé tant que son VFO est dans la tolérance de cette fréquence et que l'audio est activé : MAIN et SUB séparément, donc l'APRS peut être sur l'un ou l'autre.</value>
   </data>
@@ -3195,6 +3204,54 @@
   </data>
   <data name="localSdr.rigLink.refused.transmitting" xml:space="preserve">
     <value>le poste émet</value>
+  </data>
+  <data name="localSdr.spots.age" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="localSdr.spots.badHost" xml:space="preserve">
+    <value>« {0} » n'est pas une adresse de cluster (hôte ou hôte:port)</value>
+  </data>
+  <data name="localSdr.spots.connected" xml:space="preserve">
+    <value>{0} · spots : {1}</value>
+  </data>
+  <data name="localSdr.spots.connecting" xml:space="preserve">
+    <value>Connexion à {0}…</value>
+  </data>
+  <data name="localSdr.spots.needsCallsign" xml:space="preserve">
+    <value>Saisir son indicatif dans Paramètres → Station pour se connecter</value>
+  </data>
+  <data name="localSdr.spots.noneInView" xml:space="preserve">
+    <value>Aucun spot visible</value>
+  </data>
+  <data name="localSdr.spots.problem.closed" xml:space="preserve">
+    <value>{0} a fermé la connexion</value>
+  </data>
+  <data name="localSdr.spots.problem.hostNotFound" xml:space="preserve">
+    <value>{0} introuvable</value>
+  </data>
+  <data name="localSdr.spots.problem.password" xml:space="preserve">
+    <value>{0} demande un mot de passe ; choisir un nœud qui n'en demande pas</value>
+  </data>
+  <data name="localSdr.spots.problem.refused" xml:space="preserve">
+    <value>{0} a refusé la connexion</value>
+  </data>
+  <data name="localSdr.spots.problem.timedOut" xml:space="preserve">
+    <value>Pas de réponse de {0}</value>
+  </data>
+  <data name="localSdr.spots.retrying" xml:space="preserve">
+    <value>{0} ; nouvel essai</value>
+  </data>
+  <data name="localSdr.spots.toggle" xml:space="preserve">
+    <value>Spots</value>
+  </data>
+  <data name="localSdr.spots.toggleHelp" xml:space="preserve">
+    <value>Spots du DX cluster sur la cascade. Cliquer sur un indicatif pour s'y caler (le poste suit si Accorder le poste est activé).</value>
+  </data>
+  <data name="localSdr.spots.tune" xml:space="preserve">
+    <value>Se caler ici</value>
+  </data>
+  <data name="localSdr.spots.waiting" xml:space="preserve">
+    <value>En attente de spots…</value>
   </data>
   <data name="localSdr.status.connected" xml:space="preserve">
     <value>Connecté à {0} · audio à {1} Hz</value>

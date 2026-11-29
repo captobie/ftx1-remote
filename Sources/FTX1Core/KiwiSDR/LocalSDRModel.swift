@@ -216,7 +216,10 @@ public final class LocalSDRModel: ObservableObject {
 
     private var client: KiwiSDRClient?
     private var eventsTask: Task<Void, Never>?
-    private var playback: AudioPlaybackEngine?
+    /// The audio path to the speaker, off the main actor (one per session).
+    private var playout: KiwiAudioPlayout?
+    /// Reads `playout.chunks` here: recording, decoders, S-meter.
+    private var audioTask: Task<Void, Never>?
     private var connectedHost = ""
     private var passwordInUse = ""
     private var passwordTask: Task<Void, Never>?
@@ -249,8 +252,6 @@ public final class LocalSDRModel: ObservableObject {
     private var trailingRigSend: Task<Void, Never>?
     private var pendingExpiry: Task<Void, Never>?
 
-    private var playoutMonitor = KiwiPlayoutMonitor()
-    private var playoutAdjuster: KiwiPlayoutAdjuster?
     private var recorder: LocalSDRRecordingWriter?
     private var recordingSplit: KiwiRecordingSplit?
     private var splitCheck: Task<Void, Never>?
@@ -339,11 +340,20 @@ public final class LocalSDRModel: ObservableObject {
         }
         subscribeToRig()
         sessionTimestamp = Date()
+        let playout = KiwiAudioPlayout(logger: logger)
+        self.playout = playout
         let client = KiwiSDRClient(hostPort: hostPort, password: password, identUser: "FTX1Remote",
                                    compression: false, tuning: currentTuning, receiver: receiver,
                                    timestamp: sessionTimestamp,
-                                   logSubsystem: logSubsystem)
+                                   logSubsystem: logSubsystem,
+                                   onAudio: { playout.push($0) })
         self.client = client
+        audioTask = Task { [weak self] in
+            for await chunk in playout.chunks {
+                guard let self, self.playout === playout else { return }
+                self.handleAudio(chunk)
+            }
+        }
         connectedHost = hostPort
         passwordInUse = password
         state = .connecting
@@ -376,9 +386,15 @@ public final class LocalSDRModel: ObservableObject {
         eventsTask?.cancel()
         eventsTask = nil
         stopWaterfall()
-        playback?.stop()
-        playback = nil
+        endPlayout()
         meter.reset()
+    }
+
+    private func endPlayout() {
+        playout?.finish()
+        playout = nil
+        audioTask?.cancel()
+        audioTask = nil
     }
 
     private func handle(_ event: KiwiSDRClient.Event) {
@@ -391,30 +407,8 @@ public final class LocalSDRModel: ObservableObject {
             startPlayback(sampleRate: sampleRate)
             startWaterfall()
         case .audio(let chunk):
-            let pcm = Self.littleEndianPCM(chunk.samples)
-            // Only the player's copy is adjusted: the recording and the
-            // decoders below get every sample as it came.
-            if var adjuster = playoutAdjuster {
-                let adjusted = adjuster.process(chunk.samples, bufferedSeconds: playback?.playoutStatus()?.bufferedSeconds,
-                                                now: Self.now)
-                playoutAdjuster = adjuster
-                if !adjusted.isEmpty { playback?.push(pcm: Self.littleEndianPCM(adjusted)) }
-            } else {
-                playback?.push(pcm: pcm)
-            }
-            notePlayout()
-            // Both before the volume/mute: a muted Kiwi still decodes and records.
-            if let recorder, let audioSampleRate {
-                recorder.append(pcm: pcm, sampleRate: audioSampleRate)
-            }
-            if let source = audioTap, source.isWanted {
-                source.deliver(chunk.samples)
-            }
-            let now = ContinuousClock.now
-            if now - lastMeterPublish >= .milliseconds(100) {
-                lastMeterPublish = now
-                meter.update(dBm: chunk.smeterDBm, overload: chunk.flags.contains(.adcOverflow))
-            }
+            // Only without `onAudio`; the playout plays it and hands it back.
+            playout?.push(chunk)
         case .closed(let error):
             client = nil
             cancelTrailingRetune()
@@ -422,23 +416,36 @@ public final class LocalSDRModel: ObservableObject {
             endAudioSession()
             stopRigLink()
             stopWaterfall()
-            playback?.stop()
-            playback = nil
+            endPlayout()
             meter.reset()
             state = error.map(State.failed) ?? .disconnected
         }
     }
 
+    /// A frame the playout has already queued for the speaker: the
+    /// recording, the decoders and the S-meter. Both before the
+    /// volume/mute: a muted Kiwi still decodes and records.
+    private func handleAudio(_ chunk: KiwiAudioChunk) {
+        if let recorder, let audioSampleRate {
+            recorder.append(pcm: KiwiAudioPlayout.littleEndianPCM(chunk.samples), sampleRate: audioSampleRate)
+        }
+        if let source = audioTap, source.isWanted {
+            source.deliver(chunk.samples)
+        }
+        let now = ContinuousClock.now
+        if now - lastMeterPublish >= .milliseconds(100) {
+            lastMeterPublish = now
+            meter.update(dBm: chunk.smeterDBm, overload: chunk.flags.contains(.adcOverflow))
+        }
+    }
+
     private func startPlayback(sampleRate: Double) {
-        playback?.stop()
         // A larger warm-up than the relay's 0.12 s: a Kiwi frame is ~43 ms,
         // and the link may cross Tailscale.
         let engine = AudioPlaybackEngine(squelchEnabled: false, inputSampleRate: sampleRate,
                                          prebufferSeconds: Self.playoutTargetSeconds)
         configurePlayback?(engine)
         engine.start()
-        playback = engine
-        playoutMonitor = KiwiPlayoutMonitor()
         var target = Self.playoutTargetSeconds
         #if DEBUG
         // Pass e.g. "-localSDR.playoutTargetOverride 0.20" at launch to make
@@ -447,27 +454,9 @@ public final class LocalSDRModel: ObservableObject {
             target = SettingsStore.defaults.double(forKey: "localSDR.playoutTargetOverride")
         }
         #endif
-        playoutAdjuster = KiwiPlayoutAdjuster(sampleRate: sampleRate, targetSeconds: target)
+        playout?.attach(engine, adjuster: KiwiPlayoutAdjuster(sampleRate: sampleRate, targetSeconds: target),
+                        volume: playbackVolume)
         applyVolume()
-    }
-
-    /// One line per 30 s while connected: how far ahead the audio is
-    /// queued. Its slow drift is the Kiwi's clock against the Mac's output.
-    private func notePlayout() {
-        guard let status = playback?.playoutStatus() else { return }
-        guard let report = playoutMonitor.add(bufferedSeconds: status.bufferedSeconds, underruns: status.underruns,
-                                              now: Self.now) else { return }
-        let text = String(format: "avg=%.1f min=%.1f max=%.1f", report.averageMs, report.minimumMs, report.maximumMs)
-        logger.debug("playout: buffered ms \(text, privacy: .public) underruns=\(report.underruns) splices=\(self.playoutAdjuster?.splices ?? 0) discarded=\(self.playoutAdjuster?.discardedSeconds ?? 0, privacy: .public) padded=\(self.playoutAdjuster?.paddedSeconds ?? 0, privacy: .public) t=\(Int(report.elapsedSeconds))")
-    }
-
-    private static func littleEndianPCM(_ samples: [Int16]) -> Data {
-        var data = Data(count: samples.count * 2)
-        data.withUnsafeMutableBytes { raw in
-            let out = raw.bindMemory(to: Int16.self)
-            for (i, sample) in samples.enumerated() { out[i] = sample.littleEndian }
-        }
-        return data
     }
 
     // MARK: - Tuning and audio
@@ -505,6 +494,17 @@ public final class LocalSDRModel: ObservableObject {
     public func tune(toWaterfallHz hz: Double) {
         let step = Double(mode.waterfallStepHz)
         setFrequency(Int((hz / step).rounded() * step))
+    }
+
+    /// A DX spot's tag on the waterfall: the dial to `hz`, in `mode` when
+    /// the spot says which (nil = keep the mode). Like any window tune, the
+    /// rig follows with Tune rig on.
+    public func tune(toSpotHz hz: Int, mode newMode: KiwiSDRMode?) {
+        let clamped = min(max(hz, Self.frequencyRange.lowerBound), maxFrequencyHz)
+        let changeMode = newMode.flatMap { $0 == mode ? nil : $0 }
+        guard clamped != frequencyHz || changeMode != nil else { return }
+        applyTuning(frequencyHz: clamped == frequencyHz ? nil : clamped, mode: changeMode)
+        windowTuned()
     }
 
     /// One scroll-wheel step up (+1) or down (−1), landing on the step
@@ -710,9 +710,12 @@ public final class LocalSDRModel: ObservableObject {
 
     /// Mute is volume 0, so the player keeps its buffer and unmuting is
     /// immediate. Mute on TX the same way, without touching `isMuted`.
+    private var playbackVolume: Float {
+        isMuted || (muteOnTransmit && isTransmitting) ? 0 : Float(volume)
+    }
+
     private func applyVolume() {
-        let silent = isMuted || (muteOnTransmit && isTransmitting)
-        playback?.volume = silent ? 0 : Float(volume)
+        playout?.setVolume(playbackVolume)
         updateMainAudio()
     }
 

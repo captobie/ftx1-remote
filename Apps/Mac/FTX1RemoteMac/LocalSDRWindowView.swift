@@ -7,6 +7,8 @@ import SwiftUI
 /// rig, Mute on TX, muting Main) and the decoder source.
 struct LocalSDRWindowView: View {
     @StateObject private var model: LocalSDRModel
+    /// DX cluster spots on the waterfall; off whenever the window opens.
+    @StateObject private var spots = DXSpotStore(logSubsystem: "com.ftx1remote.mac")
     @Environment(\.openWindow) private var openWindow
 
     init(hub: HubService) {
@@ -22,7 +24,7 @@ struct LocalSDRWindowView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            LocalSDRWaterfallView(model: model, store: model.waterfall)
+            LocalSDRWaterfallView(model: model, store: model.waterfall, spots: spots)
                 .frame(minHeight: 240, maxHeight: .infinity)
             Divider()
             connectionRow
@@ -34,6 +36,8 @@ struct LocalSDRWindowView: View {
                 audioControls
             }
             rigLinkRow
+            DXSpotsControl(store: spots)
+                .toggleStyle(.switch)
             DisclosureGroup("common.receiver", isExpanded: $receiverExpanded) {
                 LocalSDRReceiverControls(model: model)
                     .padding(.top, 6)
@@ -46,13 +50,19 @@ struct LocalSDRWindowView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(14)
-        .frame(minWidth: 720, minHeight: 480)
+        // The window's minimum without measuring the content on every
+        // update — the S-meter alone changes ~10 times a second
+        // (`fixedWindowMinimum`).
+        .fixedWindowMinimum(width: 720, height: 480)
         .navigationTitle("app.myKiwiSDR")
         .onAppear { frequencyDraft = Self.kHzText(model.frequencyHz) }
         .onChange(of: model.frequencyHz) { _, hz in
             if !frequencyFocused { frequencyDraft = Self.kHzText(hz) }
         }
-        .onDisappear(perform: model.disconnect)
+        .onDisappear {
+            model.disconnect()
+            spots.setEnabled(false)
+        }
     }
 
     // MARK: - Rows

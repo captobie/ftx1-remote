@@ -480,6 +480,21 @@ public sealed class LocalSdrModel
 
     public void Step(int deltaHz) => SetFrequency(FrequencyHz + deltaHz);
 
+    /// A DX spot's tag on the waterfall: the dial to hz, in mode when the
+    /// spot says which (null = keep the mode). Like any window tune, the rig
+    /// follows with Tune rig on.
+    public void TuneToSpot(int hz, KiwiSdrMode? mode)
+    {
+        var clamped = Math.Min(Math.Max(hz, FrequencyRange.Min), MaxFrequencyHz);
+        KiwiSdrMode? changeMode = mode is { } m && m != Mode ? m : null;
+        if (clamped == FrequencyHz && changeMode is null)
+        {
+            return;
+        }
+        ApplyTuning(clamped == FrequencyHz ? null : clamped, changeMode);
+        WindowTuned();
+    }
+
     /// A click on the waterfall: the dial goes there, snapped to the mode's
     /// step (the dial is the carrier, or the signal in CW).
     public void TuneToWaterfallHz(double hz)

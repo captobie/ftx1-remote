@@ -1,6 +1,7 @@
 using System.Globalization;
 using FTX1RemoteWindows.Models;
 using FTX1RemoteWindows.Services;
+using FTX1RemoteWindows.Services.DxCluster;
 using FTX1RemoteWindows.Settings;
 using Microsoft.UI;
 using Microsoft.UI.Dispatching;
@@ -62,6 +63,13 @@ public sealed class LocalSdrWindow : Window
     private readonly Button _recordButton = new();
     private readonly DispatcherQueueTimer _elapsedTimer;
 
+    // DX cluster spots on the waterfall: off whenever the window opens.
+    private readonly DxSpotStore _spots;
+    private readonly ToggleSwitch _spotsSwitch = new() { OnContent = Loc.S("localSdr.spots.toggle"), OffContent = Loc.S("localSdr.spots.toggle"), MinWidth = 0 };
+    private readonly TextBlock _spotsText = new() { VerticalAlignment = VerticalAlignment.Center, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
+    private readonly DispatcherQueueTimer _spotsTimer;
+    private int _spotsTicks;
+
     /// The toolbar's Play button; MainWindow owns the Recordings window.
     public event Action? RecordingsRequested;
 
@@ -77,7 +85,7 @@ public sealed class LocalSdrWindow : Window
         AppWindow.Resize(new Windows.Graphics.SizeInt32(Math.Min((int)(1000 * scale), workArea.Width), Math.Min((int)(820 * scale), workArea.Height)));
 
         _waterfall = new KiwiWaterfallView(Model) { MinHeight = 240 };
-        for (var i = 0; i < 8; i++)
+        for (var i = 0; i < 9; i++)
         {
             _root.RowDefinitions.Add(new RowDefinition { Height = i == 0 ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
         }
@@ -87,10 +95,26 @@ public sealed class LocalSdrWindow : Window
         AddRow(3, BuildTuningRow());
         AddRow(4, BuildMeterRow());
         AddRow(5, BuildRigLinkRow());
+        _spots = new DxSpotStore(() => AppSettings.LocalSdr.DxClusterHost, () => AppSettings.Callsign,
+            action => DispatcherQueue.TryEnqueue(() => action()), log: AppLog.Write);
+        AddRow(6, BuildSpotsRow());
         BuildReceiverSection();
-        AddRow(6, _receiverExpander);
+        AddRow(7, _receiverExpander);
         _statusText.Foreground = new SolidColorBrush(Colors.Gray);
-        AddRow(7, _statusText);
+        AddRow(8, _statusText);
+        _waterfall.AttachSpots(_spots);
+        _spotsTimer = DispatcherQueue.CreateTimer();
+        _spotsTimer.Interval = TimeSpan.FromSeconds(0.5);
+        _spotsTimer.Tick += (_, _) =>
+        {
+            _spots.Tick();
+            // Old tags fade: redraw now and then even with no new spot.
+            if (++_spotsTicks % 60 == 0)
+            {
+                _waterfall.RefreshSpots();
+            }
+        };
+        _spots.Changed += RefreshSpotsText;
 
         _elapsedTimer = DispatcherQueue.CreateTimer();
         _elapsedTimer.Interval = TimeSpan.FromSeconds(1);
@@ -105,6 +129,9 @@ public sealed class LocalSdrWindow : Window
             Model.Changed -= Refresh;
             Model.MeterChanged -= RefreshMeter;
             _elapsedTimer.Stop();
+            _spotsTimer.Stop();
+            _spots.Changed -= RefreshSpotsText;
+            _spots.SetEnabled(false);
             // Ends the session (and lifts the mute of the rig's Main audio).
             Model.Disconnect();
         };
@@ -271,6 +298,52 @@ public sealed class LocalSdrWindow : Window
         row.Children.Add(audio);
         return row;
     }
+
+    private FrameworkElement BuildSpotsRow()
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+        ToolTipService.SetToolTip(_spotsSwitch, Loc.S("localSdr.spots.toggleHelp"));
+        _spotsSwitch.Toggled += (_, _) =>
+        {
+            _spots.SetEnabled(_spotsSwitch.IsOn);
+            if (_spotsSwitch.IsOn) { _spotsTimer.Start(); } else { _spotsTimer.Stop(); }
+        };
+        row.Children.Add(_spotsSwitch);
+        row.Children.Add(_spotsText);
+        RefreshSpotsText();
+        return row;
+    }
+
+    private void RefreshSpotsText()
+    {
+        var problem = _spots.Status is DxSpotStore.State.NeedsCallsign or DxSpotStore.State.BadHost or DxSpotStore.State.Failed;
+        _spotsText.Foreground = new SolidColorBrush(problem ? Colors.Orange : Colors.Gray);
+        _spotsText.Text = SpotsStatusText(_spots);
+    }
+
+    internal static string SpotsStatusText(DxSpotStore spots)
+    {
+        var host = spots.HostShown;
+        return spots.Status switch
+        {
+            DxSpotStore.State.Off => "",
+            DxSpotStore.State.NeedsCallsign => Loc.S("localSdr.spots.needsCallsign"),
+            DxSpotStore.State.BadHost => Loc.F("localSdr.spots.badHost", host),
+            DxSpotStore.State.Connecting or DxSpotStore.State.LoggingIn => Loc.F("localSdr.spots.connecting", host),
+            DxSpotStore.State.Connected => Loc.F("localSdr.spots.connected", host, spots.Spots.Count),
+            _ => spots.Retrying ? Loc.F("localSdr.spots.retrying", Reason(spots, host)) : Reason(spots, host),
+        };
+    }
+
+    private static string Reason(DxSpotStore spots, string host) => spots.Problem switch
+    {
+        DxClusterProblem.HostNotFound => Loc.F("localSdr.spots.problem.hostNotFound", host),
+        DxClusterProblem.Refused => Loc.F("localSdr.spots.problem.refused", host),
+        DxClusterProblem.TimedOut => Loc.F("localSdr.spots.problem.timedOut", host),
+        DxClusterProblem.PasswordRequired => Loc.F("localSdr.spots.problem.password", host),
+        DxClusterProblem.Other when spots.ProblemDetail.Length > 0 => spots.ProblemDetail,
+        _ => Loc.F("localSdr.spots.problem.closed", host),
+    };
 
     private FrameworkElement BuildRigLinkRow()
     {

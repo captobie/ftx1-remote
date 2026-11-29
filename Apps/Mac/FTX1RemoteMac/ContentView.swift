@@ -210,7 +210,9 @@ struct ContentView: View {
             MenuPageView<HubService>()
         }
         .padding(40)
-        .frame(minWidth: 560, minHeight: 360)
+        // The window's minimum without measuring the content on every
+        // update (see `fixedWindowMinimum`).
+        .fixedWindowMinimum(width: 560, height: 360)
         // Forwarded rather than read by HubService directly: @AppStorage is
         // what makes this view track the setting, and the engine needs to
         // hear about changes too (see HubService.setScopeDisplayMode).

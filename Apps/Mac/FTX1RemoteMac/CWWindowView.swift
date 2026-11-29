@@ -28,8 +28,9 @@ struct CWWindowView: View {
         }
             .navigationTitle("CW")
             // Wide enough for the header's four sources, decoder picker and
-            // buttons without wrapping a label.
-            .frame(minWidth: 920, minHeight: 660)
+            // buttons without wrapping a label. Fixed, not measured on every
+            // meter update (`fixedWindowMinimum`).
+            .fixedWindowMinimum(width: 920, height: 660)
             .onAppear {
                 receiver.start()
                 workedStations.start()

@@ -17,6 +17,119 @@ and iPad only) and `FT8Kit` (FT8 decoding, Mac only). The Windows app shares
 no code with them (Swift/SwiftUI isn't viable there) but mirrors their shape
 in C#.
 
+## Features (Mac and Windows)
+
+As of 2026-11-26. The iPad's own list is under "iPad app at a glance".
+
+### Both Mac and Windows
+
+**Connecting to the rig**
+- **Local mode:** the radio's USB cable goes into the computer. The app
+  starts its own rigctld, or uses one that's already running if it answers
+  and is set for the FTX-1. If it's another client's rigctld for a
+  different rig, the app reports that and leaves it alone.
+- **Built-in rigctld:** Hamlib 4.7.2 ships with the app. Automatic uses an
+  installed copy if it's new enough, otherwise the built-in one.
+- **Remote mode:** the radio's USB is on a Raspberry Pi. rigctld runs
+  there, and the Pi streams audio to the computer over Tailscale.
+- **Desktop hub:** the iPad (and iPhone) connect to the Mac or PC over
+  WebSocket. They get live state, control, receive audio, transmit audio
+  and PTT, CW keyer access, memory and APRS lists, and Deep Settings reads.
+  Only loopback, Tailscale and private-network addresses can connect, and
+  web pages are refused.
+- **Settings → Mobile:** shows the addresses to type on the iPad, the
+  Tailscale state, the firewall state and which devices are connected.
+
+**Rig control**
+- **VFO boxes:** MAIN and SUB side by side, with the memory channel and
+  tag, the TX/RX tags, and the C4FM callsign and reflector from a WPSD
+  hotspot.
+- **Basic controls:** band, mode, power, PTT, swap, V/M and the TX side.
+- **Split:** SPLIT button plus quick split (+1/2/3/5/10 kHz, −1/5 kHz),
+  with a TX VFO box.
+- **Meters:** MAIN and SUB S-meters, plus PO, SWR, ALC, COMP and other TX
+  meters. Styles are Lighted, Unlighted and Digital.
+- **Filters:** WIDTH, SHIFT, CONTOUR/APF, N/W and NOTCH on MAIN or SUB,
+  with a filter display that shows the live spectrum.
+- **Menus:** the MENU grid (all three pages) and Deep Settings (the page-3
+  SET-mode screens).
+- **Memory list:** search and recall on MAIN or SUB.
+- **Memory scan:** the rig's own scan on MAIN or SUB, with Skip. The TX
+  side is put back when you stop.
+- **TUNE button:** sends a CW carrier for an auto-tuner, with a 20 s
+  limit, then restores the mode.
+- **Waterfall and oscilloscope:** drawn from the rig's audio.
+
+**Audio**
+- Separate playback for MAIN and SUB, each with mute, volume and squelch.
+- The squelch opens on FM quieting, and its tail length is adjustable.
+- After a swap, the audio follows the VFOs. A manual override is there if
+  the app guesses wrong.
+- Recording and playback, with a Recordings window.
+
+**Digital modes and decoders**
+- **CW window:** decodes with the neural or classic decoder from MAIN,
+  SUB, a WebSDR, the MyKiwiSDR window or a file. Sends through the rig's
+  keyer memory, with macros, a Monitor sidetone, and callsigns you can
+  click to fill Their call.
+- **RTTY/PSK window:** RTTY, BPSK31 and BPSK63. Receive has a tuning strip
+  and a PSK browser that shows several signals at once. Transmit is AFSK
+  typeahead with macros and a 3-minute limit.
+- **FT8 and FT4 windows:** the source can be MAIN, SUB or MyKiwiSDR, with
+  optional PSK Reporter upload.
+- **APRS:** decodes on MAIN and SUB; station and message lists with search
+  and filters, plus a map; transmits beacons, messages and automatic acks.
+
+**SDR windows**
+- **WebSDR window:** embeds KiwiSDR, classic WebSDR or OpenWebRX pages. It
+  follows the rig's MAIN VFO, and clicking in the page can tune the rig.
+  Also has a station directory, favorites, recording, and mutes the page
+  or the rig's MAIN audio as needed.
+- **MyKiwiSDR window:** your own KiwiSDR with native audio and waterfall.
+  Passband you can drag, follows the rig's filter width, and has AGC,
+  noise blanker and noise filter controls. A band bar shows band names,
+  the US band plan, ARRL plan markers and digital-mode frequencies.
+
+**Logging**
+- QSOs are logged from the CW window, and from the RTTY/PSK window on the
+  Mac.
+- Calls you've worked before are coloured in the decoded text.
+- **Wavelog:** logs QSOs, reports the rig's frequency and mode, and lets
+  Wavelog's spots tune the rig.
+
+**Safety**
+- Enable Transmit lock and an amateur-band transmit limit.
+- **License guardrail:** US license classes, ITU regions or a custom
+  table. It also unkeys if you tune out of your privileges while
+  transmitting.
+
+**General**
+- Themes (Glossy Black, Dusty Rose, Icy Mint and more), a 7-segment VFO
+  font and digit colours.
+- Spanish, German, Italian and French.
+
+### Mac only
+- **CW Key window:** an Arduino straight key or iambic paddle keys the
+  rig, in Local mode or remotely through the Pi. Includes a stuck-key
+  releaser and a guard that stops keying if RF gets into the key lead.
+- **Logbook:** MacLoggerDX (QSOs sent over UDP the way WSJT-X sends them,
+  worked-before from its log file, and Lookup).
+- **WebSDR decoding while muted:** the CW and RTTY/PSK windows can decode
+  the WebSDR window while it's muted.
+- **Connection problem label:** says where a fault is (host not found,
+  unreachable, rigctld not running, radio not answering).
+- **Updates:** automatic updates through Sparkle.
+
+### Windows only
+- **Logbooks:** HRD Logbook and Log4OM, with Lookup through Log4OM.
+- **Updates:** checked in Settings → About, since there's no Sparkle on
+  Windows.
+
+### Not yet tested on the air
+- **Windows:** the RTTY/PSK and FT8/FT4 windows. The hub hasn't been used
+  from an iPad in Local mode.
+- **Mac:** RTTY/PSK on the air, and a full live CW decode test on the rig.
+
 ## Architecture
 
 - **rigctld (hamlib) is the single source of truth for the hardware.** No
@@ -408,8 +521,8 @@ category `cw-key`.
   the same Pi (the Mac's keyer lease only covers its own hub clients).
 - The Windows hub's Local mode hasn't been tested from an iPad; the Windows
   CW, WebSDR, filter and scope pieces are checked against fakes, not yet on
-  the rig. Windows has no APRS map, and unlike the Mac can't decode a muted
-  WebSDR in the CW window.
+  the rig. Unlike the Mac, Windows can't decode a muted WebSDR in the CW
+  window.
 - The Mac CW window's live decoding on the rig (incl. across a swap) hasn't
   been formally tested (the iPad's, on the same receiver code, works).
 - FreeDV transmit hasn't been keyed on the Mac or Windows; the Windows

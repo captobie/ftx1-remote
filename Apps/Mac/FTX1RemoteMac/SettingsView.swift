@@ -536,6 +536,7 @@ private struct DevicesSettingsTab: View {
     @AppStorage(WPSDSettings.enabledKey) private var enabled = false
     @AppStorage(WPSDSettings.hostKey) private var host = ""
     @AppStorage(LocalSDRModel.hostKey) private var kiwiHost = ""
+    @AppStorage(DXSpotStore.hostKey) private var dxClusterHost = ""
     @State private var kiwiPassword = ""
     /// What the keychain holds, so only a change is written. Nil until read.
     @State private var storedPassword: String?
@@ -556,6 +557,19 @@ private struct DevicesSettingsTab: View {
                     .onSubmit(savePassword)
             } header: {
                 Text(verbatim: "KiwiSDR")
+                    .padding(.top, 12)
+            }
+            Section {
+                TextField("settings.devices.dxClusterNode", text: $dxClusterHost,
+                          prompt: Text(verbatim: DXSpotStore.defaultHost))
+                    .fontDesign(.monospaced)
+                Text("settings.devices.dxClusterHelp")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: 420, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            } header: {
+                Text("settings.devices.dxCluster")
                     .padding(.top, 12)
             }
         }

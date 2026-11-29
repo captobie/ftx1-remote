@@ -1342,6 +1342,20 @@ truth for protocol and rules, and `Tests/KiwiSDRFixtures/` for recorded frames.
   hatched), then the ARRL plan with the FT8/FT4/JS8/WSPR/PSK31 dials; maritime
   bands show GMDSS frequencies. Data in `Models/BandHints.cs`; `BandHintsTests`
   mirror the Swift tests. Hover for the legend.
+- **DX spots (2026-11-29; written on the Mac without a .NET SDK — not yet
+  built, unit-tested or run on the PC)**: the Mac's Spots switch (`CLAUDE.md`,
+  "DX spots on the MyKiwiSDR waterfall"). A **Spots** toggle under the rig-link
+  row, off whenever the window opens; callsign tags on two rows between the
+  band bar and the waterfall, dashed lines down it; click a tag to tune (mode
+  from the comment or band plan, FT8/FT4/JS8 spots to their dial), right-click
+  for Tune Here and the spot's details, hover for the same. Node in Settings →
+  Devices (`AppSettings.LocalSdr.DxClusterHost`, empty = dxc.ve7cc.net:23),
+  login callsign from Settings → Station. `Services/DxCluster/` (`DxSpot`,
+  `DxClusterClient` over `TcpClient`, `DxSpotStore`, `DxSpotLayout`, all
+  WinUI-free) is compiled into the test project (`DxClusterTests`, the Swift
+  tests case for case plus a loopback fake node); the strip is in
+  `KiwiWaterfallView.DrawSpots`. The Swift files in
+  `Sources/FTX1Core/DXCluster/` stay the source of truth.
 
 ## RTTY/PSK window (2026-11-06; unit-tested and built; receive over WebSDR tested by the user, rig audio and transmit not yet)
 

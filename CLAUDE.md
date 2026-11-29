@@ -199,6 +199,39 @@ over Tailscale, without needing to be physically near the rig.
   Debug ~26% total with the scope on / ~10% off, Release ~22% / ~8%; what's
   left with the scope on is the genuine live redraw of the scope `Canvas`
   plus the FFT.
+- **Mac main-thread load (2026-11-29; measured with `sample`, a publish
+  counter and per-thread `ps` in Debug and Release builds against the rig
+  over the Pi)**: the main thread was at 86–100% in a Debug build with the
+  main, CW and MyKiwiSDR windows open (enough to make Kiwi audio stutter,
+  see "Local SDR"). Two causes, both fixed:
+  (1) `rigState` was written ~37 times a second while idle (the poll tiers
+  assign field by field) and only ~2.5 of those changed anything, but
+  `@Published` notifies on every assignment, so the window updated ~37
+  times a second for nothing. `HubService.rigState` is now a computed
+  property over `@Published private var rigStateStorage` that drops
+  unchanged writes (`enforcePrivilegesWhileKeyed` runs on real changes);
+  subscribers use `rigStatePublisher` (what `$rigState` was).
+  (2) Every window takes its size limits from its content, so after each
+  SwiftUI update its hosting view recomputed the content's minimum size —
+  a `sizeThatFits` pass over the whole tree, ~10× the actual layout
+  (`NSHostingView.updateConstraints` → `minSize`). The main, CW and
+  MyKiwiSDR roots now use `fixedWindowMinimum(width:height:)`
+  (`FixedWindowMinimum.swift`): a `GeometryReader` root (which doesn't
+  measure its children) plus the fixed minimum frame those windows already
+  had — checked by shrinking each window: 560×392, 920×692 and 720×512
+  with the title bar, the same before and after. The main `WindowGroup`
+  got `.defaultSize(width: 1210, height: 820)`, since the content no
+  longer reports an ideal size. Content placement is unchanged (centred,
+  overflowing evenly). Use the modifier on any new window root whose
+  minimum is a fixed frame anyway. After both, same setup with the
+  oscilloscope on and the rig connected (Kiwi not connected): Debug
+  main 30% / process 37%; Release 29% / 36%; main window alone with the
+  scope off, Debug, 13%. What's left is ordinary updates (meters, digits,
+  decoded text, the scope). Ruled out on the way: DX spots, and the
+  analog S-meter's needle animation (the window measured uses the Digital
+  style). A plain `xcodebuild -configuration Release` app won't launch
+  (ad-hoc signed Sparkle fails library validation); re-sign a copy with
+  `codesign --force --deep -s -` to measure Release locally.
 
 ## Remote rigctld (Option A) — in progress
 
@@ -3414,6 +3447,22 @@ raspberrypi), unlike the WebSDR window, which embeds the page. Tools →
   otherwise fire about every 2 hours). Debug line every 30 s: "playout:
   buffered ms …" under "kiwisdr". A forced 2 s freeze was back at 252 ms within
   30 s. Not exercised: a real network stall with the fix.
+- **Audio off the main actor (2026-11-29)**: user report — Kiwi audio
+  stuttered in the Debug build with the main, CW and MyKiwiSDR windows
+  open. Measured: the main thread at 90–100% (mostly SwiftUI recomputing
+  window minimum sizes on each update), and the playout report showing
+  the queue swinging from 0 to 3.5 s with ~1 underrun every 2 s — frames
+  went through the main actor (`LocalSDRModel.handle`) and reached the
+  player in bursts. Closing the CW window stopped it (the main thread
+  stayed busy). Now `KiwiSDRClient(onAudio:)` hands each frame to
+  `KiwiAudioPlayout` (`FTX1Core/KiwiSDR/`), whose serial queue owns the
+  `AudioPlaybackEngine` (made, configured and started on the main actor,
+  then `attach`ed; volume via `setVolume`; `finish` stops it), the
+  `KiwiPlayoutAdjuster` and the 30 s report; it then passes every frame,
+  in order, through `chunks` to the main actor for the recording, the
+  decoders and the S-meter. Without `onAudio` the client still yields
+  `.audio` events. The main-thread load itself was fixed the same day —
+  see "Mac main-thread load" under Architecture.
 - **Not tried**: a real waterfall-only failure with audio carrying on,
   `.silent` and a dropped connection on the decoder source.
 - **Windows port (2026-11-11; unit-tested and built, then tested by the user
@@ -3517,6 +3566,57 @@ raspberrypi), unlike the WebSDR window, which embeds the page. Tools →
   the whole screen past its edges); SDR and CW stay in view.
 - **Later, not started**: Sub following. (FT8/FT4 from MyKiwiSDR:
   see "Digital modes — FT8".)
+
+## DX spots on the MyKiwiSDR waterfall (all apps, 2026-11-29; unit-tested; iPad checked in the Simulator against a fake cluster node on loopback with the real Kiwi and Pi; Mac window built only (not opened, the Debug build's keychain prompt); Windows written without a .NET SDK, not built; no real cluster node tried)
+
+User request; user decisions: a DX cluster over telnet (not RBN or own
+decodes), Mac + iPad + Windows, callsign tags with click to tune. A
+**Spots** switch in the MyKiwiSDR window (Mac, under the rig-link row),
+the iPad SDR pane (with a gear for the node — no Settings screen there)
+and the Windows window; **off whenever the window/pane opens** and turned
+off when it closes (explicit-connect rule).
+
+- **`FTX1Core/DXCluster/`**: `DXSpot` (parses "DX de SPOTTER: kHz CALL
+  comment hhmmZ [locator]", RBN's "-#" spotters, no space after the colon;
+  hh:mm placed today UTC or yesterday if over an hour ahead), `kiwiMode`
+  (comment words first — CW, FT8/RTTY/…→USB, SSB→LSB below 10 MHz except
+  60 m, AM, FM — else the US band plan: CW/data→CW, phone→sideband,
+  broadcast→AM, within 3 kHz above an FT8/FT4/JS8/WSPR/PSK31 dial→USB,
+  all-modes→keep), `tuneFrequencyHz` (such a digital spot tunes to the
+  dial, only when the comment names that mode or none: an RTTY spot at
+  14.080 stays there, not on the JS8 dial). `DXClusterClient` (NWConnection
+  on its own queue): every telnet option refused (DO→WONT, WILL→DONT, SB
+  skipped), the station callsign sent on "login:"/"your call"/"call:" or
+  after 5 s with no prompt or on the first spot, then nothing else (the
+  node's own filters apply); a "password:" prompt stops it for good
+  (`passwordRequired`); else reconnects after 5/10/30/60 s. `DXSpotStore`
+  (`@MainActor`): one entry per call + signal (re-spot within 3 kHz
+  replaces and counts up), 30 min, ≤1000, published ≤2/s; host
+  `dxCluster.host` ("host[:port]", 23 default, empty = `dxc.ve7cc.net:23`),
+  callsign from Settings → Station (iPad: CW → Macros → Station); a change
+  to either reconnects. Logs under "dxcluster".
+- **View** (`UI/LocalSDRSpots.swift`): `LocalSDRWaterfallView(…, spots:)`
+  adds a 30 pt strip under the band bar while the switch is on (watched
+  with `onReceive`, so spots don't re-render the waterfall view) —
+  `DXSpotLayout` puts tags on two rows, newest/most-spotted first, the rest
+  get a tick; tags fade from 5 to 30 min; teal, cyan when spotted more than
+  once — and `LocalSDRSpotTicks`, dashed lines down the picture. Click/tap
+  = `LocalSDRModel.tune(toSpotHz:mode:)` (a window tune, so Tune rig
+  follows); hover/context menu = spotter, time, age, comment, count.
+  `DXSpotsControl` is the switch + status line.
+- **Owners**: Mac — the window's `@StateObject`, node in Settings →
+  Devices → DX Cluster. iPad — `SDRModels.spots`, one for both routes,
+  off in `sdrSession`. Windows — `Services/DxCluster/` (same four pieces,
+  WinUI-free, in the test project), `KiwiWaterfallView.DrawSpots`,
+  `LocalSdrWindow`'s Spots row, Settings → Devices
+  (`LocalSdr.DxClusterHost`); see `Apps/Windows/README.md`.
+- Tests: `DXClusterTests` (parser, modes, dial snap, telnet, host parsing,
+  store, layout, a loopback fake node, refused + retry); Windows
+  `DxClusterTests` the same. Seen in the iPad Simulator: login bytes
+  (`IAC WONT 24`, "TE5T\r\n"), tags on both rows, tapping an FT8 spot →
+  14.074.000 USB, closing the pane → Spots off and MAIN audio back.
+  **Not yet**: a real node (callsign login, its prompt wording), the Mac
+  window on screen, Windows built at all.
 
 ## TXW (MENU grid SSB 21, 2026-11-27; enabled — "TS" was wired and rig-confirmed 2026-08-29 but shown disabled; now a toggle on Mac/iPad (both routes, Pi direct reads it with the menu settings) and Windows (grid toggle, SSB-page read, hub push + dispatch through MenuGrid). Not re-tested on the rig; Windows not built.)
 

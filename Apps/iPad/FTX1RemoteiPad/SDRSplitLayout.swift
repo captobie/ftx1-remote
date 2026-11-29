@@ -49,12 +49,13 @@ extension View {
     /// the pane, the route dropping (the pane needs it) or the screen going
     /// away disconnects.
     func sdrSession(isShowing: Binding<Bool>, routeConnected: Bool, model: LocalSDRModel,
-                    webModel: WebSDRFollowModel) -> some View {
+                    webModel: WebSDRFollowModel, sdrModels: SDRModels) -> some View {
         self
             .onChange(of: isShowing.wrappedValue) { _, showing in
                 if !showing {
                     model.disconnect()
                     webModel.disconnect()
+                    sdrModels.spots.setEnabled(false)
                 }
             }
             .onChange(of: routeConnected) { _, connected in
@@ -63,6 +64,7 @@ extension View {
             .onDisappear {
                 model.disconnect()
                 webModel.disconnect()
+                sdrModels.spots.setEnabled(false)
             }
     }
 }
