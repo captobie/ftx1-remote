@@ -507,6 +507,17 @@ public final class LocalSDRModel: ObservableObject {
         setFrequency(Int((hz / step).rounded() * step))
     }
 
+    /// A DX spot's tag on the waterfall: the dial to `hz`, in `mode` when
+    /// the spot says which (nil = keep the mode). Like any window tune, the
+    /// rig follows with Tune rig on.
+    public func tune(toSpotHz hz: Int, mode newMode: KiwiSDRMode?) {
+        let clamped = min(max(hz, Self.frequencyRange.lowerBound), maxFrequencyHz)
+        let changeMode = newMode.flatMap { $0 == mode ? nil : $0 }
+        guard clamped != frequencyHz || changeMode != nil else { return }
+        applyTuning(frequencyHz: clamped == frequencyHz ? nil : clamped, mode: changeMode)
+        windowTuned()
+    }
+
     /// One scroll-wheel step up (+1) or down (−1), landing on the step
     /// grid: from an off-grid frequency the first step snaps to it.
     public func scrollStep(_ direction: Int) {

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Runtime.InteropServices.WindowsRuntime;
 using FTX1RemoteWindows.Services;
+using FTX1RemoteWindows.Services.DxCluster;
 using Microsoft.UI;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
@@ -38,6 +39,12 @@ public sealed class KiwiWaterfallView : UserControl
     private readonly Canvas _passbandLayer = new() { IsHitTestVisible = false };
     private readonly Canvas _scale = new();
     private readonly KiwiBandBar _bandBar = new();
+    // DX spots (AttachSpots): callsign tags between the band bar and the
+    // picture, faint dashed lines down the picture.
+    private DxSpotStore? _spots;
+    private readonly RowDefinition _spotRow = new() { Height = new GridLength(0) };
+    private readonly Canvas _spotStrip = new() { Background = new SolidColorBrush(Colors.Black) };
+    private readonly Canvas _spotTicks = new() { IsHitTestVisible = false };
     private readonly TextBlock _placeholder = new()
     {
         TextWrapping = TextWrapping.Wrap,
@@ -68,18 +75,23 @@ public sealed class KiwiWaterfallView : UserControl
         var picture = new Grid();
         ClipTo(picture);
         _surface.Children.Add(_image);
+        _surface.Children.Add(_spotTicks);
         _surface.Children.Add(_passbandLayer);
         _surface.Children.Add(_placeholder);
         picture.Children.Add(_surface);
 
         var root = new Grid();
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(KiwiBandBar.BarHeight) });
+        root.RowDefinitions.Add(_spotRow);
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(ScaleHeight) });
         root.Children.Add(_bandBar);
-        Grid.SetRow(picture, 1);
+        Grid.SetRow(_spotStrip, 1);
+        ClipTo(_spotStrip);
+        root.Children.Add(_spotStrip);
+        Grid.SetRow(picture, 2);
         root.Children.Add(picture);
-        Grid.SetRow(_scale, 2);
+        Grid.SetRow(_scale, 3);
         ClipTo(_scale);
         root.Children.Add(_scale);
         Content = root;
@@ -107,6 +119,24 @@ public sealed class KiwiWaterfallView : UserControl
 
     /// The model's state changed (view, tuning, passband, connection).
     public void Refresh() => Redraw();
+
+    /// Shows store's spots while its Spots switch is on.
+    public void AttachSpots(DxSpotStore store)
+    {
+        _spots = store;
+        store.Changed += RefreshSpots;
+        Unloaded += (_, _) => store.Changed -= RefreshSpots;
+        RefreshSpots();
+    }
+
+    /// The spots changed, or their ages did (the window calls this now and
+    /// then so old tags fade).
+    public void RefreshSpots()
+    {
+        var width = _surface.ActualWidth;
+        var hasPicture = _model.PicturePosition is not null && _model.Bitmap is not null;
+        DrawSpots(hasPicture && width > 0 ? DisplayFrame() : null, width);
+    }
 
     // MARK: Picture
 
@@ -181,9 +211,11 @@ public sealed class KiwiWaterfallView : UserControl
             _passbandLayer.Children.Clear();
             _scale.Children.Clear();
             _bandBar.Clear();
+            DrawSpots(null, width);
             _drawn = null;
             return;
         }
+        DrawSpots(frame, width);
         // Own change check (view, width, license choice).
         _bandBar.Update(_model.Geometry, frame.Start, frame.Zoom, width, KiwiBandBar.ShowsTechnician);
         var band = _model.PassbandHz;
@@ -196,6 +228,121 @@ public sealed class KiwiWaterfallView : UserControl
         _drawn = key;
         DrawPassband(frame, band, width);
         DrawScale(frame, width);
+    }
+
+    private void DrawSpots(LocalSdrModel.WaterfallView? frame, double width)
+    {
+        var on = _spots is { Enabled: true };
+        _spotRow.Height = new GridLength(on ? DxSpotLayout.Height : 0);
+        _spotStrip.Children.Clear();
+        _spotTicks.Children.Clear();
+        if (!on || frame is not { } f || width <= 0)
+        {
+            return;
+        }
+        var geometry = _model.Geometry;
+        var span = geometry.SpanHz(f.Zoom);
+        var low = geometry.HzAtColumn(0, f.Start, f.Zoom);
+        var spots = _spots!.SpotsIn(low, low + span);
+        var tags = DxSpotLayout.Place(spots, hz => (hz - low) / span * width, width);
+        var cyan = Color.FromArgb(255, 0, 200, 230);
+        var stemBrush = new SolidColorBrush(Color.FromArgb(180, 0, 200, 230));
+        var tickBrush = new SolidColorBrush(Color.FromArgb(75, 0, 200, 230));
+        var height = _surface.ActualHeight;
+        var now = DateTime.UtcNow;
+        foreach (var tag in tags)
+        {
+            // The dashed line down the picture.
+            for (var y = 0.0; y < height; y += 7)
+            {
+                var dash = new Rectangle { Width = 1, Height = 3, Fill = tickBrush };
+                Canvas.SetLeft(dash, tag.X);
+                Canvas.SetTop(dash, y);
+                _spotTicks.Children.Add(dash);
+            }
+            var top = tag.Box is { } b ? b.Y + b.Height : DxSpotLayout.Height - 6;
+            var stem = new Rectangle { Width = 1, Height = Math.Max(DxSpotLayout.Height - top, 1), Fill = stemBrush };
+            Canvas.SetLeft(stem, tag.X);
+            Canvas.SetTop(stem, top);
+            _spotStrip.Children.Add(stem);
+        }
+        foreach (var tag in tags)
+        {
+            if (tag.Box is not { } box)
+            {
+                continue;
+            }
+            var spot = tag.Spot;
+            var detail = Detail(spot, now);
+            var border = new Border
+            {
+                Width = box.Width,
+                Height = box.Height,
+                CornerRadius = new CornerRadius(3),
+                Background = new SolidColorBrush(spot.Count > 1 ? cyan : Color.FromArgb(255, 0, 160, 170)),
+                Opacity = DxSpotLayout.Opacity(now - spot.ReceivedAtUtc),
+                Child = new TextBlock
+                {
+                    Text = spot.DxCall,
+                    FontFamily = new FontFamily("Consolas"),
+                    FontSize = 11,
+                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                    Foreground = new SolidColorBrush(Colors.Black),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                },
+            };
+            ToolTipService.SetToolTip(border, detail);
+            border.Tapped += (_, e) =>
+            {
+                e.Handled = true;
+                TuneTo(spot);
+            };
+            var menu = new MenuFlyout();
+            var tune = new MenuFlyoutItem { Text = Loc.S("localSdr.spots.tune") };
+            tune.Click += (_, _) => TuneTo(spot);
+            menu.Items.Add(tune);
+            menu.Items.Add(new MenuFlyoutItem { Text = detail, IsEnabled = false });
+            border.ContextFlyout = menu;
+            Canvas.SetLeft(border, box.X);
+            Canvas.SetTop(border, box.Y);
+            _spotStrip.Children.Add(border);
+        }
+        if (tags.Count == 0)
+        {
+            var empty = new TextBlock
+            {
+                Text = Loc.S(_spots!.Status == DxSpotStore.State.Connected ? "localSdr.spots.noneInView" : "localSdr.spots.waiting"),
+                FontSize = 11,
+                Foreground = new SolidColorBrush(Color.FromArgb(115, 255, 255, 255)),
+                IsHitTestVisible = false,
+            };
+            Canvas.SetLeft(empty, 6);
+            Canvas.SetTop(empty, 1);
+            _spotStrip.Children.Add(empty);
+        }
+    }
+
+    private void TuneTo(DxSpot spot) => _model.TuneToSpot((int)spot.TuneFrequencyHz, spot.KiwiMode);
+
+    /// "JA1XYZ 14025.0 kHz · de W3LPL 12:34Z (6 min) · CW 599 · ×2".
+    internal static string Detail(DxSpot spot, DateTime nowUtc)
+    {
+        var minutes = Math.Max((int)(nowUtc - spot.ReceivedAtUtc).TotalMinutes, 0);
+        var parts = new List<string>
+        {
+            $"{spot.DxCall} {(spot.FrequencyHz / 1000.0).ToString("F1", CultureInfo.InvariantCulture)} kHz",
+            $"de {spot.Spotter} {spot.TimeUtc.ToString("HH:mm", CultureInfo.InvariantCulture)}Z ({Loc.F("localSdr.spots.age", minutes)})",
+        };
+        if (spot.Comment.Length > 0)
+        {
+            parts.Add(spot.Comment);
+        }
+        if (spot.Count > 1)
+        {
+            parts.Add($"×{spot.Count}");
+        }
+        return string.Join(" · ", parts);
     }
 
     private string PlaceholderText() => _model.Waterfall switch

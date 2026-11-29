@@ -175,3 +175,22 @@ Judgment calls: "split screen" follows Apple's own Split View wording in
 each language rather than a ham term; "rig controls" uses the shared "rig"
 term (Gerät / equipo / apparato / poste). The grid path names the iPad's CW
 Macros sheet sections as they appear there.
+
+# DX spots on the MyKiwiSDR waterfall (2026-11-29)
+
+New strings for the Spots switch (Mac, iPad, Windows), in all four languages,
+machine-written like the rest. "Spots", "DX cluster" and "telnet" stay as
+hams write them (Italian "Spot"); "node" is Knoten / nodo / nodo / nœud.
+
+| Key | English | German | Spanish | Italian | French |
+|---|---|---|---|---|---|
+| `localSDR.spots.toggle` | Spots | Spots | Spots | Spot | Spots |
+| `localSDR.spots.tune` | Tune Here | Hierher abstimmen | Sintonizar aquí | Sintonizza qui | Se caler ici |
+| `localSDR.spots.noneInView` | No spots in view | Keine Spots im Bild | Ningún spot a la vista | Nessuno spot in vista | Aucun spot visible |
+| `localSDR.spots.problem.password` | %@ asks for a password; pick a node that doesn't | %@ verlangt ein Passwort; einen Knoten ohne Passwort wählen | %@ pide una contraseña; elegir un nodo que no la pida | %@ chiede una password; scegliere un nodo che non la chieda | %@ demande un mot de passe ; choisir un nœud qui n'en demande pas |
+| `settings.devices.dxCluster` | DX Cluster | DX-Cluster | DX cluster | DX cluster | DX cluster |
+
+Judgment calls: the toggle help quotes the window's own "Tune rig" switch
+label in each language. Windows French uses "Paramètres" for Settings, as
+elsewhere there.
+

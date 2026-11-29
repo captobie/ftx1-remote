@@ -2007,6 +2007,15 @@
   <data name="settings.downloadX" xml:space="preserve">
     <value>Descargar {0}</value>
   </data>
+  <data name="settings.dxCluster" xml:space="preserve">
+    <value>DX cluster</value>
+  </data>
+  <data name="settings.dxClusterHelp" xml:space="preserve">
+    <value>Para el interruptor Spots de la ventana MyKiwiSDR. Host o host:puerto (telnet; puerto 23 si no se indica); vacío = dxc.ve7cc.net:23. Inicia sesión con el indicativo de Ajustes → Estación. Los filtros del nodo se configuran desde una sesión telnet.</value>
+  </data>
+  <data name="settings.dxClusterNode" xml:space="preserve">
+    <value>Nodo</value>
+  </data>
   <data name="settings.eachReceiverIsDecoded" xml:space="preserve">
     <value>Cada receptor se decodifica mientras su VFO está dentro de la tolerancia de esta frecuencia y el audio está activado; MAIN y SUB por separado, así que APRS puede estar en cualquiera de los dos.</value>
   </data>
@@ -3195,6 +3204,54 @@
   </data>
   <data name="localSdr.rigLink.refused.transmitting" xml:space="preserve">
     <value>el equipo está transmitiendo</value>
+  </data>
+  <data name="localSdr.spots.age" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="localSdr.spots.badHost" xml:space="preserve">
+    <value>«{0}» no es una dirección de cluster (host o host:puerto)</value>
+  </data>
+  <data name="localSdr.spots.connected" xml:space="preserve">
+    <value>{0} · spots: {1}</value>
+  </data>
+  <data name="localSdr.spots.connecting" xml:space="preserve">
+    <value>Conectando con {0}…</value>
+  </data>
+  <data name="localSdr.spots.needsCallsign" xml:space="preserve">
+    <value>Introducir el indicativo propio en Ajustes → Estación para iniciar sesión</value>
+  </data>
+  <data name="localSdr.spots.noneInView" xml:space="preserve">
+    <value>Ningún spot a la vista</value>
+  </data>
+  <data name="localSdr.spots.problem.closed" xml:space="preserve">
+    <value>{0} cerró la conexión</value>
+  </data>
+  <data name="localSdr.spots.problem.hostNotFound" xml:space="preserve">
+    <value>No se encuentra {0}</value>
+  </data>
+  <data name="localSdr.spots.problem.password" xml:space="preserve">
+    <value>{0} pide una contraseña; elegir un nodo que no la pida</value>
+  </data>
+  <data name="localSdr.spots.problem.refused" xml:space="preserve">
+    <value>{0} rechazó la conexión</value>
+  </data>
+  <data name="localSdr.spots.problem.timedOut" xml:space="preserve">
+    <value>Sin respuesta de {0}</value>
+  </data>
+  <data name="localSdr.spots.retrying" xml:space="preserve">
+    <value>{0}; reintentando</value>
+  </data>
+  <data name="localSdr.spots.toggle" xml:space="preserve">
+    <value>Spots</value>
+  </data>
+  <data name="localSdr.spots.toggleHelp" xml:space="preserve">
+    <value>Spots del DX cluster en la cascada. Hacer clic en un indicativo para sintonizarlo (el equipo lo sigue con Sintonizar equipo activado).</value>
+  </data>
+  <data name="localSdr.spots.tune" xml:space="preserve">
+    <value>Sintonizar aquí</value>
+  </data>
+  <data name="localSdr.spots.waiting" xml:space="preserve">
+    <value>Esperando spots…</value>
   </data>
   <data name="localSdr.status.connected" xml:space="preserve">
     <value>Conectado a {0} · audio a {1} Hz</value>

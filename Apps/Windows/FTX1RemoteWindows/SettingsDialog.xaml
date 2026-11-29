@@ -152,6 +152,12 @@
                     <PasswordBox x:Name="KiwiPasswordBox" Header="{l:Str Key=settings.myKiwiSDRPassword}" Width="320" HorizontalAlignment="Left" />
                     <TextBlock Text="{l:Str Key=settings.myKiwiSDRHelp}"
                                Foreground="Gray" FontSize="12" TextWrapping="Wrap" />
+                    <!-- DX cluster node for the MyKiwiSDR window's Spots switch. -->
+                    <TextBlock Text="{l:Str Key=settings.dxCluster}" FontWeight="SemiBold" Margin="0,12,0,0" />
+                    <TextBox x:Name="DxClusterHostBox" Header="{l:Str Key=settings.dxClusterNode}" Width="320" HorizontalAlignment="Left"
+                             PlaceholderText="dxc.ve7cc.net:23" />
+                    <TextBlock Text="{l:Str Key=settings.dxClusterHelp}"
+                               Foreground="Gray" FontSize="12" TextWrapping="Wrap" />
                 </StackPanel>
 
                 <!-- APRS (the Mac's APRSSettingsTab). -->

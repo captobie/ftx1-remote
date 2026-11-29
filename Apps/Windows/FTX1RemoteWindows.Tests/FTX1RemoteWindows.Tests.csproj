@@ -75,6 +75,11 @@
     <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiRecordingSplit.cs" Link="Linked\KiwiRecordingSplit.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiPlayout.cs" Link="Linked\KiwiPlayout.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\LocalSdrAudioSource.cs" Link="Linked\LocalSdrAudioSource.cs" />
+    <!-- DX cluster spots on the MyKiwiSDR waterfall: parser, client, store, tag layout. -->
+    <Compile Include="..\FTX1RemoteWindows\Services\DxCluster\DxSpot.cs" Link="Linked\DxSpot.cs" />
+    <Compile Include="..\FTX1RemoteWindows\Services\DxCluster\DxClusterClient.cs" Link="Linked\DxClusterClient.cs" />
+    <Compile Include="..\FTX1RemoteWindows\Services\DxCluster\DxSpotStore.cs" Link="Linked\DxSpotStore.cs" />
+    <Compile Include="..\FTX1RemoteWindows\Services\DxCluster\DxSpotLayout.cs" Link="Linked\DxSpotLayout.cs" />
     <!-- APRS transmit: encoder, info fields, transmitter, messaging, store, and the decoder it round-trips through. -->
     <Compile Include="..\FTX1RemoteWindows\Services\Ax25.cs" Link="Linked\Ax25.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\Ax25Encoder.cs" Link="Linked\Ax25Encoder.cs" />

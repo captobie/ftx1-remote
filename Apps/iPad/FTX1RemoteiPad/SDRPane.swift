@@ -17,6 +17,8 @@ import SwiftUI
 /// and no decoder feed here (both Mac-only).
 struct KiwiSDRPaneContent: View {
     @ObservedObject var model: LocalSDRModel
+    /// DX cluster spots (one store for both routes, `SDRModels.spots`).
+    @EnvironmentObject private var sdrModels: SDRModels
 
     @AppStorage(LocalSDRModel.hostKey) private var hostPort = ""
     @State private var password = ""
@@ -30,7 +32,7 @@ struct KiwiSDRPaneContent: View {
         VStack(alignment: .leading, spacing: 0) {
             header
             Divider()
-            LocalSDRWaterfallView(model: model, store: model.waterfall)
+            LocalSDRWaterfallView(model: model, store: model.waterfall, spots: sdrModels.spots)
                 .frame(minHeight: 260, maxHeight: .infinity)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
@@ -39,6 +41,7 @@ struct KiwiSDRPaneContent: View {
                 tuningRow
                 meterAndAudioRow
                 rigLinkRow
+                DXSpotsControl(store: sdrModels.spots)
                 Text(verbatim: statusText)
                     .font(.caption)
                     .foregroundStyle(isFailed ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
@@ -426,6 +429,9 @@ final class SDRModels: ObservableObject {
     let piDirectWeb: WebSDRFollowModel
     /// The public KiwiSDR list, shared (its disk cache is anyway).
     let directory = KiwiSDRDirectory()
+    /// DX cluster spots on the MyKiwiSDR waterfall, either route; off when
+    /// the pane closes.
+    let spots = DXSpotStore(logSubsystem: "com.ftx1remote.ipad")
 
     init(hub: RigClientViewModel, piDirect: PiDirectViewModel) {
         self.hub = LocalSDRModel(rigHost: hub, logSubsystem: "com.ftx1remote.ipad")

@@ -27,11 +27,22 @@ public struct LocalSDRWaterfallView: View {
     @ObservedObject var model: LocalSDRModel
     let store: LocalSDRWaterfallStore
     @ObservedObject private var position: LocalSDRWaterfallPosition
+    /// DX spots over the waterfall (nil = none); the strip shows only
+    /// while its Spots switch is on.
+    let spots: DXSpotStore?
+    @State private var showsSpots = false
 
-    public init(model: LocalSDRModel, store: LocalSDRWaterfallStore) {
+    public init(model: LocalSDRModel, store: LocalSDRWaterfallStore, spots: DXSpotStore? = nil) {
         self.model = model
         self.store = store
+        self.spots = spots
         position = store.position
+    }
+
+    private var spotStripHeight: CGFloat { showsSpots ? DXSpotLayout.height : 0 }
+
+    private var spotsEnabled: AnyPublisher<Bool, Never> {
+        spots?.$isEnabled.eraseToAnyPublisher() ?? Just(false).eraseToAnyPublisher()
     }
 
     private static let scaleHeight: CGFloat = 20
@@ -66,10 +77,21 @@ public struct LocalSDRWaterfallView: View {
                     } else {
                         Color.clear.frame(height: LocalSDRBandBar.height)
                     }
+                    if showsSpots, let spots {
+                        if let frame {
+                            LocalSDRSpotStrip(store: spots, lowHz: lowHz(frame), spanHz: spanHz(frame),
+                                              width: size.width, onTune: tune(to:))
+                        } else {
+                            Color.black.frame(height: DXSpotLayout.height)
+                        }
+                    }
                     ZStack(alignment: .topLeading) {
                         Color.black
                         if position.current != nil, let frame {
                             LocalSDRWaterfallPicture(store: store, frame: frame)
+                            if showsSpots, let spots {
+                                LocalSDRSpotTicks(store: spots, lowHz: lowHz(frame), spanHz: spanHz(frame))
+                            }
                             passbandLayer(frame: frame, width: size.width)
                         } else {
                             placeholder
@@ -97,7 +119,7 @@ public struct LocalSDRWaterfallView: View {
                         #endif
                     }
                     .frame(width: size.width,
-                           height: max(size.height - Self.scaleHeight - LocalSDRBandBar.height, 0))
+                           height: max(size.height - Self.scaleHeight - LocalSDRBandBar.height - spotStripHeight, 0))
                     .clipped()
                     if let frame {
                         LocalSDRFrequencyScale(geometry: store.geometry, start: frame.start, zoom: frame.zoom,
@@ -111,6 +133,19 @@ public struct LocalSDRWaterfallView: View {
             .help(Text("localSDR.waterfall.help", bundle: .module))
             zoomRow
         }
+        .onReceive(spotsEnabled) { showsSpots = $0 }
+    }
+
+    private func lowHz(_ frame: LocalSDRModel.WaterfallView) -> Double {
+        store.geometry.hz(column: 0, start: frame.start, zoom: frame.zoom)
+    }
+
+    private func spanHz(_ frame: LocalSDRModel.WaterfallView) -> Double {
+        store.geometry.spanHz(zoom: frame.zoom)
+    }
+
+    private func tune(to spot: DXSpot) {
+        model.tune(toSpotHz: spot.tuneFrequencyHz, mode: spot.kiwiMode)
     }
 
     // MARK: - Layers

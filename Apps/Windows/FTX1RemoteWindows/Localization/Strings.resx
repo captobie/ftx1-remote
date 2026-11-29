@@ -2007,6 +2007,15 @@
   <data name="settings.downloadX" xml:space="preserve">
     <value>Download {0}</value>
   </data>
+  <data name="settings.dxCluster" xml:space="preserve">
+    <value>DX Cluster</value>
+  </data>
+  <data name="settings.dxClusterHelp" xml:space="preserve">
+    <value>For the Spots switch in the MyKiwiSDR window. Host or host:port (telnet; port 23 if none); empty = dxc.ve7cc.net:23. Logs in with the callsign from Settings → Station. Set the node's own filters from a telnet session.</value>
+  </data>
+  <data name="settings.dxClusterNode" xml:space="preserve">
+    <value>Node</value>
+  </data>
   <data name="settings.eachReceiverIsDecoded" xml:space="preserve">
     <value>Each receiver is decoded while its VFO is within the tolerance of this frequency and audio is on — MAIN and SUB separately, so APRS can sit on either one.</value>
   </data>
@@ -3195,6 +3204,54 @@
   </data>
   <data name="localSdr.rigLink.refused.transmitting" xml:space="preserve">
     <value>the rig is transmitting</value>
+  </data>
+  <data name="localSdr.spots.age" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="localSdr.spots.badHost" xml:space="preserve">
+    <value>“{0}” isn't a cluster address (host or host:port)</value>
+  </data>
+  <data name="localSdr.spots.connected" xml:space="preserve">
+    <value>{0} · spots: {1}</value>
+  </data>
+  <data name="localSdr.spots.connecting" xml:space="preserve">
+    <value>Connecting to {0}…</value>
+  </data>
+  <data name="localSdr.spots.needsCallsign" xml:space="preserve">
+    <value>Set your callsign in Settings → Station to log in</value>
+  </data>
+  <data name="localSdr.spots.noneInView" xml:space="preserve">
+    <value>No spots in view</value>
+  </data>
+  <data name="localSdr.spots.problem.closed" xml:space="preserve">
+    <value>{0} closed the connection</value>
+  </data>
+  <data name="localSdr.spots.problem.hostNotFound" xml:space="preserve">
+    <value>Can't find {0}</value>
+  </data>
+  <data name="localSdr.spots.problem.password" xml:space="preserve">
+    <value>{0} asks for a password; pick a node that doesn't</value>
+  </data>
+  <data name="localSdr.spots.problem.refused" xml:space="preserve">
+    <value>{0} refused the connection</value>
+  </data>
+  <data name="localSdr.spots.problem.timedOut" xml:space="preserve">
+    <value>No answer from {0}</value>
+  </data>
+  <data name="localSdr.spots.retrying" xml:space="preserve">
+    <value>{0} — retrying</value>
+  </data>
+  <data name="localSdr.spots.toggle" xml:space="preserve">
+    <value>Spots</value>
+  </data>
+  <data name="localSdr.spots.toggleHelp" xml:space="preserve">
+    <value>DX cluster spots on the waterfall. Click a callsign to tune there (the rig follows with Tune rig on).</value>
+  </data>
+  <data name="localSdr.spots.tune" xml:space="preserve">
+    <value>Tune Here</value>
+  </data>
+  <data name="localSdr.spots.waiting" xml:space="preserve">
+    <value>Waiting for spots…</value>
   </data>
   <data name="localSdr.status.connected" xml:space="preserve">
     <value>Connected to {0} · audio at {1} Hz</value>

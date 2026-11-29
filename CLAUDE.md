@@ -3518,6 +3518,57 @@ raspberrypi), unlike the WebSDR window, which embeds the page. Tools →
 - **Later, not started**: Sub following. (FT8/FT4 from MyKiwiSDR:
   see "Digital modes — FT8".)
 
+## DX spots on the MyKiwiSDR waterfall (all apps, 2026-11-29; unit-tested; iPad checked in the Simulator against a fake cluster node on loopback with the real Kiwi and Pi; Mac window built only (not opened, the Debug build's keychain prompt); Windows written without a .NET SDK, not built; no real cluster node tried)
+
+User request; user decisions: a DX cluster over telnet (not RBN or own
+decodes), Mac + iPad + Windows, callsign tags with click to tune. A
+**Spots** switch in the MyKiwiSDR window (Mac, under the rig-link row),
+the iPad SDR pane (with a gear for the node — no Settings screen there)
+and the Windows window; **off whenever the window/pane opens** and turned
+off when it closes (explicit-connect rule).
+
+- **`FTX1Core/DXCluster/`**: `DXSpot` (parses "DX de SPOTTER: kHz CALL
+  comment hhmmZ [locator]", RBN's "-#" spotters, no space after the colon;
+  hh:mm placed today UTC or yesterday if over an hour ahead), `kiwiMode`
+  (comment words first — CW, FT8/RTTY/…→USB, SSB→LSB below 10 MHz except
+  60 m, AM, FM — else the US band plan: CW/data→CW, phone→sideband,
+  broadcast→AM, within 3 kHz above an FT8/FT4/JS8/WSPR/PSK31 dial→USB,
+  all-modes→keep), `tuneFrequencyHz` (such a digital spot tunes to the
+  dial, only when the comment names that mode or none: an RTTY spot at
+  14.080 stays there, not on the JS8 dial). `DXClusterClient` (NWConnection
+  on its own queue): every telnet option refused (DO→WONT, WILL→DONT, SB
+  skipped), the station callsign sent on "login:"/"your call"/"call:" or
+  after 5 s with no prompt or on the first spot, then nothing else (the
+  node's own filters apply); a "password:" prompt stops it for good
+  (`passwordRequired`); else reconnects after 5/10/30/60 s. `DXSpotStore`
+  (`@MainActor`): one entry per call + signal (re-spot within 3 kHz
+  replaces and counts up), 30 min, ≤1000, published ≤2/s; host
+  `dxCluster.host` ("host[:port]", 23 default, empty = `dxc.ve7cc.net:23`),
+  callsign from Settings → Station (iPad: CW → Macros → Station); a change
+  to either reconnects. Logs under "dxcluster".
+- **View** (`UI/LocalSDRSpots.swift`): `LocalSDRWaterfallView(…, spots:)`
+  adds a 30 pt strip under the band bar while the switch is on (watched
+  with `onReceive`, so spots don't re-render the waterfall view) —
+  `DXSpotLayout` puts tags on two rows, newest/most-spotted first, the rest
+  get a tick; tags fade from 5 to 30 min; teal, cyan when spotted more than
+  once — and `LocalSDRSpotTicks`, dashed lines down the picture. Click/tap
+  = `LocalSDRModel.tune(toSpotHz:mode:)` (a window tune, so Tune rig
+  follows); hover/context menu = spotter, time, age, comment, count.
+  `DXSpotsControl` is the switch + status line.
+- **Owners**: Mac — the window's `@StateObject`, node in Settings →
+  Devices → DX Cluster. iPad — `SDRModels.spots`, one for both routes,
+  off in `sdrSession`. Windows — `Services/DxCluster/` (same four pieces,
+  WinUI-free, in the test project), `KiwiWaterfallView.DrawSpots`,
+  `LocalSdrWindow`'s Spots row, Settings → Devices
+  (`LocalSdr.DxClusterHost`); see `Apps/Windows/README.md`.
+- Tests: `DXClusterTests` (parser, modes, dial snap, telnet, host parsing,
+  store, layout, a loopback fake node, refused + retry); Windows
+  `DxClusterTests` the same. Seen in the iPad Simulator: login bytes
+  (`IAC WONT 24`, "TE5T\r\n"), tags on both rows, tapping an FT8 spot →
+  14.074.000 USB, closing the pane → Spots off and MAIN audio back.
+  **Not yet**: a real node (callsign login, its prompt wording), the Mac
+  window on screen, Windows built at all.
+
 ## TXW (MENU grid SSB 21, 2026-11-27; enabled — "TS" was wired and rig-confirmed 2026-08-29 but shown disabled; now a toggle on Mac/iPad (both routes, Pi direct reads it with the menu settings) and Windows (grid toggle, SSB-page read, hub push + dispatch through MenuGrid). Not re-tested on the rig; Windows not built.)
 
 ## Clarifier (CLAR, all apps, 2026-11-28; unit-tested, MAIN's CAT behavior probed on the rig, then tested by the user on the Mac and on Windows the same day, receive and keyed, working)

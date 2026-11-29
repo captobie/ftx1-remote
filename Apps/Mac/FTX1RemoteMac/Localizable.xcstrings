@@ -20362,6 +20362,111 @@
         }
       }
     },
+    "settings.devices.dxCluster" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DX-Cluster"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DX Cluster"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DX cluster"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DX cluster"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DX cluster"
+          }
+        }
+      }
+    },
+    "settings.devices.dxClusterHelp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für den Schalter „Spots“ im Fenster MyKiwiSDR. Host oder Host:Port (Telnet; ohne Angabe Port 23); leer = dxc.ve7cc.net:23. Anmeldung mit dem Rufzeichen aus Einstellungen → Station. Die Filter des Knotens in einer Telnet-Sitzung einstellen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For the Spots switch in the MyKiwiSDR window. Host or host:port (telnet; port 23 if none); empty = dxc.ve7cc.net:23. Logs in with the callsign from Settings → Station. Set the node's own filters from a telnet session."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para el interruptor Spots de la ventana MyKiwiSDR. Host o host:puerto (telnet; puerto 23 si no se indica); vacío = dxc.ve7cc.net:23. Inicia sesión con el indicativo de Ajustes → Estación. Los filtros del nodo se configuran desde una sesión telnet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour l'interrupteur Spots de la fenêtre MyKiwiSDR. Hôte ou hôte:port (telnet ; port 23 par défaut) ; vide = dxc.ve7cc.net:23. Connexion avec l'indicatif de Réglages → Station. Régler les filtres du nœud depuis une session telnet."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per l'interruttore Spot della finestra MyKiwiSDR. Host o host:porta (telnet; porta 23 se assente); vuoto = dxc.ve7cc.net:23. Accede con il nominativo di Impostazioni → Stazione. I filtri del nodo si impostano da una sessione telnet."
+          }
+        }
+      }
+    },
+    "settings.devices.dxClusterNode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Knoten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Node"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nodo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nœud"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nodo"
+          }
+        }
+      }
+    },
     "settings.devices.kiwiAddress" : {
       "extractionState" : "manual",
       "localizations" : {
