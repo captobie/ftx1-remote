@@ -90,11 +90,14 @@ public actor KiwiSDRClient {
     private var finished = false
     private var lastFrame = ContinuousClock.now
     private var decoder = KiwiSoundDecoder()
+    /// When set, audio frames go here (on this actor) instead of `events`.
+    private let onAudio: (@Sendable (KiwiAudioChunk) -> Void)?
 
     public init(hostPort: String, password: String, identUser: String = "FTX1Remote",
                 compression: Bool = false, tuning: KiwiTuning,
                 receiver: KiwiReceiverSettings = KiwiReceiverSettings(), timestamp: Date = Date(),
-                logSubsystem: String) {
+                logSubsystem: String, onAudio: (@Sendable (KiwiAudioChunk) -> Void)? = nil) {
+        self.onAudio = onAudio
         self.hostPort = hostPort
         self.timestamp = timestamp
         self.password = password
@@ -190,9 +193,13 @@ public actor KiwiSDRClient {
             guard let sampleRate else { return }
             let samples = decoder.samples(from: frame)
             guard !samples.isEmpty else { return }
-            continuation.yield(.audio(KiwiAudioChunk(samples: samples, sampleRate: sampleRate,
-                                                     smeterDBm: frame.smeterDBm, flags: frame.flags,
-                                                     sequence: frame.sequence)))
+            let chunk = KiwiAudioChunk(samples: samples, sampleRate: sampleRate, smeterDBm: frame.smeterDBm,
+                                       flags: frame.flags, sequence: frame.sequence)
+            if let onAudio {
+                onAudio(chunk)
+            } else {
+                continuation.yield(.audio(chunk))
+            }
         case .waterfall, .other, nil:
             break
         }

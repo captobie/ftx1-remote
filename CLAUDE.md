@@ -3414,6 +3414,22 @@ raspberrypi), unlike the WebSDR window, which embeds the page. Tools →
   otherwise fire about every 2 hours). Debug line every 30 s: "playout:
   buffered ms …" under "kiwisdr". A forced 2 s freeze was back at 252 ms within
   30 s. Not exercised: a real network stall with the fix.
+- **Audio off the main actor (2026-11-29)**: user report — Kiwi audio
+  stuttered in the Debug build with the main, CW and MyKiwiSDR windows
+  open. Measured: the main thread at 90–100% (mostly SwiftUI recomputing
+  window minimum sizes on each update), and the playout report showing
+  the queue swinging from 0 to 3.5 s with ~1 underrun every 2 s — frames
+  went through the main actor (`LocalSDRModel.handle`) and reached the
+  player in bursts. Closing the CW window stopped it (the main thread
+  stayed busy). Now `KiwiSDRClient(onAudio:)` hands each frame to
+  `KiwiAudioPlayout` (`FTX1Core/KiwiSDR/`), whose serial queue owns the
+  `AudioPlaybackEngine` (made, configured and started on the main actor,
+  then `attach`ed; volume via `setVolume`; `finish` stops it), the
+  `KiwiPlayoutAdjuster` and the 30 s report; it then passes every frame,
+  in order, through `chunks` to the main actor for the recording, the
+  decoders and the S-meter. Without `onAudio` the client still yields
+  `.audio` events. Still open: why the main thread is that busy — the
+  main window costs far more per update than in September.
 - **Not tried**: a real waterfall-only failure with audio carrying on,
   `.silent` and a dropped connection on the decoder source.
 - **Windows port (2026-11-11; unit-tested and built, then tested by the user
