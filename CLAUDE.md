@@ -3567,7 +3567,7 @@ raspberrypi), unlike the WebSDR window, which embeds the page. Tools →
 - **Later, not started**: Sub following. (FT8/FT4 from MyKiwiSDR:
   see "Digital modes — FT8".)
 
-## One SDR window (Mac, 2026-12-01; step 1 tested by the user, step 2 built, unit-tested and seen in the built app — not yet by the user; iPad and Windows still have the two)
+## One SDR window (Mac, 2026-12-01; step 1 tested by the user, step 2 tested by the user the same day; iPad and Windows still have the two)
 
 User goal: merge the WebSDR and MyKiwiSDR windows into one SDR window,
 with the Kiwi from Settings → Devices at the top of Favorites. User
