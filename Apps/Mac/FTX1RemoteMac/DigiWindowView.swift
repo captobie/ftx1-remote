@@ -276,7 +276,6 @@ private struct DigiSettingsRow: View {
 private struct DigiStatusLine: View {
     @EnvironmentObject private var receiver: DigiReceiver
     @EnvironmentObject private var webSDRSource: WebSDRAudioSource
-    @EnvironmentObject private var localSDRSource: LocalSDRAudioSource
     @ObservedObject var meters: DigiMeterStore
 
     var body: some View {
@@ -312,21 +311,14 @@ private struct DigiStatusLine: View {
         if let mode = receiver.unsuitableSourceMode {
             return String(localized: "digiWindow.sourceIsIn \(receiver.channel.title) \(mode.displayName)")
         }
-        if receiver.channel == .myKiwiSDR {
-            switch localSDRSource.status {
-            case .receiving: return nil
-            case .notConnected: return String(localized: "common.myKiwiSDRNotConnected")
-            case .silent: return String(localized: "common.myKiwiSDRSilent")
-            }
-        }
-        guard receiver.channel == .webSDR else { return nil }
+        guard receiver.channel == .sdr else { return nil }
         switch webSDRSource.status {
         case .stopped, .capturing:
             return nil
         case .waitingForWebSDR:
             return String(localized: "common.waitingForTheWebSDR")
         case .silent:
-            return String(localized: "cwWindow.webSDRIsSilentCheck")
+            return String(localized: webSDRSource.isNative ? "common.myKiwiSDRSilent" : "cwWindow.webSDRIsSilentCheck")
         case .failed(let message):
             return String(localized: "cwWindow.cantCaptureWebSDRAudio \(message)")
         }

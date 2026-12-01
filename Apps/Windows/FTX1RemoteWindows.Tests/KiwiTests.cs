@@ -11,6 +11,14 @@ namespace FTX1RemoteWindows.Tests;
 /// (Tests/KiwiSDRFixtures) and the Swift tests' expectations.
 public class KiwiTests
 {
+    [Fact]
+    public void IdentUserIsTheCallsignOrNocall()
+    {
+        Assert.Equal("K7CMA", KiwiProtocol.IdentUser(" k7cma "));
+        Assert.Equal("NOCALL", KiwiProtocol.IdentUser(""));
+        Assert.Equal("NOCALL", KiwiProtocol.IdentUser(null));
+    }
+
     private static string Fixture(string name)
     {
         var dir = AppContext.BaseDirectory;

@@ -188,6 +188,14 @@ public static class KiwiProtocol
 
     /// "SET auth t=kiwi p=&lt;password&gt;", the password percent-encoded so
     /// a space or "&amp;" can't split the command.
+    /// <summary>The name the Kiwi shows in its user list: the operator's
+    /// callsign (Settings → Station), uppercased, or NOCALL when none is set.</summary>
+    public static string IdentUser(string? callsign)
+    {
+        var call = (callsign ?? "").Trim().ToUpperInvariant();
+        return call.Length == 0 ? "NOCALL" : call;
+    }
+
     public static string Auth(string password) => $"SET auth t=kiwi p={PercentEncode(password)}";
 
     public static string AudioRateOk(int inRate, int outRate = 44100) => $"SET AR OK in={inRate} out={outRate}";

@@ -200,7 +200,7 @@ public final class CWReceiver: ObservableObject {
             guard isSubAudioAvailable else { return }
             if let lastSubSampleAt, now.timeIntervalSince(lastSubSampleAt) < Self.subAudioTimeout { return }
             isSubAudioAvailable = false
-        case .webSDR, .myKiwiSDR:
+        case .sdr:
             break
         }
     }
@@ -220,16 +220,16 @@ public final class CWReceiver: ObservableObject {
         updateModeHint()
     }
 
-    /// The MyKiwiSDR window's demodulation while it's connected (nil
+    /// The SDR window's KiwiSDR demodulation (native view) while it's connected (nil
     /// otherwise), for the "not CW" note when that's the source — the Kiwi
     /// tunes on its own, so the rig's mode says nothing about it.
-    public func setMyKiwiSDRMode(_ mode: RigMode?) {
-        guard mode != myKiwiSDRMode else { return }
-        myKiwiSDRMode = mode
+    public func setSDRMode(_ mode: RigMode?) {
+        guard mode != sdrMode else { return }
+        sdrMode = mode
         updateModeHint()
     }
 
-    private var myKiwiSDRMode: RigMode?
+    private var sdrMode: RigMode?
 
     private func updateTransmitPause() {
         let paused = senderActive || rigInfo.transmitting
@@ -247,8 +247,7 @@ public final class CWReceiver: ObservableObject {
         let mode: RigMode? = switch channel {
         case .main: rigInfo.mainMode
         case .sub: rigInfo.subMode
-        case .webSDR: nil
-        case .myKiwiSDR: myKiwiSDRMode
+        case .sdr: sdrMode
         }
         let hint = mode.flatMap { $0 == .cw || $0 == .unknown ? nil : $0 }
         if sourceModeIfNotCW != hint { sourceModeIfNotCW = hint }

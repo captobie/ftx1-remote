@@ -168,7 +168,7 @@ struct FT8ListView: View {
 /// the Kiwi source re-renders only this row, not the spot table.
 private struct FT8SourceBar: View {
     @EnvironmentObject private var hub: HubService
-    @EnvironmentObject private var localSDRSource: LocalSDRAudioSource
+    @EnvironmentObject private var webSDRSource: WebSDRAudioSource
     @ObservedObject var store: FT8Store
 
     var body: some View {
@@ -208,19 +208,27 @@ private struct FT8SourceBar: View {
 
     private var note: String? {
         switch store.channel {
-        case .main, .webSDR:
+        case .main:
             return nil
         case .sub:
             return subUnavailableReason
-        case .myKiwiSDR:
-            switch localSDRSource.status {
-            case .notConnected:
-                return String(localized: "common.myKiwiSDRNotConnected")
+        case .sdr:
+            switch webSDRSource.status {
+            case .stopped:
+                return nil
+            case .waitingForWebSDR:
+                return String(localized: "common.waitingForTheWebSDR")
             case .silent:
-                return String(localized: "common.myKiwiSDRSilent")
-            case .receiving:
-                if let mode = localSDRSource.mode, mode != .usb {
+                return String(localized: webSDRSource.isNative ? "common.myKiwiSDRSilent" : "cwWindow.webSDRIsSilentCheck")
+            case .failed(let message):
+                return String(localized: "cwWindow.cantCaptureWebSDRAudio \(message)")
+            case .capturing:
+                if let mode = webSDRSource.mode, mode != .usb {
                     return String(localized: "ft8List.kiwiNeedsUSB \(mode.displayName) \(store.mode.name)")
+                }
+                // A web page's dial isn't known, so its spots carry none.
+                if webSDRSource.frequencyHz == nil {
+                    return String(localized: "ft8List.sdrPageNoDial")
                 }
                 return nil
             }

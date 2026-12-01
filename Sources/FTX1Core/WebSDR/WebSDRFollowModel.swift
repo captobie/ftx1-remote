@@ -22,6 +22,10 @@ public enum WebSDRSettings {
     public static let pickedStationKey = "webSDR.pickedStation"
     /// JSON `[WebSDRFavorite]`, in the user's order.
     public static let favoritesKey = "webSDR.favorites"
+    /// A KiwiSDR station opens in the native view (`LocalSDRModel`: our own
+    /// audio, waterfall, band bar, spots, passband) rather than its web
+    /// page. On by default.
+    public static let nativeKiwiKey = "webSDR.nativeKiwi"
 }
 
 /// Drives the WebSDR window: follows the rig's Main VFO frequency/mode and
@@ -215,7 +219,116 @@ public final class WebSDRFollowModel: ObservableObject {
     }
 
     private func updateMainAudio() {
+        // The native session holds `.webSDR` itself (`LocalSDRModel`'s
+        // `audibleSource`) while it runs.
+        guard !isNativeSession else { return }
         rigHost?.setSDRAudible(isConnected && !isMuted, source: .webSDR)
+    }
+
+    // MARK: Native Kiwi view (the MyKiwiSDR client, for any Kiwi)
+
+    /// The native Kiwi client for KiwiSDR stations; nil = web pages only
+    /// (the iPad's pane, which has MyKiwiSDR beside it for now). Its Follow,
+    /// Tune rig, Mute on TX, Mute and Record are its own (the `localSDR.*`
+    /// settings, shared with the MyKiwiSDR window); this model only picks
+    /// the station and starts and ends the session.
+    public let native: LocalSDRModel?
+
+    /// The native view rather than the web page for a Kiwi (user choice,
+    /// `WebSDRSettings.nativeKiwiKey`). Changing it while connected to a
+    /// Kiwi reconnects the other way.
+    @Published public var prefersNativeKiwi: Bool {
+        didSet {
+            guard prefersNativeKiwi != oldValue else { return }
+            SettingsStore.defaults.set(prefersNativeKiwi, forKey: WebSDRSettings.nativeKiwiKey)
+            if isConnected, isNativeSession != nativeApplies {
+                disconnect()
+                connect()
+            }
+        }
+    }
+
+    /// The current session is the native one (no page loaded).
+    @Published public private(set) var isNativeSession = false
+
+    /// The current host is known to be a KiwiSDR the native client can
+    /// tune: a directory pick, a favorite or a page that turned out to be a
+    /// Kiwi, or the operator's own (Settings → Devices) — and not one behind
+    /// a converter (ranges above 30 MHz), which the native view's 0–30 MHz
+    /// tuning can't follow; those keep the page.
+    public var nativeAvailable: Bool {
+        guard native != nil else { return false }
+        let key = WebSDRFavorite.key(hostPort)
+        let known = currentStation ?? favorites.first { $0.id == key }
+        let isKiwi = known?.platform == .kiwiSDR || LocalSDRModel.isSavedHost(hostPort)
+        guard isKiwi else { return false }
+        if let bands = known?.bandRanges, let top = bands.map(\.upperBound).max(),
+           top > LocalSDRModel.frequencyRange.upperBound {
+            return false
+        }
+        return true
+    }
+
+    private var nativeApplies: Bool { prefersNativeKiwi && nativeAvailable }
+
+    /// The current station's name (the directory's, a favorite's or the
+    /// page title), else its host. The operator's own Kiwi is "MyKiwiSDR".
+    public var stationName: String {
+        if native != nil, LocalSDRModel.isSavedHost(hostPort) { return Self.ownKiwiName }
+        let key = WebSDRFavorite.key(hostPort)
+        return (currentStation ?? favorites.first { $0.id == key })?.name ?? hostPort
+    }
+
+    /// A product name, the same in every language.
+    public static let ownKiwiName = "MyKiwiSDR"
+
+    /// The operator's own Kiwi (Settings → Devices) as a favorite, pinned
+    /// first in the Favorites menu; nil without one, or without the native
+    /// view (the iPad, for now). Not stored, so it can't be removed or
+    /// renamed — it changes with the setting.
+    public var ownKiwi: WebSDRFavorite? {
+        guard native != nil else { return nil }
+        let host = LocalSDRModel.savedHostPort
+        guard LocalSDRModel.isValidHost(host) else { return nil }
+        return WebSDRFavorite(hostPort: host, name: Self.ownKiwiName, platform: .kiwiSDR)
+    }
+
+    /// The Favorites menu: the own Kiwi first, then the saved ones (a saved
+    /// copy of the own Kiwi's address left out).
+    public var menuFavorites: [WebSDRFavorite] {
+        guard let ownKiwi else { return favorites }
+        return [ownKiwi] + favorites.filter { !LocalSDRModel.isSameHost($0.hostPort, ownKiwi.hostPort) }
+    }
+
+    /// The current host is the pinned own Kiwi (its star can't be toggled).
+    public var isOwnKiwi: Bool {
+        guard let ownKiwi else { return false }
+        return LocalSDRModel.isSameHost(hostPort, ownKiwi.hostPort)
+    }
+
+    private func startNativeSession() {
+        guard let native else { return }
+        // Hand MAIN's mute over: the native session sets `.webSDR` again
+        // once its audio plays (unless muted there).
+        rigHost?.setSDRAudible(false, source: .webSDR)
+        isConnected = true
+        isNativeSession = true
+        status = ""
+        native.connect(hostPort: hostPort)
+    }
+
+    /// A page that turned out to be a Kiwi: unload it and open the native
+    /// session instead (only when nothing is being recorded from the page).
+    private func switchPageToNative() {
+        stopTuningPoll()
+        loadTask = nil
+        loadedPlatform = nil
+        pendingReload = nil
+        pendingInPlace = nil
+        lastIssuedURL = nil
+        pageRequest = nil
+        tunedTarget = nil
+        startNativeSession()
     }
 
     // MARK: Recording (the page's own recorder — see SDRPageBridge)
@@ -253,8 +366,10 @@ public final class WebSDRFollowModel: ObservableObject {
     /// `HubService`, the iPad's route). `recordingsDirectory` nil = no
     /// Record (the iPad).
     public init(rigHost: SDRRigHost, audioRouting: WebSDRAudioRouting? = nil,
-                recordingsDirectory: URL? = nil) {
+                recordingsDirectory: URL? = nil, native: LocalSDRModel? = nil) {
         let defaults = SettingsStore.defaults
+        self.native = native
+        prefersNativeKiwi = defaults.object(forKey: WebSDRSettings.nativeKiwiKey) as? Bool ?? true
         hostPort = defaults.string(forKey: WebSDRSettings.hostPortKey) ?? ""
         followRig = defaults.object(forKey: WebSDRSettings.followRigKey) as? Bool ?? true
         tuneRig = defaults.object(forKey: WebSDRSettings.tuneRigKey) as? Bool ?? true
@@ -323,6 +438,12 @@ public final class WebSDRFollowModel: ObservableObject {
     /// the first rig value has arrived (<400 ms after open), the load is
     /// left to the subscription above so it goes straight to the tuned URL.
     public func connect() {
+        if nativeApplies {
+            if isNativeSession { native?.connect(hostPort: hostPort) } else { startNativeSession() }
+            return
+        }
+        // A typed host that isn't a known Kiwi, after a native session.
+        if isNativeSession { disconnect() }
         isConnected = true
         updateMainAudio()
         lastIssuedURL = nil
@@ -463,6 +584,13 @@ public final class WebSDRFollowModel: ObservableObject {
     /// throw it away — so the unload waits for that (≤5 s). The UI shows
     /// disconnected immediately.
     public func disconnect() {
+        if isNativeSession {
+            isNativeSession = false
+            isConnected = false
+            native?.disconnect()
+            evaluate()
+            return
+        }
         isConnected = false
         updateMainAudio()
         muteTask?.cancel()
@@ -536,6 +664,10 @@ public final class WebSDRFollowModel: ObservableObject {
                 let title = platform != .kiwiSDR ? await pageBridge.pageTitle() : nil
                 guard !Task.isCancelled else { return }
                 learnStation(platform: platform, bands: bands, title: title)
+                if platform == .kiwiSDR, nativeApplies, !isRecording {
+                    switchPageToNative()
+                    return
+                }
             }
             startTuningPoll()
             if platform != .kiwiSDR, pageMuteApplied { applyPageMute() }
@@ -730,6 +862,12 @@ public final class WebSDRFollowModel: ObservableObject {
         guard isConnected else {
             status = lastTunedDescription.map { String(localized: "webSDRFollowModel.disconnectedLastTuned \($0)", bundle: .module) }
                 ?? String(localized: "common.disconnected", bundle: .module)
+            return
+        }
+
+        // The native client follows the rig itself (`LocalSDRModel`).
+        guard !isNativeSession else {
+            status = ""
             return
         }
 

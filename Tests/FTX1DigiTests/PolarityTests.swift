@@ -28,7 +28,13 @@ final class PolarityTests: XCTestCase {
         XCTAssertFalse(receiver.decoderRTTYSettings.reverse)
         receiver.rigInfoChanged(DigiRigInfo(mainMode: .dataUSB))
         XCTAssertTrue(receiver.decoderRTTYSettings.reverse)
-        receiver.channel = .webSDR
+        // The SDR source: a web page's mode isn't known (as set), a
+        // native Kiwi's is.
+        receiver.channel = .sdr
+        XCTAssertFalse(receiver.decoderRTTYSettings.reverse)
+        receiver.setSDRMode(.usb)
+        XCTAssertTrue(receiver.decoderRTTYSettings.reverse)
+        receiver.setSDRMode(nil)
         XCTAssertFalse(receiver.decoderRTTYSettings.reverse)
     }
 

@@ -93,7 +93,7 @@ public actor KiwiSDRClient {
     /// When set, audio frames go here (on this actor) instead of `events`.
     private let onAudio: (@Sendable (KiwiAudioChunk) -> Void)?
 
-    public init(hostPort: String, password: String, identUser: String = "FTX1Remote",
+    public init(hostPort: String, password: String, identUser: String = "NOCALL",
                 compression: Bool = false, tuning: KiwiTuning,
                 receiver: KiwiReceiverSettings = KiwiReceiverSettings(), timestamp: Date = Date(),
                 logSubsystem: String, onAudio: (@Sendable (KiwiAudioChunk) -> Void)? = nil) {

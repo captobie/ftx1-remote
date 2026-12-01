@@ -494,7 +494,6 @@ private struct FreeDVStatusLine: View {
 private struct FreeDVNotes: View {
     @EnvironmentObject private var receiver: FreeDVReceiver
     @EnvironmentObject private var webSDRSource: WebSDRAudioSource
-    @EnvironmentObject private var localSDRSource: LocalSDRAudioSource
 
     var body: some View {
         let notes = self.notes
@@ -533,18 +532,12 @@ private struct FreeDVNotes: View {
         switch receiver.channel {
         case .main, .sub:
             break
-        case .myKiwiSDR:
-            switch localSDRSource.status {
-            case .receiving: notes.append(String(localized: "freeDVWindow.sdrStillPlays"))
-            case .notConnected: notes.append(String(localized: "common.myKiwiSDRNotConnected"))
-            case .silent: notes.append(String(localized: "common.myKiwiSDRSilent"))
-            }
-        case .webSDR:
+        case .sdr:
             switch webSDRSource.status {
             case .stopped: break
             case .capturing: notes.append(String(localized: "freeDVWindow.sdrStillPlays"))
             case .waitingForWebSDR: notes.append(String(localized: "common.waitingForTheWebSDR"))
-            case .silent: notes.append(String(localized: "cwWindow.webSDRIsSilentCheck"))
+            case .silent: notes.append(String(localized: webSDRSource.isNative ? "common.myKiwiSDRSilent" : "cwWindow.webSDRIsSilentCheck"))
             case .failed(let message): notes.append(String(localized: "cwWindow.cantCaptureWebSDRAudio \(message)"))
             }
         }

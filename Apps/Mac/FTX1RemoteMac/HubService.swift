@@ -347,25 +347,17 @@ final class HubService: ObservableObject {
         let receiver = CWReceiver(logSubsystem: "com.ftx1remote.mac")
         webSDRSource.addConsumer(
             id: "cw",
-            isWanted: { [unowned receiver] in receiver.isRunning && receiver.channel == .webSDR },
+            isWanted: { [unowned receiver] in receiver.isRunning && receiver.channel == .sdr },
             onSamples: { [unowned receiver] samples, sampleRate in
-                receiver.ingest(samples: samples, sampleRate: sampleRate, channel: .webSDR)
-            }
-        )
-        localSDRSource.addConsumer(
-            id: "cw",
-            isWanted: { [unowned receiver] in receiver.isRunning && receiver.channel == .myKiwiSDR },
-            onSamples: { [unowned receiver] samples, sampleRate in
-                receiver.ingest(samples: samples, sampleRate: sampleRate, channel: .myKiwiSDR)
+                receiver.ingest(samples: samples, sampleRate: sampleRate, channel: .sdr)
             }
         )
         receiver.onSourceChanged = { [weak self] in
             self?.webSDRSource.update()
-            self?.localSDRSource.update()
         }
-        cwKiwiModeCancellable = localSDRSource.$mode
+        cwKiwiModeCancellable = webSDRSource.$mode
             .removeDuplicates()
-            .sink { [unowned receiver] mode in receiver.setMyKiwiSDRMode(mode) }
+            .sink { [unowned receiver] mode in receiver.setSDRMode(mode) }
         return receiver
     }()
     /// Tools → RTTY/PSK's sender (live typeahead, AFSK/PSK audio through
@@ -395,25 +387,17 @@ final class HubService: ObservableObject {
         let receiver = DigiReceiver(logSubsystem: "com.ftx1remote.mac")
         webSDRSource.addConsumer(
             id: "digi",
-            isWanted: { [unowned receiver] in receiver.isRunning && receiver.channel == .webSDR },
+            isWanted: { [unowned receiver] in receiver.isRunning && receiver.channel == .sdr },
             onSamples: { [unowned receiver] samples, sampleRate in
-                receiver.ingest(samples: samples, sampleRate: sampleRate, channel: .webSDR)
-            }
-        )
-        localSDRSource.addConsumer(
-            id: "digi",
-            isWanted: { [unowned receiver] in receiver.isRunning && receiver.channel == .myKiwiSDR },
-            onSamples: { [unowned receiver] samples, sampleRate in
-                receiver.ingest(samples: samples, sampleRate: sampleRate, channel: .myKiwiSDR)
+                receiver.ingest(samples: samples, sampleRate: sampleRate, channel: .sdr)
             }
         )
         receiver.onSourceChanged = { [weak self] in
             self?.webSDRSource.update()
-            self?.localSDRSource.update()
         }
-        digiKiwiModeCancellable = localSDRSource.$mode
+        digiKiwiModeCancellable = webSDRSource.$mode
             .removeDuplicates()
-            .sink { [unowned receiver] mode in receiver.setMyKiwiSDRMode(mode) }
+            .sink { [unowned receiver] mode in receiver.setSDRMode(mode) }
         return receiver
     }()
     /// Tools → FreeDV's RADE V1 receiver, fed like `digiReceiver`. While it
@@ -428,28 +412,20 @@ final class HubService: ObservableObject {
         }
         webSDRSource.addConsumer(
             id: "freedv",
-            isWanted: { [unowned receiver] in receiver.isRunning && receiver.channel == .webSDR },
+            isWanted: { [unowned receiver] in receiver.isRunning && receiver.channel == .sdr },
             onSamples: { [unowned receiver] samples, sampleRate in
-                receiver.ingest(samples: samples, sampleRate: sampleRate, channel: .webSDR)
-            }
-        )
-        localSDRSource.addConsumer(
-            id: "freedv",
-            isWanted: { [unowned receiver] in receiver.isRunning && receiver.channel == .myKiwiSDR },
-            onSamples: { [unowned receiver] samples, sampleRate in
-                receiver.ingest(samples: samples, sampleRate: sampleRate, channel: .myKiwiSDR)
+                receiver.ingest(samples: samples, sampleRate: sampleRate, channel: .sdr)
             }
         )
         receiver.onSourceChanged = { [weak self] in
             self?.webSDRSource.update()
-            self?.localSDRSource.update()
         }
         receiver.frequencyOfSource = { [weak self] channel in
-            channel == .myKiwiSDR ? self?.localSDRSource.frequencyHz : nil
+            channel == .sdr ? self?.webSDRSource.frequencyHz : nil
         }
-        freeDVKiwiModeCancellable = localSDRSource.$mode
+        freeDVKiwiModeCancellable = webSDRSource.$mode
             .removeDuplicates()
-            .sink { [unowned receiver] mode in receiver.setMyKiwiSDRMode(mode) }
+            .sink { [unowned receiver] mode in receiver.setSDRMode(mode) }
         freeDVRigCancellable = rigStatePublisher.combineLatest($connectionState)
             .map { rig, connection in FreeDVRigInfo(state: rig, connected: connection == .connected) }
             .removeDuplicates()
@@ -497,17 +473,18 @@ final class HubService: ObservableObject {
                 .removeDuplicates()
                 .dropFirst()
                 .sink { [unowned reporter] _ in reporter.stationChanged() },
-            // The MyKiwiSDR frequency isn't published (it changes on every
+            // The SDR's Kiwi frequency isn't published (it changes on every
             // tuning step): sampled every 2 s while that's the source.
             Timer.publish(every: 2, on: .main, in: .common).autoconnect()
                 .sink { [weak self] _ in
-                    guard self?.freeDVReceiver.channel == .myKiwiSDR else { return }
+                    guard self?.freeDVReceiver.channel == .sdr else { return }
                     self?.updateFreeDVReporterFrequency()
                 },
         ]
-        freeDVReceiver.onHeard = { [unowned reporter] station in
-            // A remote WebSDR isn't at our QTH: its spots aren't ours to report.
-            guard station.channel != .webSDR else { return }
+        freeDVReceiver.onHeard = { [unowned reporter, weak self] station in
+            // Only the operator's own Kiwi is at our QTH: a public SDR's
+            // spots aren't ours to report.
+            guard station.channel != .sdr || self?.webSDRSource.isOwnKiwi == true else { return }
             reporter.reportHeard(callsign: station.callsign, snrDB: station.snrDB)
         }
         return reporter
@@ -517,15 +494,14 @@ final class HubService: ObservableObject {
     /// What FreeDV Reporter shows as our frequency: the FreeDV window's
     /// source (MAIN, SUB, the Kiwi), else where the rig would transmit.
     private func updateFreeDVReporterFrequency() {
-        guard connectionState == .connected || freeDVReceiver.channel == .myKiwiSDR else {
+        guard connectionState == .connected || (freeDVReceiver.channel == .sdr && webSDRSource.frequencyHz != nil) else {
             freeDVReporter.setFrequency(nil)
             return
         }
         let hz: Int? = switch freeDVReceiver.channel {
         case .main: rigState.frequencyHz
         case .sub: rigState.secondaryFrequencyHz
-        case .myKiwiSDR: localSDRSource.frequencyHz
-        case .webSDR: rigState.transmitFrequencyHz
+        case .sdr: webSDRSource.frequencyHz ?? rigState.transmitFrequencyHz
         }
         freeDVReporter.setFrequency(hz.flatMap { $0 > 0 ? $0 : nil })
     }
@@ -548,12 +524,9 @@ final class HubService: ObservableObject {
     private var freeDVKiwiModeCancellable: AnyCancellable?
     private var freeDVRigCancellable: AnyCancellable?
     private var freeDVVoiceCancellable: AnyCancellable?
-    /// The decoders' WebSDR source (one tap for the CW and RTTY/PSK
-    /// windows).
+    /// The decoders' SDR source: the SDR window's native Kiwi session, or
+    /// its web page through one tap shared by every decoder window.
     lazy var webSDRSource = WebSDRAudioSource(routing: webSDRAudioRouting)
-    /// The decoders' MyKiwiSDR source: the MyKiwiSDR window's model hands
-    /// its Kiwi audio here, and the CW and RTTY/PSK receivers read it.
-    let localSDRSource = LocalSDRAudioSource()
     private var cwKiwiModeCancellable: AnyCancellable?
     private var digiKiwiModeCancellable: AnyCancellable?
     /// Where the WebSDR window's Mute goes while a decoder captures its
@@ -880,29 +853,32 @@ final class HubService: ObservableObject {
             coordinator.dialFrequencyProvider = { [weak self] channel in
                 guard let self else { return 0 }
                 switch channel {
-                case .main, .webSDR: return self.rigState.frequencyHz
+                case .main: return self.rigState.frequencyHz
                 case .sub: return self.rigState.secondaryFrequencyHz ?? 0
-                case .myKiwiSDR: return self.localSDRSource.frequencyHz ?? 0
+                // A web page's dial isn't known (0: PSK Reporter drops it).
+                case .sdr: return self.webSDRSource.frequencyHz ?? 0
                 }
             }
             coordinator.setChannel(store.channel)
             store.onChannelChanged = { [weak self, weak coordinator] channel in
                 coordinator?.setChannel(channel)
-                self?.localSDRSource.update()
+                self?.webSDRSource.update()
             }
             let tag = store.mode.name.lowercased()
-            localSDRSource.addConsumer(
+            webSDRSource.addConsumer(
                 id: tag,
-                isWanted: { [weak store] in store.map { $0.isRunning && $0.channel == .myKiwiSDR } ?? false },
+                isWanted: { [weak store] in store.map { $0.isRunning && $0.channel == .sdr } ?? false },
                 onSamples: { [weak coordinator] samples, sampleRate in
-                    coordinator?.ingest(samples: samples, sampleRate: sampleRate, channel: .myKiwiSDR)
+                    coordinator?.ingest(samples: samples, sampleRate: sampleRate, channel: .sdr)
                 }
             )
             coordinator.onSpotsDecoded = { [weak self, weak store] coordinatorSpots in
                 guard let self, let store else { return }
                 let spots = coordinatorSpots.map { FT8Spot(coordinatorSpot: $0, mode: store.mode.name) }
                 store.record(spots)
-                self.pskReporter.enqueue(spots)
+                // Only the operator's own Kiwi is at our QTH: a public
+                // SDR's decodes aren't ours to report.
+                self.pskReporter.enqueue(spots.filter { $0.channel != .sdr || self.webSDRSource.isOwnKiwi })
             }
             coordinator.onCycleStatusChanged = { [weak store] status in
                 store?.updateCycleStatus(status)
@@ -1260,7 +1236,7 @@ final class HubService: ObservableObject {
     func startDigitalDecoding(_ mode: FT8Kit.Mode) {
         coordinator(for: mode).start()
         digitalStore(for: mode).isRunning = true
-        localSDRSource.update()
+        webSDRSource.update()
         pskReporter.start(mode)
     }
 
@@ -1269,7 +1245,7 @@ final class HubService: ObservableObject {
     func stopDigitalDecoding(_ mode: FT8Kit.Mode) {
         coordinator(for: mode).stop()
         digitalStore(for: mode).isRunning = false
-        localSDRSource.update()
+        webSDRSource.update()
         pskReporter.stop(mode)
     }
 

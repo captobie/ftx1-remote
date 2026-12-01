@@ -737,9 +737,8 @@ private struct ToolWindowButtons: View {
             tool("RTTY/PSK", icon: "text.alignleft", window: "digi", help: "content.tools.digiHelp")
             tool("FreeDV", icon: "mic", window: "freedv", help: "content.tools.freeDVHelp")
             tool("CW Key", icon: "pianokeys", window: "straight-key", help: "content.tools.cwKeyHelp")
-            tool("WebSDR", icon: "globe", window: "websdr-follow", help: "content.tools.webSDRHelp")
-            tool(String(localized: "app.myKiwiSDR"), icon: "antenna.radiowaves.left.and.right",
-                 window: "local-sdr", help: "content.tools.myKiwiSDRHelp")
+            tool("SDR", icon: "antenna.radiowaves.left.and.right", window: "websdr-follow",
+                 help: "content.tools.webSDRHelp")
         }
         .labelStyle(.titleAndIcon)
     }
