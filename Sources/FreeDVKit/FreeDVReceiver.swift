@@ -183,7 +183,7 @@ public final class FreeDVReceiver: ObservableObject {
     private let recordingsDirectory: URL?
     private var playback: AudioPlaybackEngine?
     private var rigInfo = FreeDVRigInfo()
-    private var myKiwiSDRMode: RigMode?
+    private var sdrMode: RigMode?
     private var lastSubSampleAt: Date?
     private var voiceHoldTask: Task<Void, Never>?
     private let logger: Logger
@@ -322,7 +322,7 @@ public final class FreeDVReceiver: ObservableObject {
         let frequency: Int? = switch channel {
         case .main: rigInfo.mainFrequencyHz
         case .sub: rigInfo.subFrequencyHz
-        case .webSDR, .myKiwiSDR: frequencyOfSource?(channel)
+        case .sdr: frequencyOfSource?(channel)
         }
         let station = FreeDVHeardStation(callsign: callsign, time: Date(), snrDB: snrDB, channel: channel,
                                          frequencyHz: fromFile ? nil : frequency, fromFile: fromFile)
@@ -358,7 +358,7 @@ public final class FreeDVReceiver: ObservableObject {
             guard isSubAudioAvailable else { return }
             if let lastSubSampleAt, now.timeIntervalSince(lastSubSampleAt) < Self.subAudioTimeout { return }
             isSubAudioAvailable = false
-        case .webSDR, .myKiwiSDR:
+        case .sdr:
             break
         }
     }
@@ -387,10 +387,10 @@ public final class FreeDVReceiver: ObservableObject {
         if paused { resetDecoder() }
     }
 
-    /// The MyKiwiSDR window's demodulation while it's connected (nil otherwise).
-    public func setMyKiwiSDRMode(_ mode: RigMode?) {
-        guard mode != myKiwiSDRMode else { return }
-        myKiwiSDRMode = mode
+    /// The SDR window's KiwiSDR demodulation (native view) while it's connected (nil otherwise).
+    public func setSDRMode(_ mode: RigMode?) {
+        guard mode != sdrMode else { return }
+        sdrMode = mode
         updateModeHint()
     }
 
@@ -404,12 +404,9 @@ public final class FreeDVReceiver: ObservableObject {
         case .sub:
             mode = rigInfo.subMode
             frequency = rigInfo.subFrequencyHz
-        case .webSDR:
-            mode = nil
-            frequency = nil
-        case .myKiwiSDR:
-            mode = myKiwiSDRMode
-            frequency = frequencyOfSource?(.myKiwiSDR)
+        case .sdr:
+            mode = sdrMode
+            frequency = frequencyOfSource?(.sdr)
         }
         let hint = Self.modeHint(mode: mode, frequencyHz: frequency)
         if modeHint != hint { modeHint = hint }

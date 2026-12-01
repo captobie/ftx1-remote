@@ -176,8 +176,7 @@ public final class DigiReceiver: ObservableObject {
         switch channel {
         case .main: rigInfo.mainMode == .unknown ? nil : rigInfo.mainMode
         case .sub: rigInfo.subMode
-        case .webSDR: nil
-        case .myKiwiSDR: myKiwiSDRMode
+        case .sdr: sdrMode
         }
     }
 
@@ -344,7 +343,7 @@ public final class DigiReceiver: ObservableObject {
             guard isSubAudioAvailable else { return }
             if let lastSubSampleAt, now.timeIntervalSince(lastSubSampleAt) < Self.subAudioTimeout { return }
             isSubAudioAvailable = false
-        case .webSDR, .myKiwiSDR:
+        case .sdr:
             break
         }
     }
@@ -360,18 +359,18 @@ public final class DigiReceiver: ObservableObject {
         updateModeHint()
     }
 
-    /// The MyKiwiSDR window's demodulation while it's connected (nil
+    /// The SDR window's KiwiSDR demodulation (native view) while it's connected (nil
     /// otherwise): the sideband RTTY's polarity follows, and the "not a
     /// data mode" note, when that's the source.
-    public func setMyKiwiSDRMode(_ mode: RigMode?) {
-        guard mode != myKiwiSDRMode else { return }
+    public func setSDRMode(_ mode: RigMode?) {
+        guard mode != sdrMode else { return }
         let oldReverse = decoderRTTYSettings.reverse
-        myKiwiSDRMode = mode
+        sdrMode = mode
         if self.mode == .rtty, isRunning, decoderRTTYSettings.reverse != oldReverse { rebuildDecoder() }
         updateModeHint()
     }
 
-    private var myKiwiSDRMode: RigMode?
+    private var sdrMode: RigMode?
 
     /// The RTTY/PSK sender is transmitting (covers the lag before the poll
     /// sees PTT, as with the CW sender).

@@ -64,11 +64,8 @@ struct FTX1RemoteMacApp: App {
                     openWindow(id: "straight-key")
                 }
                 Divider()
-                Button("WebSDR") {
+                Button("SDR") {
                     openWindow(id: "websdr-follow")
-                }
-                Button("app.myKiwiSDR") {
-                    openWindow(id: "local-sdr")
                 }
             }
         }
@@ -109,14 +106,14 @@ struct FTX1RemoteMacApp: App {
             FT8ListView(store: appDelegate.hub.ft8Store)
                 .environmentObject(appDelegate.hub)
                 .environmentObject(appDelegate.hub.pskReporter)
-                .environmentObject(appDelegate.hub.localSDRSource)
+                .environmentObject(appDelegate.hub.webSDRSource)
                 .appTheme()
         }
         Window("FT4", id: "ft4") {
             FT8ListView(store: appDelegate.hub.ft4Store)
                 .environmentObject(appDelegate.hub)
                 .environmentObject(appDelegate.hub.pskReporter)
-                .environmentObject(appDelegate.hub.localSDRSource)
+                .environmentObject(appDelegate.hub.webSDRSource)
                 .appTheme()
         }
 
@@ -130,7 +127,6 @@ struct FTX1RemoteMacApp: App {
                 .environmentObject(appDelegate.hub)
                 .environmentObject(appDelegate.hub.cwReceiver)
                 .environmentObject(appDelegate.hub.webSDRSource)
-                .environmentObject(appDelegate.hub.localSDRSource)
                 .environmentObject(appDelegate.hub.cwSender)
                 .environmentObject(appDelegate.hub.cwMonitor)
                 .environmentObject(appDelegate.hub.workedStations)
@@ -148,7 +144,6 @@ struct FTX1RemoteMacApp: App {
                 .environmentObject(appDelegate.hub.digiSender)
                 .environmentObject(appDelegate.hub.workedStations)
                 .environmentObject(appDelegate.hub.webSDRSource)
-                .environmentObject(appDelegate.hub.localSDRSource)
                 .appTheme()
         }
 
@@ -162,7 +157,6 @@ struct FTX1RemoteMacApp: App {
                 .environmentObject(appDelegate.hub.freeDVSender)
                 .environmentObject(appDelegate.hub.freeDVReporter)
                 .environmentObject(appDelegate.hub.webSDRSource)
-                .environmentObject(appDelegate.hub.localSDRSource)
                 .appTheme()
         }
 
@@ -176,24 +170,16 @@ struct FTX1RemoteMacApp: App {
         }
         .windowResizability(.contentSize)
 
-        // Tools → WebSDR. Passes `hub` in directly rather than via the
-        // environment — `WebSDRFollowView` needs it in `init` to build its
-        // `@StateObject` model, which subscribes to `hub.$rigState`.
-        Window("WebSDR", id: "websdr-follow") {
+        // Tools → SDR: a KiwiSDR in the native view (the operator's own,
+        // from Settings → Devices, first in Favorites) or any receiver's web
+        // page. Was two windows, WebSDR and MyKiwiSDR, until 2026-12; the
+        // id stays so the saved frame carries over. Passes `hub` in directly
+        // rather than via the environment — `WebSDRFollowView` needs it in
+        // `init` to build its `@StateObject` model.
+        Window("SDR", id: "websdr-follow") {
             WebSDRFollowView(hub: appDelegate.hub)
                 .appTheme()
         }
-
-        // Tools → Local SDR: the operator's own KiwiSDR as native audio
-        // (`LocalSDRModel`, no web page). `hub` passed in directly, as for
-        // the WebSDR window, for the rig link; opens disconnected and
-        // disconnects when closed.
-        Window("app.myKiwiSDR", id: "local-sdr") {
-            LocalSDRWindowView(hub: appDelegate.hub)
-                .appTheme()
-        }
-        .windowResizability(.contentSize)
-        .defaultSize(width: 900, height: 640)
 
         // The Mem List button under Waterfall (ContentView). `hub` to send
         // the MAIN/SUB recalls and highlight the current channels.

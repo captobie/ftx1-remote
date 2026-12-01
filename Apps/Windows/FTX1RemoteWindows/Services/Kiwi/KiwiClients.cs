@@ -301,7 +301,7 @@ public sealed class KiwiSdrClient : KiwiStreamClient
     public ChannelReader<KiwiSdrEvent> Events => _events.Reader;
 
     public KiwiSdrClient(string hostPort, string password, KiwiTuning tuning, KiwiReceiverSettings receiver,
-                         long timestamp, string identUser = "FTX1Remote", bool compression = false)
+                         long timestamp, string identUser = "NOCALL", bool compression = false)
         : base(hostPort, password, identUser, timestamp, "SND")
     {
         _tuning = tuning;
@@ -525,7 +525,7 @@ public sealed class KiwiWaterfallClient : KiwiStreamClient
 
     public ChannelReader<KiwiWaterfallEvent> Events => _events.Reader;
 
-    public KiwiWaterfallClient(string hostPort, string password, long timestamp, string identUser = "FTX1Remote")
+    public KiwiWaterfallClient(string hostPort, string password, long timestamp, string identUser = "NOCALL")
         : base(hostPort, password, identUser, timestamp, "W/F")
     {
     }

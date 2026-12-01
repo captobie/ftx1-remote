@@ -72,6 +72,8 @@ public sealed class LocalSdrModel
     private long _timestamp;
     private string _connectedHost = "";
     private string _passwordInUse = "";
+    /// Read once per session, so the sound and waterfall streams agree.
+    private string _identUser = "NOCALL";
     private int _preferredZoom;
     private DateTime _lastRetune = DateTime.MinValue;
     private DispatcherQueueTimer? _retuneTimer;
@@ -305,7 +307,8 @@ public sealed class LocalSdrModel
         _timestamp = KiwiProtocol.TimestampNow();
         _connectedHost = hostPort;
         _passwordInUse = password;
-        var client = new KiwiSdrClient(hostPort, password, CurrentTuning, Receiver, _timestamp);
+        _identUser = KiwiProtocol.IdentUser(AppSettings.Callsign);
+        var client = new KiwiSdrClient(hostPort, password, CurrentTuning, Receiver, _timestamp, _identUser);
         _client = client;
         State = ConnectionState.Connecting;
         Changed?.Invoke();
@@ -1085,7 +1088,7 @@ public sealed class LocalSdrModel
     private void StartWaterfall()
     {
         StopWaterfall();
-        var client = new KiwiWaterfallClient(_connectedHost, _passwordInUse, _timestamp);
+        var client = new KiwiWaterfallClient(_connectedHost, _passwordInUse, _timestamp, _identUser);
         _waterfallClient = client;
         Waterfall = WaterfallState.Connecting;
         ResetPicture();

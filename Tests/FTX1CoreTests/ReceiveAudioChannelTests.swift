@@ -2,7 +2,7 @@ import XCTest
 @testable import FTX1Core
 
 /// Decoder source selection: the saved choice falls back to MAIN when the
-/// app doesn't offer it (the iPad reading the Mac-only MyKiwiSDR source).
+/// app doesn't offer it (the iPad reading the Mac-only SDR source).
 final class ReceiveAudioChannelTests: XCTestCase {
     func testRestoresAnOfferedChannel() {
         let all = ReceiveAudioChannel.allCases
@@ -18,6 +18,12 @@ final class ReceiveAudioChannelTests: XCTestCase {
         XCTAssertEqual(ReceiveAudioChannel.restored(rawValue: "sub", offered: iPad), .sub)
     }
 
+    func testOldMyKiwiSDRChoiceIsTheSDRSource() {
+        let mac: [ReceiveAudioChannel] = [.main, .sub, .sdr]
+        XCTAssertEqual(ReceiveAudioChannel.restored(rawValue: "myKiwiSDR", offered: mac), .sdr)
+        XCTAssertEqual(ReceiveAudioChannel.restored(rawValue: "webSDR", offered: mac), .sdr)
+    }
+
     func testUnknownOrMissingFallsBackToMain() {
         let all = ReceiveAudioChannel.allCases
         XCTAssertEqual(ReceiveAudioChannel.restored(rawValue: nil, offered: all), .main)
@@ -26,13 +32,12 @@ final class ReceiveAudioChannelTests: XCTestCase {
     }
 
     func testTitlesAndRigReceivers() {
-        XCTAssertEqual(ReceiveAudioChannel.myKiwiSDR.rawValue, "myKiwiSDR")
-        XCTAssertEqual(ReceiveAudioChannel.myKiwiSDR.title, "MyKiwiSDR")
+        XCTAssertEqual(ReceiveAudioChannel.sdr.rawValue, "webSDR")
+        XCTAssertEqual(ReceiveAudioChannel.sdr.title, "SDR")
         XCTAssertEqual(ReceiveAudioChannel.rigReceivers, [.main, .sub])
         XCTAssertTrue(ReceiveAudioChannel.main.isRigReceiver)
         XCTAssertTrue(ReceiveAudioChannel.sub.isRigReceiver)
-        XCTAssertFalse(ReceiveAudioChannel.webSDR.isRigReceiver)
-        XCTAssertFalse(ReceiveAudioChannel.myKiwiSDR.isRigReceiver)
+        XCTAssertFalse(ReceiveAudioChannel.sdr.isRigReceiver)
     }
 }
 

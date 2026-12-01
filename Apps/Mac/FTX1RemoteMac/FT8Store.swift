@@ -30,9 +30,9 @@ final class FT8Store: ObservableObject {
     @Published private(set) var cycleStatus: FT8DecodeCoordinator.CycleStatus = .idle
     @Published private(set) var lastCycleCompletedAt: Date?
 
-    /// The sources this window offers. No WebSDR: its page tap is shared
-    /// with the CW and RTTY/PSK windows, and nobody asked for it here.
-    static let offeredChannels: [ReceiveAudioChannel] = [.main, .sub, .myKiwiSDR]
+    /// The sources this window offers. The SDR window's web page has no
+    /// known dial frequency, so its spots carry none (and aren't reported).
+    static let offeredChannels: [ReceiveAudioChannel] = [.main, .sub, .sdr]
 
     /// The decoded source, saved per mode (`ft8.channel`/`ft4.channel`).
     /// `HubService` passes changes to the coordinator via `onChannelChanged`.
@@ -75,7 +75,7 @@ final class FT8Store: ObservableObject {
             guard isSubAudioAvailable else { return }
             if let lastSubAudioAt, now.timeIntervalSince(lastSubAudioAt) < Self.subAudioTimeout { return }
             isSubAudioAvailable = false
-        case .webSDR, .myKiwiSDR:
+        case .sdr:
             break
         }
     }

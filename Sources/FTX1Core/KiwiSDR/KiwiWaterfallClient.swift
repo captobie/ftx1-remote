@@ -51,7 +51,7 @@ public actor KiwiWaterfallClient {
     /// The view to ask for once set up, then the last one sent.
     private var view: (zoom: Int, start: Int)?
 
-    public init(hostPort: String, password: String, identUser: String = "FTX1Remote",
+    public init(hostPort: String, password: String, identUser: String = "NOCALL",
                 timestamp: Date, logSubsystem: String) {
         self.hostPort = hostPort
         self.password = password

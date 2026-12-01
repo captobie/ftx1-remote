@@ -57,7 +57,6 @@ struct CWWindowView: View {
 private struct CWReceivePane: View {
     @EnvironmentObject private var receiver: CWReceiver
     @EnvironmentObject private var webSDRSource: WebSDRAudioSource
-    @EnvironmentObject private var localSDRSource: LocalSDRAudioSource
     @State private var isShowingFileImporter = false
 
     var body: some View {
@@ -94,21 +93,14 @@ private struct CWReceivePane: View {
         if let mode = receiver.sourceModeIfNotCW {
             return String(localized: "common.isInNotCw \(receiver.channel.title) \(mode.displayName)")
         }
-        if receiver.channel == .myKiwiSDR {
-            switch localSDRSource.status {
-            case .receiving: return nil
-            case .notConnected: return String(localized: "common.myKiwiSDRNotConnected")
-            case .silent: return String(localized: "common.myKiwiSDRSilent")
-            }
-        }
-        guard receiver.channel == .webSDR else { return nil }
+        guard receiver.channel == .sdr else { return nil }
         switch webSDRSource.status {
         case .stopped, .capturing:
             return nil
         case .waitingForWebSDR:
             return String(localized: "common.waitingForTheWebSDR")
         case .silent:
-            return String(localized: "cwWindow.webSDRIsSilentCheck")
+            return String(localized: webSDRSource.isNative ? "common.myKiwiSDRSilent" : "cwWindow.webSDRIsSilentCheck")
         case .failed(let message):
             return String(localized: "cwWindow.cantCaptureWebSDRAudio \(message)")
         }

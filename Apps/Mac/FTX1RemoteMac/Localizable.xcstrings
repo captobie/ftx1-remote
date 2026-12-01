@@ -1,12 +1,16 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "" : {},
+    "" : {
+
+    },
     "– WPM" : {
       "extractionState" : "manual",
       "shouldTranslate" : false
     },
-    "—" : {},
+    "—" : {
+
+    },
     "— MHz" : {
       "extractionState" : "manual",
       "shouldTranslate" : false
@@ -3913,72 +3917,37 @@
         }
       }
     },
-    "common.myKiwiSDRNotConnected" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MyKiwiSDR ist nicht verbunden – unter Werkzeuge → MyKiwiSDR verbinden"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MyKiwiSDR isn't connected — connect it in Tools → MyKiwiSDR"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MyKiwiSDR no está conectado: conectarlo en Herramientas → MyKiwiSDR"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MyKiwiSDR n'est pas connecté : le connecter dans Outils → MyKiwiSDR"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MyKiwiSDR non è connesso: connetterlo in Strumenti → MyKiwiSDR"
-          }
-        }
-      }
-    },
     "common.myKiwiSDRSilent" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MyKiwiSDR ist stumm – vom Kiwi kommt kein Audio an"
+            "value" : "Das SDR ist stumm – vom Kiwi kommt kein Audio an"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MyKiwiSDR is silent — no audio is arriving from the Kiwi"
+            "value" : "The SDR is silent — no audio is arriving from the Kiwi"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MyKiwiSDR está en silencio: no llega audio del Kiwi"
+            "value" : "El SDR está en silencio: no llega audio del Kiwi"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MyKiwiSDR est silencieux : aucun audio n'arrive du Kiwi"
+            "value" : "Le SDR est silencieux : aucun audio n'arrive du Kiwi"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MyKiwiSDR è muto: non arriva audio dal Kiwi"
+            "value" : "L'SDR è muto: non arriva audio dal Kiwi"
           }
         }
       }
@@ -5179,31 +5148,31 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Warten auf Audio des WebSDR-Fensters – unter Werkzeuge → WebSDR verbinden"
+            "value" : "Warten auf Audio des SDR-Fensters – unter Werkzeuge → SDR verbinden"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Waiting for the WebSDR window's audio — connect it in Tools → WebSDR"
+            "value" : "Waiting for the SDR window's audio — connect it in Tools → SDR"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esperando el audio de la ventana WebSDR: conectarla en Herramientas → WebSDR"
+            "value" : "Esperando el audio de la ventana SDR: conectarla en Herramientas → SDR"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En attente de l'audio de la fenêtre WebSDR : la connecter dans Outils → WebSDR"
+            "value" : "En attente de l'audio de la fenêtre SDR : la connecter dans Outils → SDR"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In attesa dell'audio della finestra WebSDR: connetterla in Strumenti → WebSDR"
+            "value" : "In attesa dell'audio della finestra SDR: connetterla in Strumenti → SDR"
           }
         }
       }
@@ -6538,72 +6507,37 @@
         }
       }
     },
-    "content.tools.myKiwiSDRHelp" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Den eigenen KiwiSDR mit Wasserfall hören"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Listen to your own KiwiSDR, with a waterfall"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escuchar el propio KiwiSDR, con cascada"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Écouter son propre KiwiSDR, avec cascade"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ascolta il proprio KiwiSDR, con cascata"
-          }
-        }
-      }
-    },
     "content.tools.webSDRHelp" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Über ein KiwiSDR oder WebSDR hören, das dem Gerät folgt"
+            "value" : "Über den eigenen KiwiSDR oder ein öffentliches KiwiSDR, WebSDR oder OpenWebRX hören, das dem Gerät folgt"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Listen on a KiwiSDR or WebSDR that follows the rig"
+            "value" : "Listen on your own KiwiSDR or a public KiwiSDR, WebSDR or OpenWebRX that follows the rig"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escuchar en un KiwiSDR o WebSDR que sigue al equipo"
+            "value" : "Escuchar en el propio KiwiSDR o en un KiwiSDR, WebSDR u OpenWebRX público que sigue al equipo"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Écouter sur un KiwiSDR ou WebSDR qui suit le poste"
+            "value" : "Écouter sur son propre KiwiSDR ou sur un KiwiSDR, WebSDR ou OpenWebRX public qui suit le poste"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ascolta su un KiwiSDR o WebSDR che segue l'apparato"
+            "value" : "Ascolta sul proprio KiwiSDR o su un KiwiSDR, WebSDR o OpenWebRX pubblico che segue l'apparato"
           }
         }
       }
@@ -10013,7 +9947,9 @@
       "extractionState" : "manual",
       "shouldTranslate" : false
     },
-    "FreeDV" : {},
+    "FreeDV" : {
+
+    },
     "freeDVLink.micIsRigInput" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12079,7 +12015,9 @@
         }
       }
     },
-    "FT4" : {},
+    "FT4" : {
+
+    },
     "FT8" : {
       "extractionState" : "manual",
       "shouldTranslate" : false
@@ -12265,31 +12203,31 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MyKiwiSDR ist in %1$@ – %2$@ braucht USB"
+            "value" : "Das SDR ist in %1$@ – %2$@ braucht USB"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MyKiwiSDR is in %1$@ — %2$@ needs USB"
+            "value" : "The SDR is in %1$@ — %2$@ needs USB"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MyKiwiSDR está en %1$@: %2$@ necesita USB"
+            "value" : "El SDR está en %1$@: %2$@ necesita USB"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MyKiwiSDR est en %1$@ : %2$@ nécessite l'USB"
+            "value" : "Le SDR est en %1$@ : %2$@ nécessite l'USB"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MyKiwiSDR è in %1$@: %2$@ richiede USB"
+            "value" : "L'SDR è in %1$@: %2$@ richiede USB"
           }
         }
       }
@@ -12535,6 +12473,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ricezione…"
+          }
+        }
+      }
+    },
+    "ft8List.sdrPageNoDial" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Webseite des SDR meldet ihre Frequenz nicht: Spots zeigen keine und gehen nicht an PSK Reporter"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The SDR's web page doesn't report its frequency: spots show none and aren't sent to PSK Reporter"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La página web del SDR no informa su frecuencia: los spots no la muestran y no se envían a PSK Reporter"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La page web du SDR n'indique pas sa fréquence : les spots n'en affichent aucune et ne sont pas envoyés à PSK Reporter"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La pagina web dell'SDR non riporta la sua frequenza: gli spot non la mostrano e non vengono inviati a PSK Reporter"
           }
         }
       }
@@ -18506,6 +18479,9 @@
           }
         }
       }
+    },
+    "SDR" : {
+
     },
     "settings.appearance" : {
       "extractionState" : "manual",
@@ -27743,6 +27719,146 @@
         }
       }
     },
+    "webSDRFollow.kiwiView" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KiwiSDR-Ansicht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KiwiSDR view"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vista KiwiSDR"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vue KiwiSDR"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vista KiwiSDR"
+          }
+        }
+      }
+    },
+    "webSDRFollow.kiwiView.native" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nativ"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nativa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nativa"
+          }
+        }
+      }
+    },
+    "webSDRFollow.kiwiView.page" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webseite"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web page"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Página web"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page web"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagina web"
+          }
+        }
+      }
+    },
+    "webSDRFollow.kiwiViewHelp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nativ: Audio, Wasserfall, Bandleiste, DX-Spots und Durchlassbereich dieser App, wie in MyKiwiSDR. Webseite: die eigene Seite des KiwiSDR."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native: this app's own audio, waterfall, band bar, DX spots and passband, as in MyKiwiSDR. Web page: the KiwiSDR's own page."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nativa: el audio, la cascada, la barra de bandas, los spots DX y la banda de paso de esta app, como en MyKiwiSDR. Página web: la página propia del KiwiSDR."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native : l’audio, la cascade, la barre des bandes, les spots DX et la bande passante de cette app, comme dans MyKiwiSDR. Page web : la page du KiwiSDR lui-même."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nativa: audio, waterfall, barra delle bande, spot DX e banda passante di questa app, come in MyKiwiSDR. Pagina web: la pagina del KiwiSDR stesso."
+          }
+        }
+      }
+    },
     "webSDRFollow.manageFavorites" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -28054,6 +28170,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apri Registrazioni"
+          }
+        }
+      }
+    },
+    "webSDRFollow.ownKiwiPinned" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der eigene KiwiSDR (Einstellungen → Geräte), immer zuerst in den Favoriten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your own KiwiSDR (Settings → Devices), always first in Favorites"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El propio KiwiSDR (Ajustes → Dispositivos), siempre el primero en Favoritos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son propre KiwiSDR (Réglages → Appareils), toujours en tête des Favoris"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il proprio KiwiSDR (Impostazioni → Dispositivi), sempre primo nei Preferiti"
           }
         }
       }
