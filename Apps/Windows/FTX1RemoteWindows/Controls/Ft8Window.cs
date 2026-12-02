@@ -261,14 +261,6 @@ public sealed class Ft8Window : Window
 
     private void RefreshSourceNote()
     {
-        // MyKiwiSDR is offered only while Settings → Devices has it enabled;
-        // if it gets disabled while selected, fall back to MAIN.
-        var kiwiOffered = AppSettings.LocalSdr.IsEnabled;
-        if (!kiwiOffered && _store.Channel == CwAudioChannel.MyKiwiSdr)
-        {
-            _store.Channel = CwAudioChannel.Main;
-        }
-        _sourceItems[CwAudioChannel.MyKiwiSdr].Visibility = kiwiOffered ? Visibility.Visible : Visibility.Collapsed;
         _sourceItems[CwAudioChannel.Sub].IsEnabled = SubUnavailableReason() is null || _store.Channel == CwAudioChannel.Sub;
         string? note = null;
         switch (_store.Channel)
@@ -277,17 +269,14 @@ public sealed class Ft8Window : Window
                 note = SubUnavailableReason();
                 break;
             case CwAudioChannel.WebSdr:
-                note = _webSdrNote();
-                break;
-            case CwAudioChannel.MyKiwiSdr:
-                note = _localSdr.Status switch
-                {
-                    LocalSdrAudioSource.SourceStatus.NotConnected => Loc.S("cwWindow.myKiwiSDRNotConnected"),
-                    LocalSdrAudioSource.SourceStatus.Silent => Loc.S("cwWindow.myKiwiSDRSilent"),
-                    _ => _localSdr.Mode is { } mode && mode != RigMode.Usb
-                        ? Loc.F("ft8List.kiwiNeedsUSB", mode.DisplayName(), _store.Mode.Name())
-                        : null,
-                };
+                // The SDR window's native Kiwi session (mode and dial known)
+                // or its web page (neither known: spots carry no frequency).
+                note = _webSdrNote()
+                    ?? (_localSdr.IsActive
+                        ? _localSdr.Mode is { } mode && mode != RigMode.Usb
+                            ? Loc.F("ft8List.kiwiNeedsUSB", mode.DisplayName(), _store.Mode.Name())
+                            : null
+                        : Loc.S("ft8List.sdrPageNoDial"));
                 break;
         }
         _sourceNote.Text = note ?? "";
@@ -377,7 +366,7 @@ public sealed class Ft8Window : Window
     }
 
     private static string SourceTitle(CwAudioChannel channel) =>
-        channel switch { CwAudioChannel.MyKiwiSdr => "MyKiwiSDR", CwAudioChannel.WebSdr => "WebSDR", _ => channel.ToString().ToUpperInvariant() };
+        channel.Title();
 
     private static Grid Row(bool bold, params string[] cells)
     {

@@ -12,13 +12,17 @@ using Microsoft.Web.WebView2.Core;
 
 namespace FTX1RemoteWindows.Controls;
 
-/// The WebSDR window — the Mac's WebSDRFollowView + KiwiWebView: an
-/// embedded KiwiSDR, classic WebSDR or OpenWebRX (WebView2) that retunes to follow the
-/// rig's Main VFO and, with "Tune rig", tunes the rig when the user tunes
-/// in the page. All the logic is in Services/WebSdrFollowModel.cs; this is
-/// the toolbar, the web view and the status line. Its own window rather
-/// than a dialog, so it stays open beside the main one; built in code,
-/// like the APRS lists.
+/// The SDR window (the WebSDR window until 2026-12) — the Mac's
+/// WebSDRFollowView + KiwiWebView: a KiwiSDR in the native view
+/// (LocalSdrPanel over Services/LocalSdrModel.cs — the old MyKiwiSDR
+/// window), or an embedded KiwiSDR, classic WebSDR or OpenWebRX page
+/// (WebView2), that retunes to follow the rig's Main VFO and, with "Tune
+/// rig", tunes the rig when the user tunes in it. The station logic is in
+/// Services/WebSdrFollowModel.cs; this is the toolbar, the native panel or
+/// the web view, and the status line. The operator's own Kiwi (Settings →
+/// Devices) is pinned first in Favorites. Its own window rather than a
+/// dialog, so it stays open beside the main one; built in code, like the
+/// APRS lists.
 ///
 /// Always opens disconnected (public Kiwis have few listener slots), and
 /// closing it ends the session. A close while recording first saves the
@@ -53,6 +57,14 @@ public sealed class WebSdrWindow : Window
     private WebSdrStationsWindow? _stationsWindow;
 
     private readonly Grid _root = new();
+    /// The native Kiwi view, over the page area while a native session runs.
+    private readonly LocalSdrPanel _panel;
+    /// Native view or web page, for a Kiwi the native client can tune.
+    private readonly SelectorBar _viewBar = new();
+    private readonly SelectorBarItem _nativeItem = new() { Text = Loc.S("webSdrWindow.kiwiView.native") };
+    private readonly SelectorBarItem _pageItem = new() { Text = Loc.S("webSdrWindow.kiwiView.page") };
+    private readonly StackPanel _pageToggles = new() { Orientation = Orientation.Horizontal, Spacing = 12, Margin = new Thickness(8, 0, 0, 0) };
+    private readonly Grid _statusBar = new() { Padding = new Thickness(10, 5, 10, 6), ColumnSpacing = 12 };
     private readonly WebView2 _webView = new();
     private CoreWebView2? _core;
     /// The page request the web view was last told to load (the Mac's
@@ -89,15 +101,17 @@ public sealed class WebSdrWindow : Window
     private bool _closingAfterSave;
     private bool _manageOpen;
 
-    public WebSdrWindow(WebSdrRigLink rig)
+    public WebSdrWindow(WebSdrRigLink rig, LocalSdrRigLink kiwiRig)
     {
-        Model = new WebSdrFollowModel(rig);
-        Title = "WebSDR";
+        var native = new LocalSdrModel(kiwiRig);
+        Model = new WebSdrFollowModel(rig, native);
+        _panel = new LocalSdrPanel(native, () => Model.StationName) { Visibility = Visibility.Collapsed };
+        Title = "SDR";
         var scale = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;
         // Wide enough for the one-row toolbar with the host box at full
         // width, but never wider than the screen (the host box shrinks).
         var workArea = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(AppWindow.Id, Microsoft.UI.Windowing.DisplayAreaFallback.Primary).WorkArea;
-        AppWindow.Resize(new Windows.Graphics.SizeInt32(Math.Min((int)(1480 * scale), workArea.Width), Math.Min((int)(760 * scale), workArea.Height)));
+        AppWindow.Resize(new Windows.Graphics.SizeInt32(Math.Min((int)(1480 * scale), workArea.Width), Math.Min((int)(880 * scale), workArea.Height)));
 
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         _root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -122,9 +136,10 @@ public sealed class WebSdrWindow : Window
         _notConnectedHint.Foreground = new SolidColorBrush(Colors.Gray);
         _notConnectedPanel.Children.Add(_notConnectedHint);
         pageArea.Children.Add(_notConnectedPanel);
+        pageArea.Children.Add(_panel);
         _root.Children.Add(pageArea);
 
-        var statusBar = new Grid { Padding = new Thickness(10, 5, 10, 6), ColumnSpacing = 12 };
+        var statusBar = _statusBar;
         statusBar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         statusBar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         _statusText.FontSize = 12;
@@ -160,6 +175,7 @@ public sealed class WebSdrWindow : Window
         Closed += (_, _) =>
         {
             Model.Changed -= Refresh;
+            _panel.Shutdown();
             _directory.Changed -= DirectoryChanged;
             _elapsedTimer.Stop();
             // Ends the session (and lifts the WebSDR's mute of Main); the
@@ -234,6 +250,17 @@ public sealed class WebSdrWindow : Window
 
         var middle = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
 
+        _viewBar.Items.Add(_nativeItem);
+        _viewBar.Items.Add(_pageItem);
+        ToolTipService.SetToolTip(_viewBar, Loc.S("webSdrWindow.kiwiViewHelp"));
+        _viewBar.SelectionChanged += (bar, _) =>
+        {
+            if (!_suppressToggles && bar.SelectedItem is { } item)
+            {
+                Model.PrefersNativeKiwi = item == _nativeItem;
+            }
+        };
+
         _starButton.Content = _starIcon;
         _starButton.Click += (_, _) => Model.ToggleFavoriteForCurrentHost(_directory.Stations);
         middle.Children.Add(_starButton);
@@ -249,6 +276,7 @@ public sealed class WebSdrWindow : Window
                 CommitHostAndConnect();
             }
         };
+        middle.Children.Add(_viewBar);
         middle.Children.Add(_connectButton);
 
         var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
@@ -266,7 +294,8 @@ public sealed class WebSdrWindow : Window
         Grid.SetColumn(right, 4);
         bar.Children.Add(right);
 
-        var toggles = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Margin = new Thickness(8, 0, 0, 0) };
+        // The page's own; the native view has its own under its waterfall.
+        var toggles = _pageToggles;
         ToolTipService.SetToolTip(_followBox, Loc.S("webSdrWindow.retuneTheWebSDRWhen"));
         ToolTipService.SetToolTip(_tuneBox, Loc.S("webSdrWindow.tuneTheRigsMain"));
         ToolTipService.SetToolTip(_muteOnTxBox, Loc.S("webSdrWindow.muteTheWebSDRWhile"));
@@ -324,17 +353,17 @@ public sealed class WebSdrWindow : Window
     private void BuildFavoritesMenu()
     {
         _favoritesMenu.Items.Clear();
-        if (Model.Favorites.Count == 0)
+        // The operator's own Kiwi first (Settings → Devices), then the saved ones.
+        if (Model.MenuFavorites.Count == 0)
         {
             _favoritesMenu.Items.Add(new MenuFlyoutItem { Text = Loc.S("webSdrWindow.noFavoritesYetStar"), IsEnabled = false });
         }
         else
         {
-            var currentKey = Models.WebSdrFavorite.Key(Model.HostPort);
-            foreach (var favorite in Model.Favorites)
+            foreach (var favorite in Model.MenuFavorites)
             {
                 // Unchecking does nothing but re-pick the same station.
-                var item = new ToggleMenuFlyoutItem { Text = favorite.Name, IsChecked = favorite.Id == currentKey };
+                var item = new ToggleMenuFlyoutItem { Text = favorite.Name, IsChecked = LocalSdrModel.IsSameHost(favorite.HostPort, Model.HostPort) };
                 item.Click += (_, _) => Model.Select(favorite);
                 _favoritesMenu.Items.Add(item);
             }
@@ -380,6 +409,7 @@ public sealed class WebSdrWindow : Window
     {
         ThemeEngine.ApplyTo(_root);
         _root.Background = ThemeEngine.WindowBackground;
+        _panel.ApplyTheme();
         _stationsWindow?.ApplyTheme();
         UpdateMuteButton();
         UpdateRecordButton();
@@ -516,11 +546,15 @@ public sealed class WebSdrWindow : Window
         var draft = _hostBox.Text.Trim();
         var committed = draft == Model.HostPort;
 
-        var isFavorite = Model.IsFavorite(Model.HostPort);
+        // The own Kiwi is pinned while it's set in Settings → Devices: a
+        // filled star that can't be toggled.
+        var ownKiwi = Model.IsOwnKiwi && committed;
+        var isFavorite = ownKiwi || Model.IsFavorite(Model.HostPort);
         _starIcon.Glyph = isFavorite ? "" : "";
         _starIcon.Foreground = isFavorite ? new SolidColorBrush(Colors.Gold) : new SolidColorBrush(Colors.Gray);
-        _starButton.IsEnabled = Model.HostPort.Length > 0 && committed;
-        ToolTipService.SetToolTip(_starButton, isFavorite ? Loc.S("webSdrWindow.removeThisStationFrom")
+        _starButton.IsEnabled = Model.HostPort.Length > 0 && committed && !ownKiwi;
+        ToolTipService.SetToolTip(_starButton, ownKiwi ? Loc.S("webSdrWindow.ownKiwiPinned")
+            : isFavorite ? Loc.S("webSdrWindow.removeThisStationFrom")
             : !committed ? Loc.S("webSdrWindow.pressEnterToUse")
             : Loc.S("webSdrWindow.addThisStationTo"));
         AutomationPropertiesName(_starButton, isFavorite ? Loc.S("common.removeFromFavorites") : Loc.S("common.addToFavorites"));
@@ -539,14 +573,30 @@ public sealed class WebSdrWindow : Window
         _followBox.IsChecked = Model.FollowRig;
         _tuneBox.IsChecked = Model.TuneRig;
         _muteOnTxBox.IsChecked = Model.MuteOnTransmit;
+        _viewBar.Visibility = Model.NativeAvailable ? Visibility.Visible : Visibility.Collapsed;
+        var wantedItem = Model.PrefersNativeKiwi ? _nativeItem : _pageItem;
+        if (_viewBar.SelectedItem != wantedItem)
+        {
+            _viewBar.SelectedItem = wantedItem;
+        }
         _suppressToggles = false;
+
+        // The page's toggles, Mute, Record and status line; the native view
+        // has its own.
+        var native = Model.IsNativeSession;
+        var pageControls = native ? Visibility.Collapsed : Visibility.Visible;
+        _pageToggles.Visibility = pageControls;
+        _muteButton.Visibility = pageControls;
+        _recordButton.Visibility = pageControls;
+        _statusBar.Visibility = pageControls;
+        _panel.Visibility = native ? Visibility.Visible : Visibility.Collapsed;
 
         UpdateMuteButton();
         UpdateRecordButton();
 
         // Hidden rather than removed while disconnected: it has to stay
         // alive to unload the page (and save a recording) on disconnect.
-        _webView.Visibility = Model.IsConnected ? Visibility.Visible : Visibility.Collapsed;
+        _webView.Visibility = Model.IsConnected && !native ? Visibility.Visible : Visibility.Collapsed;
         _notConnectedPanel.Visibility = Model.IsConnected ? Visibility.Collapsed : Visibility.Visible;
         if (!_webViewFailed)
         {

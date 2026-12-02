@@ -69,6 +69,13 @@ public enum KiwiProtocol {
     /// Sent once `sample_rate` arrives, in this order (kiwiclient's
     /// sequence; `tune` follows). A new connection starts with the blanker
     /// and filter off, so their commands go out only when they're on.
+    /// The name the Kiwi shows in its user list: the operator's callsign
+    /// (Settings → Station), uppercased, or NOCALL when none is set.
+    public static func identUser(callsign: String) -> String {
+        let call = callsign.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        return call.isEmpty ? "NOCALL" : call
+    }
+
     public static func setupCommands(identUser: String, compression: Bool,
                                      receiver: KiwiReceiverSettings = KiwiReceiverSettings()) -> [String] {
         var commands = [

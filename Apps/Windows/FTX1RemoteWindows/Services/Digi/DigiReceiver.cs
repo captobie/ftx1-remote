@@ -89,7 +89,7 @@ public sealed class DigiReceiver : IDigiTxSource, IDisposable
         _webSdrTimer.Interval = TimeSpan.FromSeconds(2);
         _webSdrTimer.Tick += (_, _) => RefreshWebSdrState();
         _mode = _settings.Mode;
-        _channelSetting = _settings.Channel;
+        _channelSetting = _settings.Channel.Normalized();
         _channel = _channelSetting;
         _centerHz = SavedCenter(_mode);
         _meters = new DigiMeters([], 0, _centerHz, 0);
@@ -129,6 +129,7 @@ public sealed class DigiReceiver : IDigiTxSource, IDisposable
         get => _channelSetting;
         set
         {
+            value = value.Normalized();
             if (value == _channelSetting)
             {
                 return;
@@ -216,12 +217,13 @@ public sealed class DigiReceiver : IDigiTxSource, IDisposable
 
     private bool IsUpperSidebandSource => SourceMode is RigMode.Usb or RigMode.DataUsb;
 
-    /// The selected receiver's mode (null for WebSDR or before the first read).
+    /// The selected receiver's mode (null for an SDR web page or before the
+    /// first read; a native Kiwi session's demodulation).
     private RigMode? SourceMode => _channelSetting switch
     {
         CwAudioChannel.Main => _rigInfo.MainMode,
         CwAudioChannel.Sub => _rigInfo.SubMode,
-        CwAudioChannel.MyKiwiSdr => _localSdr?.Mode,
+        CwAudioChannel.WebSdr => _localSdr?.Mode,
         _ => null,
     };
 
@@ -358,22 +360,29 @@ public sealed class DigiReceiver : IDigiTxSource, IDisposable
     }
 
     private LocalSdrAudioSource? _localSdr;
+    /// A native Kiwi session is the SDR source: the page tap stays off.
+    private volatile bool _nativeActive;
 
-    /// The MyKiwiSDR window's audio source (null until MainWindow attaches it).
+    /// The SDR window's native Kiwi audio (null until MainWindow attaches it).
     public LocalSdrAudioSource? LocalSdr => _localSdr;
 
-    /// Registers this receiver with the MyKiwiSDR source (see CwReceiver).
+    /// Registers this receiver with the native source (see CwReceiver).
     public void AttachLocalSdr(LocalSdrAudioSource source)
     {
         _localSdr = source;
-        source.AddConsumer("digi", () => _running && _channelSetting == CwAudioChannel.MyKiwiSdr, IngestKiwi);
+        source.AddConsumer("digi", () => _running && _channelSetting == CwAudioChannel.WebSdr, IngestKiwi);
         source.Changed += OnLocalSdrChanged;
     }
 
     private void OnLocalSdrChanged()
     {
+        if (_localSdr is { } source && _nativeActive != source.IsActive)
+        {
+            _nativeActive = source.IsActive;
+            UpdateWebSdrTap();
+        }
         // The Kiwi's sideband decides RTTY polarity (the receiver's mode).
-        if (_channelSetting == CwAudioChannel.MyKiwiSdr && _mode == DigiMode.Rtty && _running
+        if (_channelSetting == CwAudioChannel.WebSdr && _mode == DigiMode.Rtty && _running
             && DecoderRtty.Reverse != _lastRttyReverse)
         {
             RebuildDecoder();
@@ -383,7 +392,7 @@ public sealed class DigiReceiver : IDigiTxSource, IDisposable
 
     private void IngestKiwi(float[] samples, int sampleRate)
     {
-        if (!_running || _decodingFile || _pausedForTransmit || _channel != CwAudioChannel.MyKiwiSdr)
+        if (!_running || _decodingFile || _pausedForTransmit || _channel != CwAudioChannel.WebSdr)
         {
             return;
         }
@@ -392,7 +401,7 @@ public sealed class DigiReceiver : IDigiTxSource, IDisposable
 
     private void IngestWebSdr(float[] samples, int sampleRate)
     {
-        if (!_running || _decodingFile || _pausedForTransmit || _channel != CwAudioChannel.WebSdr)
+        if (!_running || _decodingFile || _pausedForTransmit || _channel != CwAudioChannel.WebSdr || _nativeActive)
         {
             return;
         }
@@ -430,7 +439,7 @@ public sealed class DigiReceiver : IDigiTxSource, IDisposable
 
     private void UpdateWebSdrTap()
     {
-        if (_running && _channelSetting == CwAudioChannel.WebSdr)
+        if (_running && _channelSetting == CwAudioChannel.WebSdr && !_nativeActive)
         {
             _webSdrTap ??= new WebSdrAudioTap(IngestWebSdr, (phase, detail) => _dispatcher.TryEnqueue(() =>
             {

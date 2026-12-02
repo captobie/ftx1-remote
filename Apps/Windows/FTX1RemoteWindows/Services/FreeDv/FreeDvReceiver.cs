@@ -104,7 +104,7 @@ public sealed class FreeDvReceiver : IDisposable
         _recordingPath = recordingPath;
         _openFile = openFile;
         _log = log ?? (_ => { });
-        _channel = settings.Channel;
+        _channel = settings.Channel.Normalized();
         _worker = new Thread(Run) { IsBackground = true, Name = "FreeDV decoder" };
         _worker.Start();
     }
@@ -130,6 +130,7 @@ public sealed class FreeDvReceiver : IDisposable
         get => _channel;
         set
         {
+            value = value.Normalized();
             if (value == _channel)
             {
                 return;
@@ -530,7 +531,8 @@ public sealed class FreeDvReceiver : IDisposable
         {
             CwAudioChannel.Main => FreeDvModeHint.For(_rigInfo.MainMode, _rigInfo.MainIsC4fm, _rigInfo.MainHz),
             CwAudioChannel.Sub => FreeDvModeHint.For(_rigInfo.SubMode, _rigInfo.SubIsC4fm, _rigInfo.SubHz),
-            CwAudioChannel.MyKiwiSdr => FreeDvModeHint.For(_kiwiMode, false, _frequencyOfSource(CwAudioChannel.MyKiwiSdr)),
+            // The SDR window's native Kiwi (a web page's mode isn't known).
+            CwAudioChannel.WebSdr when _kiwiMode is not null => FreeDvModeHint.For(_kiwiMode, false, _frequencyOfSource(CwAudioChannel.WebSdr)),
             _ => null,
         };
         if (hint == ModeHint)

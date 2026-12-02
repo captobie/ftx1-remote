@@ -347,7 +347,6 @@ public sealed partial class MainWindow : Window
         InitAprsTransmit();
 
         ApplyAppearance();
-        ApplyLocalSdrVisibility();
         ShowDisconnected();
         _wpsdMonitor.CallsignUpdated += callsign => DispatcherQueue.TryEnqueue(() =>
         {
@@ -513,7 +512,6 @@ public sealed partial class MainWindow : Window
             }
             _aprsMapWindow?.Close();
             _webSdrWindow?.Close();
-            _localSdrWindow?.Close();
             _cwWindow?.Close();
             _digiSender.Stop();
             _digiWindow?.Close();
@@ -609,7 +607,6 @@ public sealed partial class MainWindow : Window
             ShowDisconnected();
         }
         ApplyAppearance();
-        ApplyLocalSdrVisibility();
         await ApplyHubSettingAsync();
         ApplyWavelogSettings();
         ApplyLicenseSettings();
@@ -675,7 +672,6 @@ public sealed partial class MainWindow : Window
         }
         _aprsMapWindow?.ApplyTheme();
         _webSdrWindow?.ApplyTheme();
-        _localSdrWindow?.ApplyTheme();
         _cwWindow?.ApplyTheme();
         _digiWindow?.ApplyTheme();
         ApplyThemeToFt8Windows();
@@ -2681,7 +2677,7 @@ public sealed partial class MainWindow : Window
                 Current = CurrentRigSnapshot,
                 Tune = (hz, mode) => _ = TuneFromWebSdrAsync(hz, mode),
                 SetAudioActive = SetWebSdrAudioActive,
-            });
+            }, MakeLocalSdrRigLink());
             _webSdrWindow.Closed += (_, _) => _webSdrWindow = null;
             _webSdrWindow.RecordingsRequested += ShowRecordings;
             PushRigStateToWebSdr();

@@ -3567,7 +3567,79 @@ raspberrypi), unlike the WebSDR window, which embeds the page. Tools →
 - **Later, not started**: Sub following. (FT8/FT4 from MyKiwiSDR:
   see "Digital modes — FT8".)
 
-## DX spots on the MyKiwiSDR waterfall (all apps, 2026-11-29; unit-tested; iPad checked in the Simulator against a fake cluster node on loopback with the real Kiwi and Pi; Mac window built only (not opened, the Debug build's keychain prompt); Windows written without a .NET SDK, not built; no real cluster node tried)
+## One SDR window (Mac, 2026-12-01; step 1 tested by the user, step 2 tested by the user the same day; Windows ported the same day, not yet built; the iPad still has the two)
+
+User goal: merge the WebSDR and MyKiwiSDR windows into one SDR window,
+with the Kiwi from Settings → Devices at the top of Favorites. User
+decisions: every KiwiSDR opens in the native view (MyKiwiSDR's
+`LocalSDRModel`: audio, waterfall, band bar, DX spots, passband) with
+the web page as an option; WebSDR/OpenWebRX keep their page; two steps
+(1: native view inside the WebSDR window, MyKiwiSDR window kept; 2: one
+window, MyKiwiSDR menu item gone, own Kiwi pinned first); the decoders'
+WebSDR/MyKiwiSDR sources become one "SDR" source in step 2; Mac first,
+then the iPad pane, Windows later.
+
+- **Step 1**: `WebSDRFollowModel(native:)` takes a `LocalSDRModel`
+  (the Mac's `LocalSDRModel.mac(hub:webSDRWindow: true)`; nil on the iPad
+  for now). `nativeAvailable` = a known Kiwi (directory pick, favorite,
+  page detected as Kiwi, or the Settings → Devices host) not behind a
+  converter (ranges above 30 MHz keep the page). A Native / Web page
+  picker in the toolbar (`webSDR.nativeKiwi`, default native); switching
+  while connected reconnects. A typed host of unknown platform loads the
+  page; once `pageDidLoad` detects a Kiwi it unloads the page and opens
+  the native session (not while recording the page). While native the
+  window shows `LocalSDRPanel` (the MyKiwiSDR window's body, pulled out
+  of `LocalSDRWindowView`) with its own Follow/Tune rig/Mute on TX/Mute/
+  Record; the page's toggles and status bar hide. Root uses
+  `fixedWindowMinimum(900, 620)`.
+- `LocalSDRModel.connect(hostPort:)` connects to any Kiwi; only the
+  Settings → Devices host (`isSameHost`, `LocalSDRHostTests`) gets the
+  keychain password. `audibleSource:` — the WebSDR window's native model
+  holds MAIN's mute as `.webSDR` (the page model skips `updateMainAudio`
+  while native). Its settings are the shared `localSDR.*` keys.
+- Decoders: the native session's frames go to `WebSDRAudioSource`
+  (now a `LocalSDRAudioTap`; the WebKit process tap stays off while a
+  native session runs), so the CW/RTTY/FT8/FreeDV "WebSDR" source hears
+  it. Recordings are named "… KiwiSDR".
+- **Step 2 (2026-12-01)**: Tools → **SDR** (window id still
+  `websdr-follow`, title "SDR"; the main window's tool button too) is the
+  only SDR window — the MyKiwiSDR window, its menu item and tool button
+  are gone (`LocalSDRWindowView.swift` → `LocalSDRPanel.swift`:
+  `LocalSDRPanel`, `LocalSDRRecordButton`, the meter). The Settings →
+  Devices Kiwi is pinned first in Favorites as "MyKiwiSDR"
+  (`WebSDRFollowModel.ownKiwi`/`menuFavorites`, not stored, so it can't
+  be removed or renamed; a saved copy of its address is hidden; its star
+  is a fixed filled one). Decoders have one **SDR** source:
+  `ReceiveAudioChannel.sdr` (raw value still "webSDR"; a saved
+  "myKiwiSDR" restores to it), fed by `WebSDRAudioSource` from the native
+  session (with the Kiwi's mode, dial frequency, silence) or the page
+  tap; `LocalSDRAudioSource` is gone. Receivers' `setMyKiwiSDRMode` is
+  `setSDRMode`. FT8/FT4 offer SDR (a page gives no dial: spots show none,
+  a note says so). PSK Reporter and FreeDV Reporter take SDR decodes only
+  from the operator's own Kiwi (`WebSDRAudioSource.isOwnKiwi`, from
+  `LocalSDRAudioTap.sessionStarted(…hostPort:)`) — a public SDR isn't at
+  our QTH. Sections above that say "MyKiwiSDR window" now mean the SDR
+  window's native view.
+- **Windows (2026-12-01; written on the Mac without a .NET SDK, not yet
+  built or run)**: the same — SDR button/window, `Controls/LocalSdrPanel.cs`
+  (was `LocalSdrWindow`), Native / Web page switch, own Kiwi pinned while
+  Settings → Devices' "Use KiwiSDR" is on, one SDR source
+  (`CwAudioChannel.WebSdr`, saved `MyKiwiSdr` normalized to it), Reporters
+  only from the own Kiwi. See `Apps/Windows/README.md`'s "One SDR window".
+- **Kiwi user name (2026-12-01, user request; unit-tested, built — not
+  yet seen in a Kiwi's user list)**: every native session (MyKiwiSDR,
+  the WebSDR window's native view, the iPad pane, Windows) sends
+  Settings → Station's callsign as `ident_user`, uppercased, or NOCALL
+  when none is set (`KiwiProtocol.identUser(callsign:)`, Windows
+  `KiwiProtocol.IdentUser`; read once per session so both streams agree).
+  It was "FTX1Remote". The embedded web page still uses whatever name
+  the Kiwi page itself saved.
+- Checked in the built app: native session on a public Kiwi (waterfall,
+  band bar, follow), switch to Web page while connected, Disconnect
+  closing the Kiwi's sockets. Not yet: decoders from the native view,
+  Record, the own Kiwi via the WebSDR window (keychain), MAIN mute.
+
+## DX spots on the MyKiwiSDR waterfall (all apps, 2026-11-29; unit-tested, checked in the iPad Simulator against a fake node, then tested live by the user the same day on the Mac, the iPad and Windows, all working)
 
 User request; user decisions: a DX cluster over telnet (not RBN or own
 decodes), Mac + iPad + Windows, callsign tags with click to tune. A
@@ -3615,8 +3687,8 @@ off when it closes (explicit-connect rule).
   `DxClusterTests` the same. Seen in the iPad Simulator: login bytes
   (`IAC WONT 24`, "TE5T\r\n"), tags on both rows, tapping an FT8 spot →
   14.074.000 USB, closing the pane → Spots off and MAIN audio back.
-  **Not yet**: a real node (callsign login, its prompt wording), the Mac
-  window on screen, Windows built at all.
+  Then tested live by the user on the Mac, the iPad and Windows
+  (2026-11-29), all working — so the Windows code builds and runs too.
 
 ## TXW (MENU grid SSB 21, 2026-11-27; enabled — "TS" was wired and rig-confirmed 2026-08-29 but shown disabled; now a toggle on Mac/iPad (both routes, Pi direct reads it with the menu settings) and Windows (grid toggle, SSB-page read, hub push + dispatch through MenuGrid). Not re-tested on the rig; Windows not built.)
 

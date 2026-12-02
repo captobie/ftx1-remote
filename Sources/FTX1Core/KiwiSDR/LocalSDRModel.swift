@@ -222,6 +222,8 @@ public final class LocalSDRModel: ObservableObject {
     private var audioTask: Task<Void, Never>?
     private var connectedHost = ""
     private var passwordInUse = ""
+    /// Read once per session, so the sound and waterfall streams agree.
+    private var identUserInUse = "NOCALL"
     private var passwordTask: Task<Void, Never>?
     private var lastMeterPublish = ContinuousClock.now
     private var lastRetune = ContinuousClock.now - .seconds(1)
@@ -236,6 +238,9 @@ public final class LocalSDRModel: ObservableObject {
     private let logger: Logger
     private let logSubsystem: String
     private let configurePlayback: ((AudioPlaybackEngine) -> Void)?
+    /// Which holder of MAIN's mute this model is (`.localSDR` for
+    /// MyKiwiSDR, `.webSDR` for the WebSDR window's native Kiwi view).
+    private let audibleSource: SDRAudioSource
     private let makeRecordingWriter: LocalSDRRecordingWriterFactory?
 
     private weak var rigHost: SDRRigHost?
@@ -267,9 +272,11 @@ public final class LocalSDRModel: ObservableObject {
     /// category is "kiwisdr". `configurePlayback` runs on each new player
     /// before it starts (the Mac picks its output device there).
     public init(rigHost: SDRRigHost?, audioTap: LocalSDRAudioTap? = nil, logSubsystem: String,
+                audibleSource: SDRAudioSource = .localSDR,
                 configurePlayback: ((AudioPlaybackEngine) -> Void)? = nil,
                 makeRecordingWriter: LocalSDRRecordingWriterFactory? = nil) {
         self.rigHost = rigHost
+        self.audibleSource = audibleSource
         self.audioTap = audioTap
         self.logSubsystem = logSubsystem
         logger = Logger(subsystem: logSubsystem, category: "kiwisdr")
@@ -298,6 +305,23 @@ public final class LocalSDRModel: ObservableObject {
         }
     }
 
+    /// `hostPort` is the address in Settings → Devices.
+    public static func isSavedHost(_ hostPort: String) -> Bool {
+        isSameHost(savedHostPort, hostPort)
+    }
+
+    /// The same Kiwi: case, "http://", a trailing slash and the default
+    /// port 8073 ignored. Two empty addresses aren't.
+    nonisolated public static func isSameHost(_ a: String, _ b: String) -> Bool {
+        func normalized(_ value: String) -> String {
+            let trimmed = WebSDRFavorite.key(value)
+            guard !trimmed.isEmpty else { return "" }
+            return trimmed.contains(":") ? trimmed : trimmed + ":8073"
+        }
+        let left = normalized(a)
+        return !left.isEmpty && left == normalized(b)
+    }
+
     public static func isValidHost(_ hostPort: String) -> Bool {
         KiwiProtocol.soundURL(hostPort: hostPort.trimmingCharacters(in: .whitespacesAndNewlines)) != nil
     }
@@ -307,14 +331,26 @@ public final class LocalSDRModel: ObservableObject {
     /// Reads the password (Settings → Devices) off the main actor, then
     /// connects to the saved address.
     public func connect() {
+        connect(hostPort: Self.savedHostPort)
+    }
+
+    /// Connects to any Kiwi (the WebSDR window's native view of a public
+    /// one). The keychain password is used only for the address saved in
+    /// Settings → Devices (the operator's own Kiwi); any other host gets
+    /// none, as its web page would.
+    public func connect(hostPort rawHostPort: String) {
         guard !isLoadingPassword else { return }
         closeSession()
-        let hostPort = Self.savedHostPort
+        let hostPort = rawHostPort.trimmingCharacters(in: .whitespacesAndNewlines)
         guard Self.isValidHost(hostPort) else {
             state = .failed(.invalidHost)
             return
         }
         state = .disconnected
+        guard Self.isSavedHost(hostPort) else {
+            startSession(hostPort: hostPort, password: "")
+            return
+        }
         isLoadingPassword = true
         let subsystem = logSubsystem
         passwordTask = Task { [weak self] in
@@ -327,6 +363,7 @@ public final class LocalSDRModel: ObservableObject {
     }
 
     private func startSession(hostPort: String, password: String) {
+        identUserInUse = KiwiProtocol.identUser(callsign: StationSettings.callsign)
         // Start where the rig is, so the first tune is already right.
         if followRig, let rigHost {
             let rig = RigTarget(rigHost.sdrRigState)
@@ -342,7 +379,7 @@ public final class LocalSDRModel: ObservableObject {
         sessionTimestamp = Date()
         let playout = KiwiAudioPlayout(logger: logger)
         self.playout = playout
-        let client = KiwiSDRClient(hostPort: hostPort, password: password, identUser: "FTX1Remote",
+        let client = KiwiSDRClient(hostPort: hostPort, password: password, identUser: identUserInUse,
                                    compression: false, tuning: currentTuning, receiver: receiver,
                                    timestamp: sessionTimestamp,
                                    logSubsystem: logSubsystem,
@@ -403,7 +440,7 @@ public final class LocalSDRModel: ObservableObject {
             logger.notice("connected, audio at \(sampleRate, privacy: .public) Hz")
             state = .connected(sampleRate: sampleRate)
             audioSampleRate = sampleRate
-            audioTap?.sessionStarted(sampleRate: sampleRate, mode: mode, frequencyHz: frequencyHz)
+            audioTap?.sessionStarted(sampleRate: sampleRate, mode: mode, frequencyHz: frequencyHz, hostPort: connectedHost)
             startPlayback(sampleRate: sampleRate)
             startWaterfall()
         case .audio(let chunk):
@@ -725,7 +762,7 @@ public final class LocalSDRModel: ObservableObject {
         guard let rigHost else { return }
         var audible = false
         if case .connected = state { audible = !isMuted }
-        rigHost.setSDRAudible(audible, source: .localSDR)
+        rigHost.setSDRAudible(audible, source: audibleSource)
     }
 
     // MARK: - Recording
@@ -985,7 +1022,7 @@ public final class LocalSDRModel: ObservableObject {
 
     private func startWaterfall() {
         stopWaterfall()
-        let client = KiwiWaterfallClient(hostPort: connectedHost, password: passwordInUse, identUser: "FTX1Remote",
+        let client = KiwiWaterfallClient(hostPort: connectedHost, password: passwordInUse, identUser: identUserInUse,
                                          timestamp: sessionTimestamp, logSubsystem: logSubsystem)
         waterfallClient = client
         waterfallState = .connecting
@@ -1160,7 +1197,8 @@ public protocol SDRRigHost: AnyObject {
 public protocol LocalSDRAudioTap: AnyObject {
     /// Whether anything listens; frames are delivered only then.
     var isWanted: Bool { get }
-    func sessionStarted(sampleRate: Double, mode: KiwiSDRMode, frequencyHz: Int)
+    /// `hostPort`: the Kiwi connected to (the operator's own or another).
+    func sessionStarted(sampleRate: Double, mode: KiwiSDRMode, frequencyHz: Int, hostPort: String)
     func frequencyChanged(_ hz: Int)
     func modeChanged(_ kiwiMode: KiwiSDRMode)
     func sessionEnded()

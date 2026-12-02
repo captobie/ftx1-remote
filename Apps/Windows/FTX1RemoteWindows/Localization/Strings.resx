@@ -547,7 +547,7 @@
     <value>Clear the decoded text</value>
   </data>
   <data name="cwWindow.connectTheWebSDRWindow" xml:space="preserve">
-    <value>Connect the WebSDR window to decode what it plays</value>
+    <value>Connect the SDR window to decode what it plays</value>
   </data>
   <data name="cwWindow.copy" xml:space="preserve">
     <value>Copy</value>
@@ -568,7 +568,7 @@
     <value>Decode the rig's SUB receiver</value>
   </data>
   <data name="cwWindow.decodeWhatTheWebSDR" xml:space="preserve">
-    <value>Decode what the WebSDR window is playing</value>
+    <value>Decode what the SDR window is playing</value>
   </data>
   <data name="cwWindow.decodingFile" xml:space="preserve">
     <value>Decoding file…</value>
@@ -598,7 +598,7 @@
     <value>Open Audio File…</value>
   </data>
   <data name="cwWindow.openTheWebSDRWindow" xml:space="preserve">
-    <value>Open the WebSDR window (WebSDR button) and connect it to decode what it plays</value>
+    <value>Open the SDR window (SDR button) and connect it to decode what it plays</value>
   </data>
   <data name="cwWindow.pausedWhileTransmitting" xml:space="preserve">
     <value>Paused while transmitting</value>
@@ -619,10 +619,10 @@
     <value>The rig's CW pitch hasn't been read yet (it's read in CW mode, or with the MENU grid's CW page open)</value>
   </data>
   <data name="cwWindow.theWebSDRIsMuted" xml:space="preserve">
-    <value>The WebSDR is muted — unmute it to decode (Windows can't capture it while muted)</value>
+    <value>The SDR window's page is muted — unmute it to decode (Windows can't capture it while muted)</value>
   </data>
   <data name="cwWindow.theWebSDRIsSilent" xml:space="preserve">
-    <value>The WebSDR is silent — check that its page is playing</value>
+    <value>The SDR window's page is silent — check that it's playing</value>
   </data>
   <data name="cwWindow.thisBand" xml:space="preserve">
     <value>this band</value>
@@ -637,7 +637,7 @@
     <value>Use {0} as Their call</value>
   </data>
   <data name="cwWindow.waitingForTheWebSDR" xml:space="preserve">
-    <value>Waiting for the WebSDR window's audio</value>
+    <value>Waiting for the SDR window's audio</value>
   </data>
   <data name="cwWindow.workedOnX" xml:space="preserve">
     <value>Worked on {0}</value>
@@ -1075,7 +1075,7 @@
     <value>Volume of the decoded voice</value>
   </data>
   <data name="freeDvWindow.webSDRStillPlays" xml:space="preserve">
-    <value>The WebSDR window's own audio still plays alongside the decoded voice (muting it there would stop the decoding)</value>
+    <value>The SDR window's page still plays alongside the decoded voice (muting it there would stop the decoding)</value>
   </data>
   <data name="freeDvWindow.whichAudio" xml:space="preserve">
     <value>Which audio to decode FreeDV from</value>
@@ -1258,7 +1258,7 @@
     <value>Later</value>
   </data>
   <data name="mainWindow.listenOnAKiwiSDR" xml:space="preserve">
-    <value>Listen on a KiwiSDR or WebSDR that follows the rig</value>
+    <value>Listen on your own KiwiSDR or a public KiwiSDR, WebSDR or OpenWebRX that follows the rig</value>
   </data>
   <data name="mainWindow.listTheRigsMemory" xml:space="preserve">
     <value>List the rig's memory channels and recall one on MAIN or SUB</value>
@@ -2011,7 +2011,7 @@
     <value>DX Cluster</value>
   </data>
   <data name="settings.dxClusterHelp" xml:space="preserve">
-    <value>For the Spots switch in the MyKiwiSDR window. Host or host:port (telnet; port 23 if none); empty = dxc.ve7cc.net:23. Logs in with the callsign from Settings → Station. Set the node's own filters from a telnet session.</value>
+    <value>For the Spots switch in the SDR window. Host or host:port (telnet; port 23 if none); empty = dxc.ve7cc.net:23. Logs in with the callsign from Settings → Station. Set the node's own filters from a telnet session.</value>
   </data>
   <data name="settings.dxClusterNode" xml:space="preserve">
     <value>Node</value>
@@ -3004,6 +3004,18 @@
   <data name="webSdrWindow.webSDRHost" xml:space="preserve">
     <value>WebSDR host</value>
   </data>
+  <data name="webSdrWindow.kiwiView.native" xml:space="preserve">
+    <value>Native</value>
+  </data>
+  <data name="webSdrWindow.kiwiView.page" xml:space="preserve">
+    <value>Web page</value>
+  </data>
+  <data name="webSdrWindow.kiwiViewHelp" xml:space="preserve">
+    <value>Native: this app's own audio, waterfall, band bar, DX spots and passband. Web page: the KiwiSDR's own page.</value>
+  </data>
+  <data name="webSdrWindow.ownKiwiPinned" xml:space="preserve">
+    <value>Your own KiwiSDR (Settings → Devices), always first in Favorites</value>
+  </data>
   <data name="workedStationsStore.noLogbookSelected" xml:space="preserve">
     <value>No logbook selected</value>
   </data>
@@ -3308,13 +3320,13 @@
     <value>Password</value>
   </data>
   <data name="cwWindow.decodeWhatMyKiwiSDR" xml:space="preserve">
-    <value>Decode what the MyKiwiSDR window is receiving, even while it's muted</value>
+    <value>Decode what the SDR window is receiving, even while it's muted</value>
   </data>
   <data name="cwWindow.myKiwiSDRNotConnected" xml:space="preserve">
-    <value>MyKiwiSDR isn't connected — open the MyKiwiSDR window and connect</value>
+    <value>The SDR isn't connected — open the SDR window and connect</value>
   </data>
   <data name="cwWindow.myKiwiSDRSilent" xml:space="preserve">
-    <value>MyKiwiSDR is silent — no audio is arriving from the Kiwi</value>
+    <value>The SDR is silent — no audio is arriving from the Kiwi</value>
   </data>
   <data name="localSdr.followRigWidth" xml:space="preserve">
     <value>Follow width</value>
@@ -3344,7 +3356,7 @@
     <value>Stop recording and save to Recordings</value>
   </data>
   <data name="settings.myKiwiSDREnable" xml:space="preserve">
-    <value>Use KiwiSDR (shows the MyKiwiSDR button)</value>
+    <value>Use KiwiSDR (pinned first in the SDR window's Favorites as MyKiwiSDR)</value>
   </data>
   <data name="tune.help" xml:space="preserve">
     <value>Switch to CW and send a carrier for the antenna tuner; press again to stop and restore the mode (stops by itself after {0} s)</value>
@@ -3620,7 +3632,7 @@
     <value>Idle</value>
   </data>
   <data name="ft8List.kiwiNeedsUSB" xml:space="preserve">
-    <value>MyKiwiSDR is in {0} — {1} needs USB</value>
+    <value>The SDR is in {0} — {1} needs USB</value>
   </data>
   <data name="ft8List.lastCycle" xml:space="preserve">
     <value>Last cycle {0}</value>
@@ -3662,12 +3674,15 @@
     <value>View on PSK Reporter</value>
   </data>
   <data name="ft8List.whichAudio" xml:space="preserve">
-    <value>Which audio to decode {0} from: the rig's MAIN or SUB receiver, or the MyKiwiSDR window's audio</value>
+    <value>Which audio to decode {0} from: the rig's MAIN or SUB receiver, or the SDR window's audio</value>
+  </data>
+  <data name="ft8List.sdrPageNoDial" xml:space="preserve">
+    <value>The SDR's web page doesn't report its frequency: spots show none and aren't sent to PSK Reporter</value>
   </data>
   <data name="mainWindow.decodeFT8" xml:space="preserve">
-    <value>Decode FT8 from the rig's MAIN or SUB audio, or MyKiwiSDR's</value>
+    <value>Decode FT8 from the rig's MAIN or SUB audio, or the SDR window's</value>
   </data>
   <data name="mainWindow.decodeFT4" xml:space="preserve">
-    <value>Decode FT4 from the rig's MAIN or SUB audio, or MyKiwiSDR's</value>
+    <value>Decode FT4 from the rig's MAIN or SUB audio, or the SDR window's</value>
   </data>
 </root>

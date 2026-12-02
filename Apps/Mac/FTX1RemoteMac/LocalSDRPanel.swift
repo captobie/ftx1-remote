@@ -1,116 +1,12 @@
 import FTX1Core
 import SwiftUI
 
-/// Tools → Local SDR (`Window(id: "local-sdr")`): the operator's own
-/// KiwiSDR as native audio, through `LocalSDRModel`. Opens disconnected;
-/// closing the window disconnects. `hub` is the rig link (Follow, Tune
-/// rig, Mute on TX, muting Main) and the decoder source.
-struct LocalSDRWindowView: View {
-    @StateObject private var model: LocalSDRModel
-    /// DX cluster spots on the waterfall; off whenever the window opens.
-    @StateObject private var spots = DXSpotStore(logSubsystem: "com.ftx1remote.mac")
-    @Environment(\.openWindow) private var openWindow
-
-    init(hub: HubService) {
-        _model = StateObject(wrappedValue: LocalSDRModel.mac(hub: hub))
-    }
-    /// The frequency field's text in kHz, committed on Return.
-    @State private var frequencyDraft = ""
-    @FocusState private var frequencyFocused: Bool
-    @State private var receiverExpanded = false
-    @AppStorage(LocalSDRModel.hostKey) private var hostPort = ""
-
-    private static let steps = [100, 1_000, 5_000]
+/// Record while connected; Stop (red, with the current file's elapsed
+/// time) while recording.
+struct LocalSDRRecordButton: View {
+    @ObservedObject var model: LocalSDRModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            LocalSDRWaterfallView(model: model, store: model.waterfall, spots: spots)
-                .frame(minHeight: 240, maxHeight: .infinity)
-            Divider()
-            connectionRow
-            Divider()
-            tuningRow
-            HStack(spacing: 16) {
-                LocalSDRMeterView(meter: model.meter)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                audioControls
-            }
-            rigLinkRow
-            DXSpotsControl(store: spots)
-                .toggleStyle(.switch)
-            DisclosureGroup("common.receiver", isExpanded: $receiverExpanded) {
-                LocalSDRReceiverControls(model: model)
-                    .padding(.top, 6)
-            }
-            Divider()
-            Text(verbatim: model.recordingNote.map { "\(statusText) · \($0)" } ?? statusText)
-                .font(.caption)
-                .themedSecondaryForeground()
-                .lineLimit(2)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(14)
-        // The window's minimum without measuring the content on every
-        // update — the S-meter alone changes ~10 times a second
-        // (`fixedWindowMinimum`).
-        .fixedWindowMinimum(width: 720, height: 480)
-        .navigationTitle("app.myKiwiSDR")
-        .onAppear { frequencyDraft = Self.kHzText(model.frequencyHz) }
-        .onChange(of: model.frequencyHz) { _, hz in
-            if !frequencyFocused { frequencyDraft = Self.kHzText(hz) }
-        }
-        .onDisappear {
-            model.disconnect()
-            spots.setEnabled(false)
-        }
-    }
-
-    // MARK: - Rows
-
-    private var connectionRow: some View {
-        HStack(spacing: 10) {
-            // Address and password live in Settings → Devices.
-            if hostPort.trimmingCharacters(in: .whitespaces).isEmpty {
-                Text("localSDR.noHost")
-                    .themedSecondaryForeground()
-            } else {
-                Text(verbatim: hostPort)
-                    .fontDesign(.monospaced)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .frame(maxWidth: 260, alignment: .leading)
-            }
-            SettingsLink {
-                Label("localSDR.settings", systemImage: "gearshape")
-            }
-            .labelStyle(.iconOnly)
-            .buttonStyle(ThemedButtonStyle())
-            .help("localSDR.settingsHelp")
-            if model.isConnected {
-                Button("common.disconnect", systemImage: "stop.circle", action: model.disconnect)
-                    .labelStyle(.titleAndIcon)
-                    .buttonStyle(ThemedButtonStyle())
-            } else {
-                Button("common.connect", systemImage: "play.circle", action: model.connect)
-                    .labelStyle(.titleAndIcon)
-                    .buttonStyle(ThemedButtonStyle())
-                    .disabled(model.isLoadingPassword || !LocalSDRModel.isValidHost(hostPort))
-            }
-            Spacer()
-            recordButton
-            // The same Recordings window as the WebSDR window's and the CW
-            // page's PLAY: MyKiwiSDR recordings sit beside the rig's own.
-            Button("localSDR.play", systemImage: "waveform") { openWindow(id: "recordings") }
-                .labelStyle(.titleAndIcon)
-                .buttonStyle(ThemedButtonStyle())
-                .help("localSDR.playHelp")
-        }
-    }
-
-    /// Record while connected; Stop (red, with the current file's elapsed
-    /// time) while recording.
-    @ViewBuilder
-    private var recordButton: some View {
         if model.isRecording {
             Button(action: model.toggleRecording) {
                 HStack(spacing: 4) {
@@ -137,6 +33,59 @@ struct LocalSDRWindowView: View {
         if case .connected = model.state { return true }
         return false
     }
+}
+
+/// The native Kiwi view: waterfall, `header` (the window's own connection
+/// row), tuning, meter and audio, rig link, spots, receiver controls and
+/// the status line. The MyKiwiSDR window and the WebSDR window's native
+/// view of any Kiwi. The owner connects/disconnects `model` and turns
+/// `spots` off when it goes away.
+struct LocalSDRPanel<Header: View>: View {
+    @ObservedObject var model: LocalSDRModel
+    @ObservedObject var spots: DXSpotStore
+    @ViewBuilder var header: Header
+
+    /// The frequency field's text in kHz, committed on Return.
+    @State private var frequencyDraft = ""
+    @FocusState private var frequencyFocused: Bool
+    @State private var receiverExpanded = false
+
+    private static var steps: [Int] { [100, 1_000, 5_000] }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            LocalSDRWaterfallView(model: model, store: model.waterfall, spots: spots)
+                .frame(minHeight: 240, maxHeight: .infinity)
+            Divider()
+            header
+            Divider()
+            tuningRow
+            HStack(spacing: 16) {
+                LocalSDRMeterView(meter: model.meter)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                audioControls
+            }
+            rigLinkRow
+            DXSpotsControl(store: spots)
+                .toggleStyle(.switch)
+            DisclosureGroup("common.receiver", isExpanded: $receiverExpanded) {
+                LocalSDRReceiverControls(model: model)
+                    .padding(.top, 6)
+            }
+            Divider()
+            Text(verbatim: model.recordingNote.map { "\(statusText) · \($0)" } ?? statusText)
+                .font(.caption)
+                .themedSecondaryForeground()
+                .lineLimit(2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .onAppear { frequencyDraft = Self.kHzText(model.frequencyHz) }
+        .onChange(of: model.frequencyHz) { _, hz in
+            if !frequencyFocused { frequencyDraft = Self.kHzText(hz) }
+        }
+    }
+
+    // MARK: - Rows
 
     private var tuningRow: some View {
         HStack(spacing: 10) {

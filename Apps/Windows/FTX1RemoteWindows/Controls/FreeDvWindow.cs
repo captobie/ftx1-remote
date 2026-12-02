@@ -276,7 +276,7 @@ public sealed class FreeDvWindow : Window
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        foreach (var channel in new[] { CwAudioChannel.Main, CwAudioChannel.Sub, CwAudioChannel.WebSdr, CwAudioChannel.MyKiwiSdr })
+        foreach (var channel in new[] { CwAudioChannel.Main, CwAudioChannel.Sub, CwAudioChannel.WebSdr })
         {
             var item = new SelectorBarItem { Text = CwWindow.ChannelLabel(channel), Tag = channel };
             _sourceItems[channel] = item;
@@ -714,19 +714,6 @@ public sealed class FreeDvWindow : Window
 
     private void RefreshSources()
     {
-        // MyKiwiSDR is offered only while Settings → Devices has it enabled;
-        // if it gets disabled while selected, fall back to MAIN.
-        var kiwiOffered = AppSettings.LocalSdr.IsEnabled;
-        if (!kiwiOffered && _receiver.Channel == CwAudioChannel.MyKiwiSdr)
-        {
-            _receiver.Channel = CwAudioChannel.Main;
-        }
-        var visibility = kiwiOffered ? Visibility.Visible : Visibility.Collapsed;
-        var kiwi = _sourceItems[CwAudioChannel.MyKiwiSdr];
-        if (kiwi.Visibility != visibility)
-        {
-            kiwi.Visibility = visibility;
-        }
         var enabled = SubUnavailableReason() is null || _receiver.Channel == CwAudioChannel.Sub;
         var sub = _sourceItems[CwAudioChannel.Sub];
         if (sub.IsEnabled != enabled)
@@ -838,13 +825,11 @@ public sealed class FreeDvWindow : Window
             case CwAudioChannel.Sub when SubUnavailableReason() is { } reason:
                 notes.Add(reason);
                 break;
-            case CwAudioChannel.MyKiwiSdr:
-                notes.Add(_link.LocalSdr.Status switch
-                {
-                    LocalSdrAudioSource.SourceStatus.NotConnected => Loc.S("cwWindow.myKiwiSDRNotConnected"),
-                    LocalSdrAudioSource.SourceStatus.Silent => Loc.S("cwWindow.myKiwiSDRSilent"),
-                    _ => Loc.S("freeDvWindow.kiwiStillPlays"),
-                });
+            case CwAudioChannel.WebSdr when _link.LocalSdr.IsActive:
+                // The SDR window's native Kiwi session.
+                notes.Add(_link.LocalSdr.Status == LocalSdrAudioSource.SourceStatus.Silent
+                    ? Loc.S("cwWindow.myKiwiSDRSilent")
+                    : Loc.S("freeDvWindow.kiwiStillPlays"));
                 break;
             case CwAudioChannel.WebSdr:
                 // Muting the WebSDR would stop the decoding here (Windows

@@ -16,12 +16,50 @@ struct WebSDRFollowView: View {
     @State private var showingDirectory = false
     @State private var showingManageFavorites = false
     @Environment(\.openWindow) private var openWindow
+    /// The native Kiwi view's own (`model.native`), observed here for its
+    /// Mute/Record in the toolbar.
+    @ObservedObject private var native: LocalSDRModel
+    /// DX cluster spots on the native view's waterfall; off whenever the
+    /// window opens.
+    @StateObject private var spots = DXSpotStore(logSubsystem: "com.ftx1remote.mac")
+    /// Settings → Devices' Kiwi: redraws the pinned favorite when it changes.
+    @AppStorage(LocalSDRModel.hostKey) private var ownKiwiHost = ""
 
     init(hub: HubService) {
+        let native = LocalSDRModel.mac(hub: hub)
         let model = WebSDRFollowModel(rigHost: hub, audioRouting: hub.webSDRAudioRouting,
-                                      recordingsDirectory: AudioRecorder.recordingsDirectory)
+                                      recordingsDirectory: AudioRecorder.recordingsDirectory,
+                                      native: native)
         _model = StateObject(wrappedValue: model)
+        _native = ObservedObject(wrappedValue: native)
         _hostDraft = State(initialValue: model.hostPort)
+    }
+
+    /// Native view or web page, for a Kiwi the native client can tune.
+    @ViewBuilder
+    private var viewPicker: some View {
+        if model.nativeAvailable {
+            Picker("webSDRFollow.kiwiView", selection: $model.prefersNativeKiwi) {
+                Text("webSDRFollow.kiwiView.native").tag(true)
+                Text("webSDRFollow.kiwiView.page").tag(false)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+            .help("webSDRFollow.kiwiViewHelp")
+        }
+    }
+
+    /// The native view's own row under its waterfall: what it's connected
+    /// to, and its Record.
+    private var nativeHeader: some View {
+        HStack(spacing: 10) {
+            Text(verbatim: model.stationName)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Spacer()
+            LocalSDRRecordButton(model: native)
+        }
     }
 
     /// Return in the host field and the Connect button both land here, so
@@ -54,14 +92,14 @@ struct WebSDRFollowView: View {
     /// Manage stays reachable.
     private var favoritesMenu: some View {
         Menu {
-            if model.favorites.isEmpty {
+            if model.menuFavorites.isEmpty {
                 Text("webSDRFollow.noFavoritesYetStar")
             } else {
                 // A Toggle is how a macOS menu item gets its checkmark (a
                 // Label's icon is dropped); unchecking does nothing.
-                ForEach(model.favorites) { favorite in
+                ForEach(model.menuFavorites) { favorite in
                     Toggle(favorite.name, isOn: Binding(
-                        get: { favorite.id == WebSDRFavorite.key(model.hostPort) },
+                        get: { LocalSDRModel.isSameHost(favorite.hostPort, model.hostPort) },
                         set: { _ in model.select(favorite) }
                     ))
                 }
@@ -78,7 +116,19 @@ struct WebSDRFollowView: View {
 
     /// Saves or removes the current host. Uses the committed host, not the
     /// field's draft, so it matches what Connect would load.
+    @ViewBuilder
     private var favoriteToggle: some View {
+        if model.isOwnKiwi {
+            // Pinned first in Favorites while it's set in Settings → Devices.
+            Image(systemName: "star.fill")
+                .foregroundStyle(.yellow)
+                .help("webSDRFollow.ownKiwiPinned")
+        } else {
+            starButton
+        }
+    }
+
+    private var starButton: some View {
         let isFavorite = model.isFavorite(hostPort: model.hostPort)
         return Button {
             model.toggleFavoriteForCurrentHost(directoryStations: directory.stations)
@@ -132,6 +182,7 @@ struct WebSDRFollowView: View {
                     .frame(maxWidth: 360)
                     .onSubmit(commitHostAndConnect)
                 favoriteToggle
+                viewPicker
                 if model.isConnected {
                     Button("common.disconnect", systemImage: "stop.circle", action: model.disconnect)
                         .labelStyle(.titleAndIcon)
@@ -140,18 +191,23 @@ struct WebSDRFollowView: View {
                         .labelStyle(.titleAndIcon)
                         .disabled(KiwiSDRURLBuilder.baseURL(from: hostDraft) == nil)
                 }
-                Toggle("webSDRFollow.followRig", isOn: $model.followRig)
-                    .toggleStyle(.switch)
-                    .help("webSDRFollow.retuneTheWebSDRWhen")
-                Toggle("webSDRFollow.tuneRig", isOn: $model.tuneRig)
-                    .toggleStyle(.switch)
-                    .help("webSDRFollow.tuneTheRigsMain")
-                Toggle("webSDRFollow.muteOnTx", isOn: $model.muteOnTransmit)
-                    .toggleStyle(.switch)
-                    .help("webSDRFollow.muteTheWebSDRWhile")
+                // The native view has its own (under its waterfall).
+                if !model.isNativeSession {
+                    Toggle("webSDRFollow.followRig", isOn: $model.followRig)
+                        .toggleStyle(.switch)
+                        .help("webSDRFollow.retuneTheWebSDRWhen")
+                    Toggle("webSDRFollow.tuneRig", isOn: $model.tuneRig)
+                        .toggleStyle(.switch)
+                        .help("webSDRFollow.tuneTheRigsMain")
+                    Toggle("webSDRFollow.muteOnTx", isOn: $model.muteOnTransmit)
+                        .toggleStyle(.switch)
+                        .help("webSDRFollow.muteTheWebSDRWhile")
+                }
                 Spacer()
-                muteButton
-                recordButton
+                if !model.isNativeSession {
+                    muteButton
+                    recordButton
+                }
                 // Same window as the CW page's PLAY button: WebSDR/KiwiSDR
                 // recordings are saved alongside the rig's own.
                 Button("webSDRFollow.play", systemImage: "waveform") { openWindow(id: "recordings") }
@@ -168,9 +224,13 @@ struct WebSDRFollowView: View {
                         pageBridge: model.pageBridge,
                         onLoadFailure: model.reportLoadFailure,
                         onPageLoaded: model.pageDidLoad)
-            .opacity(model.isConnected ? 1 : 0)
+            .opacity(model.isConnected && !model.isNativeSession ? 1 : 0)
             .overlay {
-                if !model.isConnected {
+                if model.isNativeSession {
+                    LocalSDRPanel(model: native, spots: spots) { nativeHeader }
+                        .padding(14)
+                        .background(.background)
+                } else if !model.isConnected {
                     ContentUnavailableView(
                         "webSDRFollow.notConnected",
                         systemImage: "antenna.radiowaves.left.and.right.slash",
@@ -179,29 +239,16 @@ struct WebSDRFollowView: View {
                 }
             }
 
-            Divider()
-
-            HStack(spacing: 12) {
-                Text(model.status)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if let note = model.recordingNote {
-                    Text(note)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                }
+            if !model.isNativeSession {
+                Divider()
+                pageStatusBar
             }
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
         }
-        .navigationTitle("WebSDR")
+        .navigationTitle("SDR")
         .sheet(isPresented: $showingDirectory) {
             WebSDRStationsView(directory: directory,
                                rigFrequencyHz: model.rigFrequencyHz,
-                               favoriteIDs: Set(model.favorites.map(\.id)),
+                               favoriteIDs: Set(model.menuFavorites.map(\.id)),
                                onToggleFavorite: model.toggleFavorite,
                                onChooseKiwi: { model.select($0) },
                                onChooseWebSDR: { model.selectWebSDR(hostPort: WebSDRFavorite.hostPort(from: $0)) })
@@ -214,7 +261,30 @@ struct WebSDRFollowView: View {
         .onChange(of: directory.stations) { _, stations in model.fillInFavorites(from: stations) }
         // Closing the window ends the receiver session (see also
         // `KiwiWebView.dismantleNSView`, the backstop for the same thing).
-        .onDisappear(perform: model.disconnect)
-        .frame(minWidth: 800, minHeight: 560)
+        .onDisappear {
+            model.disconnect()
+            spots.setEnabled(false)
+        }
+        // Not measured on every update: the native view's meter changes
+        // ~10 times a second (`fixedWindowMinimum`).
+        .fixedWindowMinimum(width: 900, height: 620)
+    }
+
+    private var pageStatusBar: some View {
+        HStack(spacing: 12) {
+            Text(model.status)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if let note = model.recordingNote {
+                Text(note)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
     }
 }

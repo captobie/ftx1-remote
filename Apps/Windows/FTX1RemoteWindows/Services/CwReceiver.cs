@@ -104,7 +104,7 @@ public sealed class CwReceiver : IDisposable
         _webSdrTimer = dispatcher.CreateTimer();
         _webSdrTimer.Interval = TimeSpan.FromSeconds(2);
         _webSdrTimer.Tick += (_, _) => RefreshWebSdrState();
-        _channelSetting = AppSettings.CwChannel;
+        _channelSetting = AppSettings.CwChannel.Normalized();
         _channel = _channelSetting;
         _toneFrequency = Math.Clamp(AppSettings.CwToneFrequency, FrequencyTracker.SearchMin, FrequencyTracker.SearchMax);
         _autoTune = AppSettings.CwAutoTune;
@@ -179,36 +179,46 @@ public sealed class CwReceiver : IDisposable
         Enqueue(new SamplesWork(channel == CwAudioChannel.Main ? main : sub, sampleRate));
     }
 
-    /// From the WebSDR tap's capture thread.
+    /// From the WebSDR tap's capture thread (the SDR window's web page).
     private void IngestWebSdr(float[] samples, int sampleRate)
     {
-        if (!_running || _decodingFile || _pausedForTransmit || _channel != CwAudioChannel.WebSdr)
+        if (!_running || _decodingFile || _pausedForTransmit || _channel != CwAudioChannel.WebSdr || _nativeActive)
         {
             return;
         }
         Enqueue(new SamplesWork(samples, sampleRate));
     }
 
-    // MyKiwiSDR source
+    // The SDR source's native Kiwi session
 
     private LocalSdrAudioSource? _localSdr;
+    /// A native Kiwi session is the SDR source: the page tap stays off.
+    private volatile bool _nativeActive;
 
-    /// The MyKiwiSDR window's audio source (null until MainWindow attaches it).
+    /// The SDR window's native Kiwi audio (null until MainWindow attaches it).
     public LocalSdrAudioSource? LocalSdr => _localSdr;
 
-    /// Registers this receiver with the MyKiwiSDR source: it hands over the
-    /// Kiwi's frames only while the window is open with that source selected.
+    /// Registers this receiver with the native source: it hands over the
+    /// Kiwi's frames only while the window is open with SDR selected.
     public void AttachLocalSdr(LocalSdrAudioSource source)
     {
         _localSdr = source;
-        source.AddConsumer("cw", () => _running && _channelSetting == CwAudioChannel.MyKiwiSdr, IngestKiwi);
-        source.Changed += () => Changed?.Invoke();
+        source.AddConsumer("cw", () => _running && _channelSetting == CwAudioChannel.WebSdr, IngestKiwi);
+        source.Changed += () =>
+        {
+            if (_nativeActive != source.IsActive)
+            {
+                _nativeActive = source.IsActive;
+                UpdateWebSdrTap();
+            }
+            Changed?.Invoke();
+        };
     }
 
-    /// From the MyKiwiSDR source (UI thread).
+    /// From the native source (UI thread).
     private void IngestKiwi(float[] samples, int sampleRate)
     {
-        if (!_running || _decodingFile || _pausedForTransmit || _channel != CwAudioChannel.MyKiwiSdr)
+        if (!_running || _decodingFile || _pausedForTransmit || _channel != CwAudioChannel.WebSdr)
         {
             return;
         }
@@ -223,10 +233,11 @@ public sealed class CwReceiver : IDisposable
     /// The WebSDR window as last read, null while it isn't open.
     public WebSdrState? WebSdr => _lastWebSdrState;
 
-    /// The tap runs only while the window is open with WebSDR selected.
+    /// The tap runs only while the window is open with SDR selected and the
+    /// SDR window shows a web page (not a native Kiwi session).
     private void UpdateWebSdrTap()
     {
-        if (_running && _channelSetting == CwAudioChannel.WebSdr)
+        if (_running && _channelSetting == CwAudioChannel.WebSdr && !_nativeActive)
         {
             _webSdrTap ??= new WebSdrAudioTap(IngestWebSdr, (phase, detail) => _dispatcher.TryEnqueue(() =>
             {
@@ -286,6 +297,7 @@ public sealed class CwReceiver : IDisposable
         get => _channelSetting;
         set
         {
+            value = value.Normalized();
             if (value == _channelSetting)
             {
                 return;
@@ -409,7 +421,7 @@ public sealed class CwReceiver : IDisposable
             {
                 CwAudioChannel.Main => _rigInfo.MainMode,
                 CwAudioChannel.Sub => _rigInfo.SubMode,
-                CwAudioChannel.MyKiwiSdr => _localSdr?.Mode,
+                CwAudioChannel.WebSdr => _localSdr?.Mode,
                 _ => null,
             };
             return mode is { } m && m != RigMode.Cw ? m : null;
