@@ -3567,7 +3567,7 @@ raspberrypi), unlike the WebSDR window, which embeds the page. Tools →
 - **Later, not started**: Sub following. (FT8/FT4 from MyKiwiSDR:
   see "Digital modes — FT8".)
 
-## One SDR window (Mac, 2026-12-01; step 1 tested by the user, step 2 tested by the user the same day; Windows ported the same day, not yet built; the iPad still has the two)
+## One SDR window (Mac, 2026-12-01; step 1 tested by the user, step 2 tested by the user the same day; Windows ported the same day, then built, unit-tested and checked in the app on the PC; the iPad still has the two)
 
 User goal: merge the WebSDR and MyKiwiSDR windows into one SDR window,
 with the Kiwi from Settings → Devices at the top of Favorites. User
@@ -3620,12 +3620,22 @@ then the iPad pane, Windows later.
   `LocalSDRAudioTap.sessionStarted(…hostPort:)`) — a public SDR isn't at
   our QTH. Sections above that say "MyKiwiSDR window" now mean the SDR
   window's native view.
-- **Windows (2026-12-01; written on the Mac without a .NET SDK, not yet
-  built or run)**: the same — SDR button/window, `Controls/LocalSdrPanel.cs`
+- **Windows (2026-12-01; written on the Mac without a .NET SDK, then
+  built with no compile errors, all 690 tests passing, and checked in the
+  running app on the PC by Windows Claude Code the same day — merged to
+  main e3bd138)**: the same — SDR button/window, `Controls/LocalSdrPanel.cs`
   (was `LocalSdrWindow`), Native / Web page switch, own Kiwi pinned while
   Settings → Devices' "Use KiwiSDR" is on, one SDR source
   (`CwAudioChannel.WebSdr`, saved `MyKiwiSdr` normalized to it), Reporters
   only from the own Kiwi. See `Apps/Windows/README.md`'s "One SDR window".
+  Seen on the PC: SDR button, Settings wording, MyKiwiSDR first in
+  Favorites (star filled/disabled), own Kiwi native and switched to the
+  page while connected, a public Kiwi native without a password, a
+  classic WebSDR page with no switch, all five decoder windows offering
+  MAIN/SUB/SDR with sensible notes, saved MyKiwiSdr choices showing SDR.
+  c2a29fc replaced leftover "MyKiwiSDR window" wording in six keys (all
+  five resx; es/de/it/fr not reviewed). Not tried: OpenWebRX, decoding a
+  real signal from the SDR, PSK/FreeDV Reporter, anything transmitted.
 - **Kiwi user name (2026-12-01, user request; unit-tested, built — not
   yet seen in a Kiwi's user list)**: every native session (MyKiwiSDR,
   the WebSDR window's native view, the iPad pane, Windows) sends

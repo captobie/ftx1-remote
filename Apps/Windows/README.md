@@ -1275,7 +1275,7 @@ and CLAUDE.md's "v2: CW send pane" have the rig facts this relies on):
   It never plays into the rig's own USB audio (the same check as
   Recordings).
 
-## One SDR window (2026-12-01; written on the Mac without a .NET SDK — not yet built or run)
+## One SDR window (2026-12-01; written on the Mac without a .NET SDK, then built with no errors, 690 tests passing and checked in the running app on the PC the same day — OpenWebRX, real decodes, the Reporters and transmit not tried)
 
 The Mac's "One SDR window" (CLAUDE.md), ported: the **SDR** button (was
 WebSDR) opens the only SDR window; the MyKiwiSDR button and window are gone.
