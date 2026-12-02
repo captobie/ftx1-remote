@@ -714,6 +714,41 @@
         }
       }
     },
+    "common.cancel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annulla"
+          }
+        }
+      }
+    },
     "common.cantSend %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4918,6 +4953,76 @@
         }
       }
     },
+    "sdrPane.myKiwiFooter" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solange eine Adresse eingetragen ist, steht dieser Kiwi als MyKiwiSDR zuerst in den Favoriten, und nur er bekommt das Passwort. Öffentliche KiwiSDRs verbinden sich ohne."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "While an address is set, this Kiwi is first in Favorites as MyKiwiSDR, and only it gets the password. Public KiwiSDRs connect without one."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mientras haya una dirección, este Kiwi es el primero en Favoritos como MyKiwiSDR, y solo él recibe la contraseña. Los KiwiSDR públicos se conectan sin ella."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tant qu'une adresse est saisie, ce Kiwi est en tête des Favoris comme MyKiwiSDR, et lui seul reçoit le mot de passe. Les KiwiSDR publics se connectent sans."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finché è impostato un indirizzo, questo Kiwi è il primo nei Preferiti come MyKiwiSDR, e solo lui riceve la password. I KiwiSDR pubblici si connettono senza."
+          }
+        }
+      }
+    },
+    "sdrPane.myKiwiSettings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigener KiwiSDR"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your own KiwiSDR"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El propio KiwiSDR"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son propre KiwiSDR"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il proprio KiwiSDR"
+          }
+        }
+      }
+    },
     "sdrPane.password" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5268,6 +5373,146 @@
         }
       }
     },
+    "webSDRFollow.kiwiView" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KiwiSDR-Ansicht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KiwiSDR view"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vista KiwiSDR"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vue KiwiSDR"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vista KiwiSDR"
+          }
+        }
+      }
+    },
+    "webSDRFollow.kiwiView.native" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nativ"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nativa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nativa"
+          }
+        }
+      }
+    },
+    "webSDRFollow.kiwiView.page" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webseite"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web page"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Página web"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page web"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagina web"
+          }
+        }
+      }
+    },
+    "webSDRFollow.kiwiViewHelp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nativ: Audio, Wasserfall, Bandleiste, DX-Spots und Durchlassbereich dieser App, wie in MyKiwiSDR. Webseite: die eigene Seite des KiwiSDR."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native: this app's own audio, waterfall, band bar, DX spots and passband, as in MyKiwiSDR. Web page: the KiwiSDR's own page."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nativa: el audio, la cascada, la barra de bandas, los spots DX y la banda de paso de esta app, como en MyKiwiSDR. Página web: la página propia del KiwiSDR."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native : l’audio, la cascade, la barre des bandes, les spots DX et la bande passante de cette app, comme dans MyKiwiSDR. Page web : la page du KiwiSDR lui-même."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nativa: audio, waterfall, barra delle bande, spot DX e banda passante di questa app, come in MyKiwiSDR. Pagina web: la pagina del KiwiSDR stesso."
+          }
+        }
+      }
+    },
     "webSDRFollow.manageFavorites" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5474,6 +5719,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non connesso"
+          }
+        }
+      }
+    },
+    "webSDRFollow.ownKiwiPinned" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der eigene KiwiSDR (Zahnrad im SDR-Bereich), immer zuerst in den Favoriten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your own KiwiSDR (the gear in the SDR pane), always first in Favorites"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El propio KiwiSDR (el engranaje del panel SDR), siempre el primero en Favoritos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son propre KiwiSDR (la roue dentée du panneau SDR), toujours en tête des Favoris"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il proprio KiwiSDR (l'ingranaggio nel pannello SDR), sempre primo nei Preferiti"
           }
         }
       }

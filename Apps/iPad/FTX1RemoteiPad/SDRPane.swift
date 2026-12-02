@@ -2,27 +2,26 @@ import Combine
 import FTX1Core
 import SwiftUI
 
-/// The SDR pane's MyKiwiSDR side: the Mac's Tools → MyKiwiSDR on the shared
-/// `LocalSDRModel`, in the area the CW pane and the APRS lists use (the
-/// filter block + MENU grid), opened by the top row's SDR button on both
-/// routes. The Kiwi is reached straight from the iPad (over Tailscale, as
-/// the Pi or the hub is); the rig side — Follow, Tune rig, Mute on TX and
-/// MAIN muted while the Kiwi is audible — goes through the route's view
-/// model (`SDRRigHost`).
+/// The SDR pane's native Kiwi view: the Mac's `LocalSDRPanel` on the shared
+/// `LocalSDRModel` — any KiwiSDR (the operator's own from the pane's
+/// MyKiwiSDR settings, or a public one), shown by `WebSDRPaneContent` in
+/// place of the station's web page while a native session runs
+/// (`WebSDRFollowModel.isNativeSession`). The Kiwi is reached straight from
+/// the iPad (over Tailscale, as the Pi or the hub is); the rig side —
+/// Follow, Tune rig, Mute on TX and MAIN muted while the Kiwi is audible —
+/// goes through the route's view model (`SDRRigHost`).
 ///
-/// The address and password are in the pane's own header while
-/// disconnected (the iPad has no Settings screen): `localSDR.host` and the
-/// keychain item the Mac uses, in this device's own store. Explicit connect
-/// only; closing the pane or leaving the route disconnects. No recording
-/// and no decoder feed here (both Mac-only).
+/// `WebSDRFollowModel` connects and disconnects it (explicit Connect;
+/// closing the pane or leaving the route disconnects). No recording and no
+/// decoder feed here (both Mac-only). Until 2026-12 this was the pane's
+/// separate MyKiwiSDR side.
 struct KiwiSDRPaneContent: View {
     @ObservedObject var model: LocalSDRModel
+    /// What the station row shows (`WebSDRFollowModel.stationName`).
+    let stationName: String
     /// DX cluster spots (one store for both routes, `SDRModels.spots`).
     @EnvironmentObject private var sdrModels: SDRModels
 
-    @AppStorage(LocalSDRModel.hostKey) private var hostPort = ""
-    @State private var password = ""
-    @State private var passwordLoaded = false
     @State private var showingReceiver = false
     @State private var showingFrequencyEntry = false
 
@@ -50,32 +49,19 @@ struct KiwiSDRPaneContent: View {
             .padding(12)
         }
         .sheet(isPresented: $showingReceiver) { receiverSheet }
-        .task { await loadPassword() }
     }
 
     // MARK: - Header
 
+    /// The station and the Receiver settings (Connect is in the host row
+    /// above).
     private var header: some View {
         HStack(spacing: 12) {
-            if model.isConnected {
-                Text(verbatim: model.connectedHostPort)
-                    .font(.callout.monospaced())
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            } else {
-                TextField("sdrPane.address", text: $hostPort)
-                    .textFieldStyle(.roundedBorder)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .keyboardType(.URL)
-                    .frame(maxWidth: 260)
-                SecureField("sdrPane.password", text: $password)
-                    .textFieldStyle(.roundedBorder)
-                    .frame(maxWidth: 180)
-                    .onSubmit(connect)
-            }
-            connectButton
+            Text(verbatim: stationName)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .truncationMode(.middle)
             Spacer(minLength: 0)
             Button {
                 showingReceiver = true
@@ -88,38 +74,7 @@ struct KiwiSDRPaneContent: View {
         .buttonStyle(.bordered)
         .lineLimit(1)
         .padding(.horizontal, 12)
-        .padding(.bottom, 10)
-    }
-
-    @ViewBuilder
-    private var connectButton: some View {
-        if model.isConnected {
-            Button("common.disconnect", systemImage: "stop.circle", action: model.disconnect)
-                .labelStyle(.titleAndIcon)
-                .fixedSize()
-        } else {
-            Button("common.connect", systemImage: "play.circle", action: connect)
-                .labelStyle(.titleAndIcon)
-                .fixedSize()
-                .disabled(model.isLoadingPassword || !LocalSDRModel.isValidHost(hostPort))
-        }
-    }
-
-    /// Saves the password (the model reads it back from the keychain at
-    /// connect, as on the Mac), then connects.
-    private func connect() {
-        guard LocalSDRModel.isValidHost(hostPort), !model.isLoadingPassword else { return }
-        let password = password
-        Task {
-            await Task.detached { LocalSDRPassword.write(password, logSubsystem: "com.ftx1remote.ipad") }.value
-            model.connect()
-        }
-    }
-
-    private func loadPassword() async {
-        guard !passwordLoaded else { return }
-        password = await Task.detached { LocalSDRPassword.read(logSubsystem: "com.ftx1remote.ipad") }.value
-        passwordLoaded = true
+        .padding(.vertical, 8)
     }
 
     // MARK: - Rows
@@ -307,35 +262,35 @@ struct KiwiSDRPaneContent: View {
     }
 }
 
-/// Which SDR the pane shows (`ipad.sdrSource`).
-enum SDRPaneSource: String, CaseIterable {
-    case myKiwiSDR
-    case webSDR
-}
-
 /// The iPad's SDR pane, in the area the CW pane and the APRS lists use (or
-/// the split screen): MyKiwiSDR (`KiwiSDRPaneContent`) or a WebSDR page
-/// (`WebSDRPaneContent`), picked at the top, one at a time — switching
-/// disconnects the one left. Split and Close beside the picker.
+/// the split screen): one SDR view (`WebSDRPaneContent`, as the Mac's SDR
+/// window) — a KiwiSDR in the native view, or a web page. Until 2026-12 the
+/// pane had separate MyKiwiSDR and WebSDR sides. The header has the
+/// operator's own Kiwi (MyKiwiSDR, pinned first in Favorites — the iPad
+/// has no Settings screen), Split and Close.
 struct SDRPane: View {
+    /// The native Kiwi client (`webModel.native`).
     @ObservedObject var model: LocalSDRModel
     @ObservedObject var webModel: WebSDRFollowModel
     let directory: KiwiSDRDirectory
     @Binding var isShowing: Bool
     /// The split screen (`SDRSplitLayout`) instead of the overlay.
     @Binding var isSplit: Bool
-    @AppStorage("ipad.sdrSource") private var source: SDRPaneSource = .myKiwiSDR
+    @State private var showingMyKiwi = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
-                Picker("sdrPane.source", selection: $source) {
-                    Text(verbatim: "MyKiwiSDR").tag(SDRPaneSource.myKiwiSDR)
-                    Text(verbatim: "WebSDR").tag(SDRPaneSource.webSDR)
-                }
-                .pickerStyle(.segmented)
-                .fixedSize()
+                Text(verbatim: "SDR")
+                    .font(.headline)
                 Spacer(minLength: 0)
+                Button {
+                    showingMyKiwi = true
+                } label: {
+                    Label("sdrPane.myKiwiSettings", systemImage: "gearshape")
+                }
+                .labelStyle(.iconOnly)
+                .accessibilityLabel("sdrPane.myKiwiSettings")
                 Button {
                     isSplit.toggle()
                 } label: {
@@ -351,20 +306,68 @@ struct SDRPane: View {
             }
             .buttonStyle(.bordered)
             .padding(12)
-            switch source {
-            case .myKiwiSDR: KiwiSDRPaneContent(model: model)
-            case .webSDR: WebSDRPaneContent(model: webModel, directory: directory)
-            }
+            WebSDRPaneContent(model: webModel, directory: directory)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
         .clipShape(RoundedRectangle(cornerRadius: 10))
-        .onChange(of: source) { _, source in
-            switch source {
-            case .myKiwiSDR: webModel.disconnect()
-            case .webSDR: model.disconnect()
+        .sheet(isPresented: $showingMyKiwi) { MyKiwiSettingsSheet() }
+    }
+}
+
+/// The operator's own KiwiSDR (the Mac's Settings → Devices): address
+/// (`localSDR.host`) and password (the keychain item the Mac uses, in this
+/// device's own store). While an address is set it's pinned first in the
+/// SDR pane's Favorites as MyKiwiSDR, and only it gets the password.
+private struct MyKiwiSettingsSheet: View {
+    @AppStorage(LocalSDRModel.hostKey) private var hostPort = ""
+    @State private var draftHost = ""
+    @State private var password = ""
+    @State private var passwordLoaded = false
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("sdrPane.address", text: $draftHost)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .keyboardType(.URL)
+                        .fontDesign(.monospaced)
+                    SecureField("sdrPane.password", text: $password)
+                        .disabled(!passwordLoaded)
+                } footer: {
+                    Text("sdrPane.myKiwiFooter")
+                }
+            }
+            .navigationTitle(Text(verbatim: WebSDRFollowModel.ownKiwiName))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("common.cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("common.done", action: save)
+                        .disabled(!draftHost.isEmpty && !LocalSDRModel.isValidHost(draftHost))
+                }
             }
         }
+        .presentationDetents([.medium])
+        .task {
+            draftHost = hostPort
+            password = await Task.detached { LocalSDRPassword.read(logSubsystem: "com.ftx1remote.ipad") }.value
+            passwordLoaded = true
+        }
+    }
+
+    private func save() {
+        hostPort = draftHost.trimmingCharacters(in: .whitespacesAndNewlines)
+        if passwordLoaded {
+            let password = password
+            Task.detached { LocalSDRPassword.write(password, logSubsystem: "com.ftx1remote.ipad") }
+        }
+        dismiss()
     }
 }
 
@@ -418,13 +421,15 @@ struct SDRPaneButton: View {
     }
 }
 
-/// The two routes' MyKiwiSDR models, made once for the app (each needs its
-/// route's view model as its rig side).
+/// The two routes' SDR models, made once for the app (each needs its
+/// route's view model as its rig side): the native Kiwi client and the SDR
+/// view that owns it.
 @MainActor
 final class SDRModels: ObservableObject {
+    /// The native Kiwi clients (`hubWeb.native`, `piDirectWeb.native`).
     let hub: LocalSDRModel
     let piDirect: LocalSDRModel
-    /// The WebSDR page on each route (`WebSDRPaneContent`).
+    /// The SDR view on each route (`WebSDRPaneContent`).
     let hubWeb: WebSDRFollowModel
     let piDirectWeb: WebSDRFollowModel
     /// The public KiwiSDR list, shared (its disk cache is anyway).
@@ -436,8 +441,8 @@ final class SDRModels: ObservableObject {
     init(hub: RigClientViewModel, piDirect: PiDirectViewModel) {
         self.hub = LocalSDRModel(rigHost: hub, logSubsystem: "com.ftx1remote.ipad")
         self.piDirect = LocalSDRModel(rigHost: piDirect, logSubsystem: "com.ftx1remote.ipad")
-        hubWeb = WebSDRFollowModel(rigHost: hub)
-        piDirectWeb = WebSDRFollowModel(rigHost: piDirect)
+        hubWeb = WebSDRFollowModel(rigHost: hub, native: self.hub)
+        piDirectWeb = WebSDRFollowModel(rigHost: piDirect, native: self.piDirect)
     }
 }
 

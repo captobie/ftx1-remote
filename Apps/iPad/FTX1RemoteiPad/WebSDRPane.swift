@@ -1,10 +1,13 @@
 import FTX1Core
 import SwiftUI
 
-/// The SDR pane's WebSDR side: the Mac's Tools → WebSDR window on the
-/// shared `WebSDRFollowModel` — an embedded KiwiSDR, classic WebSDR or
-/// OpenWebRX page (`KiwiWebView`, here a `UIViewRepresentable`) that
-/// follows the rig and, with Tune rig, tunes it from the page. The rig side
+/// The SDR pane's one view: the Mac's Tools → SDR window on the shared
+/// `WebSDRFollowModel` — a KiwiSDR in the native view
+/// (`KiwiSDRPaneContent` over `model.native`, chosen with the Native / Web
+/// page switch; the operator's own Kiwi pinned first in Favorites), or an
+/// embedded KiwiSDR, classic WebSDR or OpenWebRX page (`KiwiWebView`, here
+/// a `UIViewRepresentable`) that follows the rig and, with Tune rig, tunes
+/// it from the page. The rig side
 /// goes through the route's view model (`SDRRigHost`), so MAIN is muted
 /// while the page is audible, as on the Mac.
 ///
@@ -23,6 +26,10 @@ struct WebSDRPaneContent: View {
     @State private var hostDraft = ""
     @State private var showingDirectory = false
     @State private var showingManageFavorites = false
+    /// Not read here: watched so the Favorites menu and the pinned star
+    /// follow the own Kiwi's address as soon as the gear sheet saves it
+    /// (`WebSDRFollowModel.ownKiwi` reads it from the defaults, unobserved).
+    @AppStorage(LocalSDRModel.hostKey) private var ownKiwiHost = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -30,39 +37,50 @@ struct WebSDRPaneContent: View {
                 .padding(.horizontal, 12)
                 .padding(.bottom, 10)
             Divider()
-            // Hidden rather than removed while disconnected: it has to stay
-            // in the hierarchy to see `pageRequest` go nil and unload the
-            // page (which closes the receiver's session).
-            KiwiWebView(request: model.pageRequest,
-                        pageBridge: model.pageBridge,
-                        onLoadFailure: model.reportLoadFailure,
-                        onPageLoaded: model.pageDidLoad)
-                .opacity(model.isConnected ? 1 : 0)
-                .overlay {
-                    if !model.isConnected {
-                        ContentUnavailableView(
-                            "webSDRFollow.notConnected",
-                            systemImage: "antenna.radiowaves.left.and.right.slash",
-                            description: Text("webSDRFollow.pickAStationOr")
-                        )
+            ZStack {
+                // Hidden rather than removed while disconnected or native:
+                // it has to stay in the hierarchy to see `pageRequest` go nil
+                // and unload the page (which closes the receiver's session).
+                VStack(alignment: .leading, spacing: 0) {
+                    KiwiWebView(request: model.pageRequest,
+                                pageBridge: model.pageBridge,
+                                onLoadFailure: model.reportLoadFailure,
+                                onPageLoaded: model.pageDidLoad)
+                        .opacity(model.isConnected && !model.isNativeSession ? 1 : 0)
+                        .overlay {
+                            if !model.isConnected {
+                                ContentUnavailableView(
+                                    "webSDRFollow.notConnected",
+                                    systemImage: "antenna.radiowaves.left.and.right.slash",
+                                    description: Text("webSDRFollow.pickAStationOr")
+                                )
+                            }
+                        }
+                        .frame(minHeight: 260, maxHeight: .infinity)
+                    Divider()
+                    VStack(alignment: .leading, spacing: 8) {
+                        controlsRow
+                        Text(verbatim: model.status)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
                     }
+                    .padding(12)
                 }
-                .frame(minHeight: 260, maxHeight: .infinity)
-            Divider()
-            VStack(alignment: .leading, spacing: 8) {
-                controlsRow
-                Text(verbatim: model.status)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
+                .opacity(model.isNativeSession ? 0 : 1)
+                .allowsHitTesting(!model.isNativeSession)
+                .accessibilityHidden(model.isNativeSession)
+                if model.isNativeSession, let native = model.native {
+                    KiwiSDRPaneContent(model: native, stationName: model.stationName)
+                        .background(Color(.secondarySystemBackground))
+                }
             }
-            .padding(12)
         }
         .sheet(isPresented: $showingDirectory) {
             NavigationStack {
                 WebSDRStationsView(directory: directory,
                                    rigFrequencyHz: model.rigFrequencyHz,
-                                   favoriteIDs: Set(model.favorites.map(\.id)),
+                                   favoriteIDs: Set(model.menuFavorites.map(\.id)),
                                    onToggleFavorite: model.toggleFavorite,
                                    onChooseKiwi: { model.select($0) },
                                    onChooseWebSDR: { model.selectWebSDR(hostPort: WebSDRFavorite.hostPort(from: $0)) })
@@ -98,6 +116,7 @@ struct WebSDRPaneContent: View {
                 .frame(maxWidth: 360)
                 .onSubmit(commitHostAndConnect)
             favoriteToggle
+            viewPicker
             if model.isConnected {
                 Button("common.disconnect", systemImage: "stop.circle", action: model.disconnect)
                     .labelStyle(.titleAndIcon)
@@ -171,17 +190,33 @@ struct WebSDRPaneContent: View {
         .fixedSize()
     }
 
-    /// A saved station (fills the host, never connects), and Manage.
+    /// Native view or web page, for a Kiwi the native client can tune.
+    @ViewBuilder
+    private var viewPicker: some View {
+        if model.nativeAvailable {
+            Picker("webSDRFollow.kiwiView", selection: $model.prefersNativeKiwi) {
+                Text("webSDRFollow.kiwiView.native").tag(true)
+                Text("webSDRFollow.kiwiView.page").tag(false)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+            .accessibilityHint("webSDRFollow.kiwiViewHelp")
+        }
+    }
+
+    /// A saved station (fills the host, never connects) — the operator's
+    /// own Kiwi first — and Manage.
     private var favoritesMenu: some View {
         Menu {
-            if model.favorites.isEmpty {
+            if model.menuFavorites.isEmpty {
                 Text("webSDRFollow.noFavoritesYetStar")
             } else {
-                ForEach(model.favorites) { favorite in
+                ForEach(model.menuFavorites) { favorite in
                     Button {
                         model.select(favorite)
                     } label: {
-                        if favorite.id == WebSDRFavorite.key(model.hostPort) {
+                        if LocalSDRModel.isSameHost(favorite.hostPort, model.hostPort) {
                             Label(favorite.name, systemImage: "checkmark")
                         } else {
                             Text(verbatim: favorite.name)
@@ -198,8 +233,21 @@ struct WebSDRPaneContent: View {
         .labelStyle(.iconOnly)
     }
 
-    /// Saves or removes the committed host (what Connect would load).
+    /// Saves or removes the committed host (what Connect would load). The
+    /// operator's own Kiwi is pinned while its address is set: a filled
+    /// star that can't be toggled.
+    @ViewBuilder
     private var favoriteToggle: some View {
+        if model.isOwnKiwi, hostDraft == model.hostPort {
+            Image(systemName: "star.fill")
+                .foregroundStyle(.yellow)
+                .accessibilityLabel("webSDRFollow.ownKiwiPinned")
+        } else {
+            starButton
+        }
+    }
+
+    private var starButton: some View {
         let isFavorite = model.isFavorite(hostPort: model.hostPort)
         return Button {
             model.toggleFavoriteForCurrentHost(directoryStations: directory.stations)
