@@ -2011,7 +2011,7 @@
     <value>DX cluster</value>
   </data>
   <data name="settings.dxClusterHelp" xml:space="preserve">
-    <value>Pour l'interrupteur Spots de la fenêtre MyKiwiSDR. Hôte ou hôte:port (telnet ; port 23 par défaut) ; vide = dxc.ve7cc.net:23. Connexion avec l'indicatif de Paramètres → Station. Régler les filtres du nœud depuis une session telnet.</value>
+    <value>Pour l'interrupteur Spots de la fenêtre SDR. Hôte ou hôte:port (telnet ; port 23 par défaut) ; vide = dxc.ve7cc.net:23. Connexion avec l'indicatif de Paramètres → Station. Régler les filtres du nœud depuis une session telnet.</value>
   </data>
   <data name="settings.dxClusterNode" xml:space="preserve">
     <value>Nœud</value>
@@ -3320,10 +3320,10 @@
     <value>Mot de passe</value>
   </data>
   <data name="cwWindow.decodeWhatMyKiwiSDR" xml:space="preserve">
-    <value>Décoder ce que reçoit la fenêtre MyKiwiSDR, même en sourdine</value>
+    <value>Décoder ce que reçoit la fenêtre SDR, même en sourdine</value>
   </data>
   <data name="cwWindow.myKiwiSDRNotConnected" xml:space="preserve">
-    <value>MyKiwiSDR n'est pas connecté : ouvrir la fenêtre MyKiwiSDR et se connecter</value>
+    <value>Le SDR n'est pas connecté : ouvrir la fenêtre SDR et se connecter</value>
   </data>
   <data name="cwWindow.myKiwiSDRSilent" xml:space="preserve">
     <value>Le SDR est silencieux : aucun audio n'arrive du Kiwi</value>
@@ -3674,15 +3674,15 @@
     <value>Voir sur PSK Reporter</value>
   </data>
   <data name="ft8List.whichAudio" xml:space="preserve">
-    <value>Quel audio décoder pour le {0} : le récepteur MAIN ou SUB du poste, ou l'audio de la fenêtre MyKiwiSDR</value>
+    <value>Quel audio décoder pour le {0} : le récepteur MAIN ou SUB du poste, ou l'audio de la fenêtre SDR</value>
   </data>
   <data name="ft8List.sdrPageNoDial" xml:space="preserve">
     <value>La page web du SDR n'indique pas sa fréquence : les spots n'en affichent aucune et ne sont pas envoyés à PSK Reporter</value>
   </data>
   <data name="mainWindow.decodeFT8" xml:space="preserve">
-    <value>Décoder le FT8 de l'audio MAIN ou SUB du poste, ou de celui de MyKiwiSDR</value>
+    <value>Décoder le FT8 de l'audio MAIN ou SUB du poste, ou de celui de la fenêtre SDR</value>
   </data>
   <data name="mainWindow.decodeFT4" xml:space="preserve">
-    <value>Décoder le FT4 de l'audio MAIN ou SUB du poste, ou de celui de MyKiwiSDR</value>
+    <value>Décoder le FT4 de l'audio MAIN ou SUB du poste, ou de celui de la fenêtre SDR</value>
   </data>
 </root>
