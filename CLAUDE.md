@@ -3567,7 +3567,7 @@ raspberrypi), unlike the WebSDR window, which embeds the page. Tools →
 - **Later, not started**: Sub following. (FT8/FT4 from MyKiwiSDR:
   see "Digital modes — FT8".)
 
-## One SDR window (Mac, 2026-12-01; step 1 tested by the user, step 2 tested by the user the same day; Windows ported the same day, then built, unit-tested and checked in the app on the PC; iPad the same day, Simulator-checked on Pi direct against the user's Kiwi, not yet on a real iPad or the hub route)
+## One SDR window (Mac, 2026-12-01; step 1 tested by the user, step 2 tested by the user the same day; Windows ported the same day, then built, unit-tested and checked in the app on the PC; iPad the same day, Simulator-checked on Pi direct against the user's Kiwi, then tested on a real iPad by the user)
 
 User goal: merge the WebSDR and MyKiwiSDR windows into one SDR window,
 with the Kiwi from Settings → Devices at the top of Favorites. User
@@ -3639,8 +3639,8 @@ then the iPad pane, Windows later.
 - **iPad (2026-12-01; built, checker clean, seen in the Simulator on Pi
   direct: the own Kiwi pinned first in Favorites with its fixed star,
   Native connecting to the user's Kiwi and following the rig, switching
-  to Web page and back while connected; the hub route build-checked
-  only)**: the SDR pane is one view — the MyKiwiSDR/WebSDR picker is
+  to Web page and back while connected; then tested on a real iPad by
+  the user the same day, working)**: the SDR pane is one view — the MyKiwiSDR/WebSDR picker is
   gone. `WebSDRPaneContent` shows the Native / Web page picker and, while
   native, `KiwiSDRPaneContent(model:stationName:)` (now just the native
   view: header with the station name and Receiver; the address/password
