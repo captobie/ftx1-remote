@@ -13,16 +13,17 @@ using Microsoft.UI.Xaml.Media;
 
 namespace FTX1RemoteWindows.Controls;
 
-/// The MyKiwiSDR window — the Mac's LocalSDRWindowView: native audio and a
-/// waterfall from the operator's own KiwiSDR (not the embedded page the WebSDR
-/// window shows). All the logic is in Services/LocalSdrModel.cs; this is the
-/// waterfall, the connection and tuning rows, the meter, the rig-link toggles,
-/// the Receiver section and the status line. Its own window rather than a
-/// dialog, so it stays open beside the main one; built in code, like the
-/// WebSDR window. The address and password are in Settings → Devices.
+/// The SDR window's native Kiwi view — the Mac's LocalSDRPanel: native audio
+/// and a waterfall from any KiwiSDR (the operator's own from Settings →
+/// Devices, or a public one), in place of the station's web page. All the
+/// logic is in Services/LocalSdrModel.cs; this is the waterfall, the station
+/// row (name and Record), the tuning row, the meter, the rig-link toggles,
+/// the spots, the Receiver section and the status line. Built in code, like
+/// the SDR window. Until 2026-12 this was the MyKiwiSDR window.
 ///
-/// Always opens disconnected, and closing it ends the session.
-public sealed class LocalSdrWindow : Window
+/// The SDR window connects and disconnects the model; call Shutdown when the
+/// window closes (timers, spots).
+public sealed class LocalSdrPanel : UserControl
 {
     public LocalSdrModel Model { get; }
 
@@ -35,8 +36,9 @@ public sealed class LocalSdrWindow : Window
     private readonly Button _zoomOutButton = new();
     private readonly Button _zoomInButton = new();
     private readonly Button _resetPassbandButton = new();
-    private readonly TextBlock _hostText = new() { FontFamily = new FontFamily("Consolas"), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 300 };
-    private readonly Button _connectButton = new();
+    private readonly TextBlock _hostText = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 420 };
+    /// The station's name, from the SDR window's model.
+    private readonly Func<string> _stationName;
     /// The readout's source TextBlock; VfoDigits draws it in the theme's font.
     private readonly TextBlock _frequencyText = new() { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right, TextAlignment = TextAlignment.Right };
     private readonly Border _frequencyBorder = new() { Width = MeterWidth, Height = 50, CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1.5), Padding = new Thickness(10, 0, 10, 0) };
@@ -70,20 +72,13 @@ public sealed class LocalSdrWindow : Window
     private readonly DispatcherQueueTimer _spotsTimer;
     private int _spotsTicks;
 
-    /// The toolbar's Play button; MainWindow owns the Recordings window.
-    public event Action? RecordingsRequested;
-
     private bool _suppress;
     private bool _frequencyFocused;
 
-    public LocalSdrWindow(LocalSdrRigLink rig)
+    public LocalSdrPanel(LocalSdrModel model, Func<string> stationName)
     {
-        Model = new LocalSdrModel(rig);
-        Title = Loc.S("app.myKiwiSDR");
-        var scale = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;
-        var workArea = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(AppWindow.Id, Microsoft.UI.Windowing.DisplayAreaFallback.Primary).WorkArea;
-        AppWindow.Resize(new Windows.Graphics.SizeInt32(Math.Min((int)(1000 * scale), workArea.Width), Math.Min((int)(820 * scale), workArea.Height)));
-
+        Model = model;
+        _stationName = stationName;
         _waterfall = new KiwiWaterfallView(Model) { MinHeight = 240 };
         for (var i = 0; i < 9; i++)
         {
@@ -124,19 +119,20 @@ public sealed class LocalSdrWindow : Window
         ApplyTheme();
         Model.Changed += Refresh;
         Model.MeterChanged += RefreshMeter;
-        Closed += (_, _) =>
-        {
-            Model.Changed -= Refresh;
-            Model.MeterChanged -= RefreshMeter;
-            _elapsedTimer.Stop();
-            _spotsTimer.Stop();
-            _spots.Changed -= RefreshSpotsText;
-            _spots.SetEnabled(false);
-            // Ends the session (and lifts the mute of the rig's Main audio).
-            Model.Disconnect();
-        };
         Refresh();
         RefreshMeter();
+    }
+
+    /// The SDR window closed: stop the timers and the spots (off whenever the
+    /// window opens again). The window ends the session itself.
+    public void Shutdown()
+    {
+        Model.Changed -= Refresh;
+        Model.MeterChanged -= RefreshMeter;
+        _elapsedTimer.Stop();
+        _spotsTimer.Stop();
+        _spots.Changed -= RefreshSpotsText;
+        _spots.SetEnabled(false);
     }
 
     private void AddRow(int row, FrameworkElement element)
@@ -182,31 +178,17 @@ public sealed class LocalSdrWindow : Window
         return row;
     }
 
+    /// The station's name and Record (Connect and Recordings are in the SDR
+    /// window's toolbar).
     private FrameworkElement BuildConnectionRow()
     {
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        var row = new Grid { ColumnSpacing = 10 };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.Children.Add(_hostText);
-        _connectButton.Click += (_, _) =>
-        {
-            if (Model.IsConnected)
-            {
-                Model.Disconnect();
-            }
-            else
-            {
-                Model.Connect();
-            }
-        };
-        row.Children.Add(_connectButton);
         _recordButton.Click += (_, _) => Model.ToggleRecording();
-        _recordButton.Margin = new Thickness(24, 0, 0, 0);
+        Grid.SetColumn(_recordButton, 1);
         row.Children.Add(_recordButton);
-        // The same Recordings window as the WebSDR window's and the CW page's
-        // PLAY: MyKiwiSDR recordings sit beside the rig's own.
-        var play = new Button { Content = Loc.S("localSdr.play") };
-        ToolTipService.SetToolTip(play, Loc.S("localSdr.playHelp"));
-        play.Click += (_, _) => RecordingsRequested?.Invoke();
-        row.Children.Add(play);
         return row;
     }
 
@@ -506,11 +488,7 @@ public sealed class LocalSdrWindow : Window
         _suppress = true;
         try
         {
-            var hostPort = LocalSdrModel.SavedHostPort;
-            _hostText.Text = hostPort.Length == 0 ? Loc.S("localSdr.noHost") : hostPort;
-            _hostText.Foreground = hostPort.Length == 0 ? new SolidColorBrush(Colors.Gray) : (Brush)Application.Current.Resources["TextFillColorPrimaryBrush"];
-            _connectButton.Content = Model.IsConnected ? Loc.S("common.disconnect") : Loc.S("common.connect");
-            _connectButton.IsEnabled = Model.IsConnected || (!Model.IsLoadingPassword && LocalSdrModel.IsValidHost(hostPort));
+            _hostText.Text = _stationName();
 
             _frequencyText.Text = DottedHz(Model.FrequencyHz);
             if (!_frequencyFocused)
@@ -667,7 +645,4 @@ public sealed class LocalSdrWindow : Window
 
     private static void AutomationProperties_Name(DependencyObject element, string name) =>
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(element, name);
-
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
-    private static extern uint GetDpiForWindow(IntPtr hwnd);
 }

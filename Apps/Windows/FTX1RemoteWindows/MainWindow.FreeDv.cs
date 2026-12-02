@@ -40,7 +40,7 @@ public sealed partial class MainWindow
         Action<Action> post = work => DispatcherQueue.TryEnqueue(() => work());
         _freeDvReceiver = new FreeDvReceiver(post, AppSettings.FreeDv, AppSettings.SaveFreeDv,
             () => new FreeDvSpeechPlayer(ResolveFreeDvOutput),
-            channel => channel == CwAudioChannel.MyKiwiSdr ? _localSdrSource.FrequencyHz : null,
+            channel => channel == CwAudioChannel.WebSdr ? _localSdrSource.FrequencyHz : null,
             label => Recordings.NewRecordingPath(label, DateTime.Now),
             path => new MediaFoundationReader(path),
             AppLog.Write);
@@ -52,8 +52,8 @@ public sealed partial class MainWindow
         _freeDvReceiver.VoiceChanged += ApplyFreeDvAudioOverrides;
         _localSdrSource.AddConsumer(
             "freedv",
-            () => _freeDvReceiver.IsRunning && _freeDvReceiver.Channel == CwAudioChannel.MyKiwiSdr,
-            (samples, rate) => _freeDvReceiver.Ingest(samples, rate, CwAudioChannel.MyKiwiSdr));
+            () => _freeDvReceiver.IsRunning && _freeDvReceiver.Channel == CwAudioChannel.WebSdr,
+            (samples, rate) => _freeDvReceiver.Ingest(samples, rate, CwAudioChannel.WebSdr));
         _localSdrSource.Changed += () => _freeDvReceiver.SetKiwiMode(_localSdrSource.Mode);
         _freeDvReceiver.ChannelChanged += UpdateFreeDvSources;
         _freeDvReporter = new FreeDvReporter(AppSettings.FreeDv, AppSettings.SaveFreeDv,
@@ -62,9 +62,9 @@ public sealed partial class MainWindow
         _freeDvReceiver.ChannelChanged += UpdateFreeDvReporterFrequency;
         _freeDvReceiver.HeardLive += station =>
         {
-            // A remote WebSDR isn't at our QTH: its spots aren't ours to
-            // report.
-            if (station.Channel != CwAudioChannel.WebSdr)
+            // Only the operator's own Kiwi is at our QTH: a public SDR's
+            // spots aren't ours to report.
+            if (station.Channel != CwAudioChannel.WebSdr || _localSdrSource.IsOwnKiwi)
             {
                 _freeDvReporter.ReportHeard(station.Callsign, station.SnrDb);
             }
@@ -155,14 +155,14 @@ public sealed partial class MainWindow
     {
         var channel = _freeDvReceiver.Channel;
         long? hz = null;
-        if (IsConnected || channel == CwAudioChannel.MyKiwiSdr)
+        var kiwiHz = channel == CwAudioChannel.WebSdr ? _localSdrSource.FrequencyHz : null;
+        if (IsConnected || kiwiHz is not null)
         {
             hz = channel switch
             {
                 CwAudioChannel.Main => _lastState.FrequencyHz,
                 CwAudioChannel.Sub => _lastState.SecondaryFrequencyHz,
-                CwAudioChannel.MyKiwiSdr => _localSdrSource.FrequencyHz,
-                _ => TransmitterNow().FrequencyHz,
+                _ => kiwiHz ?? TransmitterNow().FrequencyHz,
             };
         }
         _freeDvReporter.SetFrequency(hz is > 0 ? hz : null);

@@ -1275,6 +1275,45 @@ and CLAUDE.md's "v2: CW send pane" have the rig facts this relies on):
   It never plays into the rig's own USB audio (the same check as
   Recordings).
 
+## One SDR window (2026-12-01; written on the Mac without a .NET SDK — not yet built or run)
+
+The Mac's "One SDR window" (CLAUDE.md), ported: the **SDR** button (was
+WebSDR) opens the only SDR window; the MyKiwiSDR button and window are gone.
+
+- **Native Kiwi view**: `Controls/LocalSdrPanel.cs` (the old
+  `LocalSdrWindow`'s body as a `UserControl`: waterfall, station name +
+  Record, tuning, meter, rig link, spots, Receiver, status) sits over the
+  page area while `WebSdrFollowModel.IsNativeSession`. The model takes the
+  `LocalSdrModel` (`new WebSdrWindow(webSdrLink, MakeLocalSdrRigLink())`);
+  `NativeAvailable` = a known Kiwi (directory pick, favorite, page detected
+  as Kiwi, or the Settings → Devices host) with no range above 30 MHz. A
+  Native / Web page `SelectorBar` in the toolbar (`WebSdrNativeKiwi`,
+  default native); switching while connected reconnects. A typed host of
+  unknown platform loads the page, then switches to native once
+  `PageDidLoad` detects a Kiwi (not while recording the page). While
+  native, the page's Follow/Tune/Mute on TX, Mute, Record and status bar
+  hide; the panel has its own. The page holds MAIN's mute as before; the
+  native session through its own holder (`_kiwiHoldsMain`).
+- `LocalSdrModel.Connect(hostPort)` connects to any Kiwi; only the
+  Settings → Devices address gets the Credential Manager password
+  (`KiwiProtocol.IsSameHost`). Recordings say "… KiwiSDR".
+- **Own Kiwi pinned**: `WebSdrFollowModel.OwnKiwi`/`MenuFavorites` —
+  "MyKiwiSDR" first in the Favorites menu while Settings → Devices' "Use
+  KiwiSDR" is on and the address is valid; not stored (a saved copy of the
+  address is hidden); its star is filled and disabled.
+- **One SDR decoder source**: `CwAudioChannel.WebSdr` shows as "SDR" in the
+  CW, RTTY/PSK, FT8/FT4 and FreeDV pickers; `MyKiwiSdr` stays in the enum
+  only so saved settings read, and `Normalized()` turns it into `WebSdr`
+  wherever a choice loads. The receivers take the native frames from
+  `LocalSdrAudioSource` for `WebSdr` and stop their page capture while
+  `IsActive`. Mode/dial come from the native session (a page: none —
+  FT8/FT4 spots get dial 0 and a note). PSK Reporter and FreeDV Reporter
+  take SDR decodes only from the own Kiwi (`LocalSdrAudioSource.IsOwnKiwi`).
+- To check on the PC: build; the SDR window with a public Kiwi (native,
+  switch to page while connected), the own Kiwi from Favorites (password),
+  each decoder window on SDR with native and with a page, FT8 → PSK
+  Reporter from the own Kiwi only, old saved MyKiwiSDR choices.
+
 ## MyKiwiSDR window (2026-11-11; unit-tested and built, then tested by the user the same day: connect and audio, waterfall zoom/pan/click/passband drag, Follow/Tune rig, Settings → Devices, all working)
 
 Port of the Mac's Tools → MyKiwiSDR (`CLAUDE.md`, "Local SDR"): native audio and

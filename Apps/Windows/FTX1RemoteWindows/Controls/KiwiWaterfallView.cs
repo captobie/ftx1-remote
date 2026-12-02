@@ -347,7 +347,7 @@ public sealed class KiwiWaterfallView : UserControl
 
     private string PlaceholderText() => _model.Waterfall switch
     {
-        LocalSdrModel.WaterfallState.Failed => Loc.F("localSdr.waterfall.failed", LocalSdrWindow.Message(_model.WaterfallError)),
+        LocalSdrModel.WaterfallState.Failed => Loc.F("localSdr.waterfall.failed", LocalSdrPanel.Message(_model.WaterfallError)),
         LocalSdrModel.WaterfallState.Connecting or LocalSdrModel.WaterfallState.Running => Loc.S("localSdr.waterfall.waiting"),
         _ => Loc.S("localSdr.waterfall.idle"),
     };

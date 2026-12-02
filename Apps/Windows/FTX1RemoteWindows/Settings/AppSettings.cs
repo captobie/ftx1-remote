@@ -111,6 +111,8 @@ public static class AppSettings
         public bool WebSdrTuneRig { get; set; } = true;
         public bool WebSdrMuted { get; set; }
         public bool WebSdrMuteOnTransmit { get; set; } = true;
+        /// A KiwiSDR in the SDR window opens in the native view, not its page.
+        public bool WebSdrNativeKiwi { get; set; } = true;
         public CwAudioChannel CwChannel { get; set; } = CwAudioChannel.Main;
         public double CwToneFrequency { get; set; } = 700;
         public bool CwAutoTune { get; set; } = true;
@@ -157,8 +159,9 @@ public static class AppSettings
     {
         /// "host" or "host:port" (8073 when absent), from Settings → Devices.
         public string Host { get; set; } = "";
-        /// Shows the main window's MyKiwiSDR button. Unset (a setup from before
-        /// this switch) counts as on when an address is saved.
+        /// Pins this Kiwi first in the SDR window's Favorites (until 2026-12
+        /// it showed the MyKiwiSDR window's button). Unset (a setup from
+        /// before this switch) counts as on when an address is saved.
         public bool? Enabled { get; set; }
         [System.Text.Json.Serialization.JsonIgnore]
         public bool IsEnabled => Enabled ?? !string.IsNullOrWhiteSpace(Host);
@@ -771,6 +774,18 @@ public static class AppSettings
         set
         {
             _cache.WebSdrMuteOnTransmit = value;
+            Save();
+        }
+    }
+
+    /// The SDR window's Native / Web page switch for KiwiSDR stations (the
+    /// Mac's webSDR.nativeKiwi). On by default.
+    public static bool WebSdrNativeKiwi
+    {
+        get => _cache.WebSdrNativeKiwi;
+        set
+        {
+            _cache.WebSdrNativeKiwi = value;
             Save();
         }
     }

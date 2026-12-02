@@ -72,10 +72,20 @@ public sealed class LocalSdrAudioSource
 
     // Producer (LocalSdrModel)
 
+    /// A session on the operator's own Kiwi (Settings → Devices), which is at
+    /// our QTH: only its decodes go to PSK Reporter and FreeDV Reporter.
+    public bool IsOwnKiwi { get; private set; }
+
+    /// A native session is the SDR source (rather than the SDR window's web
+    /// page): the decoders stop their page capture meanwhile.
+    public bool IsActive => _sampleRate is not null;
+
     /// The Kiwi's audio is ready at sampleRate.
-    public void SessionStarted(double sampleRate, KiwiSdrMode mode, int? frequencyHz = null)
+    /// isOwnKiwi: the session is on the address in Settings → Devices.
+    public void SessionStarted(double sampleRate, KiwiSdrMode mode, int? frequencyHz = null, bool isOwnKiwi = false)
     {
         _sampleRate = sampleRate;
+        IsOwnKiwi = isOwnKiwi;
         FrequencyHz = frequencyHz;
         _quietSince = null;
         SetStatus(SourceStatus.Receiving);
@@ -109,6 +119,7 @@ public sealed class LocalSdrAudioSource
     public void SessionEnded()
     {
         _sampleRate = null;
+        IsOwnKiwi = false;
         FrequencyHz = null;
         _quietSince = null;
         var changed = Mode is not null;

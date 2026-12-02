@@ -162,6 +162,12 @@ public sealed class LocalSdrModel
 
     public static string SavedHostPort => AppSettings.LocalSdr.Host.Trim();
 
+    /// hostPort is the address in Settings → Devices.
+    public static bool IsSavedHost(string hostPort) => IsSameHost(SavedHostPort, hostPort);
+
+    /// The same Kiwi (KiwiProtocol.IsSameHost).
+    public static bool IsSameHost(string a, string b) => KiwiProtocol.IsSameHost(a, b);
+
     public static bool IsValidHost(string hostPort) => KiwiProtocol.SoundUrl(hostPort.Trim(), 0) is not null;
 
     private double _volume;
@@ -260,14 +266,20 @@ public sealed class LocalSdrModel
 
     /// Reads the password (Credential Manager) off the UI thread, then
     /// connects to the saved address.
-    public async void Connect()
+    public void Connect() => Connect(SavedHostPort);
+
+    /// Connects to any Kiwi (the SDR window's native view of a public one).
+    /// The saved password is used only for the address in Settings → Devices
+    /// (the operator's own Kiwi); any other host gets none, as its web page
+    /// would. The Mac's LocalSDRModel.connect(hostPort:).
+    public async void Connect(string rawHostPort)
     {
         if (IsLoadingPassword)
         {
             return;
         }
         CloseSession();
-        var hostPort = SavedHostPort;
+        var hostPort = rawHostPort.Trim();
         if (!IsValidHost(hostPort))
         {
             Fail(new KiwiSdrError(KiwiErrorKind.InvalidHost));
@@ -275,6 +287,12 @@ public sealed class LocalSdrModel
         }
         State = ConnectionState.Disconnected;
         Error = null;
+        if (!IsSavedHost(hostPort))
+        {
+            ++_session;
+            StartSession(hostPort, "");
+            return;
+        }
         IsLoadingPassword = true;
         Changed?.Invoke();
         var session = ++_session;
@@ -376,7 +394,7 @@ public sealed class LocalSdrModel
                 SampleRate = ready.SampleRate;
                 _audioSampleRate = ready.SampleRate;
                 State = ConnectionState.Connected;
-                _rig.Source.SessionStarted(ready.SampleRate, Mode, FrequencyHz);
+                _rig.Source.SessionStarted(ready.SampleRate, Mode, FrequencyHz, IsSavedHost(_connectedHost));
                 StartPlayback(ready.SampleRate);
                 StartWaterfall();
                 SubscribeToRig();
@@ -781,7 +799,7 @@ public sealed class LocalSdrModel
     private void BeginFile()
     {
         _recordingSplit = new KiwiRecordingSplit(SplitTuning);
-        var label = $"{Recordings.Label(FrequencyHz, Mode.Label())} MyKiwiSDR";
+        var label = $"{Recordings.Label(FrequencyHz, Mode.Label())} KiwiSDR";
         var date = DateTime.Now;
         var path = Recordings.NewRecordingPath(label, date);
         for (var n = 2; File.Exists(path); n++)

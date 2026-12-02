@@ -196,6 +196,25 @@ public static class KiwiProtocol
         return call.Length == 0 ? "NOCALL" : call;
     }
 
+    /// The same Kiwi: case, "http://", a trailing slash and the default port
+    /// 8073 ignored. Two empty addresses aren't. The Mac's
+    /// LocalSDRModel.isSameHost.
+    public static bool IsSameHost(string a, string b)
+    {
+        static string Normalized(string value)
+        {
+            var s = value.Trim().ToLowerInvariant();
+            if (s.StartsWith("http://", StringComparison.Ordinal))
+            {
+                s = s["http://".Length..];
+            }
+            s = s.TrimEnd('/');
+            return s.Length == 0 || s.Contains(':') ? s : s + ":8073";
+        }
+        var left = Normalized(a);
+        return left.Length > 0 && left == Normalized(b);
+    }
+
     public static string Auth(string password) => $"SET auth t=kiwi p={PercentEncode(password)}";
 
     public static string AudioRateOk(int inRate, int outRate = 44100) => $"SET AR OK in={inRate} out={outRate}";

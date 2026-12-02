@@ -12,6 +12,24 @@ namespace FTX1RemoteWindows.Tests;
 public class KiwiTests
 {
     [Fact]
+    public void SameHostIgnoresCaseSchemeSlashAndDefaultPort()
+    {
+        Assert.True(KiwiProtocol.IsSameHost("kiwi.local", "Kiwi.Local:8073"));
+        Assert.True(KiwiProtocol.IsSameHost("http://kiwi.local:8073/", "kiwi.local"));
+        Assert.False(KiwiProtocol.IsSameHost("kiwi.local:8074", "kiwi.local"));
+        Assert.False(KiwiProtocol.IsSameHost("kiwi.local", "kiwi2.local"));
+        Assert.False(KiwiProtocol.IsSameHost("", ""));
+    }
+
+    [Fact]
+    public void OldMyKiwiSdrSourceIsTheSdrSource()
+    {
+        Assert.Equal(CwAudioChannel.WebSdr, CwAudioChannel.MyKiwiSdr.Normalized());
+        Assert.Equal(CwAudioChannel.Sub, CwAudioChannel.Sub.Normalized());
+        Assert.Equal("SDR", CwAudioChannel.WebSdr.Title());
+    }
+
+    [Fact]
     public void IdentUserIsTheCallsignOrNocall()
     {
         Assert.Equal("K7CMA", KiwiProtocol.IdentUser(" k7cma "));

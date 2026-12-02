@@ -55,8 +55,8 @@ public sealed class DigiWindow : Window
     private readonly SelectorBar _channelBar = new();
     private readonly SelectorBarItem _mainItem = new() { Text = "MAIN", Tag = CwAudioChannel.Main };
     private readonly SelectorBarItem _subItem = new() { Text = "SUB", Tag = CwAudioChannel.Sub };
-    private readonly SelectorBarItem _webSdrItem = new() { Text = "WebSDR", Tag = CwAudioChannel.WebSdr };
-    private readonly SelectorBarItem _kiwiItem = new() { Text = "MyKiwiSDR", Tag = CwAudioChannel.MyKiwiSdr };
+    /// The SDR source: the SDR window's native Kiwi session or its web page.
+    private readonly SelectorBarItem _webSdrItem = new() { Text = "SDR", Tag = CwAudioChannel.WebSdr };
     private readonly Button _openButton = new();
     private readonly Button _copyButton = new();
     private readonly Button _clearButton = new();
@@ -265,8 +265,6 @@ public sealed class DigiWindow : Window
         _channelBar.Items.Add(_webSdrItem);
         ToolTipService.SetToolTip(_channelBar, Loc.S("digiWindow.whichAudio"));
         ToolTipService.SetToolTip(_webSdrItem, Loc.S("cwWindow.decodeWhatTheWebSDR"));
-        _channelBar.Items.Add(_kiwiItem);
-        ToolTipService.SetToolTip(_kiwiItem, Loc.S("cwWindow.decodeWhatMyKiwiSDR"));
         ToolTipService.SetToolTip(_mainItem, Loc.S("cwWindow.decodeTheRigsMAIN"));
         _channelBar.SelectionChanged += (bar, _) =>
         {
@@ -548,7 +546,6 @@ public sealed class DigiWindow : Window
             {
                 CwAudioChannel.Main => _mainItem,
                 CwAudioChannel.Sub => _subItem,
-                CwAudioChannel.MyKiwiSdr => _kiwiItem,
                 _ => _webSdrItem,
             };
             if (!selected.IsSelected)
@@ -611,11 +608,7 @@ public sealed class DigiWindow : Window
         }
         else if (_receiver.Channel == CwAudioChannel.WebSdr)
         {
-            note = WebSdrNote();
-        }
-        else if (_receiver.Channel == CwAudioChannel.MyKiwiSdr)
-        {
-            note = CwWindow.KiwiNote(_receiver.LocalSdr);
+            note = _receiver.LocalSdr?.IsActive == true ? CwWindow.KiwiNote(_receiver.LocalSdr) : WebSdrNote();
         }
         else
         {

@@ -22,9 +22,11 @@ public sealed partial class MainWindow
     private Ft8Window? _ft8Window;
     private Ft8Window? _ft4Window;
 
-    // WebSDR source: one capture of the WebSDR window's audio shared by both
-    // windows and FreeDV (the RTTY/PSK and CW receivers each own theirs),
-    // running while any of them decodes with WebSDR picked.
+    // SDR source, web page: one capture of the SDR window's page audio shared
+    // by both windows and FreeDV (the RTTY/PSK and CW receivers each own
+    // theirs), running while any of them decodes with SDR picked and the SDR
+    // window isn't showing a native Kiwi session (that one comes through
+    // _localSdrSource instead).
     private WebSdrAudioTap? _ft8WebSdrTap;
     private DispatcherQueueTimer? _ft8WebSdrTimer;
     private WebSdrTapPhase _ft8WebSdrPhase = WebSdrTapPhase.Stopped;
@@ -38,12 +40,23 @@ public sealed partial class MainWindow
         _ft4Store = new Ft8Store(Ft8Mode.Ft4);
         _ft8Coordinator = WireFt8(_ft8Store);
         _ft4Coordinator = WireFt8(_ft4Store);
+        // A native session starting or ending moves the SDR source between
+        // the page capture and the Kiwi's own frames.
+        var nativeActive = false;
+        _localSdrSource.Changed += () =>
+        {
+            if (nativeActive != _localSdrSource.IsActive)
+            {
+                nativeActive = _localSdrSource.IsActive;
+                UpdateFt8WebSdrTap();
+            }
+        };
     }
 
-    private bool Ft8WantsWebSdr =>
+    private bool Ft8WantsWebSdr => !_localSdrSource.IsActive && (
         (_ft8Store.IsRunning && _ft8Store.Channel == CwAudioChannel.WebSdr)
         || (_ft4Store.IsRunning && _ft4Store.Channel == CwAudioChannel.WebSdr)
-        || (_freeDvReceiver.IsRunning && _freeDvReceiver.Channel == CwAudioChannel.WebSdr);
+        || (_freeDvReceiver.IsRunning && _freeDvReceiver.Channel == CwAudioChannel.WebSdr));
 
     /// Starts or stops the WebSDR capture to match what the windows want.
     private void UpdateFt8WebSdrTap()
@@ -82,9 +95,15 @@ public sealed partial class MainWindow
 
     private void RefreshFt8WebSdrTarget() => _ft8WebSdrTap?.SetTarget(_webSdrWindow?.BrowserProcessId);
 
-    /// What's wrong with the WebSDR source, if anything (the CW window's wording).
+    /// What's wrong with the SDR source, if anything (the CW window's wording).
     private string? Ft8WebSdrNote()
     {
+        if (_localSdrSource.IsActive)
+        {
+            return _localSdrSource.Status == LocalSdrAudioSource.SourceStatus.Silent
+                ? Loc.S("cwWindow.myKiwiSDRSilent")
+                : null;
+        }
         if (_webSdrWindow is not { } webSdr)
         {
             return Loc.S("cwWindow.openTheWebSDRWindow");
@@ -111,7 +130,9 @@ public sealed partial class MainWindow
             DialFrequencyProvider = channel => channel switch
             {
                 CwAudioChannel.Sub => _lastState.SecondaryFrequencyHz ?? 0,
-                CwAudioChannel.MyKiwiSdr => _localSdrSource.FrequencyHz ?? 0,
+                // A native Kiwi's dial; a web page's isn't known (0: PSK
+                // Reporter drops it), as on the Mac.
+                CwAudioChannel.WebSdr or CwAudioChannel.MyKiwiSdr => _localSdrSource.FrequencyHz ?? 0,
                 _ => _lastState.FrequencyHz,
             },
         };
@@ -124,13 +145,15 @@ public sealed partial class MainWindow
         };
         _localSdrSource.AddConsumer(
             store.Mode.Name().ToLowerInvariant(),
-            () => store.IsRunning && store.Channel == CwAudioChannel.MyKiwiSdr,
-            (samples, rate) => coordinator.Ingest(samples, rate, CwAudioChannel.MyKiwiSdr));
+            () => store.IsRunning && store.Channel == CwAudioChannel.WebSdr,
+            (samples, rate) => coordinator.Ingest(samples, rate, CwAudioChannel.WebSdr));
         coordinator.SpotsDecoded += decoded =>
         {
             var spots = decoded.Select(d => new Ft8Spot(d, store.Mode.Name())).ToList();
             store.Record(spots);
-            _pskReporter.Enqueue(spots);
+            // Only the operator's own Kiwi is at our QTH: a public SDR's
+            // decodes aren't ours to report.
+            _pskReporter.Enqueue(spots.Where(s => s.Channel != CwAudioChannel.WebSdr || _localSdrSource.IsOwnKiwi).ToList());
         };
         coordinator.CycleStatusChanged += store.UpdateCycleStatus;
         return coordinator;

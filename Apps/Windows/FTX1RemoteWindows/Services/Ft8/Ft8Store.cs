@@ -12,7 +12,7 @@ public sealed class Ft8Store
     public const int MaxSpots = 2_000;
 
     /// The sources the window offers (MyKiwiSDR only while enabled in Settings).
-    public static readonly CwAudioChannel[] OfferedChannels = [CwAudioChannel.Main, CwAudioChannel.Sub, CwAudioChannel.WebSdr, CwAudioChannel.MyKiwiSdr];
+    public static readonly CwAudioChannel[] OfferedChannels = [CwAudioChannel.Main, CwAudioChannel.Sub, CwAudioChannel.WebSdr];
 
     private static readonly TimeSpan SubAudioTimeout = TimeSpan.FromSeconds(2);
 
@@ -46,7 +46,7 @@ public sealed class Ft8Store
     public Ft8Store(Ft8Mode mode)
     {
         Mode = mode;
-        var saved = mode == Ft8Mode.Ft8 ? AppSettings.Ft8.Ft8Channel : AppSettings.Ft8.Ft4Channel;
+        var saved = (mode == Ft8Mode.Ft8 ? AppSettings.Ft8.Ft8Channel : AppSettings.Ft8.Ft4Channel).Normalized();
         _channel = Array.IndexOf(OfferedChannels, saved) >= 0 ? saved : CwAudioChannel.Main;
     }
 
@@ -56,6 +56,7 @@ public sealed class Ft8Store
         get => _channel;
         set
         {
+            value = value.Normalized();
             if (value == _channel)
             {
                 return;

@@ -75,9 +75,13 @@ public sealed class WebSdrFollowModel
     /// Anything the window shows changed.
     public event Action? Changed;
 
-    public WebSdrFollowModel(WebSdrRigLink rig)
+    /// rig: Follow, Tune rig, Mute on TX and MAIN's mute. native: the native
+    /// Kiwi client for KiwiSDR stations (the old MyKiwiSDR window's model).
+    public WebSdrFollowModel(WebSdrRigLink rig, LocalSdrModel? native = null)
     {
         _rig = rig;
+        Native = native;
+        _prefersNativeKiwi = AppSettings.WebSdrNativeKiwi;
         _hostPort = AppSettings.WebSdrHostPort;
         _followRig = AppSettings.WebSdrFollowRig;
         _tuneRig = AppSettings.WebSdrTuneRig;
@@ -272,7 +276,147 @@ public sealed class WebSdrFollowModel
         Run(() => Bridge.SetPageMutedAsync(muted, cts.Token));
     }
 
-    private void UpdateMainAudio() => _rig.SetAudioActive(IsConnected && !_isMuted);
+    // The native session holds MAIN's mute itself (its own holder in
+    // MainWindow) while it runs.
+    private void UpdateMainAudio() => _rig.SetAudioActive(IsConnected && !_isMuted && !IsNativeSession);
+
+    // Native Kiwi view (the MyKiwiSDR client, for any Kiwi) — the Mac's
+    // WebSDRFollowModel native/prefersNativeKiwi/nativeAvailable.
+
+    /// The native Kiwi client for KiwiSDR stations; null = web pages only.
+    /// Its Follow, Tune rig, Mute on TX, Mute and Record are its own (the
+    /// LocalSdr settings); this model only picks the station and starts and
+    /// ends the session.
+    public LocalSdrModel? Native { get; }
+
+    private bool _prefersNativeKiwi;
+    /// The native view rather than the web page for a Kiwi. Changing it while
+    /// connected to a Kiwi reconnects the other way.
+    public bool PrefersNativeKiwi
+    {
+        get => _prefersNativeKiwi;
+        set
+        {
+            if (_prefersNativeKiwi == value)
+            {
+                return;
+            }
+            _prefersNativeKiwi = value;
+            AppSettings.WebSdrNativeKiwi = value;
+            if (IsConnected && IsNativeSession != NativeApplies)
+            {
+                Run(async () =>
+                {
+                    await Disconnect();
+                    Connect();
+                });
+            }
+            Notify();
+        }
+    }
+
+    /// The current session is the native one (no page loaded).
+    public bool IsNativeSession { get; private set; }
+
+    /// The current host is known to be a KiwiSDR the native client can tune:
+    /// a directory pick, a favorite or a page that turned out to be a Kiwi, or
+    /// the operator's own (Settings → Devices) — and not one behind a
+    /// converter (ranges above 30 MHz), which keeps the page.
+    public bool NativeAvailable
+    {
+        get
+        {
+            if (Native is null)
+            {
+                return false;
+            }
+            var known = KnownStation;
+            var isKiwi = known?.Platform == SdrPlatform.KiwiSdr || LocalSdrModel.IsSavedHost(_hostPort);
+            if (!isKiwi)
+            {
+                return false;
+            }
+            return known?.BandRanges is not { Count: > 0 } bands
+                || bands.Max(b => b.High) <= LocalSdrModel.FrequencyRange.Max;
+        }
+    }
+
+    private bool NativeApplies => _prefersNativeKiwi && NativeAvailable;
+
+    /// What's known about the current host: the pick, else a favorite.
+    private WebSdrFavorite? KnownStation
+    {
+        get
+        {
+            var key = WebSdrFavorite.Key(_hostPort);
+            return CurrentStation ?? _favorites.FirstOrDefault(f => f.Id == key);
+        }
+    }
+
+    /// The current station's name (the directory's, a favorite's or the page
+    /// title), else its host. The operator's own Kiwi is "MyKiwiSDR".
+    public string StationName => IsOwnKiwi ? OwnKiwiName : KnownStation?.Name ?? _hostPort;
+
+    /// A product name, the same in every language.
+    public const string OwnKiwiName = "MyKiwiSDR";
+
+    /// The operator's own Kiwi (Settings → Devices, while its "pin" switch is
+    /// on) as a favorite, pinned first in the Favorites menu; null without
+    /// one. Not stored, so it can't be removed or renamed.
+    public WebSdrFavorite? OwnKiwi
+    {
+        get
+        {
+            if (Native is null || !AppSettings.LocalSdr.IsEnabled)
+            {
+                return null;
+            }
+            var host = LocalSdrModel.SavedHostPort;
+            return LocalSdrModel.IsValidHost(host)
+                ? WebSdrFavorite.Create(host, OwnKiwiName, platform: SdrPlatform.KiwiSdr)
+                : null;
+        }
+    }
+
+    /// The Favorites menu: the own Kiwi first, then the saved ones (a saved
+    /// copy of the own Kiwi's address left out).
+    public IReadOnlyList<WebSdrFavorite> MenuFavorites => OwnKiwi is { } own
+        ? [own, .. _favorites.Where(f => !LocalSdrModel.IsSameHost(f.HostPort, own.HostPort))]
+        : _favorites;
+
+    /// The current host is the pinned own Kiwi (its star can't be toggled).
+    public bool IsOwnKiwi => OwnKiwi is { } own && LocalSdrModel.IsSameHost(_hostPort, own.HostPort);
+
+    private void StartNativeSession()
+    {
+        if (Native is not { } native)
+        {
+            return;
+        }
+        IsConnected = true;
+        IsNativeSession = true;
+        // Hand MAIN's mute over to the native session's own holder.
+        UpdateMainAudio();
+        Status = "";
+        native.Connect(_hostPort);
+        Notify();
+    }
+
+    /// A page that turned out to be a Kiwi: unload it and open the native
+    /// session instead (only when nothing is being recorded from the page).
+    private void SwitchPageToNative()
+    {
+        StopTuningPoll();
+        _loadCts = null;
+        _inPlaceCts?.Cancel();
+        _loadedPlatform = null;
+        _pendingReload = null;
+        _pendingInPlace = null;
+        _lastIssuedUrl = null;
+        Page = null;
+        _tunedTarget = null;
+        StartNativeSession();
+    }
 
     // Recording (the page's own recorder — see SdrPageBridge)
 
@@ -356,6 +500,23 @@ public sealed class WebSdrFollowModel
     /// is left to OnRigState's debounce so it goes straight to the tuned URL.
     public void Connect()
     {
+        if (NativeApplies)
+        {
+            if (IsNativeSession)
+            {
+                Native!.Connect(_hostPort);
+            }
+            else
+            {
+                StartNativeSession();
+            }
+            return;
+        }
+        // A typed host that isn't a known Kiwi, after a native session.
+        if (IsNativeSession)
+        {
+            Disconnect();
+        }
         IsConnected = true;
         UpdateMainAudio();
         _lastIssuedUrl = null;
@@ -579,6 +740,16 @@ public sealed class WebSdrFollowModel
     /// task finishes once it has. The UI shows disconnected immediately.
     public Task Disconnect()
     {
+        if (IsNativeSession)
+        {
+            IsNativeSession = false;
+            IsConnected = false;
+            Native?.Disconnect();
+            UpdateMainAudio();
+            Evaluate();
+            Notify();
+            return Task.CompletedTask;
+        }
         IsConnected = false;
         UpdateMainAudio();
         _muteCts?.Cancel();
@@ -685,6 +856,11 @@ public sealed class WebSdrFollowModel
                     return;
                 }
                 LearnStation(platform, bands, title);
+                if (platform == SdrPlatform.KiwiSdr && NativeApplies && !IsRecording)
+                {
+                    SwitchPageToNative();
+                    return;
+                }
             }
             StartTuningPoll();
             if (platform != SdrPlatform.KiwiSdr && PageShouldBeMuted)
@@ -948,6 +1124,13 @@ public sealed class WebSdrFollowModel
         if (!IsConnected)
         {
             Status = Loc.S("webSdrFollowModel.disconnected") + lastTuned;
+            return;
+        }
+
+        // The native client follows the rig itself (LocalSdrModel).
+        if (IsNativeSession)
+        {
+            Status = "";
             return;
         }
 
