@@ -284,8 +284,8 @@ public final class WebSDRFollowModel: ObservableObject {
 
     /// The operator's own Kiwi (Settings → Devices) as a favorite, pinned
     /// first in the Favorites menu; nil without one, or without the native
-    /// view (the iPad, for now). Not stored, so it can't be removed or
-    /// renamed — it changes with the setting.
+    /// view. Not stored, so it can't be removed or renamed — it changes with
+    /// the setting (views showing it observe `LocalSDRModel.hostKey`).
     public var ownKiwi: WebSDRFavorite? {
         guard native != nil else { return nil }
         let host = LocalSDRModel.savedHostPort

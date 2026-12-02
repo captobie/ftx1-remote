@@ -3567,7 +3567,7 @@ raspberrypi), unlike the WebSDR window, which embeds the page. Tools →
 - **Later, not started**: Sub following. (FT8/FT4 from MyKiwiSDR:
   see "Digital modes — FT8".)
 
-## One SDR window (Mac, 2026-12-01; step 1 tested by the user, step 2 tested by the user the same day; Windows ported the same day, then built, unit-tested and checked in the app on the PC; the iPad still has the two)
+## One SDR window (Mac, 2026-12-01; step 1 tested by the user, step 2 tested by the user the same day; Windows ported the same day, then built, unit-tested and checked in the app on the PC; iPad the same day, Simulator-checked on Pi direct against the user's Kiwi, not yet on a real iPad or the hub route)
 
 User goal: merge the WebSDR and MyKiwiSDR windows into one SDR window,
 with the Kiwi from Settings → Devices at the top of Favorites. User
@@ -3636,6 +3636,21 @@ then the iPad pane, Windows later.
   c2a29fc replaced leftover "MyKiwiSDR window" wording in six keys (all
   five resx; es/de/it/fr not reviewed). Not tried: OpenWebRX, decoding a
   real signal from the SDR, PSK/FreeDV Reporter, anything transmitted.
+- **iPad (2026-12-01; built, checker clean, seen in the Simulator on Pi
+  direct: the own Kiwi pinned first in Favorites with its fixed star,
+  Native connecting to the user's Kiwi and following the rig, switching
+  to Web page and back while connected; the hub route build-checked
+  only)**: the SDR pane is one view — the MyKiwiSDR/WebSDR picker is
+  gone. `WebSDRPaneContent` shows the Native / Web page picker and, while
+  native, `KiwiSDRPaneContent(model:stationName:)` (now just the native
+  view: header with the station name and Receiver; the address/password
+  row went). Each route's `WebSDRFollowModel` takes that route's
+  `LocalSDRModel` as `native:` (`SDRModels`). With no Settings screen,
+  the own Kiwi's address and password are in a gear sheet in the pane's
+  header (`MyKiwiSettingsSheet`, `localSDR.host` + the keychain). The
+  pane observes `localSDR.host` so the pinned entry follows the sheet at
+  once (`ownKiwi` reads the defaults, unobserved — the Mac window does
+  the same). No decoders or Record on the iPad, as before.
 - **Kiwi user name (2026-12-01, user request; unit-tested, built — not
   yet seen in a Kiwi's user list)**: every native session (MyKiwiSDR,
   the WebSDR window's native view, the iPad pane, Windows) sends
