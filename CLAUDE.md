@@ -3664,6 +3664,35 @@ then the iPad pane, Windows later.
   closing the Kiwi's sockets. Not yet: decoders from the native view,
   Record, the own Kiwi via the WebSDR window (keychain), MAIN mute.
 
+## 3D panadapter in the SDR view (Mac + iPad, 2026-12-04; unit-tested, Mac and iPad built, seen in the Debug Mac app against the user's Kiwi — not yet tried by the user or on the iPad)
+
+User request (a stacked-trace 3D panadapter like AetherSDR's). The SDR
+window's native Kiwi view (and the iPad pane) has a **Flat / 3D / Both**
+picker under the waterfall (`localSDR.display`, default Both; 3D on top,
+a draggable bar between, `localSDR.panadapter.fraction`) and a settings
+popover: depth in rows, tilt, peak height, perspective
+(`localSDR.panadapter.*`). Web pages (WebSDR/OpenWebRX) are unchanged.
+
+- **Data**: `LocalSDRWaterfallStore` keeps the same 300 rows as raw Kiwi
+  bytes too (`PannableLevelRows`, shifted/rescaled with the bitmap, so the
+  3D history survives pans and zooms), and its current `paletteSteps`.
+- **Drawing** (`UI/LocalSDRPanadapter3D.swift`): Metal, shader compiled
+  from source at run time (SwiftPM outside Xcode doesn't compile `.metal`).
+  Per row the main thread copies `depth` rows into one of three shared
+  buffers and asks for a redraw; heights (palette step of the current
+  range), colours (`WaterfallPalette`), perspective and fog are worked out
+  in the vertex shader — a surface plus one trace line per row, depth-
+  tested. Measured: the Debug app at ~11% of a core with Both shown.
+- **Geometry** (`Panadapter3DProjection`, `Panadapter3DProjectionTests`):
+  the front row spans the full width at the bottom, so it lines up with
+  the frequency scale and the flat waterfall; older rows sit higher and
+  narrower. The passband and dial are drawn as a trapezoid on the base
+  plane, and pointer input is read on that plane (`frontX(at:)`), so a
+  click on a trace near the back tunes to that trace; drag/edge/wheel/
+  pinch are the flat view's handlers. DX spot ticks show only on the flat
+  view.
+- Not done: Windows (needs Direct3D/Win2D); the iPad on screen.
+
 ## DX spots on the MyKiwiSDR waterfall (all apps, 2026-11-29; unit-tested, checked in the iPad Simulator against a fake node, then tested live by the user the same day on the Mac, the iPad and Windows, all working)
 
 User request; user decisions: a DX cluster over telnet (not RBN or own
