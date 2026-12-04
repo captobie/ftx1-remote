@@ -41,6 +41,12 @@ public final class LocalSDRWaterfallStore: ObservableObject {
 
     private var cal = -13
     private var bitmap: PannableWaterfallBitmap?
+    /// The same rows as `bitmap`, as the Kiwi's raw bytes (shifted and
+    /// rescaled with it), for the 3D panadapter: its heights follow the
+    /// current colour range rather than the one a row was drawn with.
+    private var levels: PannableLevelRows?
+    /// Wire byte → 0…255 palette step for the current range.
+    public private(set) var paletteSteps: [UInt8] = (0..<256).map { UInt8($0) }
     private var anchor: (xBin: Int, zoom: Int)?
     private var autoRange = KiwiWaterfallAutoRange()
     /// Wire byte → packed pixel, rebuilt when the auto-range moves.
@@ -51,6 +57,7 @@ public final class LocalSDRWaterfallStore: ObservableObject {
         self.geometry = geometry
         self.cal = cal
         bitmap = PannableWaterfallBitmap(width: geometry.fftSize, height: Self.historyRows)
+        levels = PannableLevelRows(width: geometry.fftSize, height: Self.historyRows)
         anchor = nil
         autoRange.reset()
         picture = nil
@@ -59,6 +66,7 @@ public final class LocalSDRWaterfallStore: ObservableObject {
 
     public func reset() {
         bitmap = nil
+        levels = nil
         anchor = nil
         autoRange.reset()
         picture = nil
@@ -73,21 +81,33 @@ public final class LocalSDRWaterfallStore: ObservableObject {
             break
         case .shift(let bins):
             bitmap.shift(bins: bins)
+            levels?.shift(bins: bins)
         case .rezoom:
             if let anchor {
-                bitmap.remap(KiwiWaterfallPlacement.columnMap(from: anchor, to: rowPosition, geometry: geometry))
+                let map = KiwiWaterfallPlacement.columnMap(from: anchor, to: rowPosition, geometry: geometry)
+                bitmap.remap(map)
+                levels?.remap(map)
             }
         }
         anchor = rowPosition
         if autoRange.add(row.bins, cal: cal) {
             let steps = autoRange.paletteSteps(cal: cal)
+            paletteSteps = steps
             colors = steps.map { WaterfallPalette.lut[Int($0)] }
         }
         bitmap.append(row.bins, colors: colors)
+        levels?.append(row.bins)
         if let image = bitmap.makeImage() {
             picture = Picture(image: image, start: row.xBin, zoom: row.zoom)
             position.set(LocalSDRModel.WaterfallView(start: row.xBin, zoom: row.zoom))
         }
+    }
+
+    /// The newest `rows` rows of raw Kiwi bytes, newest first, `fftSize`
+    /// a row, into `buffer` (for the 3D panadapter's texture). Returns the
+    /// rows copied (0 without a stream).
+    public func copyLevels(rows: Int, into buffer: UnsafeMutableRawPointer) -> Int {
+        levels?.copy(rows: rows, into: buffer) ?? 0
     }
 
     /// The colour range in use, for the help text.
@@ -230,5 +250,88 @@ public final class PannableWaterfallBitmap {
                        // Core Animation a premultiply pass per frame.
                        bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
                        provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+    }
+}
+
+/// `PannableWaterfallBitmap`'s rows as one byte each (the Kiwi's raw
+/// values): the same append/shift/remap, kept separate rather than generic
+/// so the loops stay specialised in the Debug build Xcode runs.
+public final class PannableLevelRows {
+    public let width: Int
+    public let height: Int
+    private var bytes: [UInt8]
+    private var scratch: [UInt8]
+
+    public init(width: Int, height: Int) {
+        self.width = width
+        self.height = height
+        bytes = [UInt8](repeating: 0, count: width * height)
+        scratch = [UInt8](repeating: 0, count: width)
+    }
+
+    public func append(_ bins: Data) {
+        let width = width
+        bytes.withUnsafeMutableBufferPointer { buffer in
+            guard let base = buffer.baseAddress else { return }
+            memmove(base + width, base, width * (height - 1))
+            bins.withUnsafeBytes { raw in
+                guard let source = raw.baseAddress else { return }
+                memcpy(base, source, min(width, raw.count))
+            }
+        }
+    }
+
+    public func shift(bins: Int) {
+        guard bins != 0 else { return }
+        let width = width, height = height
+        let distance = min(abs(bins), width)
+        let kept = width - distance
+        bytes.withUnsafeMutableBufferPointer { buffer in
+            guard let base = buffer.baseAddress else { return }
+            for row in 0..<height {
+                let line = base + row * width
+                if kept > 0 {
+                    if bins > 0 { memmove(line, line + distance, kept) } else { memmove(line + distance, line, kept) }
+                }
+                memset(bins > 0 ? line + kept : line, 0, distance)
+            }
+        }
+    }
+
+    public func remap(_ map: [Int32]) {
+        guard map.count == width else {
+            bytes.withUnsafeMutableBufferPointer { buffer in
+                if let base = buffer.baseAddress { memset(base, 0, buffer.count) }
+            }
+            return
+        }
+        let width = width, height = height
+        bytes.withUnsafeMutableBufferPointer { buffer in
+            scratch.withUnsafeMutableBufferPointer { temp in
+                map.withUnsafeBufferPointer { columns in
+                    guard let base = buffer.baseAddress, let out = temp.baseAddress,
+                          let source = columns.baseAddress else { return }
+                    for row in 0..<height {
+                        let line = base + row * width
+                        var column = 0
+                        while column < width {
+                            let from = Int(source[column])
+                            out[column] = from >= 0 ? line[from] : 0
+                            column += 1
+                        }
+                        memcpy(line, out, width)
+                    }
+                }
+            }
+        }
+    }
+
+    /// Copies the newest `rows` rows (newest first) to `buffer`.
+    public func copy(rows: Int, into buffer: UnsafeMutableRawPointer) -> Int {
+        let count = max(0, min(rows, height))
+        bytes.withUnsafeBufferPointer { source in
+            if let base = source.baseAddress { memcpy(buffer, base, count * width) }
+        }
+        return count
     }
 }

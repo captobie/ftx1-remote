@@ -63,6 +63,25 @@ public struct LocalSDRWaterfallView: View {
     /// The dial when a drag of the passband's middle began.
     @State private var tuneDragOrigin: Int?
 
+    @AppStorage(Panadapter3DSettings.displayKey) private var displayRaw = LocalSDRDisplayMode.both.rawValue
+    @AppStorage(Panadapter3DSettings.fractionKey) private var panadapterFraction = 0.45
+    @AppStorage(Panadapter3DSettings.depthKey) private var panadapterDepth = Double(Panadapter3DProjection.standard.depth)
+    @AppStorage(Panadapter3DSettings.riseKey) private var panadapterRise = Panadapter3DProjection.standard.rise
+    @AppStorage(Panadapter3DSettings.heightKey) private var panadapterHeight = Panadapter3DProjection.standard.height
+    @AppStorage(Panadapter3DSettings.backScaleKey) private var panadapterBackScale =
+        Panadapter3DProjection.standard.backScale
+    /// `panadapterFraction` when a drag of the divider began.
+    @State private var dividerOrigin: Double?
+
+    private var displayMode: LocalSDRDisplayMode { LocalSDRDisplayMode(rawValue: displayRaw) ?? .both }
+
+    private var projection: Panadapter3DProjection {
+        Panadapter3DProjection(depth: Int(panadapterDepth), rise: panadapterRise, height: panadapterHeight,
+                               backScale: panadapterBackScale)
+    }
+
+    private static let dividerHeight: CGFloat = 7
+
     public var body: some View {
         VStack(spacing: 4) {
             GeometryReader { proxy in
@@ -85,42 +104,24 @@ public struct LocalSDRWaterfallView: View {
                             Color.black.frame(height: DXSpotLayout.height)
                         }
                     }
-                    ZStack(alignment: .topLeading) {
-                        Color.black
-                        if position.current != nil, let frame {
-                            LocalSDRWaterfallPicture(store: store, frame: frame)
-                            if showsSpots, let spots {
-                                LocalSDRSpotTicks(store: spots, lowHz: lowHz(frame), spanHz: spanHz(frame))
-                            }
-                            passbandLayer(frame: frame, width: size.width)
-                        } else {
-                            placeholder
-                        }
-                        #if os(macOS)
-                        LocalSDRWaterfallMouse(
-                            target: { x in dragTarget(atX: x, width: size.width) },
-                            onClick: { x in click(atX: x, width: size.width) },
-                            onDrag: { target, dx, x in drag(target, dx: dx, x: x, width: size.width) },
-                            onDragEnd: {
-                                dragOrigin = nil
-                                tuneDragOrigin = nil
-                            },
-                            onScroll: model.scrollStep)
-                        #else
-                        LocalSDRWaterfallTouch(
-                            target: { x in dragTarget(atX: x, width: size.width) },
-                            onTap: { x in click(atX: x, width: size.width) },
-                            onDrag: { target, dx, x in drag(target, dx: dx, x: x, width: size.width) },
-                            onDragEnd: {
-                                dragOrigin = nil
-                                tuneDragOrigin = nil
-                            },
-                            onZoom: model.zoom(by:))
-                        #endif
+                    let available = max(size.height - Self.scaleHeight - LocalSDRBandBar.height - spotStripHeight, 0)
+                    let mode = displayMode
+                    let split = mode == .both
+                    let panadapterHeight = switch mode {
+                    case .waterfall: CGFloat(0)
+                    case .panadapter: available
+                    case .both: ((available - Self.dividerHeight) * CGFloat(panadapterFraction)).rounded()
                     }
-                    .frame(width: size.width,
-                           height: max(size.height - Self.scaleHeight - LocalSDRBandBar.height - spotStripHeight, 0))
-                    .clipped()
+                    let waterfallHeight = max(available - panadapterHeight - (split ? Self.dividerHeight : 0), 0)
+                    if mode.showsPanadapter {
+                        panadapterArea(frame: frame, width: size.width, height: panadapterHeight)
+                    }
+                    if split {
+                        divider(available: available)
+                    }
+                    if mode.showsWaterfall {
+                        waterfallArea(frame: frame, width: size.width, height: waterfallHeight)
+                    }
                     if let frame {
                         LocalSDRFrequencyScale(geometry: store.geometry, start: frame.start, zoom: frame.zoom,
                                                width: size.width)
@@ -134,6 +135,105 @@ public struct LocalSDRWaterfallView: View {
             zoomRow
         }
         .onReceive(spotsEnabled) { showsSpots = $0 }
+    }
+
+    private func waterfallArea(frame: LocalSDRModel.WaterfallView?, width: CGFloat, height: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
+            Color.black
+            if position.current != nil, let frame {
+                LocalSDRWaterfallPicture(store: store, frame: frame)
+                if showsSpots, let spots {
+                    LocalSDRSpotTicks(store: spots, lowHz: lowHz(frame), spanHz: spanHz(frame))
+                }
+                passbandLayer(frame: frame, width: width)
+            } else {
+                placeholder
+            }
+            pointerLayer(width: width) { $0.x }
+        }
+        .frame(width: width, height: height)
+        .clipped()
+    }
+
+    /// The 3D panadapter (`LocalSDRPanadapter3D.swift`): its front row is
+    /// the frequency scale's frame; a pointer is read on its base plane, so
+    /// a click on a trace near the back tunes to that trace.
+    private func panadapterArea(frame: LocalSDRModel.WaterfallView?, width: CGFloat, height: CGFloat) -> some View {
+        let size = CGSize(width: width, height: height)
+        let projection = projection
+        return ZStack(alignment: .topLeading) {
+            Color.black
+            if position.current != nil, let frame {
+                LocalSDRPanadapterSurface(store: store, frame: frame, projection: projection)
+                let band = model.passbandHz
+                LocalSDRPanadapterPassband(
+                    low: fraction(hz: band.low, frame: frame), high: fraction(hz: band.high, frame: frame),
+                    dial: fraction(hz: Double(model.frequencyHz), frame: frame), projection: projection)
+            } else {
+                placeholder
+            }
+            pointerLayer(width: width) { projection.frontX(at: $0, size: size) }
+        }
+        .frame(width: width, height: height)
+        .clipped()
+        .help(Text("localSDR.panadapter.help", bundle: .module))
+    }
+
+    /// Between the 3D view and the flat waterfall: drag to share the height.
+    private func divider(available: CGFloat) -> some View {
+        ZStack {
+            Color.black
+            Capsule().fill(Color.gray.opacity(0.6)).frame(width: 40, height: 3)
+        }
+        .frame(height: Self.dividerHeight)
+        .contentShape(Rectangle())
+        #if os(macOS)
+        .onHover { inside in
+            if inside { NSCursor.resizeUpDown.push() } else { NSCursor.pop() }
+        }
+        #endif
+        .gesture(DragGesture(minimumDistance: 1)
+            .onChanged { value in
+                let origin = dividerOrigin ?? panadapterFraction
+                if dividerOrigin == nil { dividerOrigin = origin }
+                let usable = max(available - Self.dividerHeight, 1)
+                panadapterFraction = min(max(origin + Double(value.translation.height / usable), 0.15), 0.85)
+            }
+            .onEnded { _ in dividerOrigin = nil })
+    }
+
+    /// The pointer handling of both views, `map` turning a point into the
+    /// front-row x the handlers work in.
+    @ViewBuilder
+    private func pointerLayer(width: CGFloat, map: @escaping (CGPoint) -> CGFloat) -> some View {
+        #if os(macOS)
+        LocalSDRWaterfallMouse(
+            map: map,
+            target: { x in dragTarget(atX: x, width: width) },
+            onClick: { x in click(atX: x, width: width) },
+            onDrag: { target, dx, x in drag(target, dx: dx, x: x, width: width) },
+            onDragEnd: {
+                dragOrigin = nil
+                tuneDragOrigin = nil
+            },
+            onScroll: model.scrollStep)
+        #else
+        LocalSDRWaterfallTouch(
+            map: map,
+            target: { x in dragTarget(atX: x, width: width) },
+            onTap: { x in click(atX: x, width: width) },
+            onDrag: { target, dx, x in drag(target, dx: dx, x: x, width: width) },
+            onDragEnd: {
+                dragOrigin = nil
+                tuneDragOrigin = nil
+            },
+            onZoom: model.zoom(by:))
+        #endif
+    }
+
+    private func fraction(hz: Double, frame: LocalSDRModel.WaterfallView) -> Double {
+        let geometry = store.geometry
+        return geometry.column(hz: hz, start: frame.start, zoom: frame.zoom) / Double(geometry.fftSize)
     }
 
     private func lowHz(_ frame: LocalSDRModel.WaterfallView) -> Double {
@@ -224,6 +324,7 @@ public struct LocalSDRWaterfallView: View {
                 .help(Text("localSDR.passband.resetHelp", bundle: .module))
                 .fixedSize()
             Spacer()
+            LocalSDRDisplayControls()
             if case .failed(let error) = model.waterfallState, position.current != nil {
                 Text(String(localized: "localSDR.waterfall.failed \(error.localizedMessage)", bundle: .module))
                     .font(.caption)
@@ -833,6 +934,8 @@ private enum LocalSDRWaterfallDragTarget: Equatable {
 /// reporting the distance from the press and the mouse's position. Wheel:
 /// one step per notch, or per 10 pt of trackpad scrolling.
 private struct LocalSDRWaterfallMouse: NSViewRepresentable {
+    /// A point in the view → the front-row x the handlers take.
+    let map: (CGPoint) -> CGFloat
     let target: (CGFloat) -> LocalSDRWaterfallDragTarget
     let onClick: (CGFloat) -> Void
     let onDrag: (LocalSDRWaterfallDragTarget, CGFloat, CGFloat) -> Void
@@ -848,6 +951,7 @@ private struct LocalSDRWaterfallMouse: NSViewRepresentable {
     func updateNSView(_ view: MouseView, context: Context) { update(view) }
 
     private func update(_ view: MouseView) {
+        view.map = map
         view.target = target
         view.onClick = onClick
         view.onDrag = onDrag
@@ -856,6 +960,7 @@ private struct LocalSDRWaterfallMouse: NSViewRepresentable {
     }
 
     final class MouseView: NSView {
+        var map: (CGPoint) -> CGFloat = { $0.x }
         var target: (CGFloat) -> LocalSDRWaterfallDragTarget = { _ in .pan }
         var onClick: (CGFloat) -> Void = { _ in }
         var onDrag: (LocalSDRWaterfallDragTarget, CGFloat, CGFloat) -> Void = { _, _, _ in }
@@ -890,7 +995,7 @@ private struct LocalSDRWaterfallMouse: NSViewRepresentable {
         override func mouseMoved(with event: NSEvent) { updateCursor(event) }
 
         private func localX(_ event: NSEvent) -> CGFloat {
-            convert(event.locationInWindow, from: nil).x
+            map(convert(event.locationInWindow, from: nil))
         }
 
         override func mouseDown(with event: NSEvent) {
@@ -952,6 +1057,7 @@ private struct LocalSDRWaterfallMouse: NSViewRepresentable {
 /// and the finger's position, as the Mac's mouse does; a pinch zooms one
 /// step per doubling (or halving).
 private struct LocalSDRWaterfallTouch: View {
+    let map: (CGPoint) -> CGFloat
     let target: (CGFloat) -> LocalSDRWaterfallDragTarget
     let onTap: (CGFloat) -> Void
     let onDrag: (LocalSDRWaterfallDragTarget, CGFloat, CGFloat) -> Void
@@ -970,18 +1076,19 @@ private struct LocalSDRWaterfallTouch: View {
                 DragGesture(minimumDistance: 0)
                     .onChanged { value in
                         guard !pinching else { return }
-                        let held = pressTarget ?? target(value.startLocation.x)
+                        let start = map(value.startLocation)
+                        let held = pressTarget ?? target(start)
                         if pressTarget == nil { pressTarget = held }
-                        let dx = value.translation.width
-                        if !dragging, abs(dx) < 6 { return }
+                        if !dragging, abs(value.translation.width) < 6 { return }
                         dragging = true
-                        onDrag(held, dx, value.location.x)
+                        let x = map(value.location)
+                        onDrag(held, x - start, x)
                     }
                     .onEnded { value in
                         if dragging {
                             onDragEnd()
                         } else if !pinching {
-                            onTap(value.location.x)
+                            onTap(map(value.location))
                         }
                         pressTarget = nil
                         dragging = false
