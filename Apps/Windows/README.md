@@ -1396,6 +1396,30 @@ truth for protocol and rules, and `Tests/KiwiSDRFixtures/` for recorded frames.
   `KiwiWaterfallView.DrawSpots`. The Swift files in
   `Sources/FTX1Core/DXCluster/` stay the source of truth.
 
+## 3D panadapter in the SDR window (2026-12-05; unit-tested, built, and checked in the app against the user's Kiwi — not yet tried by the user)
+
+The Mac's Flat / 3D / Both picker for the native Kiwi view, with the settings
+flyout (depth in rows, tilt, peak height, perspective) and a draggable bar
+between the two pictures. Default Both. Settings are in `AppSettings.LocalSdr`
+(`Display`, `Panadapter*`).
+
+- **Drawn on the CPU, not Direct3D** (the one difference from the Mac's Metal
+  shader, so no new graphics package): `Services/Kiwi/KiwiPanadapter.cs`
+  (WinUI-free, `KiwiPanadapterTests`) walks the rows front to back with a
+  "floating horizon" per pixel column — same projection, colours and fog as the
+  shader; where several bins share a pixel it takes the strongest. Differences:
+  the front row hides everything under it, and traces are one physical pixel.
+- `Controls/KiwiPanadapterView.cs` (picture at screen pixels up to 2048×1080,
+  passband trapezoid), `Controls/KiwiDisplayControls.cs`; `KiwiWaterfallView`
+  holds both pictures and one set of mouse handlers, reading the 3D one on its
+  base plane. `KiwiWaterfallLevels` keeps the 300 rows as raw bytes. DX spot
+  lines show only on the flat waterfall (tags show above either).
+- Measured in the Debug build at the default window size: ~9 % of a core with
+  Both, ~12 % 3D (16 % at 120 rows and 70 % peak height), ~1 % Flat.
+- Checked: the three modes, zoom, the sliders. **Not tried**: mouse on the 3D
+  picture (click, drag, passband edges, wheel), dragging the bar, Spots with
+  3D, a window at 150 % scaling or maximized, other themes.
+
 ## RTTY/PSK window (2026-11-06; unit-tested and built; receive over WebSDR tested by the user, rig audio and transmit not yet)
 
 The Windows port of the Mac's Tools → RTTY/PSK (see CLAUDE.md, "Digital

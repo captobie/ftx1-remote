@@ -3097,6 +3097,15 @@
   <data name="localSdr.bandBar.segment" xml:space="preserve">
     <value>{0} · {1}</value>
   </data>
+  <data name="localSdr.display.both" xml:space="preserve">
+    <value>Ambas</value>
+  </data>
+  <data name="localSdr.display.flat" xml:space="preserve">
+    <value>Plana</value>
+  </data>
+  <data name="localSdr.display.help" xml:space="preserve">
+    <value>Cascada plana, panadaptador 3D o ambos (3D arriba; arrastrar la barra entre ellos para repartir la altura)</value>
+  </data>
   <data name="localSdr.error.badPassword" xml:space="preserve">
     <value>Contraseña incorrecta: el KiwiSDR la ha rechazado. Revisarla en Ajustes → Dispositivos.</value>
   </data>
@@ -3144,6 +3153,27 @@
   </data>
   <data name="localSdr.noHost" xml:space="preserve">
     <value>Sin dirección: configurarla en Ajustes → Dispositivos.</value>
+  </data>
+  <data name="localSdr.panadapter.depth" xml:space="preserve">
+    <value>Profundidad (filas)</value>
+  </data>
+  <data name="localSdr.panadapter.height" xml:space="preserve">
+    <value>Altura de picos</value>
+  </data>
+  <data name="localSdr.panadapter.help" xml:space="preserve">
+    <value>Panadaptador 3D: la fila más reciente delante. Hacer clic en una traza para sintonizarla, arrastrar para desplazar, arrastrar los bordes de la banda de paso para fijar su ancho.</value>
+  </data>
+  <data name="localSdr.panadapter.perspective" xml:space="preserve">
+    <value>Perspectiva</value>
+  </data>
+  <data name="localSdr.panadapter.reset" xml:space="preserve">
+    <value>Restaurar valores predeterminados</value>
+  </data>
+  <data name="localSdr.panadapter.settings" xml:space="preserve">
+    <value>Ajustes de la vista 3D</value>
+  </data>
+  <data name="localSdr.panadapter.tilt" xml:space="preserve">
+    <value>Inclinación</value>
   </data>
   <data name="localSdr.passband.readoutHelp" xml:space="preserve">
     <value>La banda de paso y su ancho. Arrastrar sus bordes en la cascada para cambiarla.</value>

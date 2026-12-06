@@ -3097,6 +3097,15 @@
   <data name="localSdr.bandBar.segment" xml:space="preserve">
     <value>{0} · {1}</value>
   </data>
+  <data name="localSdr.display.both" xml:space="preserve">
+    <value>Beides</value>
+  </data>
+  <data name="localSdr.display.flat" xml:space="preserve">
+    <value>Flach</value>
+  </data>
+  <data name="localSdr.display.help" xml:space="preserve">
+    <value>Flacher Wasserfall, 3D-Panadapter oder beides (3D oben; den Balken dazwischen ziehen, um die Höhe aufzuteilen)</value>
+  </data>
   <data name="localSdr.error.badPassword" xml:space="preserve">
     <value>Falsches Passwort: Der KiwiSDR hat es abgelehnt. Unter Einstellungen → Geräte prüfen.</value>
   </data>
@@ -3144,6 +3153,27 @@
   </data>
   <data name="localSdr.noHost" xml:space="preserve">
     <value>Keine Adresse: unter Einstellungen → Geräte festlegen.</value>
+  </data>
+  <data name="localSdr.panadapter.depth" xml:space="preserve">
+    <value>Tiefe (Zeilen)</value>
+  </data>
+  <data name="localSdr.panadapter.height" xml:space="preserve">
+    <value>Spitzenhöhe</value>
+  </data>
+  <data name="localSdr.panadapter.help" xml:space="preserve">
+    <value>3D-Panadapter: neueste Zeile vorn. Eine Spur anklicken, um darauf abzustimmen; ziehen zum Verschieben; die Kanten des Durchlassbereichs ziehen, um seine Breite einzustellen.</value>
+  </data>
+  <data name="localSdr.panadapter.perspective" xml:space="preserve">
+    <value>Perspektive</value>
+  </data>
+  <data name="localSdr.panadapter.reset" xml:space="preserve">
+    <value>Standardwerte</value>
+  </data>
+  <data name="localSdr.panadapter.settings" xml:space="preserve">
+    <value>Einstellungen der 3D-Ansicht</value>
+  </data>
+  <data name="localSdr.panadapter.tilt" xml:space="preserve">
+    <value>Neigung</value>
   </data>
   <data name="localSdr.passband.readoutHelp" xml:space="preserve">
     <value>Der Durchlassbereich und seine Breite. Zum Ändern die Kanten im Wasserfall ziehen.</value>

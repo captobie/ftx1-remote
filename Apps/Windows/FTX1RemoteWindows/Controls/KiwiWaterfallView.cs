@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Runtime.InteropServices.WindowsRuntime;
 using FTX1RemoteWindows.Services;
 using FTX1RemoteWindows.Services.DxCluster;
+using FTX1RemoteWindows.Settings;
 using Microsoft.UI;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
@@ -15,8 +16,9 @@ using Windows.UI;
 
 namespace FTX1RemoteWindows.Controls;
 
-/// The MyKiwiSDR window's waterfall — the Mac's LocalSDRWaterfallView: the
-/// KiwiSDR's rows (LocalSdrModel.Bitmap), a frequency scale, the passband as a
+/// The SDR window's Kiwi waterfall — the Mac's LocalSDRWaterfallView: the
+/// KiwiSDR's rows as a flat waterfall (LocalSdrModel.Bitmap), a 3D panadapter
+/// (KiwiPanadapterView) or both with a draggable bar between, a frequency scale, the passband as a
 /// translucent band with the dial line, and the mouse — click to tune, drag to
 /// pan, scroll wheel to tune in the mode's steps; dragging the passband's
 /// edges sets its width, dragging its middle tunes.
@@ -31,6 +33,7 @@ namespace FTX1RemoteWindows.Controls;
 public sealed class KiwiWaterfallView : UserControl
 {
     private const double ScaleHeight = 20;
+    private const double DividerHeight = 7;
 
     private readonly LocalSdrModel _model;
     private readonly CursorGrid _surface = new() { Background = new SolidColorBrush(Colors.Black) };
@@ -56,6 +59,15 @@ public sealed class KiwiWaterfallView : UserControl
         IsHitTestVisible = false,
     };
     private WriteableBitmap? _writeable;
+    // The 3D panadapter above the flat waterfall, and the bar between them.
+    private readonly KiwiPanadapterView _panadapter;
+    private readonly CursorGrid _panadapterSurface = new() { Background = new SolidColorBrush(Colors.Black) };
+    private readonly CursorGrid _divider = new() { Background = new SolidColorBrush(Colors.Black) };
+    private readonly Grid _pictures = new();
+    private readonly RowDefinition _panadapterRow = new();
+    private readonly RowDefinition _dividerRow = new();
+    private readonly RowDefinition _waterfallRow = new();
+    private (double Y, double Fraction)? _dividerOrigin;
 
     // Mouse state.
     private enum DragTarget { Pan, Edge, Middle }
@@ -66,19 +78,18 @@ public sealed class KiwiWaterfallView : UserControl
     private int? _panOrigin;
     private int? _tuneOrigin;
 
-    private (int Start, int Zoom, double Width, int Dial, int Low, int High)? _drawn;
+    private (int Start, int Zoom, double Width, double Height, int Dial, int Low, int High)? _drawn;
 
     public KiwiWaterfallView(LocalSdrModel model)
     {
         _model = model;
         _image.RenderTransform = _imageShift;
-        var picture = new Grid();
-        ClipTo(picture);
+        _panadapter = new KiwiPanadapterView(model);
         _surface.Children.Add(_image);
         _surface.Children.Add(_spotTicks);
         _surface.Children.Add(_passbandLayer);
         _surface.Children.Add(_placeholder);
-        picture.Children.Add(_surface);
+        BuildPictures();
 
         var root = new Grid();
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(KiwiBandBar.BarHeight) });
@@ -89,26 +100,110 @@ public sealed class KiwiWaterfallView : UserControl
         Grid.SetRow(_spotStrip, 1);
         ClipTo(_spotStrip);
         root.Children.Add(_spotStrip);
-        Grid.SetRow(picture, 2);
-        root.Children.Add(picture);
+        Grid.SetRow(_pictures, 2);
+        root.Children.Add(_pictures);
         Grid.SetRow(_scale, 3);
         ClipTo(_scale);
         root.Children.Add(_scale);
         Content = root;
 
         _surface.SizeChanged += (_, _) => Redraw();
-        _surface.PointerPressed += OnPressed;
-        _surface.PointerMoved += OnMoved;
-        _surface.PointerReleased += OnReleased;
-        _surface.PointerCanceled += (_, _) => EndPress();
-        _surface.PointerCaptureLost += (_, _) => EndPress();
-        _surface.PointerWheelChanged += OnWheel;
+        _panadapterSurface.SizeChanged += (_, _) => Redraw();
+        AttachPointer(_surface);
+        AttachPointer(_panadapterSurface);
         ToolTipService.SetToolTip(_surface, Loc.S("localSdr.waterfall.help"));
+        ToolTipService.SetToolTip(_panadapterSurface, Loc.S("localSdr.panadapter.help"));
 
         _model.PictureChanged += OnPicture;
         Unloaded += (_, _) => _model.PictureChanged -= OnPicture;
+        ApplyDisplaySettings();
+    }
+
+    private void BuildPictures()
+    {
+        _pictures.RowDefinitions.Add(_panadapterRow);
+        _pictures.RowDefinitions.Add(_dividerRow);
+        _pictures.RowDefinitions.Add(_waterfallRow);
+        _panadapterSurface.Children.Add(_panadapter);
+        ClipTo(_panadapterSurface);
+        _pictures.Children.Add(_panadapterSurface);
+        _divider.Children.Add(new Rectangle
+        {
+            Width = 40,
+            Height = 3,
+            RadiusX = 1.5,
+            RadiusY = 1.5,
+            Fill = new SolidColorBrush(Color.FromArgb(155, 128, 128, 128)),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+        _divider.SetCursor(InputSystemCursorShape.SizeNorthSouth);
+        _divider.PointerPressed += OnDividerPressed;
+        _divider.PointerMoved += OnDividerMoved;
+        _divider.PointerReleased += (_, e) =>
+        {
+            _divider.ReleasePointerCapture(e.Pointer);
+            EndDividerDrag();
+        };
+        _divider.PointerCanceled += (_, _) => EndDividerDrag();
+        _divider.PointerCaptureLost += (_, _) => EndDividerDrag();
+        Grid.SetRow(_divider, 1);
+        _pictures.Children.Add(_divider);
+        ClipTo(_surface);
+        Grid.SetRow(_surface, 2);
+        _pictures.Children.Add(_surface);
+    }
+
+    /// Flat / 3D / Both, the split or the 3D view's shape changed.
+    public void ApplyDisplaySettings()
+    {
+        var settings = AppSettings.LocalSdr;
+        var mode = settings.Display;
+        var panadapter = mode != KiwiDisplayMode.Waterfall;
+        var waterfall = mode != KiwiDisplayMode.Panadapter;
+        var both = panadapter && waterfall;
+        var share = Math.Clamp(settings.PanadapterFraction, 0.15, 0.85);
+        _panadapterRow.Height = panadapter ? new GridLength(both ? share : 1, GridUnitType.Star) : new GridLength(0);
+        _dividerRow.Height = new GridLength(both ? DividerHeight : 0);
+        _waterfallRow.Height = waterfall ? new GridLength(both ? 1 - share : 1, GridUnitType.Star) : new GridLength(0);
+        _panadapterSurface.Visibility = panadapter ? Visibility.Visible : Visibility.Collapsed;
+        _divider.Visibility = both ? Visibility.Visible : Visibility.Collapsed;
+        _surface.Visibility = waterfall ? Visibility.Visible : Visibility.Collapsed;
+        _panadapter.Shape = new KiwiPanadapterProjection(
+            settings.PanadapterDepth, settings.PanadapterRise, settings.PanadapterHeight, settings.PanadapterBackScale);
+        _drawn = null;
         Redraw();
     }
+
+    private void OnDividerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        _dividerOrigin = (e.GetCurrentPoint(_pictures).Position.Y, AppSettings.LocalSdr.PanadapterFraction);
+        _divider.CapturePointer(e.Pointer);
+    }
+
+    private void OnDividerMoved(object sender, PointerRoutedEventArgs e)
+    {
+        if (_dividerOrigin is not { } origin)
+        {
+            return;
+        }
+        var usable = Math.Max(_pictures.ActualHeight - DividerHeight, 1);
+        var delta = (e.GetCurrentPoint(_pictures).Position.Y - origin.Y) / usable;
+        AppSettings.LocalSdr.PanadapterFraction = Math.Clamp(origin.Fraction + delta, 0.15, 0.85);
+        ApplyDisplaySettings();
+    }
+
+    private void EndDividerDrag()
+    {
+        if (_dividerOrigin is not null)
+        {
+            _dividerOrigin = null;
+            AppSettings.SaveLocalSdr();
+        }
+    }
+
+    /// Both pictures' width: they share the column, and a hidden one has none.
+    private double ViewWidth => _pictures.ActualWidth;
 
     /// WinUI 3 has no ClipToBounds: clip to the element's own size.
     private static void ClipTo(FrameworkElement element) =>
@@ -133,7 +228,7 @@ public sealed class KiwiWaterfallView : UserControl
     /// then so old tags fade).
     public void RefreshSpots()
     {
-        var width = _surface.ActualWidth;
+        var width = ViewWidth;
         var hasPicture = _model.PicturePosition is not null && _model.Bitmap is not null;
         DrawSpots(hasPicture && width > 0 ? DisplayFrame() : null, width);
     }
@@ -146,6 +241,7 @@ public sealed class KiwiWaterfallView : UserControl
         {
             _writeable = null;
             _image.Source = null;
+            _drawn = null;
             Redraw();
             return;
         }
@@ -157,6 +253,7 @@ public sealed class KiwiWaterfallView : UserControl
         bitmap.Pixels.CopyTo(0, _writeable.PixelBuffer, 0, bitmap.Pixels.Length);
         _writeable.Invalidate();
         PlaceImage();
+        DrawPanadapter();
         // The newest row's position can differ from the requested view.
         if (_drawn is null || DisplayFrame() is not { } frame || frame.Start != _drawn.Value.Start || frame.Zoom != _drawn.Value.Zoom)
         {
@@ -177,27 +274,38 @@ public sealed class KiwiWaterfallView : UserControl
         return picture;
     }
 
+    /// Where the picture sits relative to the frame being drawn (a pan in
+    /// flight), as a fraction of the width.
+    private double PictureOffset()
+    {
+        if (DisplayFrame() is not { } frame || _model.PicturePosition is not { } picture || picture.Zoom != frame.Zoom)
+        {
+            return 0;
+        }
+        var geometry = _model.Geometry;
+        return (double)(picture.Start - frame.Start) / geometry.UnitsPerBin(frame.Zoom) / geometry.FftSize;
+    }
+
     private void PlaceImage()
     {
-        var width = _surface.ActualWidth;
-        if (DisplayFrame() is { } frame && _model.PicturePosition is { } picture && picture.Zoom == frame.Zoom && width > 0)
-        {
-            var geometry = _model.Geometry;
-            var offsetColumns = (double)(picture.Start - frame.Start) / geometry.UnitsPerBin(frame.Zoom);
-            _imageShift.X = offsetColumns / geometry.FftSize * width;
-        }
-        else
-        {
-            _imageShift.X = 0;
-        }
+        var width = ViewWidth;
+        _imageShift.X = PictureOffset() * width;
         _image.Width = width;
+    }
+
+    private void DrawPanadapter()
+    {
+        if (_panadapterSurface.Visibility == Visibility.Visible)
+        {
+            _panadapter.Draw(PictureOffset());
+        }
     }
 
     // MARK: Layers
 
     private void Redraw()
     {
-        var width = _surface.ActualWidth;
+        var width = ViewWidth;
         var hasPicture = _model.PicturePosition is not null && _model.Bitmap is not null;
         _image.Visibility = hasPicture ? Visibility.Visible : Visibility.Collapsed;
         _placeholder.Visibility = hasPicture ? Visibility.Collapsed : Visibility.Visible;
@@ -206,8 +314,10 @@ public sealed class KiwiWaterfallView : UserControl
             _placeholder.Text = PlaceholderText();
         }
         PlaceImage();
+        DrawPanadapter();
         if (width <= 0 || !hasPicture || DisplayFrame() is not { } frame)
         {
+            _panadapter.ShowPlaceholder(PlaceholderText());
             _passbandLayer.Children.Clear();
             _scale.Children.Clear();
             _bandBar.Clear();
@@ -219,7 +329,10 @@ public sealed class KiwiWaterfallView : UserControl
         // Own change check (view, width, license choice).
         _bandBar.Update(_model.Geometry, frame.Start, frame.Zoom, width, KiwiBandBar.ShowsTechnician);
         var band = _model.PassbandHz;
-        var key = (frame.Start, frame.Zoom, width, _model.FrequencyHz, _model.Passband.Low, _model.Passband.High);
+        _panadapter.ShowPlaceholder(null);
+        // The 3D view's own passband, whose height can change without ours.
+        _panadapter.DrawPassband(Fraction(band.Low, frame), Fraction(band.High, frame), Fraction(_model.FrequencyHz, frame));
+        var key = (frame.Start, frame.Zoom, width, _surface.ActualHeight, _model.FrequencyHz, _model.Passband.Low, _model.Passband.High);
         var shown = _drawn;
         if (shown is { } previous && previous == key)
         {
@@ -352,8 +465,10 @@ public sealed class KiwiWaterfallView : UserControl
         _ => Loc.S("localSdr.waterfall.idle"),
     };
 
-    private double X(double hz, LocalSdrModel.WaterfallView frame, double width) =>
-        _model.Geometry.Column(hz, frame.Start, frame.Zoom) / _model.Geometry.FftSize * width;
+    private double Fraction(double hz, LocalSdrModel.WaterfallView frame) =>
+        _model.Geometry.Column(hz, frame.Start, frame.Zoom) / _model.Geometry.FftSize;
+
+    private double X(double hz, LocalSdrModel.WaterfallView frame, double width) => Fraction(hz, frame) * width;
 
     private double HzAt(double x, LocalSdrModel.WaterfallView frame, double width) =>
         _model.Geometry.HzAtColumn(x / width * _model.Geometry.FftSize, frame.Start, frame.Zoom);
@@ -437,9 +552,29 @@ public sealed class KiwiWaterfallView : UserControl
 
     // MARK: Mouse
 
+    private void AttachPointer(CursorGrid surface)
+    {
+        surface.PointerPressed += OnPressed;
+        surface.PointerMoved += OnMoved;
+        surface.PointerReleased += OnReleased;
+        surface.PointerCanceled += (_, _) => EndPress();
+        surface.PointerCaptureLost += (_, _) => EndPress();
+        surface.PointerWheelChanged += OnWheel;
+    }
+
+    /// The pointer as an x in the front row's frame: as it is on the flat
+    /// waterfall, read on the base plane in the 3D view.
+    private double FrontX(CursorGrid surface, PointerRoutedEventArgs e)
+    {
+        var point = e.GetCurrentPoint(surface).Position;
+        return ReferenceEquals(surface, _panadapterSurface)
+            ? _panadapter.Shape.FrontX(point.X, point.Y, surface.ActualWidth, surface.ActualHeight)
+            : point.X;
+    }
+
     private (DragTarget Target, KiwiPassband.Edge Edge) TargetAt(double x)
     {
-        var width = _surface.ActualWidth;
+        var width = ViewWidth;
         if (_model.PicturePosition is null || DisplayFrame() is not { } frame || width <= 0)
         {
             return (DragTarget.Pan, default);
@@ -465,8 +600,8 @@ public sealed class KiwiWaterfallView : UserControl
         return (DragTarget.Pan, default);
     }
 
-    private void SetCursor(DragTarget target, bool dragging) =>
-        _surface.SetCursor(target switch
+    private static void SetCursor(CursorGrid surface, DragTarget target, bool dragging) =>
+        surface.SetCursor(target switch
         {
             DragTarget.Edge => InputSystemCursorShape.SizeWestEast,
             DragTarget.Middle => dragging ? InputSystemCursorShape.SizeAll : InputSystemCursorShape.Hand,
@@ -475,21 +610,23 @@ public sealed class KiwiWaterfallView : UserControl
 
     private void OnPressed(object sender, PointerRoutedEventArgs e)
     {
-        var x = e.GetCurrentPoint(_surface).Position.X;
+        var surface = (CursorGrid)sender;
+        var x = FrontX(surface, e);
         _pressX = x;
         (_pressTarget, _pressEdge) = TargetAt(x);
         _dragging = false;
         _panOrigin = null;
         _tuneOrigin = null;
-        _surface.CapturePointer(e.Pointer);
+        surface.CapturePointer(e.Pointer);
     }
 
     private void OnMoved(object sender, PointerRoutedEventArgs e)
     {
-        var x = e.GetCurrentPoint(_surface).Position.X;
+        var surface = (CursorGrid)sender;
+        var x = FrontX(surface, e);
         if (_pressX is not { } pressX)
         {
-            SetCursor(TargetAt(x).Target, false);
+            SetCursor(surface, TargetAt(x).Target, false);
             return;
         }
         var dx = x - pressX;
@@ -499,7 +636,7 @@ public sealed class KiwiWaterfallView : UserControl
         }
         if (!_dragging)
         {
-            SetCursor(_pressTarget, true);
+            SetCursor(surface, _pressTarget, true);
         }
         _dragging = true;
         Drag(dx, x);
@@ -507,16 +644,17 @@ public sealed class KiwiWaterfallView : UserControl
 
     private void OnReleased(object sender, PointerRoutedEventArgs e)
     {
-        var x = e.GetCurrentPoint(_surface).Position.X;
+        var surface = (CursorGrid)sender;
+        var x = FrontX(surface, e);
         var wasPress = _pressX is not null;
         var wasDrag = _dragging;
         EndPress();
-        _surface.ReleasePointerCapture(e.Pointer);
+        surface.ReleasePointerCapture(e.Pointer);
         if (wasPress && !wasDrag)
         {
             Click(x);
         }
-        SetCursor(TargetAt(x).Target, false);
+        SetCursor(surface, TargetAt(x).Target, false);
     }
 
     private void EndPress()
@@ -529,7 +667,7 @@ public sealed class KiwiWaterfallView : UserControl
 
     private void OnWheel(object sender, PointerRoutedEventArgs e)
     {
-        var delta = e.GetCurrentPoint(_surface).Properties.MouseWheelDelta;
+        var delta = e.GetCurrentPoint((CursorGrid)sender).Properties.MouseWheelDelta;
         if (delta != 0)
         {
             _model.ScrollStep(delta > 0 ? 1 : -1);
@@ -539,7 +677,7 @@ public sealed class KiwiWaterfallView : UserControl
 
     private void Click(double x)
     {
-        var width = _surface.ActualWidth;
+        var width = ViewWidth;
         if (DisplayFrame() is not { } frame || width <= 0)
         {
             return;
@@ -549,7 +687,7 @@ public sealed class KiwiWaterfallView : UserControl
 
     private void Drag(double dx, double x)
     {
-        var width = _surface.ActualWidth;
+        var width = ViewWidth;
         if (DisplayFrame() is not { } frame || width <= 0)
         {
             return;

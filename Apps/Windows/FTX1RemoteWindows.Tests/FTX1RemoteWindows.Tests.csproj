@@ -71,6 +71,7 @@
     <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiPassband.cs" Link="Linked\KiwiPassband.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiRigLink.cs" Link="Linked\KiwiRigLink.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiWaterfall.cs" Link="Linked\KiwiWaterfall.cs" />
+    <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiPanadapter.cs" Link="Linked\KiwiPanadapter.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiClients.cs" Link="Linked\KiwiClients.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiRecordingSplit.cs" Link="Linked\KiwiRecordingSplit.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiPlayout.cs" Link="Linked\KiwiPlayout.cs" />
