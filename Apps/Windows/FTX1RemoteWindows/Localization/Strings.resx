@@ -3097,6 +3097,15 @@
   <data name="localSdr.bandBar.segment" xml:space="preserve">
     <value>{0} · {1}</value>
   </data>
+  <data name="localSdr.display.both" xml:space="preserve">
+    <value>Both</value>
+  </data>
+  <data name="localSdr.display.flat" xml:space="preserve">
+    <value>Flat</value>
+  </data>
+  <data name="localSdr.display.help" xml:space="preserve">
+    <value>Flat waterfall, 3D panadapter, or both (3D on top; drag the bar between them to share the height)</value>
+  </data>
   <data name="localSdr.error.badPassword" xml:space="preserve">
     <value>Wrong password: the KiwiSDR refused it. Check it in Settings → Devices.</value>
   </data>
@@ -3144,6 +3153,27 @@
   </data>
   <data name="localSdr.noHost" xml:space="preserve">
     <value>No address: set it in Settings → Devices.</value>
+  </data>
+  <data name="localSdr.panadapter.depth" xml:space="preserve">
+    <value>Depth (rows)</value>
+  </data>
+  <data name="localSdr.panadapter.height" xml:space="preserve">
+    <value>Peak height</value>
+  </data>
+  <data name="localSdr.panadapter.help" xml:space="preserve">
+    <value>3D panadapter: newest row in front. Click a trace to tune to it, drag to pan, drag the passband's edges to set its width.</value>
+  </data>
+  <data name="localSdr.panadapter.perspective" xml:space="preserve">
+    <value>Perspective</value>
+  </data>
+  <data name="localSdr.panadapter.reset" xml:space="preserve">
+    <value>Restore Defaults</value>
+  </data>
+  <data name="localSdr.panadapter.settings" xml:space="preserve">
+    <value>3D view settings</value>
+  </data>
+  <data name="localSdr.panadapter.tilt" xml:space="preserve">
+    <value>Tilt</value>
   </data>
   <data name="localSdr.passband.readoutHelp" xml:space="preserve">
     <value>The passband and its width. Drag its edges on the waterfall to change it.</value>

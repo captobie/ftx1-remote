@@ -150,6 +150,12 @@ public sealed class LocalSdrModel
     /// The picture and the position of its newest row (null without one).
     public KiwiWaterfallBitmap? Bitmap { get; private set; }
     public WaterfallView? PicturePosition { get; private set; }
+    /// The bitmap's rows as the Kiwi's raw bytes, and the current range's
+    /// wire byte → palette step — for the 3D panadapter.
+    public KiwiWaterfallLevels? Levels { get; private set; }
+    public byte[] PaletteSteps { get; private set; } = IdentitySteps();
+
+    private static byte[] IdentitySteps() => Enumerable.Range(0, 256).Select(i => (byte)i).ToArray();
     public (double Floor, double Ceiling)? RangeDbm =>
         _autoRange.IsSettled ? (_autoRange.FloorDbm, _autoRange.CeilingDbm) : null;
 
@@ -1172,6 +1178,7 @@ public sealed class LocalSdrModel
         Geometry = geometry;
         _cal = cal;
         Bitmap = new KiwiWaterfallBitmap(geometry.FftSize, HistoryRows, BlankColor);
+        Levels = new KiwiWaterfallLevels(geometry.FftSize, HistoryRows);
         _anchor = null;
         _autoRange.Reset();
         PicturePosition = null;
@@ -1180,6 +1187,7 @@ public sealed class LocalSdrModel
     private void ResetPicture()
     {
         Bitmap = null;
+        Levels = null;
         _anchor = null;
         _autoRange.Reset();
         PicturePosition = null;
@@ -1199,11 +1207,14 @@ public sealed class LocalSdrModel
         {
             case KiwiWaterfallPlacement.Shift shift:
                 bitmap.Shift(shift.Bins);
+                Levels?.Shift(shift.Bins);
                 break;
             case KiwiWaterfallPlacement.Rezoom:
                 if (_anchor is { } anchor)
                 {
-                    bitmap.Remap(KiwiWaterfallPlacement.ColumnMap(anchor, position, Geometry));
+                    var map = KiwiWaterfallPlacement.ColumnMap(anchor, position, Geometry);
+                    bitmap.Remap(map);
+                    Levels?.Remap(map);
                 }
                 break;
         }
@@ -1211,8 +1222,10 @@ public sealed class LocalSdrModel
         if (_autoRange.Add(row.Bins, _cal))
         {
             _colors = BuildColors(_autoRange, _cal);
+            PaletteSteps = _autoRange.PaletteSteps(_cal);
         }
         bitmap.Append(row.Bins, _colors);
+        Levels?.Append(row.Bins);
         PicturePosition = new WaterfallView(row.XBin, row.Zoom);
         PictureChanged?.Invoke();
     }

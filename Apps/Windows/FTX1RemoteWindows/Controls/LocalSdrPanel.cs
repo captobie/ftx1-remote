@@ -175,6 +175,8 @@ public sealed class LocalSdrPanel : UserControl
         row.Children.Add(_zoomSpanText);
         row.Children.Add(_passbandText);
         row.Children.Add(_resetPassbandButton);
+        var display = new KiwiDisplayControls(_waterfall) { Margin = new Thickness(12, 0, 0, 0) };
+        row.Children.Add(display);
         return row;
     }
 

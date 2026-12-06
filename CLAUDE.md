@@ -3691,7 +3691,14 @@ popover: depth in rows, tilt, peak height, perspective
   click on a trace near the back tunes to that trace; drag/edge/wheel/
   pinch are the flat view's handlers. DX spot ticks show only on the flat
   view.
-- Not done: Windows (needs Direct3D/Win2D); the iPad on screen.
+- **Windows port (2026-12-05; unit-tested, built, checked in the app
+  against the user's Kiwi: the three modes, zoom, sliders; mouse on the 3D
+  picture and the divider drag not tried)**: drawn on the CPU (a per-column
+  floating horizon, no Direct3D), `Services/Kiwi/KiwiPanadapter.cs` +
+  `Controls/KiwiPanadapterView.cs`/`KiwiDisplayControls.cs`; ~9–16% of a
+  core in Debug. Swift stays the source of truth. See
+  `Apps/Windows/README.md`'s "3D panadapter in the SDR window".
+- Not done: the iPad on screen.
 
 ## DX spots on the MyKiwiSDR waterfall (all apps, 2026-11-29; unit-tested, checked in the iPad Simulator against a fake node, then tested live by the user the same day on the Mac, the iPad and Windows, all working)
 

@@ -180,6 +180,15 @@ public static class AppSettings
         /// The DX cluster node for the window's Spots switch ("host" or
         /// "host:port", 23 when absent; empty = DxSpotStore.DefaultHost).
         public string DxClusterHost { get; set; } = "";
+        /// What the SDR view shows (the Mac's localSDR.display), the 3D part's
+        /// share of the height when both show, and the 3D view's shape
+        /// (localSDR.panadapter.*; KiwiPanadapterProjection clamps).
+        public KiwiDisplayMode Display { get; set; } = KiwiDisplayMode.Both;
+        public double PanadapterFraction { get; set; } = 0.45;
+        public int PanadapterDepth { get; set; } = KiwiPanadapterProjection.StandardDepth;
+        public double PanadapterRise { get; set; } = KiwiPanadapterProjection.StandardRise;
+        public double PanadapterHeight { get; set; } = KiwiPanadapterProjection.StandardHeight;
+        public double PanadapterBackScale { get; set; } = KiwiPanadapterProjection.StandardBackScale;
     }
 
     /// The main window's restored (not maximized) position and size in
