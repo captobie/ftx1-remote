@@ -80,15 +80,18 @@ As of 2026-11-26. The iPad's own list is under "iPad app at a glance".
 - **APRS:** decodes on MAIN and SUB; station and message lists with search
   and filters, plus a map; transmits beacons, messages and automatic acks.
 
-**SDR windows**
-- **WebSDR window:** embeds KiwiSDR, classic WebSDR or OpenWebRX pages. It
-  follows the rig's MAIN VFO, and clicking in the page can tune the rig.
-  Also has a station directory, favorites, recording, and mutes the page
-  or the rig's MAIN audio as needed.
-- **MyKiwiSDR window:** your own KiwiSDR with native audio and waterfall.
-  Passband you can drag, follows the rig's filter width, and has AGC,
-  noise blanker and noise filter controls. A band bar shows band names,
-  the US band plan, ARRL plan markers and digital-mode frequencies.
+**SDR window**
+- **One window for KiwiSDR, classic WebSDR and OpenWebRX.** It follows the
+  rig's MAIN VFO, and tuning in it can tune the rig. Station directory,
+  favorites (your own KiwiSDR pinned first as MyKiwiSDR), recording, and
+  it mutes itself or the rig's MAIN audio as needed.
+- **KiwiSDRs open in a native view** (or the Kiwi's own web page, if you
+  prefer): native audio, a flat waterfall, a 3D stacked-trace panadapter
+  or both, a passband you can drag, the rig's filter width followed, and
+  AGC, noise blanker and noise filter controls. A band bar shows band
+  names, the US band plan, ARRL plan markers and digital-mode
+  frequencies, and DX cluster spots appear as callsign tags you can click
+  to tune.
 
 **Logging**
 - QSOs are logged from the CW window, and from the RTTY/PSK window on the
@@ -375,7 +378,7 @@ CLEAR — an orange TX CLAR tag on the VFO box whenever it moves the
 transmit frequency, and the transmit gate checks the shifted frequency),
 memory list and scan buttons, and the numbered MENU grid, all visible at
 once. The **Tools** menu opens FT8, FT4, CW,
-RTTY/PSK, CW Key, WebSDR and the APRS list/messages/map windows. Settings has tabs for
+RTTY/PSK, CW Key, SDR and the APRS list/messages/map windows. Settings has tabs for
 rigctld (Local/Remote mode, which rigctld), Audio (input/output devices,
 transmit audio output), C4FM (WPSD hotspot), APRS, Station, Logbook, Home
 Freq, Polling, Appearance and Updates. The Mac is a full control surface,
@@ -384,6 +387,12 @@ not just a server.
 | APRS stations | CW | RTTY/PSK |
 | --- | --- | --- |
 | ![APRS station list](Design/Screenshots/mac-aprs.jpg) | ![CW decoder and sender](Design/Screenshots/mac-cw.jpg) | ![RTTY/PSK window with the PSK browser](Design/Screenshots/mac-rtty-psk.jpg) |
+
+The SDR window on a KiwiSDR in the native view: the 3D panadapter above
+the waterfall, the band bar with the 20 m plan and DX spots, and the
+rig link following the FTX-1:
+
+![SDR window with the 3D panadapter and waterfall on 20 m](Design/Screenshots/mac-sdr.jpg)
 
 ## iPad app at a glance
 
