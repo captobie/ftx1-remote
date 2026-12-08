@@ -2857,6 +2857,12 @@
   <data name="webSdrStationsWindow.hideFull" xml:space="preserve">
     <value>Volle ausblenden</value>
   </data>
+  <data name="webSdrStationsWindow.layoutList" xml:space="preserve">
+    <value>Liste</value>
+  </data>
+  <data name="webSdrStationsWindow.layoutMap" xml:space="preserve">
+    <value>Karte</value>
+  </data>
   <data name="webSdrStationsWindow.listFromLinkfanel" xml:space="preserve">
     <value>Liste von rx.linkfanel.net</value>
   </data>
@@ -2865,6 +2871,15 @@
   </data>
   <data name="webSdrStationsWindow.location" xml:space="preserve">
     <value>Standort</value>
+  </data>
+  <data name="webSdrStationsWindow.mapHome" xml:space="preserve">
+    <value>Eigener Standort</value>
+  </data>
+  <data name="webSdrStationsWindow.mapNoPositionNote" xml:space="preserve">
+    <value>Stationen ohne Position fehlen auf der Karte</value>
+  </data>
+  <data name="webSdrStationsWindow.mapPageFailed" xml:space="preserve">
+    <value>Die Kartenseite konnte nicht geladen werden ({0}).</value>
   </data>
   <data name="webSdrStationsWindow.noResults" xml:space="preserve">
     <value>Keine Ergebnisse</value>

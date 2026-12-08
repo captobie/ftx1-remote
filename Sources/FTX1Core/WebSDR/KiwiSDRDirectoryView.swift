@@ -30,6 +30,17 @@ public struct KiwiSDRDirectoryView: View {
     @State private var hideFull = false
     @State private var favoritesOnly = false
     @State private var selection: KiwiSDRStation.ID?
+    #if os(macOS)
+    /// Table or map, remembered between openings.
+    @AppStorage("webSDR.kiwiDirectoryLayout") private var layout: Layout = .list
+    /// The search text once typing pauses, so the map refits once rather
+    /// than on every keystroke.
+    @State private var settledSearch = ""
+    #endif
+
+    enum Layout: String {
+        case list, map
+    }
     /// Nearest first when the operator's grid square is set; otherwise
     /// every distance is "—", so sort by name instead.
     @State private var sortOrder: [KeyPathComparator<Row>] =
@@ -95,7 +106,7 @@ public struct KiwiSDRDirectoryView: View {
             filterBar
                 .padding(10)
             Divider()
-            stationList(rows)
+            stationArea(rows)
                 .overlay { emptyState(rowCount: rows.count) }
             Divider()
             footer(rowCount: rows.count)
@@ -108,6 +119,82 @@ public struct KiwiSDRDirectoryView: View {
     }
 
     #if os(macOS)
+    @ViewBuilder
+    private func stationArea(_ rows: [Row]) -> some View {
+        switch layout {
+        case .list: stationList(rows)
+        case .map: stationMap(rows)
+        }
+    }
+
+    private func stationMap(_ rows: [Row]) -> some View {
+        KiwiSDRDirectoryMap(stations: rows.map(\.station),
+                            favoriteIDs: favoriteIDs,
+                            selection: $selection,
+                            fitKey: "\(settledSearch)|\(coversRigFrequency)|\(hideFull)|\(favoritesOnly)|\(directory.stations.isEmpty)",
+                            home: home)
+            .task(id: search) {
+                try? await Task.sleep(for: .milliseconds(450))
+                if !Task.isCancelled { settledSearch = search }
+            }
+            .overlay(alignment: .bottom) {
+                if let selection, let row = rows.first(where: { $0.id == selection }) {
+                    mapCard(row)
+                        .padding(12)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .animation(.snappy, value: selection)
+    }
+
+    /// The selected station under the map: what the table's columns show,
+    /// the star, and Use Station.
+    private func mapCard(_ row: Row) -> some View {
+        let station = row.station
+        let starred = isFavorite(station)
+        return HStack(alignment: .top, spacing: 12) {
+            Button { onToggleFavorite(station) } label: {
+                Image(systemName: starred ? "star.fill" : "star")
+                    .foregroundStyle(starred ? .yellow : .secondary)
+            }
+            .buttonStyle(.borderless)
+            .help(starred ? String(localized: "common.removeFromFavorites", bundle: .module)
+                  : String(localized: "kiwiSDRDirectory.addToFavorites", bundle: .module))
+            VStack(alignment: .leading, spacing: 3) {
+                Text(station.name).font(.headline).lineLimit(2)
+                Text(verbatim: [station.location,
+                                row.distanceKm.map { "\(Int($0.rounded())) km" }]
+                    .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
+                    .foregroundStyle(.secondary)
+                HStack(spacing: 10) {
+                    Text(verbatim: "\(String(localized: "kiwiSDRDirectory.users", bundle: .module)) \(station.users)/\(station.usersMax)")
+                        .foregroundStyle(station.isFull ? .red : .secondary)
+                    Text(verbatim: "SNR " + (station.snr.map { "\($0) dB" } ?? "—"))
+                    Text(verbatim: station.bandsDescription)
+                }
+                .font(.caption)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                if !station.antenna.isEmpty {
+                    Text(station.antenna).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                }
+            }
+            Spacer(minLength: 0)
+            VStack(alignment: .trailing, spacing: 8) {
+                Button(String(localized: "kiwiSDRDirectory.mapCloseCard", bundle: .module), systemImage: "xmark") { selection = nil }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(.secondary)
+                Button(String(localized: "kiwiSDRDirectory.useStation", bundle: .module)) { choose(row.id) }
+                    .buttonStyle(.borderedProminent)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: 560)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .shadow(radius: 4, y: 1)
+    }
+
     private func stationList(_ rows: [Row]) -> some View {
             Table(rows, selection: $selection, sortOrder: $sortOrder) {
                 // Not sortable ("Favorites only" covers that); starring
@@ -160,6 +247,8 @@ public struct KiwiSDRDirectoryView: View {
             }
     }
     #else
+    private func stationArea(_ rows: [Row]) -> some View { stationList(rows) }
+
     /// The iPad's list: a sheet there is horizontally compact, where a
     /// `Table` shows only its first column. A tap chooses the station (it
     /// still only fills the host field); the star stars it.
@@ -243,6 +332,17 @@ public struct KiwiSDRDirectoryView: View {
             Toggle(String(localized: "kiwiSDRDirectory.hideFull", bundle: .module), isOn: $hideFull)
             Toggle(String(localized: "kiwiSDRDirectory.favoritesOnly", bundle: .module), isOn: $favoritesOnly)
             Spacer()
+            #if os(macOS)
+            Picker(String(localized: "kiwiSDRDirectory.layout", bundle: .module), selection: $layout) {
+                Label(String(localized: "kiwiSDRDirectory.layoutList", bundle: .module), systemImage: "list.bullet")
+                    .tag(Layout.list)
+                Label(String(localized: "kiwiSDRDirectory.layoutMap", bundle: .module), systemImage: "map")
+                    .tag(Layout.map)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+            #endif
             if home == nil {
                 Text(String(localized: "kiwiSDRDirectory.setYourGridSquare", bundle: .module))
                     .font(.caption)
@@ -303,6 +403,16 @@ public struct KiwiSDRDirectoryView: View {
 
     private func summary(rowCount: Int) -> String {
         let total = directory.stations.count
+        #if os(macOS)
+        if layout == .map {
+            let text = baseSummary(rowCount: rowCount, total: total)
+            return text + " · " + String(localized: "kiwiSDRDirectory.mapNoPositionNote", bundle: .module)
+        }
+        #endif
+        return baseSummary(rowCount: rowCount, total: total)
+    }
+
+    private func baseSummary(rowCount: Int, total: Int) -> String {
         guard let fetchedAt = directory.fetchedAt else {
             return String(localized: "kiwiSDRDirectory.summary \(rowCount) \(total)", bundle: .module)
         }

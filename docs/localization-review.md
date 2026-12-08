@@ -194,3 +194,21 @@ Judgment calls: the toggle help quotes the window's own "Tune rig" switch
 label in each language. Windows French uses "Paramètres" for Settings, as
 elsewhere there.
 
+# KiwiSDR stations map (2026-12-08)
+
+New strings for the List/Map switch in the KiwiSDR stations list (Mac:
+`kiwiSDRDirectory.*`; Windows: `webSdrStationsWindow.*`), machine-written.
+
+| Key | English | German | Spanish | Italian | French |
+|---|---|---|---|---|---|
+| `layout` (Mac only, picker label) | Layout | Ansicht | Diseño | Visualizzazione | Affichage |
+| `layoutList` / `layoutMap` | List / Map | Liste / Karte | Lista / Mapa | Elenco / Mappa | Liste / Carte |
+| `mapHome` | Home | Eigener Standort | Ubicación propia | Posizione propria | Position propre |
+| `mapCloseCard` (Mac only) | Close | Schließen | Cerrar | Chiudi | Fermer |
+| `mapNoPositionNote` | Stations without a position aren't on the map | Stationen ohne Position fehlen auf der Karte | Las estaciones sin posición no aparecen en el mapa | Le stazioni senza posizione non compaiono sulla mappa | Les stations sans position ne figurent pas sur la carte |
+| `mapPageFailed` (Windows only) | The map page couldn't load ({0}). | Die Kartenseite konnte nicht geladen werden ({0}). | No se pudo cargar la página del mapa ({0}). | Impossibile caricare la pagina della mappa ({0}). | Impossible de charger la page de la carte ({0}). |
+
+Judgment calls: "Home" is the operator's own location (grid square), not a
+home screen, hence "own position" wording rather than Start/Inicio. On
+Windows the footer note starts lower-case, as it follows "·" there.
+

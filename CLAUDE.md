@@ -4027,6 +4027,23 @@ WebSDR differences are in their own bullet at the end.
   Kiwi's own link code, not yet tried against a real converter Kiwi.
   Distance sort uses `StationSettings.gridSquare` (`Maidenhead`); with no
   grid set it sorts by name and shows a hint.
+- **Stations map (Mac + Windows, 2026-12-08; Mac checked in the built
+  app against the live list — clusters, pin card, Use Station, search
+  refit, home pin; Windows written on the Mac without a .NET SDK, not yet
+  built or run; iPad unchanged, user decision)**: a List/Map switch in the
+  KiwiSDR tab (`webSDR.kiwiDirectoryLayout`; Windows
+  `AppSettings.KiwiDirectoryShowsMap`), after OutpostSDR's directory map.
+  Same search/filter results; a pin per station with a position (green
+  free, red full, grey no count, star glyph for a favorite), the grid
+  square as a Home pin, nearby pins grouped into counts (click zooms in);
+  refits 450 ms after the search/filters change. Selection is the table's,
+  so the footer's Use Station works; a card (Mac) / popup (Windows) has
+  the star and Use Station. Mac: `KiwiSDRDirectoryMap` (`MKMapView`
+  clustering, macOS-only in FTX1Core). Windows: `Assets/KiwiMap/index.html`
+  (Leaflet from `Assets/AprsMap/`, virtual host mapped to `Assets/`, own
+  56 px grid clustering — markercluster isn't vendored) driven by
+  `WebSdrStationsWindow` (messages `strings`/`stations`/`fit` in,
+  `select`/`choose`/`star` out).
 - **Record/Play (2026-09-24, `KiwiPageBridge`)**: Record drives the
   Kiwi page's *own* recorder, `toggle_or_set_rec(true/false)` (its "r"
   key), via `evaluateJavaScript` — the one place the app calls into the

@@ -1027,6 +1027,17 @@ itself on TX, and has the Stations list (KiwiSDR directory + websdr.org) and
 Favorites. Opened from the **WebSDR** button in the connection bar; works
 while disconnected too (it just has no rig frequency to follow).
 
+**Stations map (2026-12-08; not yet built or run)**: the KiwiSDR tab has a
+List/Map switch (remembered). The map is `Assets/KiwiMap/index.html` — the
+APRS map's vendored Leaflet over OpenStreetMap tiles, through a WebView2
+virtual host mapped to `Assets/` so it can load `../AprsMap/leaflet.js`. It
+shows the same filtered stations (green free, red full, grey unknown, gold
+ring for favorites), your grid square as Home, groups nearby stations into
+counts on a 56 px grid (click a group to zoom in), and refits 450 ms after
+the search or a filter changes. Clicking a station selects it in the table
+(so Use Station works) and opens a popup with the star and Use Station.
+The Mac's version is `KiwiSDRDirectoryMap.swift` (MapKit).
+
 - Same logic and decisions as the Mac, file for file:
   `Services/WebSdrFollowModel.cs` (WebSDRFollowModel), `Services/SdrPageBridge.cs`
   (SDRPageBridge, with the page JavaScript copied unchanged),

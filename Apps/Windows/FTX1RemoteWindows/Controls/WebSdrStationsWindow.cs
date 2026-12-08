@@ -1,9 +1,11 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
+using System.Text.Json;
 using FTX1RemoteWindows.Models;
 using FTX1RemoteWindows.Services;
 using FTX1RemoteWindows.Settings;
 using Microsoft.UI;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Markup;
@@ -54,6 +56,21 @@ public sealed class WebSdrStationsWindow : Window
     private readonly Button _refreshButton = new();
     private readonly ProgressRing _refreshRing = new() { IsActive = false, Width = 16, Height = 16 };
     private readonly Button _useButton = new() { Content = Loc.S("webSdrStationsWindow.useStation"), Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
+
+    // The KiwiSDR tab's Map view (Assets/KiwiMap/index.html): built the
+    // first time Map is picked. Shows the same filtered rows as the table
+    // and shares its selection, so Use Station works from either.
+    private const string MapHost = "kiwi-map.ftx1remote.example";
+    private readonly SelectorBar _layoutBar = new();
+    private readonly Grid _mapPanel = new() { Visibility = Visibility.Collapsed };
+    private WebView2? _mapView;
+    private CoreWebView2? _mapCore;
+    private bool _mapLoaded;
+    private List<Row> _rows = [];
+    /// Search + filters the map last fitted to; a change refits once typing
+    /// pauses (_fitTimer).
+    private string? _fittedKey;
+    private DispatcherQueueTimer? _fitTimer;
 
     /// Sort column and direction. Nearest first when the operator's grid
     /// square is set; otherwise every distance is "—", so by name.
@@ -129,6 +146,8 @@ public sealed class WebSdrStationsWindow : Window
             _model.Changed -= ModelChanged;
             _directory.Changed -= RebuildRows;
             _orgTab?.Dispose();
+            _fitTimer?.Stop();
+            _mapView?.Close();
         };
         ShowTab(AppSettings.WebSdrStationsTab);
         _favoriteIds = _model.Favorites.Select(f => f.Id).ToHashSet();
@@ -172,6 +191,7 @@ public sealed class WebSdrStationsWindow : Window
             else
             {
                 RefreshStars();
+                PushMap();
             }
         }
     }
@@ -204,7 +224,23 @@ public sealed class WebSdrStationsWindow : Window
             filterBar.Children.Add(box);
         }
         filterBar.Children.Add(_gridHint);
-        _kiwiTab.Children.Add(filterBar);
+        var topBar = new Grid { ColumnSpacing = 12 };
+        topBar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        topBar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        topBar.Children.Add(filterBar);
+        _layoutBar.Items.Add(new SelectorBarItem { Text = Loc.S("webSdrStationsWindow.layoutList"), Tag = false, IsSelected = !AppSettings.KiwiDirectoryShowsMap });
+        _layoutBar.Items.Add(new SelectorBarItem { Text = Loc.S("webSdrStationsWindow.layoutMap"), Tag = true, IsSelected = AppSettings.KiwiDirectoryShowsMap });
+        _layoutBar.SelectionChanged += (bar, _) =>
+        {
+            if (bar.SelectedItem?.Tag is bool map)
+            {
+                AppSettings.KiwiDirectoryShowsMap = map;
+                ShowLayout();
+            }
+        };
+        Grid.SetColumn(_layoutBar, 1);
+        topBar.Children.Add(_layoutBar);
+        _kiwiTab.Children.Add(topBar);
 
         foreach (var width in Columns.Select(c => c.Width))
         {
@@ -220,6 +256,9 @@ public sealed class WebSdrStationsWindow : Window
             "<DataTemplate xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\"><Grid ColumnSpacing=\"10\" /></DataTemplate>");
         _list.ContainerContentChanging += List_ContainerContentChanging;
         _list.SelectionChanged += (_, _) => _useButton.IsEnabled = _list.SelectedItem is Row;
+        Grid.SetRow(_mapPanel, 1);
+        Grid.SetRowSpan(_mapPanel, 2);
+        _kiwiTab.Children.Add(_mapPanel);
         // Double-click chooses too — it still only fills the host field.
         _list.DoubleTapped += (_, _) => ChooseSelected();
         Grid.SetRow(_list, 2);
@@ -255,6 +294,201 @@ public sealed class WebSdrStationsWindow : Window
         footer.Children.Add(rightFooter);
         Grid.SetRow(footer, 3);
         _kiwiTab.Children.Add(footer);
+        ShowLayout();
+    }
+
+    private static bool ShowsMap => AppSettings.KiwiDirectoryShowsMap;
+
+    private void ShowLayout()
+    {
+        var map = ShowsMap;
+        _header.Visibility = map ? Visibility.Collapsed : Visibility.Visible;
+        _list.Visibility = map ? Visibility.Collapsed : Visibility.Visible;
+        _mapPanel.Visibility = map ? Visibility.Visible : Visibility.Collapsed;
+        if (map && _mapView is null)
+        {
+            _mapView = new WebView2();
+            _mapPanel.Children.Add(_mapView);
+            _ = InitMapAsync();
+        }
+        else if (map)
+        {
+            PushMap();
+        }
+        UpdateFooter(_rows.Count);
+    }
+
+    private async Task InitMapAsync()
+    {
+        if (_mapView is not { } view)
+        {
+            return;
+        }
+        try
+        {
+            await view.EnsureCoreWebView2Async(await SdrWebViewEnvironment.GetAsync());
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write($"kiwi-map: WebView2 failed to start: {ex.Message}");
+            ShowMapError(Loc.F("webSdrStationsWindow.theWebViewCouldnt", ex.Message));
+            return;
+        }
+        var core = view.CoreWebView2;
+        _mapCore = core;
+        // OpenStreetMap's tile usage policy wants an identifying user agent.
+        core.Settings.UserAgent = $"{core.Settings.UserAgent} FTX1RemoteWindows/{UpdateChecker.CurrentVersionText}";
+        core.Settings.AreDevToolsEnabled = false;
+        core.Settings.AreDefaultContextMenusEnabled = false;
+        // The whole Assets folder, so the page can use the APRS map's
+        // vendored Leaflet (../AprsMap/).
+        core.SetVirtualHostNameToFolderMapping(MapHost,
+            Path.Combine(AppContext.BaseDirectory, "Assets"),
+            CoreWebView2HostResourceAccessKind.DenyCors);
+        // The attribution's OpenStreetMap link opens in the default browser.
+        core.NavigationStarting += (_, args) =>
+        {
+            if (Uri.TryCreate(args.Uri, UriKind.Absolute, out var url) && url.Host != MapHost)
+            {
+                args.Cancel = true;
+                WebSdrWindow.OpenExternally(args.Uri);
+            }
+        };
+        core.NewWindowRequested += (_, args) =>
+        {
+            args.Handled = true;
+            WebSdrWindow.OpenExternally(args.Uri);
+        };
+        core.WebMessageReceived += MapMessageReceived;
+        core.NavigationCompleted += (_, args) =>
+        {
+            if (args.IsSuccess)
+            {
+                _mapLoaded = true;
+                core.PostWebMessageAsJson(JsonSerializer.Serialize(new
+                {
+                    type = "strings",
+                    useStation = Loc.S("webSdrStationsWindow.useStation"),
+                    home = Loc.S("webSdrStationsWindow.mapHome"),
+                    users = Loc.S("webSdrStationsWindow.users"),
+                    addFavorite = Loc.S("common.addToFavorites"),
+                    removeFavorite = Loc.S("common.removeFromFavorites"),
+                }));
+                _fittedKey = null;
+                PushMap();
+            }
+            else if (args.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled)
+            {
+                AppLog.Write($"kiwi-map: page failed to load: {args.WebErrorStatus}");
+                ShowMapError(Loc.F("webSdrStationsWindow.mapPageFailed", args.WebErrorStatus));
+            }
+        };
+        core.Navigate($"https://{MapHost}/KiwiMap/index.html");
+    }
+
+    private void ShowMapError(string message)
+    {
+        _mapPanel.Children.Add(new TextBlock
+        {
+            Text = message,
+            TextWrapping = TextWrapping.Wrap,
+            TextAlignment = TextAlignment.Center,
+            Foreground = new SolidColorBrush(Colors.Gray),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            MaxWidth = 460,
+        });
+    }
+
+    /// The page's select / choose / star messages, by station id.
+    private void MapMessageReceived(CoreWebView2 sender, CoreWebView2WebMessageReceivedEventArgs args)
+    {
+        string? type, id;
+        try
+        {
+            using var doc = JsonDocument.Parse(args.WebMessageAsJson);
+            type = doc.RootElement.GetProperty("type").GetString();
+            id = doc.RootElement.TryGetProperty("id", out var idElement) && idElement.ValueKind == JsonValueKind.String
+                ? idElement.GetString()
+                : null;
+        }
+        catch (Exception)
+        {
+            return;
+        }
+        var row = id is null ? null : _rows.FirstOrDefault(r => r.Station.Id == id);
+        switch (type)
+        {
+            case "select":
+                _list.SelectedItem = row;
+                _useButton.IsEnabled = row is not null;
+                break;
+            case "choose" when row is not null:
+                _list.SelectedItem = row;
+                // Not from inside the web view's own callback: choosing
+                // closes the window, which closes the web view.
+                DispatcherQueue.TryEnqueue(ChooseSelected);
+                break;
+            case "star" when row is not null:
+                _model.ToggleFavorite(row.Station);
+                break;
+        }
+    }
+
+    private string FitKey => $"{_search.Text.Trim()}|{_coversBox.IsChecked}|{_hideFullBox.IsChecked}|{_favoritesOnlyBox.IsChecked}|{_directory.Stations.Count == 0}";
+
+    /// Sends the filtered stations with a position to the map (all of
+    /// them, each time — the list changes only on a filter, a star or a
+    /// refresh), and refits once the search/filters have held for a moment.
+    private void PushMap()
+    {
+        if (!ShowsMap || _mapCore is null || !_mapLoaded)
+        {
+            return;
+        }
+        var message = new
+        {
+            type = "stations",
+            home = Home is { } h ? new { lat = h.Latitude, lon = h.Longitude } : null,
+            selected = (_list.SelectedItem as Row)?.Station.Id,
+            stations = _rows
+                .Where(r => r.Station.Latitude is not null && r.Station.Longitude is not null)
+                .Select(r => new
+                {
+                    id = r.Station.Id,
+                    name = r.Station.Name,
+                    loc = r.Station.Location,
+                    lat = r.Station.Latitude!.Value,
+                    lon = r.Station.Longitude!.Value,
+                    users = r.Station.Users,
+                    max = r.Station.UsersMax,
+                    snr = r.Station.Snr,
+                    bands = r.Station.BandsDescription,
+                    antenna = r.Station.Antenna,
+                    km = r.DistanceKm,
+                    fav = IsFavorite(r.Station),
+                }),
+        };
+        _mapCore.PostWebMessageAsJson(JsonSerializer.Serialize(message));
+
+        if (FitKey == _fittedKey)
+        {
+            return;
+        }
+        if (_fitTimer is null)
+        {
+            _fitTimer = DispatcherQueue.CreateTimer();
+            _fitTimer.IsRepeating = false;
+            _fitTimer.Tick += (_, _) =>
+            {
+                _fittedKey = FitKey;
+                _mapCore?.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "fit" }));
+            };
+        }
+        _fitTimer.Stop();
+        // The first fit (the map opening) needn't wait for typing to pause.
+        _fitTimer.Interval = TimeSpan.FromMilliseconds(_fittedKey is null ? 1 : 450);
+        _fitTimer.Start();
     }
 
     private static StackPanel IconText(string glyph, string text)
@@ -347,8 +581,10 @@ public sealed class WebSdrStationsWindow : Window
             _list.SelectedItem = again;
         }
         _useButton.IsEnabled = _list.SelectedItem is Row;
+        _rows = rows;
         UpdateEmptyState(rows.Count);
         UpdateFooter(rows.Count);
+        PushMap();
     }
 
     private int Compare(Row a, Row b) => _sortColumn switch
@@ -404,6 +640,10 @@ public sealed class WebSdrStationsWindow : Window
             parts.Add(Loc.F("webSdrStationsWindow.updatedX", Relative(DateTime.Now - fetchedAt)));
         }
         parts.Add(Loc.S("webSdrStationsWindow.listFromLinkfanel"));
+        if (ShowsMap)
+        {
+            parts.Add(Loc.S("webSdrStationsWindow.mapNoPositionNote"));
+        }
         _summary.Text = string.Join(" · ", parts);
         var refreshFailed = _directory.State == KiwiSdrDirectory.LoadState.Failed && _directory.Stations.Count > 0;
         _failure.Text = refreshFailed ? _directory.FailureMessage ?? "" : "";

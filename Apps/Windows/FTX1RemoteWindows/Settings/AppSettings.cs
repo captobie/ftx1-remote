@@ -128,6 +128,7 @@ public static class AppSettings
         public List<WebSdrFavorite> WebSdrFavorites { get; set; } = [];
         public string? WebSdrDirectoryETag { get; set; }
         public SdrPlatform WebSdrStationsTab { get; set; } = SdrPlatform.KiwiSdr;
+        public bool KiwiDirectoryShowsMap { get; set; }
         public bool MainMutedByWebSdr { get; set; }
         public bool SubMutedByFreeDv { get; set; }
         public bool CheckForUpdatesAtLaunch { get; set; } = true;
@@ -840,6 +841,17 @@ public static class AppSettings
         set
         {
             _cache.WebSdrStationsTab = value;
+            Save();
+        }
+    }
+
+    /// The Stations window's KiwiSDR tab shows the map rather than the table.
+    public static bool KiwiDirectoryShowsMap
+    {
+        get => _cache.KiwiDirectoryShowsMap;
+        set
+        {
+            _cache.KiwiDirectoryShowsMap = value;
             Save();
         }
     }

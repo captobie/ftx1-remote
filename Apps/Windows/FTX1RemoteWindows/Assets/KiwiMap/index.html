@@ -1,0 +1,223 @@
+<!doctype html>
+<!--
+  The KiwiSDR stations map (Controls/WebSdrStationsWindow.cs, the KiwiSDR
+  tab's Map view): Leaflet over OpenStreetMap's standard tiles, served from
+  the app's Assets folder through a WebView2 virtual host, using the APRS
+  map's vendored Leaflet 1.9.4 (../AprsMap/).
+
+  Window → page: {type: "strings", ...} once, {type: "stations", stations,
+  home, selected}, {type: "fit"}.
+  Page → window: {type: "select", id|null}, {type: "choose", id},
+  {type: "star", id}.
+
+  Nearby stations group into counts (a grid of 56 px cells, redone on each
+  zoom; Leaflet has no clustering of its own and the markercluster plugin
+  isn't vendored); clicking a group zooms in on it. The selected station is
+  always drawn on its own. Text from the directory only ever goes in
+  through textContent.
+-->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../AprsMap/leaflet.css">
+<style>
+  html, body, #map { height: 100%; margin: 0; }
+  body { font-family: "Segoe UI", sans-serif; }
+  .cluster {
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%; border: 2px solid #fff; color: #fff;
+    font: 600 12px "Segoe UI", sans-serif;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  }
+  .home-label {
+    background: rgba(255, 255, 255, 0.9); border: none; box-shadow: none;
+    padding: 0 4px; font: 600 11px "Segoe UI", sans-serif;
+  }
+  .home-label::before { display: none; }
+  .popup-name { font-weight: 600; font-size: 14px; max-width: 300px; }
+  .popup-line { color: #555; font-size: 12px; margin-top: 2px; max-width: 300px; overflow-wrap: anywhere; }
+  .popup-full { color: #c00; }
+  .popup-buttons { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+  .popup-buttons button {
+    font: 13px "Segoe UI", sans-serif; padding: 4px 12px; border-radius: 4px;
+    border: 1px solid #bbb; background: #f6f6f6; cursor: pointer;
+  }
+  .popup-buttons button.use { background: #0067c0; border-color: #0067c0; color: #fff; }
+  .popup-buttons button.star { padding: 2px 8px; font-size: 15px; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<script src="../AprsMap/leaflet.js"></script>
+<script>
+  // The table's Users colours: green with a free channel, red when full,
+  // grey when the listing gives no channel count.
+  const colors = { free: "#1f9d3a", full: "#d42a2a", unknown: "#8a8a8a" };
+  const cellPx = 56;
+
+  let strings = { useStation: "Use Station", home: "Home", users: "Users",
+                  addFavorite: "Add to Favorites", removeFavorite: "Remove from Favorites" };
+  let stations = [];
+  let home = null;
+  let selected = null;
+  let redrawing = false;
+
+  const map = L.map("map", { worldCopyJump: true, preferCanvas: true }).setView([30, 0], 2);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+  }).addTo(map);
+  L.control.scale().addTo(map);
+  const layer = L.layerGroup().addTo(map);
+
+  function post(msg) { window.chrome.webview.postMessage(msg); }
+
+  function colorOf(s) {
+    if (!s.max) return colors.unknown;
+    return s.users >= s.max ? colors.full : colors.free;
+  }
+
+  function line(className, text) {
+    const div = document.createElement("div");
+    div.className = className;
+    div.textContent = text;
+    return div;
+  }
+
+  function popupContent(s) {
+    const div = document.createElement("div");
+    div.appendChild(line("popup-name", s.name));
+    const place = [s.loc, s.km != null ? Math.round(s.km) + " km" : null].filter(x => x).join("  ·  ");
+    if (place) div.appendChild(line("popup-line", place));
+    const users = line("popup-line" + (s.max && s.users >= s.max ? " popup-full" : ""),
+      strings.users + " " + s.users + "/" + s.max
+      + "  ·  SNR " + (s.snr != null ? s.snr + " dB" : "—") + "  ·  " + s.bands);
+    div.appendChild(users);
+    if (s.antenna) div.appendChild(line("popup-line", s.antenna));
+    const buttons = document.createElement("div");
+    buttons.className = "popup-buttons";
+    const star = document.createElement("button");
+    star.className = "star";
+    star.textContent = s.fav ? "★" : "☆";
+    star.title = s.fav ? strings.removeFavorite : strings.addFavorite;
+    star.style.color = s.fav ? "#d4a017" : "#777";
+    star.onclick = () => post({ type: "star", id: s.id });
+    const use = document.createElement("button");
+    use.className = "use";
+    use.textContent = strings.useStation;
+    use.onclick = () => post({ type: "choose", id: s.id });
+    buttons.appendChild(star);
+    buttons.appendChild(use);
+    div.appendChild(buttons);
+    return div;
+  }
+
+  function stationMarker(s) {
+    const isSelected = s.id === selected;
+    const marker = L.circleMarker([s.lat, s.lon], {
+      radius: isSelected ? 9 : (s.fav ? 8 : 6),
+      weight: isSelected ? 3 : 2,
+      color: isSelected ? "#0067c0" : (s.fav ? "#d4a017" : "#fff"),
+      fillColor: colorOf(s),
+      fillOpacity: 0.95,
+    });
+    marker.bindTooltip(s.name, { direction: "top", offset: [0, -6] });
+    marker.bindPopup(() => popupContent(s), { autoPan: true });
+    marker.on("click", () => {
+      if (selected !== s.id) {
+        selected = s.id;
+        post({ type: "select", id: s.id });
+        draw();
+      }
+    });
+    marker.on("popupclose", () => {
+      if (!redrawing && selected === s.id) {
+        selected = null;
+        post({ type: "select", id: null });
+        draw();
+      }
+    });
+    return marker;
+  }
+
+  function clusterMarker(members) {
+    let lat = 0, lon = 0;
+    for (const s of members) { lat += s.lat; lon += s.lon; }
+    const anyFree = members.some(s => s.max && s.users < s.max);
+    const size = members.length < 10 ? 26 : members.length < 100 ? 32 : 38;
+    const icon = L.divIcon({
+      className: "",
+      html: '<div class="cluster" style="width:' + size + 'px;height:' + size + 'px;background:'
+        + (anyFree ? colors.free : colors.full) + '">' + members.length + "</div>",
+      iconSize: [size, size],
+    });
+    const marker = L.marker([lat / members.length, lon / members.length], { icon });
+    marker.on("click", () => {
+      const bounds = L.latLngBounds(members.map(s => [s.lat, s.lon]));
+      if (bounds.getNorthEast().equals(bounds.getSouthWest())) {
+        map.setView(bounds.getCenter(), Math.min(map.getZoom() + 3, 18));
+      } else {
+        map.fitBounds(bounds.pad(0.3), { maxZoom: 18 });
+      }
+    });
+    return marker;
+  }
+
+  function draw() {
+    redrawing = true;
+    layer.clearLayers();
+    const zoom = map.getZoom();
+    const cells = new Map();
+    let selectedStation = null;
+    for (const s of stations) {
+      if (s.id === selected) { selectedStation = s; continue; }
+      const p = map.project([s.lat, s.lon], zoom);
+      const key = Math.floor(p.x / cellPx) + ":" + Math.floor(p.y / cellPx);
+      const cell = cells.get(key);
+      if (cell) cell.push(s); else cells.set(key, [s]);
+    }
+    for (const members of cells.values()) {
+      (members.length === 1 ? stationMarker(members[0]) : clusterMarker(members)).addTo(layer);
+    }
+    if (home) {
+      L.circleMarker([home.lat, home.lon], {
+        radius: 7, weight: 2, color: "#fff", fillColor: "#1e6fd9", fillOpacity: 1,
+      }).bindTooltip(strings.home, { permanent: true, direction: "right", offset: [8, 0], className: "home-label" })
+        .addTo(layer);
+    }
+    if (selectedStation) {
+      const marker = stationMarker(selectedStation).addTo(layer);
+      marker.openPopup();
+    }
+    redrawing = false;
+  }
+
+  // One station → a few hundred km across; several → their bounds.
+  function fit() {
+    if (stations.length === 0) return;
+    if (stations.length === 1) {
+      map.setView([stations[0].lat, stations[0].lon], 7);
+      return;
+    }
+    map.fitBounds(L.latLngBounds(stations.map(s => [s.lat, s.lon])).pad(0.1), { maxZoom: 9 });
+  }
+
+  map.on("zoomend", draw);
+
+  window.chrome.webview.addEventListener("message", e => {
+    const msg = e.data;
+    if (msg.type === "strings") {
+      strings = Object.assign(strings, msg);
+    } else if (msg.type === "stations") {
+      stations = msg.stations;
+      home = msg.home;
+      selected = msg.selected;
+      draw();
+    } else if (msg.type === "fit") {
+      fit();
+    }
+  });
+</script>
+</body>
+</html>
