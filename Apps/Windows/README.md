@@ -1027,7 +1027,7 @@ itself on TX, and has the Stations list (KiwiSDR directory + websdr.org) and
 Favorites. Opened from the **WebSDR** button in the connection bar; works
 while disconnected too (it just has no rig frequency to follow).
 
-**Stations map (2026-12-08; not yet built or run)**: the KiwiSDR tab has a
+**Stations map (2026-12-08; built and checked working on the PC by the user)**: the KiwiSDR tab has a
 List/Map switch (remembered). The map is `Assets/KiwiMap/index.html` — the
 APRS map's vendored Leaflet over OpenStreetMap tiles, through a WebView2
 virtual host mapped to `Assets/` so it can load `../AprsMap/leaflet.js`. It

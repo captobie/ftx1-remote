@@ -4029,8 +4029,8 @@ WebSDR differences are in their own bullet at the end.
   grid set it sorts by name and shows a hint.
 - **Stations map (Mac + Windows, 2026-12-08; Mac checked in the built
   app against the live list — clusters, pin card, Use Station, search
-  refit, home pin; Windows written on the Mac without a .NET SDK, not yet
-  built or run; iPad unchanged, user decision)**: a List/Map switch in the
+  refit, home pin; Windows written on the Mac, then built and seen working
+  on the PC by the user the same day; iPad unchanged, user decision)**: a List/Map switch in the
   KiwiSDR tab (`webSDR.kiwiDirectoryLayout`; Windows
   `AppSettings.KiwiDirectoryShowsMap`), after OutpostSDR's directory map.
   Same search/filter results; a pin per station with a position (green
