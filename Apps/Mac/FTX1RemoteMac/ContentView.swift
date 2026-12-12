@@ -759,7 +759,7 @@ private struct ToolWindowButtons: View {
 /// TUNE: keys a tone for an external auto-tuner (ATU-100 Plus); press again
 /// to stop. Its own view so the per-second countdown re-renders only this
 /// button, not `ContentView`.
-private struct TuneButton: View {
+struct TuneButton: View {
     @ObservedObject var tune: TuneTone
     let blockReason: String?
 

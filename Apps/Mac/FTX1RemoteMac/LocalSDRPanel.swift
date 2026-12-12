@@ -232,7 +232,7 @@ struct LocalSDRPanel<Header: View>: View {
 /// Appearance → S-Meter), with the dBm reading and the ADC overload flag
 /// beside it. S9 = −73 dBm, 6 dB per unit (the HF convention — the Kiwi
 /// covers 0–30 MHz), so the face's dB-over-S9 is dBm + 73.
-private struct LocalSDRMeterView: View {
+struct LocalSDRMeterView: View {
     @ObservedObject var meter: LocalSDRMeterStore
     @AppStorage(AppearanceSettings.sMeterStyleKey) private var style: SMeterStyle = .lighted
 

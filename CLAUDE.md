@@ -3664,6 +3664,43 @@ then the iPad pane, Windows later.
   closing the Kiwi's sockets. Not yet: decoders from the native view,
   Record, the own Kiwi via the WebSDR window (keychain), MAIN mute.
 
+## Integrated View (Mac, phase 1, 2026-12-12; built, Mac + iPad builds and the localization check pass, then tested live by the user the same day, working)
+
+User request: one window where the operator's own KiwiSDR receives and the
+FTX-1 transmits, with the important menu functions; free to reimagine the
+UI. Tools → **Integrated View** (`Window(id: "integrated")`,
+`IntegratedView.swift`), shown only while Settings → Devices has a Kiwi
+(`IntegratedViewMenuItem`; the window itself says to set one otherwise).
+Not among the main window's tool buttons (user decision, for now). User
+decisions: native Kiwi only, and only the Settings → Devices one.
+
+- **Model**: the Kiwi's dial is the receive frequency, the rig's MAIN the
+  transmit frequency (`RigState.transmitFrequencyHz` shown as TX). Phase 1
+  is **Locked**: its own `LocalSDRModel.mac(hub:audibleSource: .localSDR,
+  lockedRigLink: true)` — `lockedRigLink` keeps Follow and Tune rig on and
+  doesn't save them, so the SDR window's choices are untouched. Band and
+  mode go to the rig; the Kiwi follows.
+- **One Kiwi session at a time** with the SDR window (`KiwiSessionArbiter`,
+  `HubService.kiwiSessions`): connecting in one disconnects the other (both
+  play the Kiwi, feed `webSDRSource` and mute MAIN, and each would take a
+  Kiwi channel). The Integrated View says so when it's taken over. Chosen
+  over sharing one `LocalSDRModel`, which `WebSDRFollowModel` owns and
+  drives for any host.
+- **Layout**: top bar (rig/Kiwi status, Kiwi Connect, Record); Receive
+  column (Kiwi meter, volume/mute, Mute on TX, Follow width, Spots,
+  Receiver controls); the waterfall with a dial strip (RX and TX digits,
+  steps, kHz field, link line, band, mode); Transmit column (TX meter,
+  hold PTT, TUNE, TX side, RF POWER slider ±1 W, Enable Transmit, the
+  block reason). The root observes only the Kiwi model; the hub is
+  observed by the dial strip and the transmit column. Minimum 1280×760.
+  `TuneButton` and `LocalSDRMeterView` are no longer private.
+- **Next** (the plan agreed): phase 2 — a TX marker on the waterfall and
+  Locked/Offset/Free link modes, ⌥-click/drag TX, Space PTT; phase 3 —
+  the transmit-side MENU items by mode (SSB: MIC GAIN, PROC, MIC EQ, AMC,
+  VOX, MONI, TXW; CW: speed, BK-IN, delay, pitch, keyer; FM: shift, tone,
+  DG-ID; always ANT TUNE/ANT/MOX/TX CLAR), pulled out of `MenuPageView`
+  as shared controls; phase 4 — docked decoders, then iPad/Windows.
+
 ## 3D panadapter in the SDR view (Mac + iPad, 2026-12-04; unit-tested, Mac and iPad built, seen in the Debug Mac app against the user's Kiwi — not yet tried by the user or on the iPad)
 
 User request (a stacked-trace 3D panadapter like AetherSDR's). The SDR

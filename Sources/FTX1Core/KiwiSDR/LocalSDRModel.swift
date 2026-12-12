@@ -166,7 +166,7 @@ public final class LocalSDRModel: ObservableObject {
     @Published public var followRig: Bool {
         didSet {
             guard followRig != oldValue else { return }
-            SettingsStore.defaults.set(followRig, forKey: Keys.followRig)
+            if !lockedRigLink { SettingsStore.defaults.set(followRig, forKey: Keys.followRig) }
             if followRig, let rigTarget {
                 follow(rigTarget)
             } else {
@@ -184,7 +184,7 @@ public final class LocalSDRModel: ObservableObject {
     @Published public var tuneRig: Bool {
         didSet {
             guard tuneRig != oldValue else { return }
-            SettingsStore.defaults.set(tuneRig, forKey: Keys.tuneRig)
+            if !lockedRigLink { SettingsStore.defaults.set(tuneRig, forKey: Keys.tuneRig) }
             if !tuneRig { cancelRigSend(); link.reset(); rigLinkNote = nil }
         }
     }
@@ -242,6 +242,9 @@ public final class LocalSDRModel: ObservableObject {
     /// MyKiwiSDR, `.webSDR` for the WebSDR window's native Kiwi view).
     private let audibleSource: SDRAudioSource
     private let makeRecordingWriter: LocalSDRRecordingWriterFactory?
+    /// Follow and Tune rig start on and aren't saved (the Mac's Integrated
+    /// View, where the Kiwi is the rig's receiver); else the saved choices.
+    public let lockedRigLink: Bool
 
     private weak var rigHost: SDRRigHost?
     private weak var audioTap: LocalSDRAudioTap?
@@ -274,8 +277,10 @@ public final class LocalSDRModel: ObservableObject {
     public init(rigHost: SDRRigHost?, audioTap: LocalSDRAudioTap? = nil, logSubsystem: String,
                 audibleSource: SDRAudioSource = .localSDR,
                 configurePlayback: ((AudioPlaybackEngine) -> Void)? = nil,
-                makeRecordingWriter: LocalSDRRecordingWriterFactory? = nil) {
+                makeRecordingWriter: LocalSDRRecordingWriterFactory? = nil,
+                lockedRigLink: Bool = false) {
         self.rigHost = rigHost
+        self.lockedRigLink = lockedRigLink
         self.audibleSource = audibleSource
         self.audioTap = audioTap
         self.logSubsystem = logSubsystem
@@ -293,8 +298,8 @@ public final class LocalSDRModel: ObservableObject {
         receiver = Self.savedReceiver()
         preferredZoom = defaults.object(forKey: Keys.waterfallZoom) as? Int ?? 8
         followRigWidth = defaults.bool(forKey: Keys.followRigWidth)
-        followRig = defaults.object(forKey: Keys.followRig) as? Bool ?? true
-        tuneRig = defaults.object(forKey: Keys.tuneRig) as? Bool ?? true
+        followRig = lockedRigLink || (defaults.object(forKey: Keys.followRig) as? Bool ?? true)
+        tuneRig = lockedRigLink || (defaults.object(forKey: Keys.tuneRig) as? Bool ?? true)
         muteOnTransmit = defaults.object(forKey: Keys.muteOnTransmit) as? Bool ?? true
     }
 

@@ -6,15 +6,17 @@ import os
 /// The Mac's side of the shared `LocalSDRModel`: the hub is the rig host,
 /// `HubService.webSDRSource` the decoders' SDR source, and recordings are
 /// WAV files in the Recordings folder named "… KiwiSDR". The SDR window's
-/// native Kiwi view; it holds MAIN's mute as the SDR (`.webSDR`).
+/// native Kiwi view; it holds MAIN's mute as the SDR (`.webSDR`). The
+/// Integrated View's passes `.localSDR` and a locked rig link.
 extension LocalSDRModel {
-    static func mac(hub: HubService?) -> LocalSDRModel {
+    static func mac(hub: HubService?, audibleSource: SDRAudioSource = .webSDR,
+                    lockedRigLink: Bool = false) -> LocalSDRModel {
         let recordingName = "KiwiSDR"
         return LocalSDRModel(
             rigHost: hub,
             audioTap: hub?.webSDRSource,
             logSubsystem: "com.ftx1remote.mac",
-            audibleSource: .webSDR,
+            audibleSource: audibleSource,
             configurePlayback: { engine in
                 engine.setOutputDevice(AudioOutputDeviceLister.deviceID(forUID: AudioOutputSettings.deviceUID))
             },
@@ -29,7 +31,8 @@ extension LocalSDRModel {
                 Logger(subsystem: "com.ftx1remote.mac", category: "kiwisdr")
                     .notice("recording to \(url.lastPathComponent, privacy: .public)")
                 return SDRAudioFileWriter(url: url)
-            })
+            },
+            lockedRigLink: lockedRigLink)
     }
 }
 
