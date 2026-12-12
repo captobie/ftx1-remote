@@ -3122,7 +3122,7 @@ is running and listening.
   responding" toast; Settings shows the last request. Wavelog sends "rtty"
   for most digital spots, FT8 included, so those put the rig in RTTY.
 
-## WPSD live caller from the JSON API (Mac + iPad, 2026-12-12; unit-tested, both apps built, endpoint timed against the user's hotspot — not yet seen in the VFO box on air)
+## WPSD live caller from the JSON API (Mac + iPad + Windows, 2026-12-12; Mac/iPad unit-tested and built, endpoint timed against the user's hotspot — not yet seen in the VFO box on air; Windows written on the Mac without a .NET SDK, not yet built or tested)
 
 The C4FM callsign in the VFO boxes (`WPSDCallsignMonitor`, Mac hub and iPad
 Pi direct) now reads WPSD's documented JSON last-heard API,
@@ -3142,7 +3142,12 @@ request, and every PHP page forces one shared session
 (`session_id('wpsdsession')` in `mmdvmhost/tools.php`), so all clients'
 requests — this app's and any open dashboard's — run one at a time. The
 reflector still comes from `repeaterinfo.php` (~0.73 s, every 30 s).
-Windows has its own WPSD reader, unchanged. WPSD's code is GPL-3 (and its
+Windows: the same in `Services/WpsdCallsignMonitor.cs`, the parsers moved
+to `Services/WpsdPages.cs` (no settings types, so the test project links
+it; `WpsdPagesTests` = the Swift cases), caller default 1 s
+(`AppSettings.WpsdCallerSecondsSetting`). Windows writes every setting to
+settings.json on Save, so an install whose Settings were ever saved keeps
+3 s until Restore Defaults or a manual change. WPSD's code is GPL-3 (and its
 author asks that it not be mirrored to GitHub): call its HTTP endpoints,
 copy none of it. Possible next steps evaluated the same day: a WPSD
 Control Panel window (YSF link/unlink via the admin form

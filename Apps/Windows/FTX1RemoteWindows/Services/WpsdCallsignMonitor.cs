@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using FTX1RemoteWindows.Settings;
 
 namespace FTX1RemoteWindows.Services;
@@ -7,8 +6,11 @@ namespace FTX1RemoteWindows.Services;
 /// (Pi-Star-family hotspot dashboard) for the callsign of whoever is
 /// transmitting through it right now and the YSF reflector it's linked to,
 /// on the assumption the hotspot is relaying that C4FM traffic to the rig
-/// over local RF. No CAT or rigctld involved — it scrapes the same
-/// undocumented, unauthenticated HTML fragments WPSD's own dashboard polls.
+/// over local RF. No CAT or rigctld involved: the live caller comes from
+/// WPSD's JSON last-heard API (`/api/`, since 2026-12-12; the HTML caller
+/// table before, still the fallback for a WPSD without it), the reflector
+/// from the HTML fragment WPSD's own dashboard polls — unauthenticated.
+/// The parsers are in WpsdPages.cs.
 ///
 /// Updates are raised on a thread-pool thread; the caller marshals them to
 /// the UI. A failed or timed-out fetch raises nothing, so the displayed
@@ -18,9 +20,9 @@ namespace FTX1RemoteWindows.Services;
 public sealed class WpsdCallsignMonitor
 {
     /// Settings → Polling, read before each wait so a change applies from
-    /// the next fetch. Defaults 3 s / 30 s, the Mac's: slower than the
-    /// dashboard's own ~1 s cadence, since the hotspot (a Pi Zero 2 W)
-    /// spends ~0.7-3.3 s of PHP per request.
+    /// the next fetch. Defaults 1 s / 30 s, the Mac's: the JSON API answers
+    /// in ~0.23 s on the user's Pi Zero 2 W hotspot (the HTML caller table
+    /// it replaced took ~1 s, so this was 3 s before 2026-12-12).
     private static TimeSpan CallerInterval => TimeSpan.FromSeconds(AppSettings.WpsdCallerSeconds);
     private static TimeSpan ReflectorInterval => TimeSpan.FromSeconds(AppSettings.WpsdReflectorSeconds);
 
@@ -35,6 +37,9 @@ public sealed class WpsdCallsignMonitor
     private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(10) };
     private CancellationTokenSource? _cts;
     private string? _currentHost;
+    /// Set once the hotspot answers `/api/` with 404 (a WPSD from before the
+    /// API existed); from then on this host is read through the HTML table.
+    private volatile bool _usesLegacyCallerPage;
 
     /// No-op if already running against this exact host.
     public void Start(string host)
@@ -45,6 +50,7 @@ public sealed class WpsdCallsignMonitor
         }
         Stop();
         _currentHost = host;
+        _usesLegacyCallerPage = false;
         AppLog.Write($"wpsd: polling {host}");
         var cts = new CancellationTokenSource();
         _cts = cts;
@@ -83,39 +89,62 @@ public sealed class WpsdCallsignMonitor
 
     private async Task PollCallerAsync(string host, CancellationToken token)
     {
-        if (await FetchAsync($"http://{host}/mmdvmhost/caller_details_table.php", token).ConfigureAwait(false) is { } html
+        if (!_usesLegacyCallerPage)
+        {
+            // names/country off: both make WPSD grep its lookup files per row.
+            var (status, json) = await FetchAsync($"http://{host}/api/?limit=1&names=false&country=false", token, notFoundIsQuiet: true).ConfigureAwait(false);
+            if (status == 404)
+            {
+                AppLog.Write($"wpsd: {host} has no /api/, reading the caller table instead");
+                _usesLegacyCallerPage = true;
+            }
+            else
+            {
+                if (json is not null && !token.IsCancellationRequested && WpsdPages.LiveCallsignFromJson(json) is { } live)
+                {
+                    CallsignUpdated?.Invoke(live.Value);
+                }
+                return;
+            }
+        }
+        if ((await FetchAsync($"http://{host}/mmdvmhost/caller_details_table.php", token).ConfigureAwait(false)).Body is { } html
             && !token.IsCancellationRequested)
         {
-            CallsignUpdated?.Invoke(LiveCallsign(html));
+            CallsignUpdated?.Invoke(WpsdPages.LiveCallsignFromHtml(html));
         }
     }
 
     private async Task PollReflectorAsync(string host, CancellationToken token)
     {
-        if (await FetchAsync($"http://{host}/mmdvmhost/repeaterinfo.php", token).ConfigureAwait(false) is { } html
+        if ((await FetchAsync($"http://{host}/mmdvmhost/repeaterinfo.php", token).ConfigureAwait(false)).Body is { } html
             && !token.IsCancellationRequested)
         {
-            ReflectorUpdated?.Invoke(LinkedReflector(html));
+            ReflectorUpdated?.Invoke(WpsdPages.LinkedReflector(html));
         }
     }
 
-    /// The page body on a 200, null on anything else (logged at most once
-    /// per host until a fetch succeeds again, so an unreachable hotspot
-    /// doesn't write a line every 3 s).
+    /// The HTTP status (null if no answer) and the body on a 200, null body
+    /// on anything else. Failures are logged at most once per host until a
+    /// fetch succeeds again, so an unreachable hotspot doesn't write a line
+    /// every second; notFoundIsQuiet leaves a 404 to the caller.
     private bool _loggedFailure;
 
-    private async Task<string?> FetchAsync(string url, CancellationToken token)
+    private async Task<(int? Status, string? Body)> FetchAsync(string url, CancellationToken token, bool notFoundIsQuiet = false)
     {
         try
         {
             using var response = await _http.GetAsync(url, token).ConfigureAwait(false);
+            var status = (int)response.StatusCode;
             if (!response.IsSuccessStatusCode)
             {
-                LogFailure($"{url} answered {(int)response.StatusCode}");
-                return null;
+                if (!(notFoundIsQuiet && status == 404))
+                {
+                    LogFailure($"{url} answered {status}");
+                }
+                return (status, null);
             }
             _loggedFailure = false;
-            return await response.Content.ReadAsStringAsync(token).ConfigureAwait(false);
+            return (status, await response.Content.ReadAsStringAsync(token).ConfigureAwait(false));
         }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or UriFormatException or InvalidOperationException)
         {
@@ -123,7 +152,7 @@ public sealed class WpsdCallsignMonitor
             {
                 LogFailure($"{url} failed: {ex.Message}");
             }
-            return null;
+            return (null, null);
         }
     }
 
@@ -134,54 +163,5 @@ public sealed class WpsdCallsignMonitor
             _loggedFailure = true;
             AppLog.Write($"wpsd: {message}");
         }
-    }
-
-    private static readonly Regex TagPattern = new("<[^>]+>");
-    private static readonly Regex QrzCallsignPattern = new("qrz\\.com/db/([A-Za-z0-9]+)\"");
-    private static readonly Regex PillValuePattern = new("class=['\"]pill-value['\"]>([^<]*)<");
-
-    /// WPSD's "Current / Last Caller Details" table always shows the *last*
-    /// caller, so the row must also read Src "Net" (relayed from the network
-    /// to the radio, not the rig's own RF keying up) and have the live "TX
-    /// nn sec" cell (a finished call shows elapsed seconds instead). With
-    /// the tags stripped both conditions flatten to "Net TX" — WPSD's markup
-    /// doesn't reliably close the cells between them, so this doesn't parse
-    /// the table. Same logic as the Mac's liveCallsign(inCallerDetailsHTML:).
-    public static string? LiveCallsign(string html)
-    {
-        var flattened = TagPattern.Replace(html, " ");
-        if (!flattened.Contains("Net TX", StringComparison.Ordinal))
-        {
-            return null;
-        }
-        var match = QrzCallsignPattern.Match(html);
-        return match.Success ? match.Groups[1].Value : null;
-    }
-
-    /// The first "pill-value" in repeaterinfo.php's "YSF Status" sidebar
-    /// section (the Link pill, e.g. "US-KCWide"), up to the next section
-    /// title. "Not Linked" (how WPSD renders the other modes' unlinked
-    /// pills) or an empty value reads as none. Same logic as the Mac's
-    /// linkedReflector(inRepeaterInfoHTML:).
-    public static string? LinkedReflector(string html)
-    {
-        var start = html.IndexOf("YSF Status", StringComparison.Ordinal);
-        if (start < 0)
-        {
-            return null;
-        }
-        var section = html[(start + "YSF Status".Length)..];
-        var next = section.IndexOf("sidebar-section-title", StringComparison.Ordinal);
-        if (next >= 0)
-        {
-            section = section[..next];
-        }
-        var match = PillValuePattern.Match(section);
-        if (!match.Success)
-        {
-            return null;
-        }
-        var value = match.Groups[1].Value.Trim();
-        return value.Length == 0 || value.Equals("Not Linked", StringComparison.OrdinalIgnoreCase) ? null : value;
     }
 }

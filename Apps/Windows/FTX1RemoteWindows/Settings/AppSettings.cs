@@ -213,7 +213,7 @@ public static class AppSettings
     /// at once, so its setting stays "every N polls".
     public static readonly IntSetting SlowPollEverySetting = new(10, 1, 60);
     /// The Mac's WPSD lookup defaults and ranges.
-    public static readonly IntSetting WpsdCallerSecondsSetting = new(3, 1, 60);
+    public static readonly IntSetting WpsdCallerSecondsSetting = new(1, 1, 60);
     public static readonly IntSetting WpsdReflectorSecondsSetting = new(30, 5, 600);
 
     /// APRS decoding — the Mac's APRSSettings defaults: the US calling

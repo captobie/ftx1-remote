@@ -170,7 +170,7 @@ applied at once, also while connected, except the rigctld tab (below).
 - **Polling**: the poll interval (default 500 ms, 100–5000), how often the
   slow tier runs (every 10th poll, 1–60 — the Mac spreads its slow reads
   over every tick instead, so its setting is "reads per tick"), and the
-  WPSD caller/reflector lookup intervals (3 s / 30 s, the Mac's defaults
+  WPSD caller/reflector lookup intervals (1 s / 30 s, the Mac's defaults
   and ranges), with Restore Defaults. Every value is clamped on read, so a
   hand-edited 0 in settings.json can't make a loop spin.
 - **Appearance**: Theme (Auto, Default Light, Default Dark, Glossy Black,
@@ -833,7 +833,11 @@ the next one starts.
 6. **C4FM callsign display — done** (2026-09-29, tested against the real
    hotspot and rig by the user the same day, working as expected). `Services/WpsdCallsignMonitor.cs` ports the Mac's
    `WPSDCallsignMonitor`: `caller_details_table.php` every 3 s for the live
-   caller (Src "Net" + a live "TX" cell) and `repeaterinfo.php` every 30 s
+   caller (Src "Net" + a live "TX" cell; since 2026-12-12 WPSD's JSON
+   `/api/?limit=1&names=false&country=false` every 1 s instead — ~0.23 s a
+   request vs ~1 s, parsers in `Services/WpsdPages.cs`, `WpsdPagesTests`;
+   a 404 falls back to the HTML table; written on the Mac without a .NET
+   SDK, not yet built or run) and `repeaterinfo.php` every 30 s
    for the linked YSF reflector, the Mac's default intervals (adjustable in
    Settings → Polling since step 7), 10 s HTTP timeout, a failed fetch
    leaves the display alone. On/off + hotspot address in Settings → C4FM
