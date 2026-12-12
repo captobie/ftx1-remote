@@ -24,6 +24,7 @@ struct WebSDRFollowView: View {
     @StateObject private var spots = DXSpotStore(logSubsystem: "com.ftx1remote.mac")
     /// Settings → Devices' Kiwi: redraws the pinned favorite when it changes.
     @AppStorage(LocalSDRModel.hostKey) private var ownKiwiHost = ""
+    @AppStorage(LocalSDRModel.rtlHostKey) private var ownRTLHost = ""
 
     private let sessions: KiwiSessionArbiter
 
@@ -41,7 +42,7 @@ struct WebSDRFollowView: View {
     /// Native view or web page, for a Kiwi the native client can tune.
     @ViewBuilder
     private var viewPicker: some View {
-        if model.nativeAvailable {
+        if model.nativeAvailable, !model.isRTLHost {
             Picker("webSDRFollow.kiwiView", selection: $model.prefersNativeKiwi) {
                 Text("webSDRFollow.kiwiView.native").tag(true)
                 Text("webSDRFollow.kiwiView.page").tag(false)

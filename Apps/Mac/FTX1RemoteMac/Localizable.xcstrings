@@ -1192,6 +1192,111 @@
         }
       }
     },
+    "settings.devices.rtlAddress" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rtl_tcp-Adresse"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rtl_tcp address"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dirección de rtl_tcp"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse rtl_tcp"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indirizzo rtl_tcp"
+          }
+        }
+      }
+    },
+    "settings.devices.rtlHelp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein RTL-SDR-Dongle hinter rtl_tcp (Port 1234, wenn keiner angegeben ist). Erscheint als „RTL-SDR“ in den Favoriten des SDR-Fensters und öffnet sich in der nativen Ansicht. rtl_tcp bedient nur einen Client gleichzeitig; alles andere, was den Dongle nutzt (OpenWebRX), beenden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An RTL-SDR dongle served by rtl_tcp (port 1234 when none is given). It appears as \"RTL-SDR\" in the SDR window's Favorites and opens in the native view. rtl_tcp serves one client at a time, so stop anything else using the dongle (OpenWebRX)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un dongle RTL-SDR servido por rtl_tcp (puerto 1234 si no se indica). Aparece como «RTL-SDR» en los Favoritos de la ventana SDR y se abre en la vista nativa. rtl_tcp atiende a un cliente a la vez: detener cualquier otro programa que use el dongle (OpenWebRX)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un dongle RTL-SDR servi par rtl_tcp (port 1234 s’il n’est pas indiqué). Il apparaît comme « RTL-SDR » dans les Favoris de la fenêtre SDR et s’ouvre dans la vue native. rtl_tcp ne sert qu’un client à la fois : arrêter tout autre programme qui utilise le dongle (OpenWebRX)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un dongle RTL-SDR servito da rtl_tcp (porta 1234 se non indicata). Compare come «RTL-SDR» nei Preferiti della finestra SDR e si apre nella vista nativa. rtl_tcp serve un client alla volta: fermare qualsiasi altro programma che usa il dongle (OpenWebRX)."
+          }
+        }
+      }
+    },
+    "settings.devices.rtlPPM %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frequenzkorrektur: %lld ppm"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frequency correction: %lld ppm"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corrección de frecuencia: %lld ppm"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correction de fréquence : %lld ppm"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correzione di frequenza: %lld ppm"
+          }
+        }
+      }
+    },
     "– WPM" : {
       "extractionState" : "manual",
       "shouldTranslate" : false

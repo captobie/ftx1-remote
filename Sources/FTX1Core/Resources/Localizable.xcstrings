@@ -7,6 +7,216 @@
     " " : {
 
     },
+    "localSDR.receiver.rtlAutoGain" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatische Verstärkung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto gain"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganancia automática"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gain automatique"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guadagno automatico"
+          }
+        }
+      }
+    },
+    "localSDR.receiver.rtlAutoGainHelp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Tuner regelt die Verstärkung selbst. Ausschalten, um sie zu wählen; senken, wenn starke Signale den Dongle übersteuern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The tuner sets its own gain. Turn off to pick a gain; lower it if strong signals overload the dongle."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El sintonizador ajusta su propia ganancia. Desactivar para elegirla; bajarla si señales fuertes saturan el dongle."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le tuner règle lui-même son gain. Désactiver pour le choisir ; le baisser si des signaux forts saturent le dongle."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il sintonizzatore regola da solo il guadagno. Disattivare per sceglierlo; abbassarlo se i segnali forti saturano il dongle."
+          }
+        }
+      }
+    },
+    "localSDR.receiver.rtlGain" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tuner-Verstärkung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tuner gain"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganancia del sintonizador"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gain du tuner"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guadagno sintonizzatore"
+          }
+        }
+      }
+    },
+    "localSDR.rigLink.outOfTuningRange %@ %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folgt nicht: das Gerät ist auf %1$@ MHz, außerhalb der %2$@–%3$@ MHz dieses Empfängers"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not following: the rig is on %1$@ MHz, outside this receiver's %2$@–%3$@ MHz"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin seguir: el equipo está en %1$@ MHz, fuera de los %2$@–%3$@ MHz de este receptor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne suit pas : le poste est sur %1$@ MHz, hors des %2$@–%3$@ MHz de ce récepteur"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non segue: l'apparato è su %1$@ MHz, fuori dai %2$@–%3$@ MHz di questo ricevitore"
+          }
+        }
+      }
+    },
+    "rtlSDR.error.closed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rtl_tcp hat die Verbindung geschlossen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rtl_tcp closed the connection"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rtl_tcp cerró la conexión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rtl_tcp a fermé la connexion"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rtl_tcp ha chiuso la connessione"
+          }
+        }
+      }
+    },
+    "rtlSDR.error.notRTLTCP" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Adresse ist kein rtl_tcp-Server"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That address isn't an rtl_tcp server"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esa dirección no es un servidor rtl_tcp"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette adresse n’est pas un serveur rtl_tcp"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quell'indirizzo non è un server rtl_tcp"
+          }
+        }
+      }
+    },
     "—" : {
       "comment" : "A placeholder text for a band picker.",
       "isCommentAutoGenerated" : true

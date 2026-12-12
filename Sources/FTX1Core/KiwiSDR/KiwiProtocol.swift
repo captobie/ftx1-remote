@@ -247,6 +247,15 @@ public struct KiwiWaterfallFrame: Equatable, Sendable {
 
     public var isCompressed: Bool { flags & Self.compressedFlag != 0 }
 
+    /// A row made here (the RTL-SDR's waterfall).
+    init(xBin: Int, zoom: Int, bins: Data, flags: UInt16 = 0, sequence: UInt32) {
+        self.xBin = xBin
+        self.zoom = zoom
+        self.flags = flags
+        self.sequence = sequence
+        self.bins = bins
+    }
+
     init?(bytes: [UInt8]) {
         guard bytes.count >= 16 else { return nil }
         func u32(_ at: Int) -> UInt32 {
@@ -276,17 +285,28 @@ public struct KiwiWaterfallGeometry: Equatable, Sendable {
     public let bandwidthHz: Double
     public let fftSize: Int
     public let zoomMax: Int
+    /// The widest view (a KiwiSDR: 0 = the whole band). An RTL-SDR's
+    /// geometry spans its whole tuning range in x_bin units but can only
+    /// show one capture (its sample rate) at a time, so it starts higher.
+    public let zoomMin: Int
+    /// The part of the band a view may cover (a KiwiSDR: 0…bandwidthHz).
+    public let lowHz: Double
+    public let highHz: Double
 
-    public init(bandwidthHz: Double = 30_000_000, fftSize: Int = 1024, zoomMax: Int = 14) {
+    public init(bandwidthHz: Double = 30_000_000, fftSize: Int = 1024, zoomMax: Int = 14,
+                zoomMin: Int = 0, lowHz: Double = 0, highHz: Double? = nil) {
         self.bandwidthHz = bandwidthHz
         self.fftSize = fftSize
         self.zoomMax = zoomMax
+        self.zoomMin = zoomMin
+        self.lowHz = lowHz
+        self.highHz = highHz ?? bandwidthHz
     }
 
     /// x_bin units across the whole band.
     public var maxBins: Int { fftSize << zoomMax }
 
-    public func clampZoom(_ zoom: Int) -> Int { min(max(zoom, 0), zoomMax) }
+    public func clampZoom(_ zoom: Int) -> Int { min(max(zoom, zoomMin), zoomMax) }
 
     /// x_bin units in one displayed bin at `zoom`.
     public func unitsPerBin(zoom: Int) -> Int { 1 << (zoomMax - clampZoom(zoom)) }
@@ -306,9 +326,10 @@ public struct KiwiWaterfallGeometry: Equatable, Sendable {
     /// whole displayed bin, so a pan moves the picture by whole bins.
     public func clampStart(_ start: Int, zoom: Int) -> Int {
         let unit = unitsPerBin(zoom: zoom)
-        let highest = maxBins - spanUnits(zoom: zoom)
+        let lowest = Int((xBin(hz: lowHz) / Double(unit)).rounded(.up)) * unit
+        let highest = Int((xBin(hz: highHz) / Double(unit)).rounded(.down)) * unit - spanUnits(zoom: zoom)
         let aligned = Int((Double(start) / Double(unit)).rounded()) * unit
-        return min(max(aligned, 0), highest)
+        return min(max(aligned, lowest), max(highest, lowest))
     }
 
     /// The left edge that puts `hz` in the middle of the span (clamped).

@@ -36,10 +36,44 @@ public struct LocalSDRReceiverControls: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            agcRow
-            blankerRow
-            filterRow
+            if model.isRTL {
+                rtlGainRow
+            } else {
+                agcRow
+                blankerRow
+                filterRow
+            }
         }
+    }
+
+    /// An RTL-SDR has none of the Kiwi's controls; its tuner gain instead
+    /// (automatic, or one of the R820T's 29 steps). The audio AGC is always
+    /// on in SSB/CW/AM.
+    private var rtlGainRow: some View {
+        group {
+            Toggle(isOn: Binding(get: { model.rtlGainTenthsDB == nil },
+                                 set: { auto in model.setRTLGain(tenthsDB: auto ? nil : LocalSDRModel.defaultRTLGainTenthsDB) })) {
+                Text("localSDR.receiver.rtlAutoGain", bundle: .module).lineLimit(1).fixedSize()
+            }
+            .toggleStyle(.switch)
+            .help(Text("localSDR.receiver.rtlAutoGainHelp", bundle: .module))
+            .fixedSize()
+        } details: {
+            if let tenths = model.rtlGainTenthsDB {
+                let gains = RTLTCPProtocol.r820tGains
+                slider(String(localized: "localSDR.receiver.rtlGain", bundle: .module),
+                       value: Binding(get: { Double(Self.nearestIndex(of: tenths)) },
+                                      set: { model.setRTLGain(tenthsDB: gains[Int($0.rounded())]) }),
+                       range: 0...Double(gains.count - 1), step: 1,
+                       readout: String(format: "%.1f dB", locale: Locale(identifier: "en_US_POSIX"),
+                                       Double(tenths) / 10))
+            }
+        }
+    }
+
+    private static func nearestIndex(of tenths: Int) -> Int {
+        let gains = RTLTCPProtocol.r820tGains
+        return gains.indices.min { abs(gains[$0] - tenths) < abs(gains[$1] - tenths) } ?? 0
     }
 
     private var agcRow: some View {

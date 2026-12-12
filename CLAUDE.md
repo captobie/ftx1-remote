@@ -3664,6 +3664,51 @@ then the iPad pane, Windows later.
   closing the Kiwi's sockets. Not yet: decoders from the native view,
   Record, the own Kiwi via the WebSDR window (keychain), MAIN mute.
 
+## Native RTL-SDR in the SDR window (Mac, phase 1, 2026-12-12; DSP unit-tested on synthesized IQ, a live session test against the Pi, and seen in the Debug app — waterfall, 3D, band bar, Follow, gain; listened to by the user the same day, working)
+
+User request: OpenWebRX's shared profile switching and web UI replaced by
+a native view of the R820T dongle on `raspberrypi`, like the Kiwi's. User
+decisions: **rtl_tcp first** (raw IQ over TCP, no Pi code), our own
+decimating Pi server later (option 2, for use away from home).
+
+- **Pi (raspberrypi, not in this repo)**: OpenWebRX's container stopped
+  with `docker update --restart=no` (its compose file still says
+  `unless-stopped` — `docker compose up` would bring it back and take the
+  dongle). `rtl-sdr` 2.0.2 from Debian; `/etc/systemd/system/rtl-tcp.
+  service` runs `rtl_tcp -a 0.0.0.0 -p 1234 -s 1024000` (DynamicUser,
+  plugdev), enabled. No authentication: anyone on the LAN/tailnet can tune
+  it. One client at a time.
+- **Addressing**: Settings → Devices → RTL-SDR (`rtlSDR.host`, `rtlSDR.ppm`);
+  the SDR window pins it as "RTL-SDR" after MyKiwiSDR; any host typed as
+  `rtl_tcp://host[:port]` (1234 default) opens an RTL session in
+  `LocalSDRModel` (`isRTLHost`) — native only, no Web page picker.
+- **`RTLSDRSession`** (`FTX1Core/RTLSDR/`): NWConnection on a serial
+  queue; offers the Kiwi's two stream shapes (`SDRSoundStream`/
+  `SDRWaterfallStream`, which the Kiwi actors now conform to), so the model,
+  waterfall, 3D, band bar, spots, rig link, recording and decoder tap are
+  shared. Header "RTL0" + 5-byte BE commands (`RTLTCPProtocol`). No header in
+  5 s = busy (rtl_tcp holds a second client silently); no IQ for 10 s =
+  noResponse.
+- **Geometry**: `KiwiWaterfallGeometry` gained `zoomMin`/`lowHz`/`highHz`
+  (Kiwi defaults unchanged). RTL: bandwidth 1.024 MHz × 2048 from 0 Hz,
+  zoom 11 (= one 1.024 MHz capture) … 17 (16 kHz), views clamped to
+  24–1766 MHz. The tuner centre moves only when the view leaves the capture
+  (then to the view's centre); 40 ms of rows skipped after a retune.
+  History survives pans like the Kiwi's.
+- **DSP** (`RTLSDRDSP.swift`, vDSP at 1.024 MS/s): NCO → ÷8 → ÷4 = 32 kHz,
+  passband = shift/lowpass(255 taps)/shift back, USB/LSB/CW real part, AM
+  envelope, NBFM discriminator (1.0 = 5 kHz), audio ÷2 = 16 kHz, peak AGC
+  (not FM). Waterfall: Hann FFT of 1024 << (zoom − 11) points, power
+  averaged over 64k samples (~15 rows/s), dBFS + 255 bytes (cal 0, so the
+  "dBm" in the help is dBFS), DC spike interpolated.
+- **Gain**: Receiver section shows Auto gain + the R820T's 29 steps
+  (`rtlSDR.gainTenthsDB`, −1 = auto, default 29.7 dB — auto overloaded on
+  2 m). S-meter uncalibrated: dBFS − gain − 35.
+- **Not yet**: WFM (KiwiSDRMode has no wide FM), FM squelch, listening
+  tests on air, the iPad pane (only the shared model knows RTL; untried),
+  Windows, the Integrated View (it uses only the Kiwi host), option 2.
+  Measured: Debug app ~34% of a core with the RTL view open.
+
 ## Integrated View (Mac, phases 1–3; phase 1 2026-12-12, built, Mac + iPad builds and the localization check pass, then tested live by the user the same day, working)
 
 User request: one window where the operator's own KiwiSDR receives and the

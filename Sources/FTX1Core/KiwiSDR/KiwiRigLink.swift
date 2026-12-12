@@ -119,7 +119,8 @@ public struct KiwiRigLink: Equatable, Sendable {
     /// was turned on: where the Kiwi should go.
     public mutating func follow(rigFrequencyHz: Int, rigMode: RigMode,
                                 kiwiFrequencyHz: Int, kiwiMode: KiwiSDRMode,
-                                maxFrequencyHz: Int, now: TimeInterval) -> FollowDecision {
+                                minFrequencyHz: Int = 0, maxFrequencyHz: Int,
+                                now: TimeInterval) -> FollowDecision {
         if let pending = pendingRigTune {
             let caughtUp = Self.same(rigFrequencyHz, pending.frequencyHz)
                 && (pending.mode == nil || pending.mode == rigMode)
@@ -127,7 +128,9 @@ public struct KiwiRigLink: Equatable, Sendable {
             pendingRigTune = nil
         }
         guard rigFrequencyHz > 0 else { return .noRigFrequency }
-        guard rigFrequencyHz <= maxFrequencyHz else { return .outOfRange(frequencyHz: rigFrequencyHz) }
+        guard rigFrequencyHz >= minFrequencyHz, rigFrequencyHz <= maxFrequencyHz else {
+            return .outOfRange(frequencyHz: rigFrequencyHz)
+        }
         let mode = KiwiSDRMode(rigMode: rigMode)
         let modeMatches = mode == nil || mode == kiwiMode
         if Self.same(rigFrequencyHz, kiwiFrequencyHz) && modeMatches { return .alreadyThere }
