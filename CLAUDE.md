@@ -3155,7 +3155,7 @@ Control Panel window (YSF link/unlink via the admin form
 host files, both behind the `pi-star` basic-auth login), and a log-follower
 service on the hotspot for sub-second caller/reflector pushes.
 
-## WPSD Control Panel (Mac, 2026-12-12; parsers unit-tested, window checked in the built app against the user's hotspot: last heard, admin login, reflector list (current link marked, search) — link/unlink and the system actions not yet tried)
+## WPSD Control Panel (Mac, 2026-12-12; parsers unit-tested, window checked in the built app against the user's hotspot: last heard, admin login, reflector list (current link marked, search); link/unlink tested by the user the same day, working — the system actions not yet tried)
 
 User request. Tools → **WPSD Control Panel** (`Window(id: "wpsd")`,
 `WPSDControlPanel.swift`; Mac only for now, user decision): the C4FM
@@ -3191,8 +3191,7 @@ decisions: no live log (WPSD keeps the log offset in its shared session).
   `WPSDCallsignMonitor.refreshReflector`). The window never observes
   `HubService`. Explicit actions only; nothing is sent on open except the
   two reads.
-- Not yet: anything with the admin login on the real hotspot; Windows and
-  iPad.
+- Not yet: the system actions on the real hotspot; Windows and iPad.
 
 ## TUNE button (Mac, 2026-11-09; rig-tested by the user with BK-IN on and off)
 
