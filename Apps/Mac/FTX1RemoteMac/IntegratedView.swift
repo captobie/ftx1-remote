@@ -115,7 +115,7 @@ struct IntegratedView: View {
             IntegratedTopBar(hub: hub, sdr: sdr, takeoverNote: takeoverNote, connect: connect)
             Divider()
             HStack(alignment: .top, spacing: 0) {
-                IntegratedReceiveColumn(sdr: sdr, spots: spots)
+                IntegratedReceiveColumn(hub: hub, sdr: sdr, spots: spots)
                     .frame(width: 320)
                     .padding(12)
                 Divider()
@@ -240,6 +240,8 @@ private struct IntegratedTopBar: View {
 // MARK: - Receive column (the Kiwi)
 
 private struct IntegratedReceiveColumn: View {
+    /// Not observed here: the filter section's controls observe it.
+    let hub: HubService
     @ObservedObject var sdr: LocalSDRModel
     @ObservedObject var spots: DXSpotStore
 
@@ -270,12 +272,66 @@ private struct IntegratedReceiveColumn: View {
                 }
                 .toggleStyle(.switch)
                 Divider()
+                IntegratedFilterSection(hub: hub)
+                Divider()
                 Text("common.receiver")
                     .font(.caption.weight(.semibold))
                 LocalSDRReceiverControls(model: sdr, stacked: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+}
+
+// MARK: - Filter (the rig's IF filter)
+
+/// The main window's filter block for a narrow column, MAIN only: the
+/// Filter Function Display (passband shape over the rig's audio spectrum),
+/// then WIDTH, SHIFT, CONTOUR/APF, N/W and NOTCH one per
+/// line, as the iPad's narrow layout. They set MAIN's IF filter; with Follow width on, the Kiwi's passband follows MAIN's
+/// WIDTH and SHIFT. Each control observes the hub itself.
+private struct IntegratedFilterSection: View {
+    let hub: HubService
+    /// The main window's scope column: Off stops the FFT, so the display
+    /// shows the shape alone then.
+    @AppStorage(ScopeDisplayMode.storageKey) private var scopeDisplayMode: ScopeDisplayMode = .waterfall
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("integrated.filter")
+                .font(.caption.weight(.semibold))
+            FilterDisplayHost(frames: hub.scopeFrames, scopeMode: scopeDisplayMode, height: 96)
+            // Each at its natural size: offered the narrow column's width,
+            // the labels wrap a letter per line.
+            HStack(spacing: 12) {
+                FilterWidthControl<HubService>()
+                    .fixedSize()
+                NarrowControl<HubService>()
+                    .fixedSize()
+            }
+            IFShiftControl<HubService>()
+                .fixedSize()
+            ContourAPFControl<HubService>()
+                .fixedSize()
+            IFNotchControl<HubService>()
+                .fixedSize()
+        }
+        .environmentObject(hub)
+        .background(IntegratedFilterMainLock(hub: hub))
+    }
+}
+
+/// This window works with MAIN only, so the filter block is kept on MAIN
+/// while it's open: switched there on open, and back if the main window's
+/// MAIN/SUB selector moves it to SUB meanwhile.
+private struct IntegratedFilterMainLock: View {
+    let hub: HubService
+
+    var body: some View {
+        Color.clear
+            .onReceive(hub.rigStatePublisher.map { $0.filterSide ?? .main }.removeDuplicates()) { side in
+                if side != .main { hub.send(.setFilterSide(.main)) }
+            }
     }
 }
 

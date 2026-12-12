@@ -3749,6 +3749,20 @@ decisions: native Kiwi only, and only the Settings → Devices one.
   unchanged. ANT TUNE and MOX stay greyed while
   Enable Transmit is off, as in the grid. Adding a transmit item: add it
   to `TransmitMenuItem`, then place it in the grid and in `items(for:)`.
+- **Filter section (2026-12-12, user request; built, then tested live by
+  the user the same day, working)**: in the Receive column
+  between the switches and Receiver (`IntegratedFilterSection`), MAIN only
+  (no MAIN/SUB selector; `IntegratedFilterMainLock` puts the filter block
+  back on MAIN on open and whenever the main window moves it to SUB while
+  this window is open): the Filter Function Display (passband shape
+  over the rig's audio spectrum, `FilterDisplayHost(height: 96)` — the
+  shared `FilterDisplayView` takes an optional `height` and then fills
+  the width; nil keeps 240 × 64), then WIDTH + N/W, SHIFT, CONTOUR/APF and
+  NOTCH one per line, each `.fixedSize()` (offered the column's width,
+  their labels wrapped a letter per line). They set MAIN's IF filter;
+  with Follow width on, the Kiwi's passband follows
+  MAIN's WIDTH and SHIFT. The spectrum is the rig's audio and stops while
+  the main window's scope column is Off.
 - **Next**: phase 4 — docked decoders, then iPad/Windows.
 
 ## 3D panadapter in the SDR view (Mac + iPad, 2026-12-04; unit-tested, Mac and iPad built, seen in the Debug Mac app against the user's Kiwi — not yet tried by the user or on the iPad)

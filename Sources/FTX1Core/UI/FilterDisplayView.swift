@@ -16,11 +16,14 @@ public struct FilterDisplayView: View {
     public let model: FilterPassbandModel
     public let spectrum: [Float]
     public let isActive: Bool
+    /// nil: the usual 240 × 64. Given: fills the width offered, this tall.
+    public let height: CGFloat?
 
-    public init(model: FilterPassbandModel, spectrum: [Float], isActive: Bool) {
+    public init(model: FilterPassbandModel, spectrum: [Float], isActive: Bool, height: CGFloat? = nil) {
         self.model = model
         self.spectrum = spectrum
         self.isActive = isActive
+        self.height = height
     }
 
     public var body: some View {
@@ -39,7 +42,8 @@ public struct FilterDisplayView: View {
             drawMarkers(&context, width: w, baseline: baseline, top: top)
             drawCaptions(&context, size: size)
         }
-        .frame(width: 240, height: 64)
+        .frame(width: height == nil ? 240 : nil, height: height ?? 64)
+        .frame(maxWidth: height == nil ? nil : .infinity)
         .opacity(isActive ? 1 : 0.4)
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .background(RoundedRectangle(cornerRadius: 8).fill(Color.black))
