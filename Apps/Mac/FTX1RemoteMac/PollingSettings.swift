@@ -36,9 +36,10 @@ enum PollingSettings {
     static let slowReadsPerTick = Setting(key: "polling.slowReadsPerTick", defaultValue: 6, range: 1...60)
     /// Wait before retrying after the rigctld connection fails.
     static let reconnectDelaySeconds = Setting(key: "polling.reconnectDelaySeconds", defaultValue: 3, range: 1...60)
-    /// WPSD live-caller lookup — see `WPSDCallsignMonitor` for why this
-    /// stays conservative (the hotspot's PHP backend is slow under load).
-    static let wpsdCallerSeconds = Setting(key: "polling.wpsdCallerSeconds", defaultValue: 3, range: 1...60)
+    /// WPSD live-caller lookup — 1 s since it moved to WPSD's JSON API
+    /// (2026-12-12; was 3 s with the slower HTML page). See
+    /// `WPSDCallsignMonitor`.
+    static let wpsdCallerSeconds = Setting(key: "polling.wpsdCallerSeconds", defaultValue: 1, range: 1...60)
     /// WPSD linked-reflector lookup.
     static let wpsdReflectorSeconds = Setting(key: "polling.wpsdReflectorSeconds", defaultValue: 30, range: 5...600)
 

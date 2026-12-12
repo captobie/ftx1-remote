@@ -3122,6 +3122,34 @@ is running and listening.
   responding" toast; Settings shows the last request. Wavelog sends "rtty"
   for most digital spots, FT8 included, so those put the rig in RTTY.
 
+## WPSD live caller from the JSON API (Mac + iPad, 2026-12-12; unit-tested, both apps built, endpoint timed against the user's hotspot — not yet seen in the VFO box on air)
+
+The C4FM callsign in the VFO boxes (`WPSDCallsignMonitor`, Mac hub and iPad
+Pi direct) now reads WPSD's documented JSON last-heard API,
+`/api/?limit=1&names=false&country=false` (`api/index.php` in
+`WPSD-WebCode`), instead of scraping `mmdvmhost/caller_details_table.php`.
+Live = newest row with `mode` "YSF", `src` "Net" and an empty `duration`
+(WPSD fills it in when the transmission ends — the dashboard's own "TX nn
+sec" test); `liveCallsign(inLastHeardJSON:)`, `WPSDCallsignMonitorTests`.
+Timed on the user's Pi Zero 2 W hotspot, 15 alternating requests: API
+median 0.23 s / p90 0.51 s, HTML table 1.01 s / 1.19 s (both were 2–3 s
+during a live transmission). So the caller poll default went 3 s → 1 s
+(`PollingSettings.wpsdCallerSeconds`, the iPad's init default too; a
+value the user saved stays). A hotspot answering `/api/` with 404 (a WPSD
+from before it) falls back to the HTML table for that host. Why WPSD is
+slow at all: every page `egrep`s 250–1,500 lines of the MMDVMHost log per
+request, and every PHP page forces one shared session
+(`session_id('wpsdsession')` in `mmdvmhost/tools.php`), so all clients'
+requests — this app's and any open dashboard's — run one at a time. The
+reflector still comes from `repeaterinfo.php` (~0.73 s, every 30 s).
+Windows has its own WPSD reader, unchanged. WPSD's code is GPL-3 (and its
+author asks that it not be mirrored to GitHub): call its HTTP endpoints,
+copy none of it. Possible next steps evaluated the same day: a WPSD
+Control Panel window (YSF link/unlink via the admin form
+`/admin/?func=ysf_man`, `admin/system_api.php` for reboot/restart/update
+host files, both behind the `pi-star` basic-auth login), and a log-follower
+service on the hotspot for sub-second caller/reflector pushes.
+
 ## TUNE button (Mac, 2026-11-09; rig-tested by the user with BK-IN on and off)
 
 User request, for an ATU-100 Plus auto-tuner. A **TUNE** button right of the

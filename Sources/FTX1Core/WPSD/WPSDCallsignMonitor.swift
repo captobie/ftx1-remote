@@ -8,8 +8,10 @@ import Foundation
 /// `RigState.c4fmReflector`).
 ///
 /// There's no CAT command for either of these — this reaches them a
-/// completely different way, by scraping the same HTML fragments WPSD's own
-/// dashboard page polls, undocumented and unauthenticated. Mirrors
+/// completely different way: the live caller from WPSD's JSON last-heard
+/// API (`/api/`, since 2026-12-12; the HTML caller table before, still the
+/// fallback for a WPSD without it), the reflector by scraping the HTML
+/// fragment WPSD's own dashboard polls — unauthenticated. Mirrors
 /// `AudioCaptureEngine`'s shape (owned + lifecycle-driven by `HubService`,
 /// reports out via a closure) but for this network side-channel rather than
 /// the audio-hardware one. In `FTX1Core` since 2026-10-09, shared with the
@@ -22,12 +24,13 @@ public final class WPSDCallsignMonitor {
     /// Same contract as `onCallsignUpdate`.
     public var onReflectorUpdate: ((String?) -> Void)?
 
-    /// Slower than the dashboard page's own ~1s polling cadence — this
-    /// hotspot (a Pi Zero 2 W) costs ~0.7s of PHP work per request when idle
-    /// and ~3.3s once polled at ~0.7 req/s by this app plus the dashboard
-    /// page (measured 2026-09-20), so poll conservatively. The Mac makes it
-    /// user-adjustable (Settings → Polling, default 3s); read live each
-    /// iteration.
+    /// How often the live caller is read. Since 2026-12-12 that's WPSD's
+    /// JSON `/api/` (~0.22 s a request on the user's Pi Zero 2 W hotspot,
+    /// vs ~1.0 s for the HTML caller table it replaced), so the default is
+    /// 1 s (was 3 s). WPSD serializes every PHP request on one shared session
+    /// (`session_id('wpsdsession')`), so a slow page polled often also slows
+    /// the dashboard's own requests. The Mac makes it user-adjustable
+    /// (Settings → Polling); read live each iteration.
     private let callerInterval: () -> Duration
     private var pollInterval: Duration { callerInterval() }
     /// The linked reflector changes far less often than the live caller, so
@@ -42,9 +45,12 @@ public final class WPSDCallsignMonitor {
     private var pollTask: Task<Void, Never>?
     private var reflectorPollTask: Task<Void, Never>?
     private var currentHost: String?
+    /// Set once the hotspot answers `/api/` with 404 (a WPSD from before the
+    /// API existed); from then on this host is read through the HTML table.
+    private var usesLegacyCallerPage = false
 
     public init(
-        callerInterval: @escaping () -> Duration = { .seconds(3) },
+        callerInterval: @escaping () -> Duration = { .seconds(1) },
         reflectorInterval: @escaping () -> Duration = { .seconds(30) }
     ) {
         self.callerInterval = callerInterval
@@ -63,6 +69,7 @@ public final class WPSDCallsignMonitor {
         guard host != currentHost else { return }
         stop()
         currentHost = host
+        usesLegacyCallerPage = false
         pollTask = Task { [weak self] in
             while !Task.isCancelled {
                 await self?.poll(host: host)
@@ -94,6 +101,26 @@ public final class WPSDCallsignMonitor {
     /// `pollInterval`), and clearing the display on every such hiccup made
     /// an actively-live callsign flicker on and off every couple of polls.
     private func poll(host: String) async {
+        if usesLegacyCallerPage {
+            await pollLegacyCallerPage(host: host)
+            return
+        }
+        // names/country off: both make WPSD grep its lookup files per row.
+        guard let url = URL(string: "http://\(host)/api/?limit=1&names=false&country=false") else { return }
+        guard let (data, response) = try? await session.data(from: url),
+              let status = (response as? HTTPURLResponse)?.statusCode else {
+            return
+        }
+        if status == 404 {
+            usesLegacyCallerPage = true
+            await pollLegacyCallerPage(host: host)
+            return
+        }
+        guard status == 200, let live = Self.liveCallsign(inLastHeardJSON: data) else { return }
+        report(live.value)
+    }
+
+    private func pollLegacyCallerPage(host: String) async {
         guard let url = URL(string: "http://\(host)/mmdvmhost/caller_details_table.php") else { return }
         guard let (data, response) = try? await session.data(from: url),
               (response as? HTTPURLResponse)?.statusCode == 200,
@@ -130,6 +157,44 @@ public final class WPSDCallsignMonitor {
         }
     }
 
+    /// One row of WPSD's `/api/` last-heard JSON (`api/index.php`) — the
+    /// fields used here. Every value is a string.
+    private struct LastHeardRow: Decodable {
+        let mode: String
+        let callsign: String
+        let src: String
+        let duration: String
+    }
+
+    /// What `liveCallsign(inLastHeardJSON:)` found in a usable reply:
+    /// `value` is nil when nobody is transmitting from the network.
+    public struct LiveCallsign: Equatable, Sendable {
+        public let value: String?
+        public init(value: String?) { self.value = value }
+    }
+
+    /// Reads `/api/?limit=1`'s newest row. A live caller is a YSF
+    /// transmission from the network (`src` "Net"; "RF" is the FTX-1 itself
+    /// keying into the hotspot) that hasn't ended yet (`duration` empty —
+    /// WPSD fills it in at the end of a transmission, the same test its own
+    /// "TX nn sec" cell uses). Returns nil (report nothing) for a reply that
+    /// isn't the expected JSON array. The callsign is cut at the first
+    /// character that isn't an ASCII letter or digit, as the HTML parser's
+    /// QRZ-link match did.
+    public static func liveCallsign(inLastHeardJSON data: Data) -> LiveCallsign? {
+        guard let rows = try? JSONDecoder().decode([LastHeardRow].self, from: data) else { return nil }
+        guard let row = rows.first,
+              row.mode.trimmingCharacters(in: .whitespaces) == "YSF",
+              row.src.trimmingCharacters(in: .whitespaces) == "Net",
+              row.duration.trimmingCharacters(in: .whitespaces).isEmpty else {
+            return LiveCallsign(value: nil)
+        }
+        let callsign = String(row.callsign.trimmingCharacters(in: .whitespaces)
+            .prefix { $0.isASCII && ($0.isLetter || $0.isNumber) })
+        return LiveCallsign(value: callsign.isEmpty ? nil : callsign)
+    }
+
+    /// Used only for a hotspot without `/api/` (see `usesLegacyCallerPage`).
     /// Parses WPSD's "Current / Last Caller Details" fragment. This table
     /// always shows the *last* caller, live or not, so a callsign alone
     /// isn't enough — two more conditions from the same row confirm it's a
