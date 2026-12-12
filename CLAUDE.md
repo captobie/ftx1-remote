@@ -3704,10 +3704,36 @@ decimating Pi server later (option 2, for use away from home).
 - **Gain**: Receiver section shows Auto gain + the R820T's 29 steps
   (`rtlSDR.gainTenthsDB`, −1 = auto, default 29.7 dB — auto overloaded on
   2 m). S-meter uncalibrated: dBFS − gain − 35.
-- **Not yet**: WFM (KiwiSDRMode has no wide FM), FM squelch, listening
-  tests on air, the iPad pane (only the shared model knows RTL; untried),
-  Windows, the Integrated View (it uses only the Kiwi host), option 2.
-  Measured: Debug app ~34% of a core with the RTL view open.
+- **WFM + FM squelch (2026-12-12; unit-tested, seen in the Debug app —
+  WFM picked without the rig's SUB mode changing, the squelch slider; not
+  yet listened to)**: `KiwiSDRMode.wfm`, offered only for an RTL-SDR
+  (`modes(wideFM:)`/`LocalSDRModel.availableModes`; a Kiwi session falls
+  back to FM). Own chain: ÷4 to 256 kHz, ±100 kHz channel (passband
+  30–120 kHz each side), discriminator (1.0 = 75 kHz), 15.5 kHz lowpass
+  (mono, pilot gone) ÷8, 75 µs de-emphasis. Audio is now 32 kHz for every
+  mode. The rig link treats WFM as the rig's FM (no mode change sent, and
+  Follow doesn't switch it back). Squelch (Receiver → FM squelch,
+  `rtlSDR.fmSquelch`, 0 = off, default off) on FM and WFM: the
+  discriminator's high-frequency noise (mean square of its first
+  difference, ~30 ms smoothing) against pure noise's ~8.2 dB; opens at
+  level × 30 dB of quieting, closes 2 dB below after 150 ms.
+- **Follow side (2026-12-12; unit-tested, checked in the Debug app against
+  the rig: MAIN 7.181 LSB + SUB 440.400 FM, Auto → SUB, the SUB mute
+  taken and given back, MAIN's left alone)**: Auto / MAIN / SUB beside
+  Follow rig (`SDRFollowSidePicker`, `localSDR.followSide`, default Auto;
+  MyKiwiSDR, the SDR window's native view and the iPad pane — not the
+  Integrated View, which is always MAIN). Auto = the receiver tuned inside
+  the SDR's range, MAIN if both or neither (`SDRFollowSide.resolved`), so
+  a Kiwi follows HF on MAIN and an RTL-SDR V/UHF on SUB; "→ SUB" shows
+  which. SUB is skipped in single receive or split (SUB picked: a note).
+  Follow, Tune rig (`.setSecondaryFrequency`/`.setSecondaryMode`), Follow
+  width (only while the filter block is on that side) and the rig-audio
+  mute all use the followed side: `SDRRigHost.setSDRAudible(_:source:
+  side:)` — the Mac sets `setMainAudioOverride`/`setSubAudioOverride`, the
+  iPad hosts track a per-side flag. The WebSDR page still follows MAIN.
+- **Not yet**: listening tests of WFM/squelch on air, the iPad pane
+  (untried), Windows, the Integrated View (it uses only the Kiwi host),
+  option 2. Measured: Debug app ~34% of a core with the RTL view open.
 
 ## Integrated View (Mac, phases 1–3; phase 1 2026-12-12, built, Mac + iPad builds and the localization check pass, then tested live by the user the same day, working)
 

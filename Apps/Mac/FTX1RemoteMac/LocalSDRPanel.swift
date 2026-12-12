@@ -123,7 +123,7 @@ struct LocalSDRPanel<Header: View>: View {
                 }
             }
             Picker("common.mode", selection: Binding(get: { model.mode }, set: model.selectMode)) {
-                ForEach(KiwiSDRMode.allCases, id: \.self) { mode in
+                ForEach(model.availableModes, id: \.self) { mode in
                     Text(verbatim: mode.label).tag(mode)
                 }
             }
@@ -137,6 +137,9 @@ struct LocalSDRPanel<Header: View>: View {
         HStack(spacing: 14) {
             Toggle("localSDR.followRig", isOn: $model.followRig)
                 .help("localSDR.followRigHelp")
+            if !model.lockedRigLink {
+                SDRFollowSidePicker(model: model)
+            }
             Toggle("localSDR.followRigWidth", isOn: Binding(get: { model.followRigWidth }, set: model.setFollowRigWidth))
                 .help("localSDR.followRigWidthHelp")
                 .disabled(!model.followRig)

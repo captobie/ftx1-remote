@@ -41,11 +41,14 @@ extension HubService: SDRRigHost {
     var sdrRigStatePublisher: AnyPublisher<RigState, Never> { rigStatePublisher.eraseToAnyPublisher() }
     var sdrRigConnected: Bool { connectionState == .connected }
     func sdrSend(_ command: RigCommand) { send(command) }
-    func setSDRAudible(_ audible: Bool, source: SDRAudioSource) {
-        switch source {
-        case .localSDR: setMainAudioOverride(.localSDR, active: audible)
-        case .webSDR: setMainAudioOverride(.webSDR, active: audible)
+    func setSDRAudible(_ audible: Bool, source: SDRAudioSource, side: FilterSide) {
+        let holder: MainAudioOverride = switch source {
+        case .localSDR: .localSDR
+        case .webSDR: .webSDR
         }
+        // Only the followed receiver's playback; the other is given back.
+        setMainAudioOverride(holder, active: audible && side == .main)
+        setSubAudioOverride(holder, active: audible && side == .sub)
     }
 }
 

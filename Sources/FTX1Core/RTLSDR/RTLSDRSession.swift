@@ -127,7 +127,7 @@ public final class RTLSDRSession: @unchecked Sendable {
     /// The audio rate handed out (exact: the dongle's rate / 64).
     public static let audioRate = RTLChannelReceiver.audioRate
     private static let rowSamples = 65_536
-    private static let frameSamples = 512
+    private static let frameSamples = 1_024
     private static let headerTimeout: TimeInterval = 5
     private static let silenceTimeout: TimeInterval = 10
 
@@ -160,8 +160,9 @@ public final class RTLSDRSession: @unchecked Sendable {
     private var watchdog: DispatchSourceTimer?
     private var startedAt = Date()
 
-    /// `gainTenthsDB`: nil = the tuner's automatic gain.
-    public init(hostPort: String, tuning: KiwiTuning, gainTenthsDB: Int?, ppm: Int,
+    /// `gainTenthsDB`: nil = the tuner's automatic gain. `squelch`: the
+    /// FM noise squelch, 0 (open) … 1.
+    public init(hostPort: String, tuning: KiwiTuning, gainTenthsDB: Int?, ppm: Int, squelch: Double = 0,
                 logSubsystem: String, onAudio: (@Sendable (KiwiAudioChunk) -> Void)? = nil) {
         let endpoint = RTLTCPProtocol.endpoint(hostPort: hostPort)
         host = endpoint?.host ?? ""
@@ -174,6 +175,7 @@ public final class RTLSDRSession: @unchecked Sendable {
         sound = Sound()
         sound.session = self
         channel.setTuning(tuning)
+        channel.squelch = squelch
     }
 
     /// A waterfall stream for this session (one per `start`).
@@ -348,6 +350,11 @@ public final class RTLSDRSession: @unchecked Sendable {
                 placeViewIfNeeded()
             }
         }
+    }
+
+    /// The FM noise squelch, 0 (always open) … 1.
+    public func setSquelch(_ level: Double) {
+        queue.async { [self] in channel.squelch = min(max(level, 0), 1) }
     }
 
     /// nil = the tuner's automatic gain.

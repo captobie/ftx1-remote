@@ -193,7 +193,7 @@ struct WebSDRFollowView: View {
                 } else {
                     Button("common.connect", systemImage: "play.circle", action: commitHostAndConnect)
                         .labelStyle(.titleAndIcon)
-                        .disabled(KiwiSDRURLBuilder.baseURL(from: hostDraft) == nil)
+                        .disabled(!WebSDRFollowModel.isConnectable(hostDraft))
                 }
                 // The native view has its own (under its waterfall).
                 if !model.isNativeSession {

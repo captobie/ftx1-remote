@@ -222,7 +222,7 @@ public final class WebSDRFollowModel: ObservableObject {
         // The native session holds `.webSDR` itself (`LocalSDRModel`'s
         // `audibleSource`) while it runs.
         guard !isNativeSession else { return }
-        rigHost?.setSDRAudible(isConnected && !isMuted, source: .webSDR)
+        rigHost?.setSDRAudible(isConnected && !isMuted, source: .webSDR, side: .main)
     }
 
     // MARK: Native Kiwi view (the MyKiwiSDR client, for any Kiwi)
@@ -327,7 +327,7 @@ public final class WebSDRFollowModel: ObservableObject {
         guard let native else { return }
         // Hand MAIN's mute over: the native session sets `.webSDR` again
         // once its audio plays (unless muted there).
-        rigHost?.setSDRAudible(false, source: .webSDR)
+        rigHost?.setSDRAudible(false, source: .webSDR, side: .main)
         isConnected = true
         isNativeSession = true
         status = ""
@@ -868,7 +868,20 @@ public final class WebSDRFollowModel: ObservableObject {
     /// `forceHostPage`: on window open / host change, show the Kiwi even
     /// when there's nothing to tune to yet (rig out of range, not
     /// connected, or Follow off), so the user isn't staring at a blank view.
+    /// Whether the window can connect to `hostPort`: a web address, or an
+    /// RTL-SDR's `rtl_tcp://` one (native only).
+    public static func isConnectable(_ hostPort: String) -> Bool {
+        KiwiSDRURLBuilder.baseURL(from: hostPort) != nil || LocalSDRModel.isRTLHost(hostPort)
+    }
+
     private func evaluate(forceHostPage: Bool = false) {
+        if isRTLHost, !hostPort.isEmpty {
+            // No page to build: an RTL-SDR is native only.
+            status = isConnected ? ""
+                : lastTunedDescription.map { String(localized: "webSDRFollowModel.disconnectedLastTuned \($0)", bundle: .module) }
+                    ?? String(localized: "common.disconnected", bundle: .module)
+            return
+        }
         guard let base = KiwiSDRURLBuilder.baseURL(from: hostPort) else {
             status = hostPort.isEmpty
                 ? String(localized: "webSDRFollowModel.enterAKiwiSDRWebSDR", bundle: .module)

@@ -38,6 +38,7 @@ public struct LocalSDRReceiverControls: View {
         VStack(alignment: .leading, spacing: 8) {
             if model.isRTL {
                 rtlGainRow
+                squelchRow
             } else {
                 agcRow
                 blankerRow
@@ -68,6 +69,22 @@ public struct LocalSDRReceiverControls: View {
                        readout: String(format: "%.1f dB", locale: Locale(identifier: "en_US_POSIX"),
                                        Double(tenths) / 10))
             }
+        }
+    }
+
+    /// The FM/WFM noise squelch: 0 = off (always open).
+    private var squelchRow: some View {
+        group {
+            Text("localSDR.receiver.fmSquelch", bundle: .module)
+                .lineLimit(1).fixedSize()
+                .help(Text("localSDR.receiver.fmSquelchHelp", bundle: .module))
+        } details: {
+            slider(String(localized: "localSDR.receiver.squelchLevel", bundle: .module),
+                   value: $model.fmSquelch, range: 0...1, step: 0.05,
+                   readout: model.fmSquelch <= 0
+                       ? String(localized: "localSDR.receiver.squelchOff", bundle: .module)
+                       : String(format: "%d%%", locale: Locale(identifier: "en_US_POSIX"),
+                                Int((model.fmSquelch * 100).rounded())))
         }
     }
 

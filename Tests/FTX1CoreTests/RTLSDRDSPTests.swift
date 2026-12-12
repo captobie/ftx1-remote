@@ -113,6 +113,61 @@ final class RTLSDRDSPTests: XCTestCase {
         XCTAssertEqual(dominantHz(audio), 700, accuracy: 10)
     }
 
+    func testWFMRecoversTheModulatingTone() {
+        let receiver = RTLChannelReceiver(inputRate: rate)
+        receiver.centreHz = 100_000_000
+        receiver.setTuning(KiwiTuning(dialHz: 100_200_000, mode: .wfm, lowCut: -100_000, highCut: 100_000))
+        let audio = run(receiver, iq(seconds: 0.6, offsetHz: 200_000, fmDeviationHz: 50_000, toneHz: 1_000))
+        XCTAssertEqual(audio.count, Int(0.6 * RTLChannelReceiver.audioRate), accuracy: 400)
+        XCTAssertEqual(dominantHz(audio), 1_000, accuracy: 10)
+        // 50 of 75 kHz, ×0.5, less ~1 dB of de-emphasis at 1 kHz.
+        XCTAssertEqual(rms(Array(audio.suffix(4_000))), Float(0.33 * 0.89 / 2.squareRoot()), accuracy: 0.05)
+    }
+
+    func testFMSquelchShutsOnNoiseAndOpensOnACarrier() {
+        for mode in [KiwiSDRMode.fm, .wfm] {
+            let receiver = RTLChannelReceiver(inputRate: rate)
+            receiver.centreHz = 146_000_000
+            receiver.setTuning(KiwiTuning(dialHz: 146_040_000, mode: mode,
+                                          lowCut: mode.defaultPassband.low, highCut: mode.defaultPassband.high))
+            receiver.squelch = 0.5
+            let noise = run(receiver, iq(seconds: 0.5, offsetHz: 40_000, amplitude: 0, noise: 0.05))
+            XCTAssertFalse(receiver.squelchOpen, "\(mode)")
+            XCTAssertEqual(rms(Array(noise.suffix(4_000))), 0, "\(mode)")
+            let signal = run(receiver, iq(seconds: 0.5, offsetHz: 40_000, amplitude: 0.3,
+                                          fmDeviationHz: 3_000, noise: 0.05))
+            XCTAssertTrue(receiver.squelchOpen, "\(mode)")
+            XCTAssertGreaterThan(rms(Array(signal.suffix(4_000))), 0.01, "\(mode)")
+            // Off passes noise.
+            receiver.squelch = 0
+            let open = run(receiver, iq(seconds: 0.3, offsetHz: 40_000, amplitude: 0, noise: 0.05))
+            XCTAssertGreaterThan(rms(Array(open.suffix(4_000))), 0.01, "\(mode)")
+        }
+    }
+
+    func testFollowSideAutoPicksTheReceiverInRange() {
+        var state = RigState()
+        state.frequencyHz = 14_074_000
+        state.secondaryFrequencyHz = 146_520_000
+        let rtl = 24_000_000...1_766_000_000
+        let kiwi = 0...30_000_000
+        XCTAssertEqual(SDRFollowSide.auto.resolved(for: state, range: rtl), .sub)
+        XCTAssertEqual(SDRFollowSide.auto.resolved(for: state, range: kiwi), .main)
+        XCTAssertEqual(SDRFollowSide.main.resolved(for: state, range: rtl), .main)
+        XCTAssertEqual(SDRFollowSide.sub.resolved(for: state, range: kiwi), .sub)
+        // Both in range: MAIN.
+        state.frequencyHz = 145_000_000
+        XCTAssertEqual(SDRFollowSide.auto.resolved(for: state, range: rtl), .main)
+        // SUB not receiving: Auto falls back to MAIN, SUB gives nothing.
+        state.frequencyHz = 14_074_000
+        state.singleReceive = true
+        XCTAssertEqual(SDRFollowSide.auto.resolved(for: state, range: rtl), .main)
+        XCTAssertNil(SDRFollowSide.sub.resolved(for: state, range: rtl))
+        state.singleReceive = false
+        state.splitEnabled = true
+        XCTAssertNil(SDRFollowSide.sub.resolved(for: state, range: rtl))
+    }
+
     func testSpectrumPeakLandsOnTheSignalsBin() {
         let spectrum = RTLSpectrum()
         spectrum.configure(fftSize: 1_024)

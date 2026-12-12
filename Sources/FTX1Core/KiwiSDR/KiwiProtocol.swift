@@ -430,6 +430,14 @@ public struct KiwiSoundDecoder: Sendable {
 /// default passbands (`passbands_fallback` in `openwebrx.js`).
 public enum KiwiSDRMode: String, CaseIterable, Codable, Sendable {
     case usb, lsb, cw, am, fm
+    /// Wide FM (broadcast): an RTL-SDR only — a KiwiSDR has none, so it's
+    /// left out of the Kiwi's mode picker (`modes(wideFM:)`).
+    case wfm
+
+    /// The modes a receiver offers: WFM only where it can be demodulated.
+    public static func modes(wideFM: Bool) -> [KiwiSDRMode] {
+        wideFM ? allCases : allCases.filter { $0 != .wfm }
+    }
 
     public var kiwiToken: String {
         switch self {
@@ -437,7 +445,7 @@ public enum KiwiSDRMode: String, CaseIterable, Codable, Sendable {
         case .lsb: "lsb"
         case .cw: "cw"
         case .am: "am"
-        case .fm: "nbfm"
+        case .fm, .wfm: "nbfm"
         }
     }
 
@@ -448,6 +456,7 @@ public enum KiwiSDRMode: String, CaseIterable, Codable, Sendable {
         case .cw: "CW"
         case .am: "AM"
         case .fm: "FM"
+        case .wfm: "WFM"
         }
     }
 
@@ -458,6 +467,7 @@ public enum KiwiSDRMode: String, CaseIterable, Codable, Sendable {
         case .cw: (300, 700)
         case .am: (-4900, 4900)
         case .fm: (-6000, 6000)
+        case .wfm: (-100_000, 100_000)
         }
     }
 

@@ -79,17 +79,27 @@ final class RTLDecimator {
     }
 }
 
-/// One channel out of the IQ: mixed to baseband, decimated to 32 kHz,
-/// filtered to the passband, demodulated (USB/LSB/CW real part, AM
-/// envelope, FM discriminator), AGC'd and decimated to 16 kHz mono Int16.
+/// One channel out of the IQ, as 32 kHz mono audio. Narrow modes: mixed
+/// to baseband, decimated to 32 kHz, filtered to the passband, demodulated
+/// (USB/LSB/CW real part, AM envelope, FM discriminator), AGC'd (not FM).
+/// Wide FM: decimated to 256 kHz instead, discriminated there, then
+/// lowpassed to 15 kHz (the stereo pilot and subcarrier removed, so mono),
+/// decimated to 32 kHz and de-emphasised (75 µs, the US standard). Both FM
+/// modes have a noise squelch (`squelch`), opened by how far the
+/// discriminator's noise has quieted.
 final class RTLChannelReceiver {
     static let channelRate = 32_000.0
-    static let audioRate = 16_000.0
+    static let wideRate = 256_000.0
+    static let audioRate = 32_000.0
 
     let inputRate: Double
     /// The tuner's centre; the carrier sits `carrierHz − centreHz` from it.
     var centreHz = 0
     private(set) var tuning = KiwiTuning(dialHz: 0, mode: .usb)
+    /// 0 = always open; 1 = only a fully quieted carrier opens it.
+    var squelch: Double = 0
+    /// Whether FM audio is passing (the squelch is open), for the UI.
+    private(set) var squelchOpen = true
 
     private var ncoPhase = 0.0
     private let stage1I: RTLDecimator
@@ -98,19 +108,34 @@ final class RTLChannelReceiver {
     private let stage2Q: RTLDecimator
     private let channelI: RTLDecimator
     private let channelQ: RTLDecimator
-    private let audio: RTLDecimator
+    private let audioLowpass: RTLDecimator
+    // Wide FM.
+    private let wideI: RTLDecimator
+    private let wideQ: RTLDecimator
+    private let wideChannelI: RTLDecimator
+    private let wideChannelQ: RTLDecimator
+    private let wideAudio: RTLDecimator
+    private var deemphasis: Float = 0
+
     private var channelShiftPhase = 0.0
     private var unshiftPhase = 0.0
     private var previousI: Float = 0
     private var previousQ: Float = 0
+    private var previousPhaseStep: Float = 0
     private var amDC: Float = 0
     private var agcPeak: Float = 0
     private var agcHold = 0
+    /// Smoothed discriminator noise (dB) and the squelch's closing delay.
+    private var noiseDB: Double = 10
+    private var squelchHang = 0
     /// Channel power summed since the S-meter was last read.
     private var powerSum: Double = 0
     private var powerCount = 0
 
     private static let channelTaps = 255
+    /// Pure noise through the discriminator: the first difference of a
+    /// uniform phase step has a mean square of ~2π²/3 (≈ 8.2 dB).
+    private static let noiseReferenceDB = 10 * log10(2 * Double.pi * Double.pi / 3)
 
     init(inputRate: Double) {
         self.inputRate = inputRate
@@ -127,8 +152,18 @@ final class RTLChannelReceiver {
         let ch = RTLFilterDesign.lowpass(cutoffHz: 1_200, sampleRate: Self.channelRate, taps: Self.channelTaps)
         channelI = RTLDecimator(taps: ch, factor: 1)
         channelQ = RTLDecimator(taps: ch, factor: 1)
-        audio = RTLDecimator(taps: RTLFilterDesign.lowpass(cutoffHz: 7_200, sampleRate: Self.channelRate, taps: 63),
-                             factor: 2)
+        audioLowpass = RTLDecimator(taps: RTLFilterDesign.lowpass(cutoffHz: 7_000, sampleRate: Self.channelRate,
+                                                                  taps: 63), factor: 1)
+        // 1.024 MHz → 256 kHz for broadcast FM (±100 kHz kept).
+        let w1 = RTLFilterDesign.lowpass(cutoffHz: 120_000, sampleRate: inputRate, taps: 127)
+        wideI = RTLDecimator(taps: w1, factor: Int(inputRate / Self.wideRate))
+        wideQ = RTLDecimator(taps: w1, factor: Int(inputRate / Self.wideRate))
+        let wc = RTLFilterDesign.lowpass(cutoffHz: 100_000, sampleRate: Self.wideRate, taps: 63)
+        wideChannelI = RTLDecimator(taps: wc, factor: 1)
+        wideChannelQ = RTLDecimator(taps: wc, factor: 1)
+        // 15 kHz mono, everything from the 19 kHz pilot up gone before ÷8.
+        wideAudio = RTLDecimator(taps: RTLFilterDesign.lowpass(cutoffHz: 15_500, sampleRate: Self.wideRate, taps: 401),
+                                 factor: Int(Self.wideRate / Self.audioRate))
     }
 
     func setTuning(_ new: KiwiTuning) {
@@ -136,16 +171,28 @@ final class RTLChannelReceiver {
         let modeChanged = new.mode != tuning.mode
         tuning = new
         if widthChanged || modeChanged {
-            let half = Double(min(max(new.highCut - new.lowCut, 60), 28_000)) / 2
-            let taps = RTLFilterDesign.lowpass(cutoffHz: half, sampleRate: Self.channelRate, taps: Self.channelTaps)
-            channelI.setTaps(taps)
-            channelQ.setTaps(taps)
+            let half = Double(max(new.highCut - new.lowCut, 60)) / 2
+            if new.mode == .wfm {
+                let taps = RTLFilterDesign.lowpass(cutoffHz: min(half, 120_000), sampleRate: Self.wideRate, taps: 63)
+                wideChannelI.setTaps(taps)
+                wideChannelQ.setTaps(taps)
+            } else {
+                let taps = RTLFilterDesign.lowpass(cutoffHz: min(half, 14_000), sampleRate: Self.channelRate,
+                                                   taps: Self.channelTaps)
+                channelI.setTaps(taps)
+                channelQ.setTaps(taps)
+            }
         }
         if modeChanged {
             agcPeak = 0
             amDC = 0
+            deemphasis = 0
+            noiseDB = Self.noiseReferenceDB
+            squelchOpen = !isFM
         }
     }
+
+    private var isFM: Bool { tuning.mode == .fm || tuning.mode == .wfm }
 
     /// The carrier's offset from the tuner's centre.
     var offsetHz: Int { tuning.carrierHz - centreHz }
@@ -166,11 +213,24 @@ final class RTLChannelReceiver {
         return 10 * log10(mean + 1e-20)
     }
 
-    /// One block of IQ (±1 full scale) in; audio at 16 kHz out.
+    /// One block of IQ (±1 full scale) in; audio at 32 kHz out.
     func process(i: [Float], q: [Float]) -> [Float] {
         let count = i.count
         guard count > 0 else { return [] }
-        // Mix the carrier to 0 Hz.
+        let (mixedI, mixedQ) = mixToBaseband(i: i, q: q)
+        // Only the mode's own chain runs; a mode change starts the other
+        // from its old history (a few ms of glitch).
+        if tuning.mode == .wfm {
+            return processWide(wideI.process(mixedI), wideQ.process(mixedQ))
+        }
+        let i2 = stage2I.process(stage1I.process(mixedI))
+        let q2 = stage2Q.process(stage1Q.process(mixedQ))
+        return processNarrow(i2, q2)
+    }
+
+    /// The carrier to 0 Hz (an NCO at the IQ rate, all vDSP).
+    private func mixToBaseband(i: [Float], q: [Float]) -> ([Float], [Float]) {
+        let count = i.count
         var phases = [Double](repeating: 0, count: count)
         var start = ncoPhase
         var step = -2 * Double.pi * Double(offsetHz) / inputRate
@@ -189,9 +249,78 @@ final class RTLChannelReceiver {
         // (i + jq)(c + js) = (ic − qs) + j(is + qc)
         vDSP_vmmsb(i, 1, c, 1, q, 1, s, 1, &mixedI, 1, vDSP_Length(count))
         vDSP_vmma(i, 1, s, 1, q, 1, c, 1, &mixedQ, 1, vDSP_Length(count))
+        return (mixedI, mixedQ)
+    }
 
-        let i2 = stage2I.process(stage1I.process(mixedI))
-        let q2 = stage2Q.process(stage1Q.process(mixedQ))
+    private func accumulatePower(_ fi: [Float], _ fq: [Float]) {
+        let m = min(fi.count, fq.count)
+        guard m > 0 else { return }
+        var power: Float = 0
+        var energy = [Float](repeating: 0, count: m)
+        vDSP_vmma(fi, 1, fi, 1, fq, 1, fq, 1, &energy, 1, vDSP_Length(m))
+        vDSP_meanv(energy, 1, &power, vDSP_Length(m))
+        powerSum += Double(power) * Double(m)
+        powerCount += m
+    }
+
+    /// Phase steps between successive samples (radians, vectorised).
+    private func discriminate(_ fi: [Float], _ fq: [Float]) -> [Float] {
+        let m = min(fi.count, fq.count)
+        guard m > 0 else { return [] }
+        var lastI = [previousI] + fi[0..<(m - 1)]
+        var lastQ = [previousQ] + fq[0..<(m - 1)]
+        previousI = fi[m - 1]
+        previousQ = fq[m - 1]
+        // z[n]·conj(z[n−1]) = (i·li + q·lq) + j(q·li − i·lq)
+        var re = [Float](repeating: 0, count: m)
+        var im = [Float](repeating: 0, count: m)
+        vDSP_vmma(fi, 1, lastI, 1, fq, 1, lastQ, 1, &re, 1, vDSP_Length(m))
+        vDSP_vmmsb(fq, 1, lastI, 1, fi, 1, lastQ, 1, &im, 1, vDSP_Length(m))
+        var steps = [Float](repeating: 0, count: m)
+        var n32 = Int32(m)
+        vvatan2f(&steps, im, re, &n32)
+        lastI.removeAll(); lastQ.removeAll()
+        return steps
+    }
+
+    /// Updates the squelch from a block of phase steps.
+    private func updateSquelch(_ steps: [Float], rate: Double) {
+        guard !steps.isEmpty else { return }
+        // Mean square of the first difference: high-frequency noise, which
+        // a carrier quiets.
+        var diff = [Float](repeating: 0, count: steps.count)
+        var first = steps
+        first.insert(previousPhaseStep, at: 0)
+        first.removeLast()
+        vDSP_vsub(first, 1, steps, 1, &diff, 1, vDSP_Length(steps.count))
+        previousPhaseStep = steps[steps.count - 1]
+        var meanSquare: Float = 0
+        vDSP_measqv(diff, 1, &meanSquare, vDSP_Length(diff.count))
+        let blockDB = 10 * log10(Double(meanSquare) + 1e-12)
+        let blockSeconds = Double(steps.count) / rate
+        // ~30 ms smoothing.
+        let alpha = min(1, blockSeconds / 0.03)
+        noiseDB += (blockDB - noiseDB) * alpha
+        guard squelch > 0 else {
+            squelchOpen = true
+            squelchHang = 0
+            return
+        }
+        let quieting = Self.noiseReferenceDB - noiseDB
+        let threshold = squelch * 30
+        if quieting >= threshold {
+            squelchOpen = true
+            squelchHang = Int(0.15 * rate)
+        } else if quieting < threshold - 2 {
+            if squelchHang > 0 {
+                squelchHang -= steps.count
+            } else {
+                squelchOpen = false
+            }
+        }
+    }
+
+    private func processNarrow(_ i2: [Float], _ q2: [Float]) -> [Float] {
         let n = min(i2.count, q2.count)
         guard n > 0 else { return [] }
 
@@ -217,13 +346,7 @@ final class RTLChannelReceiver {
         let fq = channelQ.process(shiftedQ)
         let m = min(fi.count, fq.count)
         guard m > 0 else { return [] }
-
-        var power: Float = 0
-        var energy = [Float](repeating: 0, count: m)
-        vDSP_vmma(fi, 1, fi, 1, fq, 1, fq, 1, &energy, 1, vDSP_Length(m))
-        vDSP_meanv(energy, 1, &power, vDSP_Length(m))
-        powerSum += Double(power) * Double(m)
-        powerCount += m
+        accumulatePower(fi, fq)
 
         var demodulated = [Float](repeating: 0, count: m)
         switch tuning.mode {
@@ -241,30 +364,52 @@ final class RTLChannelReceiver {
                 amDC += (envelope - amDC) * 0.0005
                 demodulated[k] = envelope - amDC
             }
-        case .fm:
-            // 1.0 at 5 kHz deviation.
-            let scale = Float(Self.channelRate / (2 * .pi * 5_000))
-            for k in 0..<m {
-                let re = fi[k] * previousI + fq[k] * previousQ
-                let im = fq[k] * previousI - fi[k] * previousQ
-                demodulated[k] = atan2f(im, re) * scale * 0.5
-                previousI = fi[k]
-                previousQ = fq[k]
-            }
+        case .fm, .wfm:
+            let steps = discriminate(fi, fq)
+            updateSquelch(steps, rate: Self.channelRate)
+            // 1.0 at 5 kHz deviation, halved for headroom.
+            var scale = Float(Self.channelRate / (2 * .pi * 5_000)) * 0.5
+            vDSP_vsmul(steps, 1, &scale, &demodulated, 1, vDSP_Length(steps.count))
         }
 
-        var out = audio.process(demodulated)
-        if tuning.mode != .fm { applyAGC(&out) }
+        var out = audioLowpass.process(demodulated)
+        if tuning.mode == .fm {
+            if !squelchOpen { vDSP_vclr(&out, 1, vDSP_Length(out.count)) }
+        } else {
+            applyAGC(&out)
+        }
         return out
     }
 
-    /// Peak-following AGC at 16 kHz: fast attack, 0.3 s hang, slow decay,
-    /// at most 70 dB of gain.
+    private func processWide(_ wi: [Float], _ wq: [Float]) -> [Float] {
+        let fi = wideChannelI.process(wi)
+        let fq = wideChannelQ.process(wq)
+        guard !fi.isEmpty, !fq.isEmpty else { return [] }
+        accumulatePower(fi, fq)
+        let steps = discriminate(fi, fq)
+        updateSquelch(steps, rate: Self.wideRate)
+        // 1.0 at 75 kHz deviation, halved for headroom.
+        var scale = Float(Self.wideRate / (2 * .pi * 75_000)) * 0.5
+        var audio = [Float](repeating: 0, count: steps.count)
+        vDSP_vsmul(steps, 1, &scale, &audio, 1, vDSP_Length(steps.count))
+        var out = wideAudio.process(audio)
+        // 75 µs de-emphasis at 32 kHz.
+        let a = Float(1 - exp(-1 / (Self.audioRate * 75e-6)))
+        for k in out.indices {
+            deemphasis += (out[k] - deemphasis) * a
+            out[k] = deemphasis
+        }
+        if !squelchOpen { vDSP_vclr(&out, 1, vDSP_Length(out.count)) }
+        return out
+    }
+
+    /// Peak-following AGC: fast attack, 0.3 s hang, slow decay, at most
+    /// 70 dB of gain.
     private func applyAGC(_ samples: inout [Float]) {
         let target: Float = 0.35
         let maxGain: Float = 3_000
         let hangSamples = Int(Self.audioRate * 0.3)
-        let decay: Float = 0.9997
+        let decay = Float(pow(0.9997, 16_000 / Self.audioRate))
         for k in samples.indices {
             let level = abs(samples[k])
             if level > agcPeak {
