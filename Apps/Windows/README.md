@@ -1921,7 +1921,7 @@ right of the mode picker in the Mode / PTT row.
   only if the mode is still CW (an operator change is kept). The button
   turns red with a countdown ("TUNE 17").
 - **Tune power (2026-12-12; built, all tests pass incl. LocalizationTests,
-  not yet tried on the rig)**: the Mac's rule. On start, if RFPOWER has
+  then rig-tested by the user the same day)**: the Mac's rule. On start, if RFPOWER has
   been read and differs from 0.15 by more than 0.005, it's remembered
   (`_tunePreviousPower`) and 15 W is set through the slider's local update
   (`ShowSentPowerLevel`: slider, MENU grid label, poll hold) and

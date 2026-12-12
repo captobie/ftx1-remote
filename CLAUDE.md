@@ -3204,7 +3204,7 @@ mode-then-key through `send(_:)`, so the transmit gate and scan stop apply;
 the start check judges the gate as CW. Stops on link loss, Enable Transmit
 off, or PTT unreported >1 s after a 2 s grace. Refused while transmitting or
 with TX:SUB (no split). RF POWER goes to 15 W for the carrier (2026-12-12,
-user request; built, not yet rig-tested) and back afterwards — only if it
+user request; rig-tested by the user the same day) and back afterwards — only if it
 still reads 15 W, and left alone if it hadn't been read yet (Windows: see
 below). An earlier version sent
 a 1 kHz tone through `routeTXAudio` in USB; replaced by this at the user's
@@ -3219,7 +3219,7 @@ through `TransmitGate` judged as CW; disconnect/close unkeys and restores
 the mode. A greyed button is usually the License guardrail (US General
 blocks 14.150–14.225 for CW too), not a bug — the tooltip names the rule.
 **15 W tune power (2026-12-12; built, all tests pass incl.
-LocalizationTests, not yet tried on the rig)**: RF POWER goes to 15 W
+LocalizationTests, then rig-tested by the user the same day)**: RF POWER goes to 15 W
 (0.15) for the carrier — mode → power → key — when it has been read and
 isn't already 15 W, and the old value is put back on every stop path
 (disconnect included) only if it still reads 15 W, so a change made while
