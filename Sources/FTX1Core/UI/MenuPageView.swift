@@ -81,10 +81,6 @@ public struct MenuPageView<Controller: RigController>: View {
     /// A theme's own value colour (`ThemeDefinition.menuValueColor`) beats
     /// the setting above.
     @Environment(\.appTheme) private var appTheme
-    @State private var showingCWSpeedPopover = false
-    @State private var showingCWPitchPopover = false
-    @State private var showingBKDelayPopover = false
-    @State private var showingMoniLevelPopover = false
     @State private var showingDisplayContrastPopover = false
     @State private var showingDisplayColorPopover = false
     @State private var showingDisplayDimmerPopover = false
@@ -95,15 +91,8 @@ public struct MenuPageView<Controller: RigController>: View {
     /// Last value sent by the popover's ◀/▶ fine-step buttons, until the
     /// rig's next read replaces it — see `stepRFPower(by:)`.
     @State private var steppedRFPowerLevel: Double?
-    @State private var showingMicGainPopover = false
-    @State private var showingAMCLevelPopover = false
-    @State private var showingVoxGainPopover = false
-    @State private var showingVoxDelayPopover = false
-    @State private var showingProcLevelPopover = false
     @State private var showingNBLevelPopover = false
     @State private var showingDNRLevelPopover = false
-    @State private var showingToneFreqPopover = false
-    @State private var showingDCSPopover = false
     @State private var activeDeepSettings: ActiveDeepSettings?
 
     /// Identifies which Deep Settings screen (see `DeepSettingsView`) is
@@ -382,11 +371,7 @@ public struct MenuPageView<Controller: RigController>: View {
         } else if selectedPage == .ssb, item == 7 {
             displayDimmerButton
         } else if selectedPage == .ssb, item == 8 {
-            menuButtonShell(disabled: !hub.rigState.transmitEnabled) {
-                hub.send(.setMox(!(hub.rigState.moxEnabled ?? false)))
-            } label: {
-                twoLineLabel(top: "MOX", bottom: (hub.rigState.moxEnabled ?? false) ? "ON" : "OFF")
-            }
+            TransmitMenuButton<Controller>(.mox)
         } else if selectedPage == .ssb, item == 9 {
             menuButtonShell {
                 hub.send(.setAtt(!(hub.rigState.attEnabled ?? false)))
@@ -412,25 +397,13 @@ public struct MenuPageView<Controller: RigController>: View {
                 twoLineLabel(top: "AGC", bottom: Self.agcLabel(hub.rigState.agcMode))
             }
         } else if selectedPage == .ssb, item == 13 {
-            menuButtonShell {
-                hub.send(.setMicEQ(!(hub.rigState.micEQEnabled ?? false)))
-            } label: {
-                twoLineLabel(top: "MIC EQ", bottom: (hub.rigState.micEQEnabled ?? false) ? "ON" : "OFF")
-            }
+            TransmitMenuButton<Controller>(.micEQ)
         } else if selectedPage == .ssb, item == 14 {
-            procLevelButton
+            TransmitMenuButton<Controller>(.procLevel)
         } else if selectedPage == .ssb, item == 15 {
-            menuButtonShell(disabled: !hub.rigState.transmitEnabled) {
-                hub.send(.triggerAntennaTune)
-            } label: {
-                twoLineLabel(top: "ANT TUNE", bottom: "PUSH")
-            }
+            TransmitMenuButton<Controller>(.antennaTune)
         } else if selectedPage == .ssb, item == 16 {
-            menuButtonShell {
-                hub.send(.setTuner(!(hub.rigState.tunerEnabled ?? false)))
-            } label: {
-                twoLineLabel(top: "TUNER", bottom: (hub.rigState.tunerEnabled ?? false) ? "ON" : "OFF")
-            }
+            TransmitMenuButton<Controller>(.tuner)
         } else if selectedPage == .ssb, item == 17 {
             hiddenButtonPlaceholder(for: item)
         } else if selectedPage == .ssb, item == 18 {
@@ -438,59 +411,35 @@ public struct MenuPageView<Controller: RigController>: View {
         } else if selectedPage == .ssb, item == 19 {
             dnrLevelButton
         } else if selectedPage == .ssb, item == 20 {
-            menuButtonShell {
-                hub.send(.setAntSelect(((hub.rigState.antSelect ?? 0) + 1) % 2))
-            } label: {
-                twoLineLabel(top: "ANT", bottom: Self.antSelectLabel(hub.rigState.antSelect))
-            }
+            TransmitMenuButton<Controller>(.antenna)
         } else if selectedPage == .ssb, item == 21 {
-            menuButtonShell {
-                hub.send(.setTXW(!(hub.rigState.txwEnabled ?? false)))
-            } label: {
-                twoLineLabel(top: "TXW", bottom: (hub.rigState.txwEnabled ?? false) ? "ON" : "OFF")
-            }
+            TransmitMenuButton<Controller>(.txw)
         } else if selectedPage == .ssb, item == 23 {
-            micGainButton
+            TransmitMenuButton<Controller>(.micGain)
         } else if selectedPage == .ssb, item == 24 {
-            amcLevelButton
+            TransmitMenuButton<Controller>(.amcLevel)
         } else if selectedPage == .ssb, item == 25 {
-            voxButton
+            TransmitMenuButton<Controller>(.vox)
         } else if selectedPage == .ssb, item == 26 {
-            voxGainButton
+            TransmitMenuButton<Controller>(.voxGain)
         } else if selectedPage == .ssb, item == 27 {
-            voxDelayButton
+            TransmitMenuButton<Controller>(.voxDelay)
         } else if selectedPage == .cw, item == 2 {
-            moniLevelButton
+            TransmitMenuButton<Controller>(.moniLevel)
         } else if selectedPage == .cw, item == 8 {
-            menuButtonShell {
-                hub.send(.setKeyer(!(hub.rigState.keyerEnabled ?? false)))
-            } label: {
-                twoLineLabel(top: "KEYER", bottom: (hub.rigState.keyerEnabled ?? false) ? "ON" : "OFF")
-            }
+            TransmitMenuButton<Controller>(.keyer)
         } else if selectedPage == .cw, item == 9 {
-            menuButtonShell {
-                hub.send(.setBreakIn(!(hub.rigState.breakIn ?? false)))
-            } label: {
-                twoLineLabel(top: "BK-IN", bottom: (hub.rigState.breakIn ?? false) ? "ON" : "OFF")
-            }
+            TransmitMenuButton<Controller>(.breakIn)
         } else if selectedPage == .cw, item == 10 {
-            cwSpeedButton
+            TransmitMenuButton<Controller>(.cwSpeed)
         } else if selectedPage == .cw, item == 11 {
-            cwPitchButton
+            TransmitMenuButton<Controller>(.cwPitch)
         } else if selectedPage == .cw, item == 12 {
-            bkDelayButton
+            TransmitMenuButton<Controller>(.bkDelay)
         } else if selectedPage == .cw, item == 13 {
-            menuButtonShell {
-                hub.send(.triggerZeroIn)
-            } label: {
-                twoLineLabel(top: "ZIN", bottom: "PUSH")
-            }
+            TransmitMenuButton<Controller>(.zeroIn)
         } else if selectedPage == .cw, item == 14 {
-            menuButtonShell {
-                hub.send(.setCWSpot(!(hub.rigState.cwSpot ?? false)))
-            } label: {
-                twoLineLabel(top: "CW SPOT", bottom: (hub.rigState.cwSpot ?? false) ? "ON" : "OFF")
-            }
+            TransmitMenuButton<Controller>(.cwSpot)
         } else if selectedPage == .cw, item == 19 {
             disabledCWMessageButton(top: "MESSAGE")
         } else if selectedPage == .cw, item == 20 {
@@ -512,11 +461,7 @@ public struct MenuPageView<Controller: RigController>: View {
         } else if selectedPage == .fm, item == 3 {
             disabledPlaceholderButton(top: "T-CALL")
         } else if selectedPage == .fm, item == 6 {
-            menuButtonShell {
-                hub.send(.setRepeaterShift(mode: ((hub.rigState.repeaterShiftMode ?? 0) + 1) % 4))
-            } label: {
-                twoLineLabel(top: "RPT SHIFT", bottom: Self.repeaterShiftLabel(hub.rigState.repeaterShiftMode))
-            }
+            TransmitMenuButton<Controller>(.repeaterShift)
         } else if selectedPage == .fm, item == 7 {
             disabledPlaceholderButton(top: "REV")
         } else if selectedPage == .fm, item == 11 {
@@ -540,15 +485,11 @@ public struct MenuPageView<Controller: RigController>: View {
         } else if selectedPage == .fm, item == 21 {
             homeButton
         } else if selectedPage == .fm, item == 18 {
-            menuButtonShell {
-                hub.send(.setSquelchType(((hub.rigState.squelchType ?? 0) + 1) % 6))
-            } label: {
-                twoLineLabel(top: "SQL TYPE", bottom: Self.sqlTypeLabel(hub.rigState.squelchType))
-            }
+            TransmitMenuButton<Controller>(.squelchType)
         } else if selectedPage == .fm, item == 19 {
-            toneFreqButton
+            TransmitMenuButton<Controller>(.toneFreq)
         } else if selectedPage == .fm, item == 20 {
-            dcsCodeButton
+            TransmitMenuButton<Controller>(.dcsCode)
         } else if selectedPage == .fm, item == 23 {
             deepSettingsButton(top: "RADIO", bottom: "SETTING", title: "RADIO SETTING", p1s: [1])
         } else if selectedPage == .fm, item == 24 {
@@ -599,110 +540,9 @@ public struct MenuPageView<Controller: RigController>: View {
         }
     }
 
-    /// CW SPEED and CW PITCH are numeric (4-60 WPM / 300-1050 Hz), not
-    /// on/off, so a single tap can't just flip a value the way KEYER/BK-IN
-    /// do — tapping opens a small popover with a `Stepper` instead, matching
-    /// the rig's own MENU behavior of "select the item, then dial in a
-    /// value." Falls back to a sensible mid-range default while
-    /// `rigState`'s value is still nil (before the first successful poll).
-    private var cwSpeedButton: some View {
-        menuButtonShell {
-            showingCWSpeedPopover = true
-        } label: {
-            twoLineLabel(top: "CW SPEED", bottom: hub.rigState.cwSpeedWpm.map { "\($0) WPM" } ?? "—")
-        }
-        .popover(isPresented: $showingCWSpeedPopover) {
-            Stepper(
-                "\(hub.rigState.cwSpeedWpm ?? 20) WPM",
-                value: Binding(
-                    get: { hub.rigState.cwSpeedWpm ?? 20 },
-                    set: { hub.send(.setCWSpeed(wpm: $0)) }
-                ),
-                in: 4...60
-            )
-            .padding()
-            .frame(width: 180)
-        }
-    }
 
-    private var cwPitchButton: some View {
-        menuButtonShell {
-            showingCWPitchPopover = true
-        } label: {
-            twoLineLabel(top: "CW PITCH", bottom: hub.rigState.cwPitchHz.map { "\($0) Hz" } ?? "—")
-        }
-        .popover(isPresented: $showingCWPitchPopover) {
-            Stepper(
-                "\(hub.rigState.cwPitchHz ?? 700) Hz",
-                value: Binding(
-                    get: { hub.rigState.cwPitchHz ?? 700 },
-                    set: { hub.send(.setCWPitch(hz: $0)) }
-                ),
-                in: 300...1050,
-                step: 10
-            )
-            .padding()
-            .frame(width: 180)
-        }
-    }
 
-    /// Like CW SPEED/PITCH, BK-DELAY is numeric rather than on/off, so it
-    /// gets the same tap-to-open-a-popover-`Stepper` treatment. Unlike
-    /// those two, its raw "SD" values aren't evenly spaced (see
-    /// `RigDelayCode`), so the stepper steps through `RigDelayCode`'s 0-33
-    /// code range rather than milliseconds directly, converting to/from
-    /// ms only at the `RigCommand` boundary.
-    private var bkDelayButton: some View {
-        menuButtonShell {
-            showingBKDelayPopover = true
-        } label: {
-            twoLineLabel(top: "BK-DELAY", bottom: hub.rigState.bkDelayMs.map { "\($0) ms" } ?? "—")
-        }
-        .popover(isPresented: $showingBKDelayPopover) {
-            let currentCode = RigDelayCode.code(forMilliseconds: hub.rigState.bkDelayMs ?? 300) ?? 6
-            Stepper(
-                "\(RigDelayCode.milliseconds(forCode: currentCode) ?? 300) ms",
-                value: Binding(
-                    get: { currentCode },
-                    set: { code in
-                        if let ms = RigDelayCode.milliseconds(forCode: code) {
-                            hub.send(.setBreakInDelay(ms: ms))
-                        }
-                    }
-                ),
-                in: 0...(RigDelayCode.allValuesMs.count - 1)
-            )
-            .padding()
-            .frame(width: 180)
-        }
-    }
 
-    /// Numeric like CW SPEED/PITCH/BK-DELAY, so it gets the same popover
-    /// `Stepper`. This only ever sets the raw "ML" command's *level*
-    /// sub-value (P1=1) — see `RigState.moniLevel` — not the separate
-    /// on/off sub-value the same mnemonic carries under P1=0: on the real
-    /// rig, a level readback of 0 already means MONI is off, so that's
-    /// shown as "OFF" here rather than exposing a second button/command
-    /// for what's functionally the same on/off state.
-    private var moniLevelButton: some View {
-        menuButtonShell {
-            showingMoniLevelPopover = true
-        } label: {
-            twoLineLabel(top: "MONI LEVEL", bottom: Self.moniLevelLabel(hub.rigState.moniLevel))
-        }
-        .popover(isPresented: $showingMoniLevelPopover) {
-            Stepper(
-                Self.moniLevelLabel(hub.rigState.moniLevel ?? 50),
-                value: Binding(
-                    get: { hub.rigState.moniLevel ?? 50 },
-                    set: { hub.send(.setMoniLevel(level: $0)) }
-                ),
-                in: 0...100
-            )
-            .padding()
-            .frame(width: 180)
-        }
-    }
 
     /// SSB button 6, D-CONTRAST. Numeric like CW SPEED/PITCH/BK-DELAY/MONI
     /// LEVEL, so it gets the same tap-to-open-a-popover-`Stepper` treatment —
@@ -883,83 +723,9 @@ public struct MenuPageView<Controller: RigController>: View {
         hub.send(.setPowerLevel(next))
     }
 
-    /// SSB button 23, MIC GAIN — numeric like CW SPEED/PITCH/BK-DELAY/MONI
-    /// LEVEL, so it gets the same tap-to-open-a-popover-`Stepper` treatment.
-    /// Maps to the FTX-1's raw "MG" CAT command, a plain 0-100 value with no
-    /// P2 sub-function (unlike D-CONTRAST/DIMMER's packed "DA").
-    private var micGainButton: some View {
-        menuButtonShell {
-            showingMicGainPopover = true
-        } label: {
-            twoLineLabel(top: "MIC GAIN", bottom: hub.rigState.micGain.map { "\($0)" } ?? "—")
-        }
-        .popover(isPresented: $showingMicGainPopover) {
-            Stepper(
-                "\(hub.rigState.micGain ?? 50)",
-                value: Binding(
-                    get: { hub.rigState.micGain ?? 50 },
-                    set: { hub.send(.setMicGain($0)) }
-                ),
-                in: 0...100
-            )
-            .padding()
-            .frame(width: 180)
-        }
-    }
 
-    /// SSB button 24, AMC LEVEL (Automatic Mic Compressor output level) —
-    /// same popover-`Stepper` treatment as `micGainButton`, mapping to the
-    /// FTX-1's raw "AO" CAT command. Its documented range is 1-100 (not
-    /// 0-100 like MIC GAIN).
-    private var amcLevelButton: some View {
-        menuButtonShell {
-            showingAMCLevelPopover = true
-        } label: {
-            twoLineLabel(top: "AMC LEVEL", bottom: hub.rigState.amcLevel.map { "\($0)" } ?? "—")
-        }
-        .popover(isPresented: $showingAMCLevelPopover) {
-            Stepper(
-                "\(hub.rigState.amcLevel ?? 50)",
-                value: Binding(
-                    get: { hub.rigState.amcLevel ?? 50 },
-                    set: { hub.send(.setAMCLevel($0)) }
-                ),
-                in: 1...100
-            )
-            .padding()
-            .frame(width: 180)
-        }
-    }
 
-    /// SSB button 14, PROC LEVEL — numeric like MIC GAIN/AMC LEVEL, same
-    /// popover `Stepper` treatment, mapping to the FTX-1's raw "PL" CAT
-    /// command (0-100, 3 digits). 0 reads as "OFF" per the manual — same
-    /// convention as `moniLevelButton`'s MONI LEVEL — via `procLevelLabel(_:)`.
-    private var procLevelButton: some View {
-        menuButtonShell {
-            showingProcLevelPopover = true
-        } label: {
-            twoLineLabel(top: "PROC LEVEL", bottom: Self.procLevelLabel(hub.rigState.procLevel))
-        }
-        .popover(isPresented: $showingProcLevelPopover) {
-            Stepper(
-                Self.procLevelLabel(hub.rigState.procLevel ?? 50),
-                value: Binding(
-                    get: { hub.rigState.procLevel ?? 50 },
-                    set: { hub.send(.setProcLevel($0)) }
-                ),
-                in: 0...100
-            )
-            .padding()
-            .frame(width: 180)
-        }
-    }
 
-    /// 0 reads as "OFF" (see `procLevelButton`); `nil` (no poll yet) as "—".
-    private static func procLevelLabel(_ level: Int?) -> String {
-        guard let level else { return "—" }
-        return level == 0 ? "OFF" : "\(level)"
-    }
 
     /// SSB button 18, NB — numeric like MONI LEVEL/PROC LEVEL, same popover
     /// `Stepper` treatment, mapping to the FTX-1's raw "NL" (NOISE BLANKER
@@ -1019,23 +785,6 @@ public struct MenuPageView<Controller: RigController>: View {
         return level == 0 ? "OFF" : "\(level)"
     }
 
-    /// FM/C4FM button 6, RPT SHIFT — small fixed choice set (4 values), same
-    /// single-tap-cycles-to-next treatment as `sqlTypeLabel` below. Maps to
-    /// the FTX-1's raw "OS" (OFFSET/REPEATER SHIFT) CAT command, P1 fixed to
-    /// "0" (MAIN-side). The manual documents its own P2 order as 0:Simplex/
-    /// 1:Plus Shift/2:Minus Shift/3:ARS — used as-is here rather than Table
-    /// 3's differently-worded "0: - 1: SIMPLEX 2: + 3: ARS" cell for the same
-    /// setting, since "OS"'s own dedicated command page is the clearer,
-    /// more authoritative source for its own P2 encoding.
-    private static func repeaterShiftLabel(_ mode: Int?) -> String {
-        switch mode {
-        case 0: "SIMPLEX"
-        case 1: "+"
-        case 2: "-"
-        case 3: "ARS"
-        default: "—"
-        }
-    }
 
     /// FM/C4FM button 13, BEACON (auto beacon TX on/off, per the user) —
     /// small fixed choice set (3 values), same single-tap-cycles-to-next
@@ -1135,159 +884,14 @@ public struct MenuPageView<Controller: RigController>: View {
         }
     }
 
-    /// FM/C4FM button 18, SQL TYPE — small fixed choice set (6 values), so
-    /// single-tap-cycles-to-next like IPO/AMP/AGC rather than a popover
-    /// `Stepper`. Maps to the FTX-1's raw "CT" CAT command, P1 fixed to "0"
-    /// (MAIN-side).
-    private static func sqlTypeLabel(_ mode: Int?) -> String {
-        switch mode {
-        case 0: "OFF"
-        case 1: "ENC"
-        case 2: "TSQ"
-        case 3: "DCS"
-        case 4: "PR FREQ"
-        case 5: "REV TONE"
-        default: "—"
-        }
-    }
 
-    /// FM/C4FM button 19, TONE FREQ — steps through `RigCTCSSTone.
-    /// allValuesHz`'s 50-tone table by index (the FTX-1's raw "CN" CAT
-    /// command's P2=0/CTCSS sub-function stores an index, not Hz directly),
-    /// same index-binding-displays-real-value pattern as `bkDelayButton`/
-    /// `voxDelayButton`'s `RigDelayCode`. Defaults to index 12 (100.0 Hz, a
-    /// common repeater tone) while unread.
-    private var toneFreqButton: some View {
-        menuButtonShell {
-            showingToneFreqPopover = true
-        } label: {
-            twoLineLabel(top: "TONE FREQ", bottom: Self.toneFreqLabel(hub.rigState.ctcssToneIndex))
-        }
-        .popover(isPresented: $showingToneFreqPopover) {
-            Stepper(
-                Self.toneFreqLabel(hub.rigState.ctcssToneIndex ?? 12),
-                value: Binding(
-                    get: { hub.rigState.ctcssToneIndex ?? 12 },
-                    set: { hub.send(.setToneFreq(index: $0)) }
-                ),
-                in: 0...(RigCTCSSTone.allValuesHz.count - 1)
-            )
-            .padding()
-            .frame(width: 180)
-        }
-    }
 
-    private static func toneFreqLabel(_ index: Int?) -> String {
-        guard let index, let hz = RigCTCSSTone.hertz(forIndex: index) else { return "—" }
-        return "\(hz) Hz"
-    }
 
-    /// FM/C4FM button 20, DCS — same index-stepping treatment as
-    /// `toneFreqButton`, over `RigDCSCode.allValues`'s 104-code table (the
-    /// FTX-1's raw "CN" command's P2=1/DCS sub-function). Defaults to index 0
-    /// (code 023) while unread.
-    private var dcsCodeButton: some View {
-        menuButtonShell {
-            showingDCSPopover = true
-        } label: {
-            twoLineLabel(top: "DCS", bottom: Self.dcsCodeLabel(hub.rigState.dcsCodeIndex))
-        }
-        .popover(isPresented: $showingDCSPopover) {
-            Stepper(
-                Self.dcsCodeLabel(hub.rigState.dcsCodeIndex ?? 0),
-                value: Binding(
-                    get: { hub.rigState.dcsCodeIndex ?? 0 },
-                    set: { hub.send(.setDCSCode(index: $0)) }
-                ),
-                in: 0...(RigDCSCode.allValues.count - 1)
-            )
-            .padding()
-            .frame(width: 180)
-        }
-    }
 
-    private static func dcsCodeLabel(_ index: Int?) -> String {
-        guard let index, let code = RigDCSCode.code(forIndex: index) else { return "—" }
-        return code
-    }
 
-    /// SSB button 20, ANT — cycles ANT1/ANT2 on each tap like IPO/AMP,
-    /// matching a physical MENU button's own behavior for a small fixed
-    /// choice set. See `RigState.antSelect`'s doc comment for why this one
-    /// button goes through the generic "EX" passthrough rather than a
-    /// dedicated mnemonic.
-    private static func antSelectLabel(_ mode: Int?) -> String {
-        switch mode {
-        case 0: "ANT1"
-        case 1: "ANT2"
-        default: "—"
-        }
-    }
 
-    /// SSB button 25, VOX — on/off like MOX/ATT/BK-IN/KEYER, so a single tap
-    /// just flips it rather than opening a popover. Maps to the FTX-1's raw
-    /// "VX" CAT command.
-    private var voxButton: some View {
-        menuButtonShell {
-            hub.send(.setVox(!(hub.rigState.voxEnabled ?? false)))
-        } label: {
-            twoLineLabel(top: "VOX", bottom: (hub.rigState.voxEnabled ?? false) ? "ON" : "OFF")
-        }
-    }
 
-    /// SSB button 26, VOX GAIN — numeric like MIC GAIN, same popover
-    /// `Stepper` treatment. Maps to the FTX-1's raw "VG" CAT command, a
-    /// plain 0-100 value with no P2 sub-function.
-    private var voxGainButton: some View {
-        menuButtonShell {
-            showingVoxGainPopover = true
-        } label: {
-            twoLineLabel(top: "VOX GAIN", bottom: hub.rigState.voxGain.map { "\($0)" } ?? "—")
-        }
-        .popover(isPresented: $showingVoxGainPopover) {
-            Stepper(
-                "\(hub.rigState.voxGain ?? 50)",
-                value: Binding(
-                    get: { hub.rigState.voxGain ?? 50 },
-                    set: { hub.send(.setVoxGain($0)) }
-                ),
-                in: 0...100
-            )
-            .padding()
-            .frame(width: 180)
-        }
-    }
 
-    /// SSB button 27, VOX DELAY — numeric like BK-DELAY, same popover
-    /// `Stepper` treatment stepping through `RigDelayCode`'s 0-33 code range
-    /// rather than milliseconds directly. Maps to the FTX-1's raw "VD" CAT
-    /// command, which shares its non-linear encoding with BK-DELAY's "SD" —
-    /// see `RigDelayCode`'s doc comment for a manual inconsistency in "VD"'s
-    /// step-size note that's still unconfirmed against real hardware.
-    private var voxDelayButton: some View {
-        menuButtonShell {
-            showingVoxDelayPopover = true
-        } label: {
-            twoLineLabel(top: "VOX DELAY", bottom: hub.rigState.voxDelayMs.map { "\($0) ms" } ?? "—")
-        }
-        .popover(isPresented: $showingVoxDelayPopover) {
-            let currentCode = RigDelayCode.code(forMilliseconds: hub.rigState.voxDelayMs ?? 300) ?? 6
-            Stepper(
-                "\(RigDelayCode.milliseconds(forCode: currentCode) ?? 300) ms",
-                value: Binding(
-                    get: { currentCode },
-                    set: { code in
-                        if let ms = RigDelayCode.milliseconds(forCode: code) {
-                            hub.send(.setVoxDelay(ms: ms))
-                        }
-                    }
-                ),
-                in: 0...(RigDelayCode.allValuesMs.count - 1)
-            )
-            .padding()
-            .frame(width: 180)
-        }
-    }
 
     private var displayedRFPowerLevel: Double {
         if isDraggingRFPower { return localRFPowerLevel }
@@ -1321,11 +925,6 @@ public struct MenuPageView<Controller: RigController>: View {
         return "LV\(level + 1)"
     }
 
-    /// 0 reads as "OFF" (see `moniLevelButton`); `nil` (no poll yet) as "—".
-    private static func moniLevelLabel(_ level: Int?) -> String {
-        guard let level else { return "—" }
-        return level == 0 ? "OFF" : "\(level)"
-    }
 
     /// IPO/AMP (button 10, SSB page) cycles 0/1/2 on each tap rather than
     /// opening a popover, matching a physical MENU button's own behavior for

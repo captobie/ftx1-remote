@@ -110,7 +110,7 @@ struct KiwiSDRPaneContent: View {
             Spacer(minLength: 0)
 
             Picker("common.mode", selection: Binding(get: { model.mode }, set: model.selectMode)) {
-                ForEach(KiwiSDRMode.allCases, id: \.self) { mode in
+                ForEach(model.availableModes, id: \.self) { mode in
                     Text(verbatim: mode.label).tag(mode)
                 }
             }
@@ -188,6 +188,7 @@ struct KiwiSDRPaneContent: View {
     private var followToggles: some View {
         Toggle("localSDR.followRig", isOn: $model.followRig)
             .fixedSize()
+        SDRFollowSidePicker(model: model)
         Toggle("localSDR.followRigWidth", isOn: Binding(get: { model.followRigWidth }, set: model.setFollowRigWidth))
             .fixedSize()
             .disabled(!model.followRig)

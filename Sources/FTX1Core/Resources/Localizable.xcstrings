@@ -1,11 +1,571 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "localSDR.receiver.rtlPPM" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frequenzkorrektur"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frequency correction"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corrección de frecuencia"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correction de fréquence"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correzione di frequenza"
+          }
+        }
+      }
+    },
+    "localSDR.receiver.rtlPPMHelp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Quarzfehler des Sticks in ppm. Ein Signal mit bekannter Frequenz einstellen und den Wert ändern, bis es auf der Anzeige liegt. Erscheint ein Signal unter seiner echten Frequenz, den Wert erhöhen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The dongle's crystal error in ppm. Tune to a signal whose frequency you know and step this until it sits on the dial. If a signal shows below its real frequency, raise it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El error del cristal del dongle en ppm. Sintonizar una señal de frecuencia conocida y ajustar este valor hasta que quede en el dial. Si una señal aparece por debajo de su frecuencia real, aumentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’erreur du quartz de la clé en ppm. Accorder un signal de fréquence connue et ajuster cette valeur jusqu’à ce qu’il soit sur le cadran. Si un signal apparaît sous sa fréquence réelle, l’augmenter."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'errore del quarzo della chiavetta in ppm. Sintonizzare un segnale di frequenza nota e regolare il valore finché non è sulla scala. Se un segnale appare sotto la sua frequenza reale, aumentarlo."
+          }
+        }
+      }
+    },
+    "localSDR.rigLink.subNotReceiving" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SUB empfängt nicht (Einzelempfang oder Split)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SUB isn't receiving (single receive or split)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SUB no está recibiendo (recepción simple o split)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SUB ne reçoit pas (réception simple ou split)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SUB non è in ricezione (ricezione singola o split)"
+          }
+        }
+      }
+    },
+    "localSDR.receiver.fmSquelch" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FM-Squelch"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FM squelch"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silenciador FM"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Squelch FM"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Squelch FM"
+          }
+        }
+      }
+    },
+    "localSDR.receiver.fmSquelchHelp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schaltet FM- und WFM-Audio stumm, bis ein Signal das Rauschen unterdrückt. Aus lässt alles durch."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mutes FM and WFM audio until a signal quiets the noise. Off passes everything."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silencia el audio FM y WFM hasta que una señal reduzca el ruido. Desactivado deja pasar todo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coupe l’audio FM et WFM tant qu’aucun signal ne réduit le bruit. Désactivé laisse tout passer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silenzia l'audio FM e WFM finché un segnale non riduce il rumore. Disattivato lascia passare tutto."
+          }
+        }
+      }
+    },
+    "localSDR.receiver.squelchLevel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pegel"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Level"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nivel"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niveau"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Livello"
+          }
+        }
+      }
+    },
+    "localSDR.receiver.squelchOff" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattivato"
+          }
+        }
+      }
+    },
+    "localSDR.followSide" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gefolgter Empfänger"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receiver followed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receptor seguido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Récepteur suivi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricevitore seguito"
+          }
+        }
+      }
+    },
+    "localSDR.followSide.auto" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto"
+          }
+        }
+      }
+    },
+    "localSDR.followSideHelp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welchen Empfänger „Gerät folgen“ und „Gerät abstimmen“ verwenden und dessen Audio stummgeschaltet wird, während das SDR spielt. Auto wählt den Empfänger, der im Bereich des SDR abgestimmt ist, bei beiden MAIN."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which receiver Follow rig and Tune rig use, and whose rig audio is muted while the SDR plays. Auto picks the receiver tuned inside the SDR's range, MAIN if both are."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qué receptor usan Seguir al equipo y Sintonizar equipo, y cuyo audio se silencia mientras suena el SDR. Auto elige el receptor sintonizado dentro del rango del SDR; MAIN si lo están ambos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le récepteur qu’utilisent Suivre le poste et Accorder le poste, et dont l’audio est coupé pendant que le SDR joue. Auto choisit le récepteur accordé dans la plage du SDR, MAIN si les deux le sont."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quale ricevitore usano Segui l'apparato e Sintonizza l'apparato, e di quale si silenzia l'audio mentre suona l'SDR. Auto sceglie il ricevitore sintonizzato nella gamma dell'SDR, MAIN se lo sono entrambi."
+          }
+        }
+      }
+    },
     "" : {
 
     },
     " " : {
 
+    },
+    "localSDR.receiver.rtlAutoGain" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatische Verstärkung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto gain"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganancia automática"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gain automatique"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guadagno automatico"
+          }
+        }
+      }
+    },
+    "localSDR.receiver.rtlAutoGainHelp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Tuner regelt die Verstärkung selbst. Ausschalten, um sie zu wählen; senken, wenn starke Signale den Dongle übersteuern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The tuner sets its own gain. Turn off to pick a gain; lower it if strong signals overload the dongle."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El sintonizador ajusta su propia ganancia. Desactivar para elegirla; bajarla si señales fuertes saturan el dongle."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le tuner règle lui-même son gain. Désactiver pour le choisir ; le baisser si des signaux forts saturent le dongle."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il sintonizzatore regola da solo il guadagno. Disattivare per sceglierlo; abbassarlo se i segnali forti saturano il dongle."
+          }
+        }
+      }
+    },
+    "localSDR.receiver.rtlGain" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tuner-Verstärkung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tuner gain"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganancia del sintonizador"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gain du tuner"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guadagno sintonizzatore"
+          }
+        }
+      }
+    },
+    "localSDR.rigLink.outOfTuningRange %@ %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folgt nicht: das Gerät ist auf %1$@ MHz, außerhalb der %2$@–%3$@ MHz dieses Empfängers"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not following: the rig is on %1$@ MHz, outside this receiver's %2$@–%3$@ MHz"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin seguir: el equipo está en %1$@ MHz, fuera de los %2$@–%3$@ MHz de este receptor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne suit pas : le poste est sur %1$@ MHz, hors des %2$@–%3$@ MHz de ce récepteur"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non segue: l'apparato è su %1$@ MHz, fuori dai %2$@–%3$@ MHz di questo ricevitore"
+          }
+        }
+      }
+    },
+    "rtlSDR.error.closed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rtl_tcp hat die Verbindung geschlossen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rtl_tcp closed the connection"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rtl_tcp cerró la conexión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rtl_tcp a fermé la connexion"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rtl_tcp ha chiuso la connessione"
+          }
+        }
+      }
+    },
+    "rtlSDR.error.notRTLTCP" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Adresse ist kein rtl_tcp-Server"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That address isn't an rtl_tcp server"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esa dirección no es un servidor rtl_tcp"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette adresse n’est pas un serveur rtl_tcp"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quell'indirizzo non è un server rtl_tcp"
+          }
+        }
+      }
     },
     "—" : {
       "comment" : "A placeholder text for a band picker.",

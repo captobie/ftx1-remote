@@ -67,6 +67,7 @@ struct FTX1RemoteMacApp: App {
                 Button("SDR") {
                     openWindow(id: "websdr-follow")
                 }
+                IntegratedViewMenuItem()
             }
         }
 
@@ -180,6 +181,15 @@ struct FTX1RemoteMacApp: App {
             WebSDRFollowView(hub: appDelegate.hub)
                 .appTheme()
         }
+
+        // Tools → Integrated View (only with a Kiwi in Settings → Devices):
+        // the Kiwi receives, the rig transmits. `hub` passed in for the
+        // same reason as the SDR window's.
+        Window("integrated.title", id: "integrated") {
+            IntegratedView(hub: appDelegate.hub)
+                .appTheme()
+        }
+        .defaultSize(width: 1320, height: 820)
 
         // The Mem List button under Waterfall (ContentView). `hub` to send
         // the MAIN/SUB recalls and highlight the current channels.

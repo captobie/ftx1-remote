@@ -460,29 +460,39 @@ public final class PiDirectViewModel: ObservableObject {
         mainMutedForLocalSDR = false
     }
 
-    /// MAIN was muted because an SDR became audible (`setSDRAudible`), the
-    /// Mac's `mainMutedByOverride`.
+    /// MAIN (SUB) was muted because an SDR following it became audible
+    /// (`setSDRAudible`), the Mac's `mainMutedByOverride`.
     private var mainMutedForLocalSDR = false
-    /// The SDRs audible now (MyKiwiSDR, the WebSDR page).
-    private var audibleSDRs: Set<SDRAudioSource> = []
+    private var subMutedForLocalSDR = false
+    /// The SDRs audible now (MyKiwiSDR, the WebSDR page), by the receiver
+    /// each follows.
+    private var audibleSDRs: [SDRAudioSource: FilterSide] = [:]
 
-    /// While an SDR is audible MAIN's playback is muted (shown on its
-    /// strip's mute button, not saved); given back when none is, unless
-    /// MAIN was already muted or the operator pressed Mute meanwhile.
-    public func setSDRAudible(_ audible: Bool, source: SDRAudioSource) {
-        if audible { audibleSDRs.insert(source) } else { audibleSDRs.remove(source) }
-        if !audibleSDRs.isEmpty {
-            guard !isMainAudioMuted else { return }
-            isMainAudioMuted = true
-            mainMutedForLocalSDR = true
+    /// While an SDR is audible the playback of the receiver it follows is
+    /// muted (shown on its strip's mute button, not saved); given back when
+    /// none is, unless it was already muted or the operator pressed Mute
+    /// meanwhile.
+    public func setSDRAudible(_ audible: Bool, source: SDRAudioSource, side: FilterSide) {
+        audibleSDRs[source] = audible ? side : nil
+        let wantMain = audibleSDRs.values.contains(.main)
+        let wantSub = audibleSDRs.values.contains(.sub)
+        if wantMain {
+            if !isMainAudioMuted { isMainAudioMuted = true; mainMutedForLocalSDR = true }
         } else if mainMutedForLocalSDR {
             isMainAudioMuted = false
             mainMutedForLocalSDR = false
+        }
+        if wantSub {
+            if !isSubAudioMuted { isSubAudioMuted = true; subMutedForLocalSDR = true }
+        } else if subMutedForLocalSDR {
+            isSubAudioMuted = false
+            subMutedForLocalSDR = false
         }
     }
 
     public func toggleSubAudioMuted() {
         isSubAudioMuted.toggle()
+        subMutedForLocalSDR = false
         AudioPlaybackSettings.subIsMuted = isSubAudioMuted
     }
 

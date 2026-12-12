@@ -125,7 +125,7 @@ struct WebSDRPaneContent: View {
                 Button("common.connect", systemImage: "play.circle", action: commitHostAndConnect)
                     .labelStyle(.titleAndIcon)
                     .fixedSize()
-                    .disabled(KiwiSDRURLBuilder.baseURL(from: hostDraft) == nil)
+                    .disabled(!WebSDRFollowModel.isConnectable(hostDraft))
             }
             Spacer(minLength: 0)
         }

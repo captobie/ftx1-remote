@@ -24,8 +24,12 @@ struct WebSDRFollowView: View {
     @StateObject private var spots = DXSpotStore(logSubsystem: "com.ftx1remote.mac")
     /// Settings → Devices' Kiwi: redraws the pinned favorite when it changes.
     @AppStorage(LocalSDRModel.hostKey) private var ownKiwiHost = ""
+    @AppStorage(LocalSDRModel.rtlHostKey) private var ownRTLHost = ""
+
+    private let sessions: KiwiSessionArbiter
 
     init(hub: HubService) {
+        sessions = hub.kiwiSessions
         let native = LocalSDRModel.mac(hub: hub)
         let model = WebSDRFollowModel(rigHost: hub, audioRouting: hub.webSDRAudioRouting,
                                       recordingsDirectory: AudioRecorder.recordingsDirectory,
@@ -38,7 +42,7 @@ struct WebSDRFollowView: View {
     /// Native view or web page, for a Kiwi the native client can tune.
     @ViewBuilder
     private var viewPicker: some View {
-        if model.nativeAvailable {
+        if model.nativeAvailable, !model.isRTLHost {
             Picker("webSDRFollow.kiwiView", selection: $model.prefersNativeKiwi) {
                 Text("webSDRFollow.kiwiView.native").tag(true)
                 Text("webSDRFollow.kiwiView.page").tag(false)
@@ -189,7 +193,7 @@ struct WebSDRFollowView: View {
                 } else {
                     Button("common.connect", systemImage: "play.circle", action: commitHostAndConnect)
                         .labelStyle(.titleAndIcon)
-                        .disabled(KiwiSDRURLBuilder.baseURL(from: hostDraft) == nil)
+                        .disabled(!WebSDRFollowModel.isConnectable(hostDraft))
                 }
                 // The native view has its own (under its waterfall).
                 if !model.isNativeSession {
@@ -259,6 +263,14 @@ struct WebSDRFollowView: View {
         // `select` sets the committed host; mirror it into the field.
         .onChange(of: model.hostPort) { _, newHost in hostDraft = newHost }
         .onChange(of: directory.stations) { _, stations in model.fillInFavorites(from: stations) }
+        // One receiver session at a time with the Integrated View.
+        .onChange(of: model.isConnected) { _, connected in
+            if connected {
+                sessions.claim(.sdrWindow) { [model] in model.disconnect() }
+            } else {
+                sessions.drop(.sdrWindow)
+            }
+        }
         // Closing the window ends the receiver session (see also
         // `KiwiWebView.dismantleNSView`, the backstop for the same thing).
         .onDisappear {

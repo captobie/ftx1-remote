@@ -222,7 +222,7 @@ public final class WebSDRFollowModel: ObservableObject {
         // The native session holds `.webSDR` itself (`LocalSDRModel`'s
         // `audibleSource`) while it runs.
         guard !isNativeSession else { return }
-        rigHost?.setSDRAudible(isConnected && !isMuted, source: .webSDR)
+        rigHost?.setSDRAudible(isConnected && !isMuted, source: .webSDR, side: .main)
     }
 
     // MARK: Native Kiwi view (the MyKiwiSDR client, for any Kiwi)
@@ -258,6 +258,7 @@ public final class WebSDRFollowModel: ObservableObject {
     /// tuning can't follow; those keep the page.
     public var nativeAvailable: Bool {
         guard native != nil else { return false }
+        if isRTLHost { return true }
         let key = WebSDRFavorite.key(hostPort)
         let known = currentStation ?? favorites.first { $0.id == key }
         let isKiwi = known?.platform == .kiwiSDR || LocalSDRModel.isSavedHost(hostPort)
@@ -269,18 +270,33 @@ public final class WebSDRFollowModel: ObservableObject {
         return true
     }
 
-    private var nativeApplies: Bool { prefersNativeKiwi && nativeAvailable }
+    private var nativeApplies: Bool { nativeAvailable && (prefersNativeKiwi || isRTLHost) }
+
+    /// The host is an RTL-SDR on rtl_tcp ("rtl_tcp://…"): native only,
+    /// there's no web page to show.
+    public var isRTLHost: Bool { LocalSDRModel.isRTLHost(hostPort) }
 
     /// The current station's name (the directory's, a favorite's or the
     /// page title), else its host. The operator's own Kiwi is "MyKiwiSDR".
     public var stationName: String {
         if native != nil, LocalSDRModel.isSavedHost(hostPort) { return Self.ownKiwiName }
+        if let ownRTL, LocalSDRModel.isSameHost(hostPort, ownRTL.hostPort) { return Self.ownRTLName }
         let key = WebSDRFavorite.key(hostPort)
         return (currentStation ?? favorites.first { $0.id == key })?.name ?? hostPort
     }
 
     /// A product name, the same in every language.
     public static let ownKiwiName = "MyKiwiSDR"
+    public static let ownRTLName = "RTL-SDR"
+
+    /// Settings → Devices' RTL-SDR as a favorite, pinned after the own
+    /// Kiwi; nil without one (or without the native view).
+    public var ownRTL: WebSDRFavorite? {
+        guard native != nil else { return nil }
+        let host = LocalSDRModel.savedRTLHostPort
+        guard LocalSDRModel.isValidHost(host) else { return nil }
+        return WebSDRFavorite(hostPort: host, name: Self.ownRTLName, platform: nil)
+    }
 
     /// The operator's own Kiwi (Settings → Devices) as a favorite, pinned
     /// first in the Favorites menu; nil without one, or without the native
@@ -296,21 +312,22 @@ public final class WebSDRFollowModel: ObservableObject {
     /// The Favorites menu: the own Kiwi first, then the saved ones (a saved
     /// copy of the own Kiwi's address left out).
     public var menuFavorites: [WebSDRFavorite] {
-        guard let ownKiwi else { return favorites }
-        return [ownKiwi] + favorites.filter { !LocalSDRModel.isSameHost($0.hostPort, ownKiwi.hostPort) }
+        let pinned = [ownKiwi, ownRTL].compactMap { $0 }
+        return pinned + favorites.filter { favorite in
+            !pinned.contains { LocalSDRModel.isSameHost(favorite.hostPort, $0.hostPort) }
+        }
     }
 
     /// The current host is the pinned own Kiwi (its star can't be toggled).
     public var isOwnKiwi: Bool {
-        guard let ownKiwi else { return false }
-        return LocalSDRModel.isSameHost(hostPort, ownKiwi.hostPort)
+        [ownKiwi, ownRTL].compactMap { $0 }.contains { LocalSDRModel.isSameHost(hostPort, $0.hostPort) }
     }
 
     private func startNativeSession() {
         guard let native else { return }
         // Hand MAIN's mute over: the native session sets `.webSDR` again
         // once its audio plays (unless muted there).
-        rigHost?.setSDRAudible(false, source: .webSDR)
+        rigHost?.setSDRAudible(false, source: .webSDR, side: .main)
         isConnected = true
         isNativeSession = true
         status = ""
@@ -851,7 +868,20 @@ public final class WebSDRFollowModel: ObservableObject {
     /// `forceHostPage`: on window open / host change, show the Kiwi even
     /// when there's nothing to tune to yet (rig out of range, not
     /// connected, or Follow off), so the user isn't staring at a blank view.
+    /// Whether the window can connect to `hostPort`: a web address, or an
+    /// RTL-SDR's `rtl_tcp://` one (native only).
+    public static func isConnectable(_ hostPort: String) -> Bool {
+        KiwiSDRURLBuilder.baseURL(from: hostPort) != nil || LocalSDRModel.isRTLHost(hostPort)
+    }
+
     private func evaluate(forceHostPage: Bool = false) {
+        if isRTLHost, !hostPort.isEmpty {
+            // No page to build: an RTL-SDR is native only.
+            status = isConnected ? ""
+                : lastTunedDescription.map { String(localized: "webSDRFollowModel.disconnectedLastTuned \($0)", bundle: .module) }
+                    ?? String(localized: "common.disconnected", bundle: .module)
+            return
+        }
         guard let base = KiwiSDRURLBuilder.baseURL(from: hostPort) else {
             status = hostPort.isEmpty
                 ? String(localized: "webSDRFollowModel.enterAKiwiSDRWebSDR", bundle: .module)

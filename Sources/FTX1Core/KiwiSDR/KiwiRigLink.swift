@@ -27,7 +27,7 @@ extension KiwiSDRMode {
         case .lsb: .lsb
         case .cw: .cw
         case .am: .am
-        case .fm: .fm
+        case .fm, .wfm: .fm
         }
     }
 
@@ -39,8 +39,54 @@ extension KiwiSDRMode {
     /// nothing about what the rig should be in). The WebSDR window's rule
     /// (`SDRPlatform.rigMode(forPageMode:current:)`).
     public func rigMode(current: RigMode) -> RigMode? {
-        guard let followed = KiwiSDRMode(rigMode: current), followed != self else { return nil }
+        // WFM (an RTL-SDR's) is the rig's FM.
+        guard let followed = KiwiSDRMode(rigMode: current), followed != (self == .wfm ? .fm : self) else { return nil }
         return rigMode
+    }
+}
+
+// MARK: - Which receiver the link follows
+
+/// Which of the rig's receivers an SDR follows, tunes and mutes.
+public enum SDRFollowSide: String, CaseIterable, Codable, Sendable {
+    /// The receiver tuned inside the SDR's range; MAIN if both are or
+    /// neither is. (HF on MAIN and V/UHF on SUB: a KiwiSDR follows MAIN,
+    /// an RTL-SDR SUB.)
+    case auto
+    case main
+    case sub
+
+    /// The receiver followed in `state` for an SDR covering `range`; nil
+    /// when SUB was picked and isn't receiving (single-receive display, or
+    /// split, where the SUB box is the TX VFO).
+    public func resolved(for state: RigState, range: ClosedRange<Int>) -> FilterSide? {
+        let subReceives = state.singleReceive != true && state.splitEnabled != true
+            && (state.secondaryFrequencyHz ?? 0) > 0
+        switch self {
+        case .main:
+            return .main
+        case .sub:
+            return subReceives ? .sub : nil
+        case .auto:
+            if state.frequencyHz > 0, range.contains(state.frequencyHz) { return .main }
+            if subReceives, let sub = state.secondaryFrequencyHz, range.contains(sub) { return .sub }
+            return .main
+        }
+    }
+}
+
+extension RigState {
+    /// The receiver's frequency (0 if unknown).
+    public func receiverFrequencyHz(_ side: FilterSide) -> Int {
+        side == .main ? frequencyHz : secondaryFrequencyHz ?? 0
+    }
+
+    public func receiverMode(_ side: FilterSide) -> RigMode {
+        side == .main ? mode : secondaryMode ?? .unknown
+    }
+
+    public func receiverInMemoryMode(_ side: FilterSide) -> Bool {
+        side == .main ? vfoMemoryMode == .memory : subVfoMemoryMode == .memory
     }
 }
 
@@ -119,7 +165,8 @@ public struct KiwiRigLink: Equatable, Sendable {
     /// was turned on: where the Kiwi should go.
     public mutating func follow(rigFrequencyHz: Int, rigMode: RigMode,
                                 kiwiFrequencyHz: Int, kiwiMode: KiwiSDRMode,
-                                maxFrequencyHz: Int, now: TimeInterval) -> FollowDecision {
+                                minFrequencyHz: Int = 0, maxFrequencyHz: Int,
+                                now: TimeInterval) -> FollowDecision {
         if let pending = pendingRigTune {
             let caughtUp = Self.same(rigFrequencyHz, pending.frequencyHz)
                 && (pending.mode == nil || pending.mode == rigMode)
@@ -127,9 +174,11 @@ public struct KiwiRigLink: Equatable, Sendable {
             pendingRigTune = nil
         }
         guard rigFrequencyHz > 0 else { return .noRigFrequency }
-        guard rigFrequencyHz <= maxFrequencyHz else { return .outOfRange(frequencyHz: rigFrequencyHz) }
+        guard rigFrequencyHz >= minFrequencyHz, rigFrequencyHz <= maxFrequencyHz else {
+            return .outOfRange(frequencyHz: rigFrequencyHz)
+        }
         let mode = KiwiSDRMode(rigMode: rigMode)
-        let modeMatches = mode == nil || mode == kiwiMode
+        let modeMatches = mode == nil || mode == kiwiMode || (mode == .fm && kiwiMode == .wfm)
         if Self.same(rigFrequencyHz, kiwiFrequencyHz) && modeMatches { return .alreadyThere }
         return .tune(frequencyHz: rigFrequencyHz, mode: modeMatches ? nil : mode)
     }

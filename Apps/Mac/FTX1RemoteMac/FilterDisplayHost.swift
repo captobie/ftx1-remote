@@ -16,6 +16,8 @@ struct FilterDisplayHost: View {
     @EnvironmentObject private var hub: HubService
     @ObservedObject var frames: ScopeFrameStore
     let scopeMode: ScopeDisplayMode
+    /// See `FilterDisplayView.height`.
+    var height: CGFloat? = nil
 
     var body: some View {
         let connected = hub.connectionState == .connected
@@ -25,7 +27,8 @@ struct FilterDisplayHost: View {
         FilterDisplayView(
             model: FilterPassbandModel(state: hub.rigState),
             spectrum: (connected && scopeMode != .off) ? spectrum : [],
-            isActive: connected
+            isActive: connected,
+            height: height
         )
     }
 }

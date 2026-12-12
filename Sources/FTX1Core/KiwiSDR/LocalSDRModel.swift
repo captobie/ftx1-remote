@@ -79,14 +79,30 @@ public final class LocalSDRModel: ObservableObject {
 
     /// The address, set in Settings → Devices ("host" or "host:port").
     public static let hostKey = "localSDR.host"
+    /// The RTL-SDR's rtl_tcp server, Settings → Devices ("host" or
+    /// "host:port", 1234 when absent).
+    public static let rtlHostKey = "rtlSDR.host"
+    /// The dongle's frequency correction, ppm (Settings → Devices).
+    public static let rtlPPMKey = "rtlSDR.ppm"
+    /// The tuner gain, tenths of a dB; −1 = automatic.
+    public static let rtlGainKey = "rtlSDR.gainTenthsDB"
+    public static let defaultRTLGainTenthsDB = 297
+    /// The RTL-SDR's FM noise squelch, 0 (open) … 1.
+    public static let rtlSquelchKey = "rtlSDR.fmSquelch"
+    /// How an RTL-SDR is addressed wherever a Kiwi's host goes (the SDR
+    /// window's host field and favorites): "rtl_tcp://host[:port]".
+    nonisolated public static let rtlScheme = "rtl_tcp://"
 
     private enum Keys {
         static let frequencyHz = "localSDR.frequencyHz"
+        /// An RTL-SDR's last frequency (its range barely overlaps a Kiwi's).
+        static let rtlFrequencyHz = "rtlSDR.frequencyHz"
         static let mode = "localSDR.mode"
         static let volume = "localSDR.volume"
         static let muted = "localSDR.muted"
         static let waterfallZoom = "localSDR.waterfallZoom"
         static let followRig = "localSDR.followRig"
+        static let followSide = "localSDR.followSide"
         static let tuneRig = "localSDR.tuneRig"
         static let muteOnTransmit = "localSDR.muteOnTransmit"
         static let followRigWidth = "localSDR.followRigWidth"
@@ -105,15 +121,18 @@ public final class LocalSDRModel: ObservableObject {
     }
 
     private struct RigTarget: Equatable {
+        let side: FilterSide
         let frequencyHz: Int
         let mode: RigMode
-        /// MAIN's receive filter as a Kiwi passband, nil if unknown.
+        /// The followed receiver's filter as a Kiwi passband, nil if unknown
+        /// (or the filter block is on the other side).
         let filter: KiwiPassband?
 
-        init(_ rig: RigState) {
-            frequencyHz = rig.frequencyHz
-            mode = rig.mode
-            filter = KiwiPassband(rigFilterOf: rig)
+        init(_ rig: RigState, side: FilterSide) {
+            self.side = side
+            frequencyHz = rig.receiverFrequencyHz(side)
+            mode = rig.receiverMode(side)
+            filter = KiwiPassband(rigFilterOf: rig, side: side)
         }
     }
 
@@ -161,12 +180,42 @@ public final class LocalSDRModel: ObservableObject {
     @Published public private(set) var isMuted: Bool
     /// AGC, noise blanker and noise filter.
     @Published public private(set) var receiver: KiwiReceiverSettings
+    /// The session (or the last one) is an RTL-SDR on rtl_tcp, not a Kiwi:
+    /// the Receiver section shows the tuner gain instead, and the range is
+    /// the tuner's (24–1766 MHz).
+    @Published public private(set) var isRTL = false
+    /// The RTL-SDR's tuner gain, tenths of a dB; nil = automatic.
+    @Published public private(set) var rtlGainTenthsDB: Int?
+    /// The RTL-SDR's FM/WFM noise squelch, 0 (always open) … 1. Saved and
+    /// sent at once.
+    @Published public var fmSquelch: Double {
+        didSet {
+            SettingsStore.defaults.set(fmSquelch, forKey: Self.rtlSquelchKey)
+            rtlSession?.setSquelch(fmSquelch)
+        }
+    }
+    /// The RTL-SDR's frequency correction, ppm (the dongle's crystal
+    /// error; an R820T without a TCXO is often 50–100 ppm off). Saved and
+    /// sent at once; Settings → Devices writes the same key.
+    @Published public var rtlPPM: Int {
+        didSet {
+            rtlPPM = min(max(rtlPPM, Self.rtlPPMRange.lowerBound), Self.rtlPPMRange.upperBound)
+            guard rtlPPM != oldValue else { return }
+            SettingsStore.defaults.set(rtlPPM, forKey: Self.rtlPPMKey)
+            rtlSession?.setPPM(rtlPPM)
+        }
+    }
+    public static let rtlPPMRange = -200...200
+    private var settingsCancellable: AnyCancellable?
+
+    /// The modes the connected receiver can demodulate (WFM: an RTL-SDR).
+    public var availableModes: [KiwiSDRMode] { KiwiSDRMode.modes(wideFM: isRTL) }
 
     /// Rig → Kiwi.
     @Published public var followRig: Bool {
         didSet {
             guard followRig != oldValue else { return }
-            SettingsStore.defaults.set(followRig, forKey: Keys.followRig)
+            if !lockedRigLink { SettingsStore.defaults.set(followRig, forKey: Keys.followRig) }
             if followRig, let rigTarget {
                 follow(rigTarget)
             } else {
@@ -180,11 +229,26 @@ public final class LocalSDRModel: ObservableObject {
     @Published public private(set) var followRigWidth: Bool {
         didSet { SettingsStore.defaults.set(followRigWidth, forKey: Keys.followRigWidth) }
     }
+    /// Which receiver Follow, Tune rig and the rig-audio mute use. Always
+    /// MAIN with `lockedRigLink` (the Integrated View transmits on MAIN).
+    @Published public var followSide: SDRFollowSide {
+        didSet {
+            guard followSide != oldValue else { return }
+            if !lockedRigLink { SettingsStore.defaults.set(followSide.rawValue, forKey: Keys.followSide) }
+            link.reset()
+            if let rigHost { rigChanged(rigHost.sdrRigState) }
+        }
+    }
+    /// The receiver being followed now (`followSide` resolved against the
+    /// rig and this receiver's range); nil when SUB was picked and isn't
+    /// receiving.
+    @Published public private(set) var followedSide: FilterSide? = .main
+
     /// Kiwi → rig.
     @Published public var tuneRig: Bool {
         didSet {
             guard tuneRig != oldValue else { return }
-            SettingsStore.defaults.set(tuneRig, forKey: Keys.tuneRig)
+            if !lockedRigLink { SettingsStore.defaults.set(tuneRig, forKey: Keys.tuneRig) }
             if !tuneRig { cancelRigSend(); link.reset(); rigLinkNote = nil }
         }
     }
@@ -214,7 +278,8 @@ public final class LocalSDRModel: ObservableObject {
     /// Remembered across sessions (default 8 = ~117 kHz).
     private var preferredZoom: Int
 
-    private var client: KiwiSDRClient?
+    private var client: (any SDRSoundStream)?
+    private var rtlSession: RTLSDRSession?
     private var eventsTask: Task<Void, Never>?
     /// The audio path to the speaker, off the main actor (one per session).
     private var playout: KiwiAudioPlayout?
@@ -229,7 +294,7 @@ public final class LocalSDRModel: ObservableObject {
     private var lastRetune = ContinuousClock.now - .seconds(1)
     private var trailingRetune: Task<Void, Never>?
     private var trailingReceiverSend: Task<Void, Never>?
-    private var waterfallClient: KiwiWaterfallClient?
+    private var waterfallClient: (any SDRWaterfallStream)?
     private var waterfallTask: Task<Void, Never>?
     /// The sound stream's URL timestamp, shared with the waterfall's.
     private var sessionTimestamp = Date()
@@ -242,6 +307,14 @@ public final class LocalSDRModel: ObservableObject {
     /// MyKiwiSDR, `.webSDR` for the WebSDR window's native Kiwi view).
     private let audibleSource: SDRAudioSource
     private let makeRecordingWriter: LocalSDRRecordingWriterFactory?
+    /// Follow and Tune rig start on and aren't saved (the Mac's Integrated
+    /// View, where the Kiwi is the rig's receiver); else the saved choices.
+    public let lockedRigLink: Bool
+    /// The rig sits this far from the Kiwi's dial (rig = Kiwi + offset):
+    /// the Integrated View's Offset link, a split on the waterfall. 0 = the
+    /// same frequency (every other window). Follow and Tune rig apply it in
+    /// both directions; `setRigOffset` changes it.
+    @Published public private(set) var rigOffsetHz = 0
 
     private weak var rigHost: SDRRigHost?
     private weak var audioTap: LocalSDRAudioTap?
@@ -263,6 +336,7 @@ public final class LocalSDRModel: ObservableObject {
     private var audioSampleRate: Double?
 
     public static let frequencyRange = 10_000...30_000_000
+    private static var kiwiFrequencyRange: ClosedRange<Int> { frequencyRange }
     private static let rigSendInterval = Duration.milliseconds(100)
     private static let retuneInterval = Duration.milliseconds(50)
     /// How far ahead the playback queue is kept (`KiwiPlayoutAdjuster`).
@@ -274,8 +348,10 @@ public final class LocalSDRModel: ObservableObject {
     public init(rigHost: SDRRigHost?, audioTap: LocalSDRAudioTap? = nil, logSubsystem: String,
                 audibleSource: SDRAudioSource = .localSDR,
                 configurePlayback: ((AudioPlaybackEngine) -> Void)? = nil,
-                makeRecordingWriter: LocalSDRRecordingWriterFactory? = nil) {
+                makeRecordingWriter: LocalSDRRecordingWriterFactory? = nil,
+                lockedRigLink: Bool = false) {
         self.rigHost = rigHost
+        self.lockedRigLink = lockedRigLink
         self.audibleSource = audibleSource
         self.audioTap = audioTap
         self.logSubsystem = logSubsystem
@@ -293,9 +369,28 @@ public final class LocalSDRModel: ObservableObject {
         receiver = Self.savedReceiver()
         preferredZoom = defaults.object(forKey: Keys.waterfallZoom) as? Int ?? 8
         followRigWidth = defaults.bool(forKey: Keys.followRigWidth)
-        followRig = defaults.object(forKey: Keys.followRig) as? Bool ?? true
-        tuneRig = defaults.object(forKey: Keys.tuneRig) as? Bool ?? true
+        followRig = lockedRigLink || (defaults.object(forKey: Keys.followRig) as? Bool ?? true)
+        tuneRig = lockedRigLink || (defaults.object(forKey: Keys.tuneRig) as? Bool ?? true)
+        followSide = lockedRigLink ? .main
+            : defaults.string(forKey: Keys.followSide).flatMap(SDRFollowSide.init(rawValue:)) ?? .auto
         muteOnTransmit = defaults.object(forKey: Keys.muteOnTransmit) as? Bool ?? true
+        // Saved −1 = automatic. Unset = 29.7 dB: the R820T's own AGC ran
+        // the dongle into overload on the 2 m band here (2026-12-12).
+        let savedGain = defaults.object(forKey: Self.rtlGainKey) as? Int ?? Self.defaultRTLGainTenthsDB
+        rtlGainTenthsDB = savedGain < 0 ? nil : savedGain
+        fmSquelch = defaults.object(forKey: Self.rtlSquelchKey) as? Double ?? 0
+        rtlPPM = defaults.integer(forKey: Self.rtlPPMKey)
+        // A change made in Settings applies to an open session too.
+        settingsCancellable = NotificationCenter.default
+            .publisher(for: UserDefaults.didChangeNotification, object: defaults)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    let saved = SettingsStore.defaults.integer(forKey: Self.rtlPPMKey)
+                    if saved != self.rtlPPM { self.rtlPPM = saved }
+                }
+            }
     }
 
     public var isConnected: Bool {
@@ -323,7 +418,22 @@ public final class LocalSDRModel: ObservableObject {
     }
 
     public static func isValidHost(_ hostPort: String) -> Bool {
-        KiwiProtocol.soundURL(hostPort: hostPort.trimmingCharacters(in: .whitespacesAndNewlines)) != nil
+        let trimmed = hostPort.trimmingCharacters(in: .whitespacesAndNewlines)
+        if isRTLHost(trimmed) { return RTLTCPProtocol.endpoint(hostPort: trimmed) != nil }
+        return KiwiProtocol.soundURL(hostPort: trimmed) != nil
+    }
+
+    /// An "rtl_tcp://…" address: an RTL-SDR, not a Kiwi.
+    nonisolated public static func isRTLHost(_ hostPort: String) -> Bool {
+        hostPort.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().hasPrefix(rtlScheme)
+    }
+
+    /// Settings → Devices' RTL-SDR as an "rtl_tcp://" address, or "".
+    public static var savedRTLHostPort: String {
+        let host = (SettingsStore.defaults.string(forKey: rtlHostKey) ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !host.isEmpty else { return "" }
+        return isRTLHost(host) ? host : rtlScheme + host
     }
 
     // MARK: - Connection
@@ -347,6 +457,20 @@ public final class LocalSDRModel: ObservableObject {
             return
         }
         state = .disconnected
+        if Self.isRTLHost(hostPort) {
+            startRTLSession(hostPort: hostPort)
+            return
+        }
+        isRTL = false
+        if mode == .wfm {
+            // A Kiwi has no wide FM.
+            mode = .fm
+            passband = Self.savedPassband(for: .fm)
+        }
+        if !Self.kiwiFrequencyRange.contains(frequencyHz) {
+            frequencyHz = Self.savedFrequency(key: Keys.frequencyHz, range: Self.kiwiFrequencyRange,
+                                              fallback: 14_074_000)
+        }
         guard Self.isSavedHost(hostPort) else {
             startSession(hostPort: hostPort, password: "")
             return
@@ -364,19 +488,7 @@ public final class LocalSDRModel: ObservableObject {
 
     private func startSession(hostPort: String, password: String) {
         identUserInUse = KiwiProtocol.identUser(callsign: StationSettings.callsign)
-        // Start where the rig is, so the first tune is already right.
-        if followRig, let rigHost {
-            let rig = RigTarget(rigHost.sdrRigState)
-            rigTarget = rig
-            if case let .tune(hz, kiwiMode) = link.follow(
-                rigFrequencyHz: rig.frequencyHz, rigMode: rig.mode, kiwiFrequencyHz: frequencyHz, kiwiMode: mode,
-                maxFrequencyHz: maxFrequencyHz, now: Self.now) {
-                applyTuning(frequencyHz: hz, mode: kiwiMode)
-            }
-            applyRigWidth(rig)
-        }
-        subscribeToRig()
-        sessionTimestamp = Date()
+        prepareSession()
         let playout = KiwiAudioPlayout(logger: logger)
         self.playout = playout
         let client = KiwiSDRClient(hostPort: hostPort, password: password, identUser: identUserInUse,
@@ -384,6 +496,52 @@ public final class LocalSDRModel: ObservableObject {
                                    timestamp: sessionTimestamp,
                                    logSubsystem: logSubsystem,
                                    onAudio: { playout.push($0) })
+        passwordInUse = password
+        run(client, playout: playout, hostPort: hostPort)
+    }
+
+    /// An RTL-SDR on rtl_tcp: the same session shape, with the IQ
+    /// demodulated here (`RTLSDRSession`).
+    private func startRTLSession(hostPort: String) {
+        isRTL = true
+        if !RTLSDRSession.frequencyRange.contains(frequencyHz) {
+            frequencyHz = Self.savedFrequency(key: Keys.rtlFrequencyHz, range: RTLSDRSession.frequencyRange,
+                                              fallback: 145_000_000)
+        }
+        prepareSession()
+        let playout = KiwiAudioPlayout(logger: logger)
+        self.playout = playout
+        let ppm = rtlPPM
+        let session = RTLSDRSession(hostPort: hostPort, tuning: currentTuning, gainTenthsDB: rtlGainTenthsDB,
+                                    ppm: ppm, squelch: fmSquelch, logSubsystem: logSubsystem,
+                                    onAudio: { playout.push($0) })
+        rtlSession = session
+        passwordInUse = ""
+        run(session.sound, playout: playout, hostPort: hostPort)
+    }
+
+    private static func savedFrequency(key: String, range: ClosedRange<Int>, fallback: Int) -> Int {
+        let saved = SettingsStore.defaults.integer(forKey: key)
+        return range.contains(saved) ? saved : fallback
+    }
+
+    /// The rig link and timestamp for a new session (either kind).
+    private func prepareSession() {
+        // Start where the rig is, so the first tune is already right.
+        if followRig, let rigHost, let rig = target(for: rigHost.sdrRigState) {
+            rigTarget = rig
+            if case let .tune(hz, kiwiMode) = link.follow(
+                rigFrequencyHz: rig.frequencyHz, rigMode: rig.mode, kiwiFrequencyHz: frequencyHz, kiwiMode: mode,
+                minFrequencyHz: minFrequencyHz, maxFrequencyHz: maxFrequencyHz, now: Self.now) {
+                applyTuning(frequencyHz: hz, mode: kiwiMode)
+            }
+            applyRigWidth(rig)
+        }
+        subscribeToRig()
+        sessionTimestamp = Date()
+    }
+
+    private func run(_ client: any SDRSoundStream, playout: KiwiAudioPlayout, hostPort: String) {
         self.client = client
         audioTask = Task { [weak self] in
             for await chunk in playout.chunks {
@@ -392,7 +550,6 @@ public final class LocalSDRModel: ObservableObject {
             }
         }
         connectedHost = hostPort
-        passwordInUse = password
         state = .connecting
         eventsTask = Task { [weak self] in
             await client.start()
@@ -414,10 +571,13 @@ public final class LocalSDRModel: ObservableObject {
         isLoadingPassword = false
         endAudioSession()
         stopRigLink()
+        // The sound stream holds its session weakly: stop it here.
+        rtlSession?.stop()
         if let client {
             Task { await client.stop() }
         }
         client = nil
+        rtlSession = nil
         cancelTrailingRetune()
         cancelReceiverSend()
         eventsTask?.cancel()
@@ -448,6 +608,7 @@ public final class LocalSDRModel: ObservableObject {
             playout?.push(chunk)
         case .closed(let error):
             client = nil
+            rtlSession = nil
             cancelTrailingRetune()
             cancelReceiverSend()
             endAudioSession()
@@ -503,15 +664,21 @@ public final class LocalSDRModel: ObservableObject {
                    cwShiftHz: passband.cwShiftHz)
     }
 
-    /// The Kiwi's reported bandwidth (30 MHz until the waterfall says).
+    /// The Kiwi's reported bandwidth (30 MHz until the waterfall says), or
+    /// the RTL-SDR tuner's top.
     public var maxFrequencyHz: Int {
-        Int(waterfall.geometry.bandwidthHz)
+        isRTL ? RTLSDRSession.frequencyRange.upperBound : Int(waterfall.geometry.bandwidthHz)
+    }
+
+    /// 10 kHz for a Kiwi, the tuner's bottom for an RTL-SDR.
+    public var minFrequencyHz: Int {
+        isRTL ? RTLSDRSession.frequencyRange.lowerBound : Self.frequencyRange.lowerBound
     }
 
     /// A frequency the window tuned to (entry, steppers). Clamped to the
     /// Kiwi's range (from 10 kHz).
     public func setFrequency(_ hz: Int) {
-        let clamped = min(max(hz, Self.frequencyRange.lowerBound), maxFrequencyHz)
+        let clamped = min(max(hz, minFrequencyHz), maxFrequencyHz)
         guard clamped != frequencyHz else { return }
         applyTuning(frequencyHz: clamped, mode: nil)
         windowTuned()
@@ -537,7 +704,7 @@ public final class LocalSDRModel: ObservableObject {
     /// the spot says which (nil = keep the mode). Like any window tune, the
     /// rig follows with Tune rig on.
     public func tune(toSpotHz hz: Int, mode newMode: KiwiSDRMode?) {
-        let clamped = min(max(hz, Self.frequencyRange.lowerBound), maxFrequencyHz)
+        let clamped = min(max(hz, minFrequencyHz), maxFrequencyHz)
         let changeMode = newMode.flatMap { $0 == mode ? nil : $0 }
         guard clamped != frequencyHz || changeMode != nil else { return }
         applyTuning(frequencyHz: clamped == frequencyHz ? nil : clamped, mode: changeMode)
@@ -561,7 +728,7 @@ public final class LocalSDRModel: ObservableObject {
         var changed = false
         if let newFrequency, newFrequency != frequencyHz {
             frequencyHz = newFrequency
-            SettingsStore.defaults.set(newFrequency, forKey: Keys.frequencyHz)
+            SettingsStore.defaults.set(newFrequency, forKey: isRTL ? Keys.rtlFrequencyHz : Keys.frequencyHz)
             changed = true
         }
         if let newMode, newMode != mode {
@@ -629,6 +796,14 @@ public final class LocalSDRModel: ObservableObject {
             let settings = receiver
             await client.setReceiver(settings)
         }
+    }
+
+    /// The RTL-SDR's tuner gain (nil = automatic), saved and sent at once.
+    public func setRTLGain(tenthsDB: Int?) {
+        guard tenthsDB != rtlGainTenthsDB else { return }
+        rtlGainTenthsDB = tenthsDB
+        SettingsStore.defaults.set(tenthsDB ?? -1, forKey: Self.rtlGainKey)
+        rtlSession?.setGain(tenthsDB: tenthsDB)
     }
 
     private func cancelReceiverSend() {
@@ -762,7 +937,7 @@ public final class LocalSDRModel: ObservableObject {
         guard let rigHost else { return }
         var audible = false
         if case .connected = state { audible = !isMuted }
-        rigHost.setSDRAudible(audible, source: audibleSource)
+        rigHost.setSDRAudible(audible, source: audibleSource, side: followedSide ?? .main)
     }
 
     // MARK: - Recording
@@ -869,13 +1044,9 @@ public final class LocalSDRModel: ObservableObject {
         guard let rigHost else { return }
         let rigState = rigHost.sdrRigStatePublisher
         rigState
-            .map { RigTarget($0) }
-            .removeDuplicates()
             .debounce(for: .milliseconds(400), scheduler: RunLoop.main)
-            .sink { [weak self] target in
-                guard let self else { return }
-                rigTarget = target
-                follow(target)
+            .sink { [weak self] state in
+                MainActor.assumeIsolated { self?.rigChanged(state) }
             }
             .store(in: &rigCancellables)
         // Not debounced: the playback should go quiet as soon as the rig is
@@ -891,10 +1062,46 @@ public final class LocalSDRModel: ObservableObject {
             .store(in: &rigCancellables)
     }
 
+    /// The followed receiver's target in `state` (updating `followedSide`
+    /// and the rig-audio mute when the side changes), nil when SUB was
+    /// picked and isn't receiving.
+    private func target(for state: RigState) -> RigTarget? {
+        let side = followSide.resolved(for: state, range: minFrequencyHz...maxFrequencyHz)
+        if side != followedSide {
+            followedSide = side
+            link.reset()
+            applyVolume()
+        }
+        return side.map { RigTarget(state, side: $0) }
+    }
+
+    /// A (debounced) rig change, or a new follow side: follow it if what's
+    /// followed changed.
+    private func rigChanged(_ state: RigState) {
+        guard let target = target(for: state) else {
+            rigTarget = nil
+            // Only when the rig says so: before its first read SUB just
+            // has no frequency yet.
+            if followRig, isConnected, state.singleReceive == true || state.splitEnabled == true {
+                rigLinkNote = String(localized: "localSDR.rigLink.subNotReceiving", bundle: .module)
+            } else if rigLinkNote != nil {
+                rigLinkNote = nil
+            }
+            return
+        }
+        guard target != rigTarget else { return }
+        rigTarget = target
+        follow(target)
+    }
+
     private func follow(_ target: RigTarget) {
         guard followRig, isConnected else { return }
-        switch link.follow(rigFrequencyHz: target.frequencyHz, rigMode: target.mode, kiwiFrequencyHz: frequencyHz,
-                           kiwiMode: mode, maxFrequencyHz: maxFrequencyHz, now: Self.now) {
+        // The link works in the Kiwi's frequencies; the offset is applied
+        // where it meets the rig (here, `rigSnapshot`, `sendQueuedRigTune`).
+        let rigAsKiwi = target.frequencyHz > 0 ? target.frequencyHz - rigOffsetHz : 0
+        switch link.follow(rigFrequencyHz: rigAsKiwi, rigMode: target.mode, kiwiFrequencyHz: frequencyHz,
+                           kiwiMode: mode, minFrequencyHz: minFrequencyHz, maxFrequencyHz: maxFrequencyHz,
+                           now: Self.now) {
         case let .tune(hz, kiwiMode):
             logger.debug("rig link: follow → Kiwi \(hz) Hz \(kiwiMode?.label ?? "-", privacy: .public)")
             if rigLinkNote != nil { rigLinkNote = nil }
@@ -904,7 +1111,11 @@ public final class LocalSDRModel: ObservableObject {
             if rigLinkNote != nil { rigLinkNote = nil }
             applyRigWidth(target)
         case .outOfRange(let hz):
-            rigLinkNote = String(localized: "localSDR.rigLink.outOfRange \(FrequencyFormat.mhz(hz, fractionDigits: 3)) \(FrequencyFormat.mhz(maxFrequencyHz, fractionDigits: 0))", bundle: .module)
+            if isRTL {
+                rigLinkNote = String(localized: "localSDR.rigLink.outOfTuningRange \(FrequencyFormat.mhz(hz, fractionDigits: 3)) \(FrequencyFormat.mhz(minFrequencyHz, fractionDigits: 0)) \(FrequencyFormat.mhz(maxFrequencyHz, fractionDigits: 0))", bundle: .module)
+            } else {
+                rigLinkNote = String(localized: "localSDR.rigLink.outOfRange \(FrequencyFormat.mhz(hz, fractionDigits: 3)) \(FrequencyFormat.mhz(maxFrequencyHz, fractionDigits: 0))", bundle: .module)
+            }
         case .waitingForRig:
             logger.debug("rig link: ignored rig \(target.frequencyHz) Hz while it catches up")
         case .noRigFrequency:
@@ -915,14 +1126,17 @@ public final class LocalSDRModel: ObservableObject {
     private var rigSnapshot: KiwiRigSnapshot? {
         guard let rigHost else { return nil }
         let rig = rigHost.sdrRigState
+        let side = followedSide ?? .main
+        let hz = rig.receiverFrequencyHz(side)
         return KiwiRigSnapshot(connected: rigHost.sdrRigConnected, transmitting: rig.ptt,
-                               memoryMode: rig.vfoMemoryMode == .memory, frequencyHz: rig.frequencyHz,
-                               mode: rig.mode)
+                               memoryMode: rig.receiverInMemoryMode(side),
+                               frequencyHz: hz > 0 ? hz - rigOffsetHz : 0,
+                               mode: rig.receiverMode(side))
     }
 
     /// A tune made in the window: to the rig too, if Tune rig is on.
     private func windowTuned() {
-        guard tuneRig, isConnected, let rig = rigSnapshot else { return }
+        guard tuneRig, isConnected, followedSide != nil, let rig = rigSnapshot else { return }
         switch link.windowTuned(kiwiFrequencyHz: frequencyHz, kiwiMode: mode, rig: rig, now: Self.now) {
         case let .send(hz, rigMode):
             if let hz { queuedRigFrequency = hz }
@@ -934,6 +1148,17 @@ public final class LocalSDRModel: ObservableObject {
         case .nothing:
             break
         }
+    }
+
+    /// A new offset between the rig and the Kiwi. With Tune rig on and the
+    /// session open, the rig moves to the Kiwi's dial + the new offset (the
+    /// Kiwi stays); otherwise only the offset changes, and Follow applies it
+    /// from the next rig change.
+    public func setRigOffset(_ hz: Int) {
+        guard hz != rigOffsetHz else { return }
+        rigOffsetHz = hz
+        link.reset()
+        windowTuned()
     }
 
     private func noteRefusal(_ refusal: KiwiRigLink.Refusal) {
@@ -978,8 +1203,12 @@ public final class LocalSDRModel: ObservableObject {
         lastRigSend = .now
         logger.debug("rig link: Kiwi → rig \(hz ?? 0) Hz \(rigMode?.rawValue ?? "-", privacy: .public)")
         if rigLinkNote != nil { rigLinkNote = nil }
-        if let hz { rigHost.sdrSend(.setFrequency(hz: hz)) }
-        if let rigMode { rigHost.sdrSend(.setMode(rigMode)) }
+        guard let side = followedSide else { return }
+        if let hz {
+            rigHost.sdrSend(side == .main ? .setFrequency(hz: hz + rigOffsetHz)
+                                          : .setSecondaryFrequency(hz: hz + rigOffsetHz))
+        }
+        if let rigMode { rigHost.sdrSend(side == .main ? .setMode(rigMode) : .setSecondaryMode(rigMode)) }
     }
 
     private func cancelRigSend() {
@@ -1018,12 +1247,13 @@ public final class LocalSDRModel: ObservableObject {
     }
 
     public var canZoomIn: Bool { (waterfallView?.zoom ?? Int.max) < waterfall.geometry.zoomMax }
-    public var canZoomOut: Bool { (waterfallView?.zoom ?? 0) > 0 }
+    public var canZoomOut: Bool { (waterfallView?.zoom ?? 0) > waterfall.geometry.zoomMin }
 
     private func startWaterfall() {
         stopWaterfall()
-        let client = KiwiWaterfallClient(hostPort: connectedHost, password: passwordInUse, identUser: identUserInUse,
-                                         timestamp: sessionTimestamp, logSubsystem: logSubsystem)
+        let client: any SDRWaterfallStream = rtlSession?.makeWaterfall()
+            ?? KiwiWaterfallClient(hostPort: connectedHost, password: passwordInUse, identUser: identUserInUse,
+                                   timestamp: sessionTimestamp, logSubsystem: logSubsystem)
         waterfallClient = client
         waterfallState = .connecting
         waterfall.reset()
@@ -1142,6 +1372,7 @@ extension KiwiSDRMode {
         case .usb, .lsb: 100
         case .am: 1_000
         case .fm: 5_000
+        case .wfm: 100_000
         }
     }
 }
@@ -1188,7 +1419,8 @@ public protocol SDRRigHost: AnyObject {
     func sdrSend(_ command: RigCommand)
     /// `source` is (or no longer is) audible: mute (or give back) the rig's
     /// Main playback while any source is.
-    func setSDRAudible(_ audible: Bool, source: SDRAudioSource)
+    /// `side`: the receiver the SDR follows, whose playback is muted.
+    func setSDRAudible(_ audible: Bool, source: SDRAudioSource, side: FilterSide)
 }
 
 /// Where decoders take the Kiwi's audio from (the Mac's

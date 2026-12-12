@@ -55,6 +55,9 @@ public struct KiwiPassband: Equatable, Sendable {
             return (-limitHz...(-minimumWidthHz), (minimumWidthHz - limitHz)...0)
         case .am, .fm:
             return (-limitHz...(-halfMinimum), halfMinimum...limitHz)
+        case .wfm:
+            // An RTL-SDR's broadcast FM: 30–120 kHz either side.
+            return (-120_000...(-30_000), 30_000...120_000)
         }
     }
 
@@ -77,8 +80,10 @@ public struct KiwiPassband: Equatable, Sendable {
     /// signal (the rig's KP pitch doesn't apply here). AM/FM: symmetric, as
     /// wide as the Kiwi can go (the rig's 16 kHz FM doesn't fit in its
     /// ±6 kHz); SHIFT doesn't apply.
-    public init?(rigFilterOf state: RigState) {
-        guard state.activeFilterSide == .main,
+    /// `side`: the receiver followed; the filter fields must hold its
+    /// values (the filter block is on that side).
+    public init?(rigFilterOf state: RigState, side: FilterSide = .main) {
+        guard state.activeFilterSide == side,
               let mode = KiwiSDRMode(rigMode: state.filterMode),
               let width = FilterPassbandModel.widthHz(state: state).effective, width > 0 else { return nil }
         let shift = FilterPassbandModel.shiftHz(state: state)
@@ -86,6 +91,8 @@ public struct KiwiPassband: Equatable, Sendable {
         case .am, .fm:
             let half = min(width / 2, Self.limitHz)
             self.init(low: -half, high: half)
+        case .wfm:
+            return nil   // never a rig mode
         case .cw:
             let half = min(width / 2, Self.limitHz / 2)
             let low = max(max(Self.cwPitchHz - half, 0) + shift, 0)
@@ -136,6 +143,7 @@ public struct KiwiPassband: Equatable, Sendable {
         case .usb, .cw: "\(low)–\(high) Hz"
         case .lsb: "\(-high)–\(-low) Hz"
         case .am, .fm: "\(Self.signed(low))…\(Self.signed(high)) Hz"
+        case .wfm: "\(Self.signed(low / 1000))…\(Self.signed(high / 1000)) kHz"
         }
     }
 

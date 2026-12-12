@@ -532,6 +532,9 @@ final class HubService: ObservableObject {
     /// Where the WebSDR window's Mute goes while a decoder captures its
     /// audio — see `WebSDRAudioRouting`.
     let webSDRAudioRouting = WebSDRAudioRouting()
+    /// One Kiwi session at a time between the SDR window and the
+    /// Integrated View — see `KiwiSessionArbiter`.
+    let kiwiSessions = KiwiSessionArbiter()
     /// The WebSocket server's listening state and connected clients, for
     /// Settings → Mobile — its own object, so a client connecting doesn't
     /// re-render `ContentView`.

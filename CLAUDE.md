@@ -3165,7 +3165,10 @@ mode (only if the mode is still CW, so an operator change is kept). Queued
 mode-then-key through `send(_:)`, so the transmit gate and scan stop apply;
 the start check judges the gate as CW. Stops on link loss, Enable Transmit
 off, or PTT unreported >1 s after a 2 s grace. Refused while transmitting or
-with TX:SUB (no split). Power is the rig's RF POWER. An earlier version sent
+with TX:SUB (no split). RF POWER goes to 15 W for the carrier (2026-12-12,
+user request; built, not yet rig-tested) and back afterwards — only if it
+still reads 15 W, and left alone if it hadn't been read yet. Windows doesn't
+do this yet. An earlier version sent
 a 1 kHz tone through `routeTXAudio` in USB; replaced by this at the user's
 request. Button shows a countdown; it's its own observed view so the
 per-second update doesn't re-render `ContentView`.
@@ -3702,6 +3705,187 @@ then the iPad pane, Windows later.
   band bar, follow), switch to Web page while connected, Disconnect
   closing the Kiwi's sockets. Not yet: decoders from the native view,
   Record, the own Kiwi via the WebSDR window (keychain), MAIN mute.
+
+## Native RTL-SDR in the SDR window (Mac, phase 1, 2026-12-12; DSP unit-tested on synthesized IQ, a live session test against the Pi, and seen in the Debug app — waterfall, 3D, band bar, Follow, gain; listened to by the user the same day, working)
+
+User request: OpenWebRX's shared profile switching and web UI replaced by
+a native view of the R820T dongle on `raspberrypi`, like the Kiwi's. User
+decisions: **rtl_tcp first** (raw IQ over TCP, no Pi code), our own
+decimating Pi server later (option 2, for use away from home).
+
+- **Pi (raspberrypi, not in this repo)**: OpenWebRX's container stopped
+  with `docker update --restart=no` (its compose file still says
+  `unless-stopped` — `docker compose up` would bring it back and take the
+  dongle). `rtl-sdr` 2.0.2 from Debian; `/etc/systemd/system/rtl-tcp.
+  service` runs `rtl_tcp -a 0.0.0.0 -p 1234 -s 1024000` (DynamicUser,
+  plugdev), enabled. No authentication: anyone on the LAN/tailnet can tune
+  it. One client at a time.
+- **Addressing**: Settings → Devices → RTL-SDR (`rtlSDR.host`, `rtlSDR.ppm`);
+  the SDR window pins it as "RTL-SDR" after MyKiwiSDR; any host typed as
+  `rtl_tcp://host[:port]` (1234 default) opens an RTL session in
+  `LocalSDRModel` (`isRTLHost`) — native only, no Web page picker.
+- **`RTLSDRSession`** (`FTX1Core/RTLSDR/`): NWConnection on a serial
+  queue; offers the Kiwi's two stream shapes (`SDRSoundStream`/
+  `SDRWaterfallStream`, which the Kiwi actors now conform to), so the model,
+  waterfall, 3D, band bar, spots, rig link, recording and decoder tap are
+  shared. Header "RTL0" + 5-byte BE commands (`RTLTCPProtocol`). No header in
+  5 s = busy (rtl_tcp holds a second client silently); no IQ for 10 s =
+  noResponse.
+- **Geometry**: `KiwiWaterfallGeometry` gained `zoomMin`/`lowHz`/`highHz`
+  (Kiwi defaults unchanged). RTL: bandwidth 1.024 MHz × 2048 from 0 Hz,
+  zoom 11 (= one 1.024 MHz capture) … 17 (16 kHz), views clamped to
+  24–1766 MHz. The tuner centre moves only when the view leaves the capture
+  (then to the view's centre); 40 ms of rows skipped after a retune.
+  History survives pans like the Kiwi's.
+- **DSP** (`RTLSDRDSP.swift`, vDSP at 1.024 MS/s): NCO → ÷8 → ÷4 = 32 kHz,
+  passband = shift/lowpass(255 taps)/shift back, USB/LSB/CW real part, AM
+  envelope, NBFM discriminator (1.0 = 5 kHz), audio ÷2 = 16 kHz, peak AGC
+  (not FM). Waterfall: Hann FFT of 1024 << (zoom − 11) points, power
+  averaged over 64k samples (~15 rows/s), dBFS + 255 bytes (cal 0, so the
+  "dBm" in the help is dBFS), DC spike interpolated.
+- **Gain**: Receiver section shows Auto gain + the R820T's 29 steps
+  (`rtlSDR.gainTenthsDB`, −1 = auto, default 29.7 dB — auto overloaded on
+  2 m). S-meter uncalibrated: dBFS − gain − 35.
+- **WFM + FM squelch (2026-12-12; unit-tested, seen in the Debug app —
+  WFM picked without the rig's SUB mode changing, the squelch slider; not
+  yet listened to)**: `KiwiSDRMode.wfm`, offered only for an RTL-SDR
+  (`modes(wideFM:)`/`LocalSDRModel.availableModes`; a Kiwi session falls
+  back to FM). Own chain: ÷4 to 256 kHz, ±100 kHz channel (passband
+  30–120 kHz each side), discriminator (1.0 = 75 kHz), 15.5 kHz lowpass
+  (mono, pilot gone) ÷8, 75 µs de-emphasis. Audio is now 32 kHz for every
+  mode. The rig link treats WFM as the rig's FM (no mode change sent, and
+  Follow doesn't switch it back). Squelch (Receiver → FM squelch,
+  `rtlSDR.fmSquelch`, 0 = off, default off) on FM and WFM: the
+  discriminator's high-frequency noise (mean square of its first
+  difference, ~30 ms smoothing) against pure noise's ~8.2 dB; opens at
+  level × 30 dB of quieting, closes 2 dB below after 150 ms.
+- **Follow side (2026-12-12; unit-tested, checked in the Debug app against
+  the rig: MAIN 7.181 LSB + SUB 440.400 FM, Auto → SUB, the SUB mute
+  taken and given back, MAIN's left alone)**: Auto / MAIN / SUB beside
+  Follow rig (`SDRFollowSidePicker`, `localSDR.followSide`, default Auto;
+  MyKiwiSDR, the SDR window's native view and the iPad pane — not the
+  Integrated View, which is always MAIN). Auto = the receiver tuned inside
+  the SDR's range, MAIN if both or neither (`SDRFollowSide.resolved`), so
+  a Kiwi follows HF on MAIN and an RTL-SDR V/UHF on SUB; "→ SUB" shows
+  which. SUB is skipped in single receive or split (SUB picked: a note).
+  Follow, Tune rig (`.setSecondaryFrequency`/`.setSecondaryMode`), Follow
+  width (only while the filter block is on that side) and the rig-audio
+  mute all use the followed side: `SDRRigHost.setSDRAudible(_:source:
+  side:)` — the Mac sets `setMainAudioOverride`/`setSubAudioOverride`, the
+  iPad hosts track a per-side flag. The WebSDR page still follows MAIN.
+- **Frequency correction (2026-12-12)**: the user's dongle reads ~30 kHz
+  low at 440.4 MHz (W7RAT shown at 440.37) = ~+68 ppm crystal error (a
+  signal shown *below* its real frequency needs a *positive* value).
+  OpenWebRX had no correction set either. `LocalSDRModel.rtlPPM`
+  (`rtlSDR.ppm`, ±200) is in the window's Receiver section and applies
+  live (`RTLSDRSession.setPPM`, rtl_tcp command 0x05; librtlsdr retunes);
+  Settings → Devices writes the same key and a change there reaches an
+  open session (UserDefaults change notification). Set to +68 here; the
+  user's HT keying W7RAT then showed on the 440.400 dial line.
+- **Not yet**: listening tests of WFM/squelch on air, the iPad pane
+  (untried), Windows, the Integrated View (it uses only the Kiwi host),
+  option 2. Measured: Debug app ~34% of a core with the RTL view open.
+
+## Integrated View (Mac, phases 1–3; phase 1 2026-12-12, built, Mac + iPad builds and the localization check pass, then tested live by the user the same day, working)
+
+User request: one window where the operator's own KiwiSDR receives and the
+FTX-1 transmits, with the important menu functions; free to reimagine the
+UI. Tools → **Integrated View** (`Window(id: "integrated")`,
+`IntegratedView.swift`), shown only while Settings → Devices has a Kiwi
+(`IntegratedViewMenuItem`; the window itself says to set one otherwise).
+Not among the main window's tool buttons (user decision, for now). User
+decisions: native Kiwi only, and only the Settings → Devices one.
+
+- **Model**: the Kiwi's dial is the receive frequency, the rig's MAIN the
+  transmit frequency (`RigState.transmitFrequencyHz` shown as TX). Phase 1
+  is **Locked**: its own `LocalSDRModel.mac(hub:audibleSource: .localSDR,
+  lockedRigLink: true)` — `lockedRigLink` keeps Follow and Tune rig on and
+  doesn't save them, so the SDR window's choices are untouched. Band and
+  mode go to the rig; the Kiwi follows.
+- **One Kiwi session at a time** with the SDR window (`KiwiSessionArbiter`,
+  `HubService.kiwiSessions`): connecting in one disconnects the other (both
+  play the Kiwi, feed `webSDRSource` and mute MAIN, and each would take a
+  Kiwi channel). The Integrated View says so when it's taken over. Chosen
+  over sharing one `LocalSDRModel`, which `WebSDRFollowModel` owns and
+  drives for any host.
+- **Layout**: top bar (rig/Kiwi status, Kiwi Connect, Record); Receive
+  column (Kiwi meter, volume/mute, Mute on TX, Follow width, Spots,
+  Receiver controls); the waterfall with a dial strip (RX and TX digits,
+  steps, kHz field, link line, band, mode); Transmit column (TX meter,
+  hold PTT, TUNE, TX side, RF POWER slider ±1 W, Enable Transmit, the
+  block reason). The root observes only the Kiwi model; the hub is
+  observed by the dial strip and the transmit column. Minimum 1280×760.
+  `TuneButton` and `LocalSDRMeterView` are no longer private.
+- **Phase 2 (2026-12-12; built, Mac + iPad builds, Kiwi/LocalSDR tests
+  and the localization check pass, then tested live by the user the same
+  day, working)**:
+  - **TX marker**: `LocalSDRTransmitMarker` (`FTX1Core/KiwiSDR/`), passed
+    as `LocalSDRWaterfallView(transmit:)`: a red line with a "TX" tab
+    (dashed receiving, solid transmitting) on the flat waterfall and on the
+    3D view's base plane, drawn by leaf layers that alone observe it. When
+    movable, ⌥-click puts TX there (mode step) and the marker can be
+    dragged (10 Hz grid; it wins over the passband edges). The window holds
+    it in `@State`, **not** `@StateObject` — observing it at the root made
+    `onReceive` resubscribe and rewrite it on every render, an endless
+    update that hung the app (found by `sample`).
+  - **Link modes** (`IntegratedLinkMode`, `integrated.linkMode`, segmented
+    control in the dial strip): **Locked** (TX = RX), **Offset** (TX = RX +
+    `integrated.offsetHz`, default +1 kHz, ±100 kHz; field + ±1 kHz; ⌥-click
+    or drag sets the offset) — `LocalSDRModel.rigOffsetHz`/`setRigOffset`,
+    applied where the link meets the rig (Follow, the snapshot, the send),
+    so `KiwiRigLink` works in Kiwi frequencies unchanged — and **Free**
+    (link off; TX moved by ⌥-click/drag or TX = RX through
+    `IntegratedRigControl`, throttled to 100 ms, refused while
+    disconnected, transmitting or in Memory mode on the transmitting side;
+    with TX:SUB/split it sets `.setSecondaryFrequency`). Entering a linked
+    mode turns Tune rig off, sets the offset, then Follow back on: TX stays
+    and RX moves to it. Locked/Offset move MAIN, so with TX:SUB or split
+    the note says so. Free: the mode picker sets the Kiwi's mode too.
+  - **Space bar** is PTT while the window has the keyboard (as FreeDV's);
+    PTT (button or space) unkeys only what this window keyed, and releases
+    when the window stops being key or closes.
+  - Band and Mode moved to the Transmit column (they're the rig's).
+- **Phase 3 (2026-12-12; built, Mac + iPad builds, `swift test` and the
+  localization check pass, then tested live by the user the same day,
+  working)**: the MENU
+  grid's transmit-side items moved out of `MenuPageView` into
+  `TransmitMenuButton<Controller>(TransmitMenuItem)`
+  (`FTX1Core/UI/TransmitMenuControls.swift`, with the shared
+  `MenuItemShell`/`MenuItemLabel`); the grid places the same views, so the
+  Mac and iPad grids look and send exactly as before. The Integrated
+  View's Transmit column shows **Transmit settings** for the transmitting
+  mode (`TransmitMenuItem.items(for:)`: SSB/AM — MIC GAIN, PROC, AMC, MIC
+  EQ, TXW, MONI, VOX/GAIN/DELAY; CW — speed, pitch, KEYER, BK-IN,
+  BK-DELAY, MONI, CW SPOT, ZIN; FM/C4FM/DATA-FM — RPT SHIFT, SQL TYPE,
+  TONE, DCS, MIC GAIN, MONI; RTTY/DATA-U — MONI, TXW; every mode then
+  ANT TUNE, TUNER, ANT, MOX), plus `ClarifierControl` (TX CLAR), in a
+  scroll view under Enable Transmit, at a smaller size
+  (`.environment(\.compactMenuItems, true)`; the grid stays full size).
+  The Receive column shows the Receiver controls always (no disclosure),
+  as `LocalSDRReceiverControls(stacked: true)` — sliders under the AGC
+  switch, NB/NR as pop-up menus (a segmented control won't shrink below
+  its natural width and pushed the column off the window's edge) — so
+  they fit the 320 pt column; `ClarifierControl`'s slider now shrinks
+  (70 pt minimum) and its nudge buttons keep one line, which the narrow
+  Transmit column needed — wider layouts (Mac main window, iPad) are
+  unchanged. ANT TUNE and MOX stay greyed while
+  Enable Transmit is off, as in the grid. Adding a transmit item: add it
+  to `TransmitMenuItem`, then place it in the grid and in `items(for:)`.
+- **Filter section (2026-12-12, user request; built, then tested live by
+  the user the same day, working)**: in the Receive column
+  between the switches and Receiver (`IntegratedFilterSection`), MAIN only
+  (no MAIN/SUB selector; `IntegratedFilterMainLock` puts the filter block
+  back on MAIN on open and whenever the main window moves it to SUB while
+  this window is open): the Filter Function Display (passband shape
+  over the rig's audio spectrum, `FilterDisplayHost(height: 96)` — the
+  shared `FilterDisplayView` takes an optional `height` and then fills
+  the width; nil keeps 240 × 64), then WIDTH + N/W, SHIFT, CONTOUR/APF and
+  NOTCH one per line, each `.fixedSize()` (offered the column's width,
+  their labels wrapped a letter per line). They set MAIN's IF filter;
+  with Follow width on, the Kiwi's passband follows
+  MAIN's WIDTH and SHIFT. The spectrum is the rig's audio and stops while
+  the main window's scope column is Off.
+- **Next**: phase 4 — docked decoders, then iPad/Windows.
 
 ## 3D panadapter in the SDR view (Mac + iPad, 2026-12-04; unit-tested, Mac and iPad built, seen in the Debug Mac app against the user's Kiwi — not yet tried by the user or on the iPad)
 

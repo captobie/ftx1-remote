@@ -123,7 +123,7 @@ struct LocalSDRPanel<Header: View>: View {
                 }
             }
             Picker("common.mode", selection: Binding(get: { model.mode }, set: model.selectMode)) {
-                ForEach(KiwiSDRMode.allCases, id: \.self) { mode in
+                ForEach(model.availableModes, id: \.self) { mode in
                     Text(verbatim: mode.label).tag(mode)
                 }
             }
@@ -137,6 +137,9 @@ struct LocalSDRPanel<Header: View>: View {
         HStack(spacing: 14) {
             Toggle("localSDR.followRig", isOn: $model.followRig)
                 .help("localSDR.followRigHelp")
+            if !model.lockedRigLink {
+                SDRFollowSidePicker(model: model)
+            }
             Toggle("localSDR.followRigWidth", isOn: Binding(get: { model.followRigWidth }, set: model.setFollowRigWidth))
                 .help("localSDR.followRigWidthHelp")
                 .disabled(!model.followRig)
@@ -232,7 +235,7 @@ struct LocalSDRPanel<Header: View>: View {
 /// Appearance → S-Meter), with the dBm reading and the ADC overload flag
 /// beside it. S9 = −73 dBm, 6 dB per unit (the HF convention — the Kiwi
 /// covers 0–30 MHz), so the face's dB-over-S9 is dBm + 73.
-private struct LocalSDRMeterView: View {
+struct LocalSDRMeterView: View {
     @ObservedObject var meter: LocalSDRMeterStore
     @AppStorage(AppearanceSettings.sMeterStyleKey) private var style: SMeterStyle = .lighted
 

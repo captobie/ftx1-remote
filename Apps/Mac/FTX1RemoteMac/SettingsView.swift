@@ -537,6 +537,8 @@ private struct DevicesSettingsTab: View {
     @AppStorage(WPSDSettings.hostKey) private var host = ""
     @AppStorage(LocalSDRModel.hostKey) private var kiwiHost = ""
     @AppStorage(DXSpotStore.hostKey) private var dxClusterHost = ""
+    @AppStorage(LocalSDRModel.rtlHostKey) private var rtlHost = ""
+    @AppStorage(LocalSDRModel.rtlPPMKey) private var rtlPPM = 0
     @State private var kiwiPassword = ""
     /// What the keychain holds, so only a change is written. Nil until read.
     @State private var storedPassword: String?
@@ -557,6 +559,21 @@ private struct DevicesSettingsTab: View {
                     .onSubmit(savePassword)
             } header: {
                 Text(verbatim: "KiwiSDR")
+                    .padding(.top, 12)
+            }
+            Section {
+                TextField("settings.devices.rtlAddress", text: $rtlHost, prompt: Text(verbatim: "raspberrypi:1234"))
+                    .fontDesign(.monospaced)
+                Stepper(value: $rtlPPM, in: -200...200) {
+                    Text("settings.devices.rtlPPM \(rtlPPM)")
+                }
+                Text("settings.devices.rtlHelp")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: 420, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            } header: {
+                Text(verbatim: "RTL-SDR")
                     .padding(.top, 12)
             }
             Section {
