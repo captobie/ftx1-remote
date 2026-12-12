@@ -3132,7 +3132,10 @@ mode (only if the mode is still CW, so an operator change is kept). Queued
 mode-then-key through `send(_:)`, so the transmit gate and scan stop apply;
 the start check judges the gate as CW. Stops on link loss, Enable Transmit
 off, or PTT unreported >1 s after a 2 s grace. Refused while transmitting or
-with TX:SUB (no split). Power is the rig's RF POWER. An earlier version sent
+with TX:SUB (no split). RF POWER goes to 15 W for the carrier (2026-12-12,
+user request; built, not yet rig-tested) and back afterwards — only if it
+still reads 15 W, and left alone if it hadn't been read yet. Windows doesn't
+do this yet. An earlier version sent
 a 1 kHz tone through `routeTXAudio` in USB; replaced by this at the user's
 request. Button shows a countdown; it's its own observed view so the
 per-second update doesn't re-render `ContentView`.
