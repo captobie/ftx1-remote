@@ -552,6 +552,9 @@ private struct DevicesSettingsTab: View {
     @FocusState private var wpsdPasswordFocused: Bool
 
     var body: some View {
+        // Scrolls like the Logbook tab: the hotspot login, KiwiSDR, RTL-SDR
+        // and DX cluster sections don't fit the window's height.
+        ScrollView {
         Form {
             Section("settings.devices.c4fmHotspot") {
                 Toggle("settings.c4fmSettings.showReceivedCallsignVia", isOn: $enabled)
@@ -609,6 +612,7 @@ private struct DevicesSettingsTab: View {
             }
         }
         .padding(.top, 8)
+        }
         .task {
             let saved = await Task.detached { LocalSDRPassword.read() }.value
             kiwiPassword = saved

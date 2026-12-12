@@ -3155,7 +3155,7 @@ Control Panel window (YSF link/unlink via the admin form
 host files, both behind the `pi-star` basic-auth login), and a log-follower
 service on the hotspot for sub-second caller/reflector pushes.
 
-## WPSD Control Panel (Mac, 2026-12-12; parsers unit-tested, window seen in the built app with the live last-heard list — the admin login, link/unlink and system actions not yet tried against the hotspot)
+## WPSD Control Panel (Mac, 2026-12-12; parsers unit-tested, window checked in the built app against the user's hotspot: last heard, admin login, reflector list (current link marked, search) — link/unlink and the system actions not yet tried)
 
 User request. Tools → **WPSD Control Panel** (`Window(id: "wpsd")`,
 `WPSDControlPanel.swift`; Mac only for now, user decision): the C4FM
@@ -3181,6 +3181,7 @@ decisions: no live log (WPSD keeps the log offset in its shared session).
   (`wpsd.adminUser`, "pi-star" when empty) and Admin password (keychain,
   service "FTX1Remote-WPSD", account "admin", `WPSDAdminCredentials`; read
   and written off the main actor like the Kiwi's). Read at each request.
+  The Devices tab scrolls now (it outgrew the window with these fields).
 - **Window**: reflector pane (current link, search, list with the linked
   one marked, Link / double-click, Unlink, Parrot = YSF00001), last-heard
   table (UTC time, call, mode, target, RF/Net, duration or red TX while
