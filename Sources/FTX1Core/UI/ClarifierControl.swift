@@ -116,7 +116,9 @@ public struct ClarifierControl<Controller: RigController>: View {
                     }
                 }
             )
-            .frame(width: touchSized ? 200 : 150)
+            // Shrinks in a narrow column (the Mac's Integrated View) rather
+            // than squeezing the nudge buttons' labels onto several lines.
+            .frame(minWidth: 70, idealWidth: touchSized ? 200 : 150, maxWidth: touchSized ? 200 : 150)
 
             nudge("+10", by: 10, from: clarifier, side: side)
             nudge("+100", by: 100, from: clarifier, side: side)
@@ -157,9 +159,11 @@ public struct ClarifierControl<Controller: RigController>: View {
         } label: {
             Text(verbatim: title)
                 .monospacedDigit()
+                .lineLimit(1)
                 .frame(minWidth: touchSized ? 44 : nil, minHeight: touchSized ? 32 : nil)
         }
         .buttonStyle(ThemedButtonStyle())
+        .fixedSize()
     }
 
     private func send(_ hz: Int, side: FilterSide) {

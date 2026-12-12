@@ -5,9 +5,31 @@ import SwiftUI
 /// one group; a control that wouldn't do anything isn't shown.
 public struct LocalSDRReceiverControls: View {
     @ObservedObject var model: LocalSDRModel
+    /// Each group's sliders and switches on their own lines under its
+    /// switch or picker, for a narrow column (the Mac's Integrated View).
+    private let stacked: Bool
 
-    public init(model: LocalSDRModel) {
+    public init(model: LocalSDRModel, stacked: Bool = false) {
         self.model = model
+        self.stacked = stacked
+    }
+
+    /// One group: the lead control, then its details beside it or, when
+    /// `stacked`, underneath.
+    @ViewBuilder
+    private func group(@ViewBuilder lead: () -> some View, @ViewBuilder details: () -> some View) -> some View {
+        if stacked {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 14) { lead() }
+                details()
+            }
+        } else {
+            HStack(spacing: 14) {
+                lead()
+                details()
+                Spacer(minLength: 0)
+            }
+        }
     }
 
     private typealias Settings = KiwiReceiverSettings
@@ -21,11 +43,12 @@ public struct LocalSDRReceiverControls: View {
     }
 
     private var agcRow: some View {
-        HStack(spacing: 14) {
+        group {
             Toggle(isOn: bind(\.agc)) { Text(verbatim: "AGC").lineLimit(1).fixedSize().frame(minWidth: 34, alignment: .leading) }
                 .toggleStyle(.switch)
                 .help(Text("localSDR.receiver.agcHelp", bundle: .module))
                 .fixedSize()
+        } details: {
             if model.receiver.agc {
                 slider(String(localized: "localSDR.receiver.threshold", bundle: .module), value: intBinding(\.threshold), range: range(Settings.thresholdRange),
                        step: 1, readout: "\(model.receiver.threshold) dB")
@@ -39,17 +62,18 @@ public struct LocalSDRReceiverControls: View {
     }
 
     private var blankerRow: some View {
-        HStack(spacing: 14) {
+        group {
             Text(verbatim: "NB").lineLimit(1).fixedSize().frame(minWidth: 34, alignment: .leading)
             Picker(String(localized: "localSDR.receiver.noiseBlanker", bundle: .module), selection: bind(\.noiseBlanker)) {
                 Text("localSDR.receiver.off", bundle: .module).tag(Settings.NoiseBlanker.off)
                 Text("localSDR.receiver.standard", bundle: .module).tag(Settings.NoiseBlanker.standard)
                 Text(verbatim: "Wild").tag(Settings.NoiseBlanker.wild)
             }
-            .pickerStyle(.segmented)
+            .modifier(ReceiverPickerStyle(stacked: stacked))
             .labelsHidden()
             .fixedSize()
             .help(Text("localSDR.receiver.noiseBlankerHelp", bundle: .module))
+        } details: {
             switch model.receiver.noiseBlanker {
             case .off:
                 EmptyView()
@@ -63,12 +87,11 @@ public struct LocalSDRReceiverControls: View {
                        step: Settings.wildThresholdStep,
                        readout: String(format: "%.2f", locale: Locale(identifier: "en_US_POSIX"), model.receiver.wildThreshold))
             }
-            Spacer(minLength: 0)
         }
     }
 
     private var filterRow: some View {
-        HStack(spacing: 14) {
+        group {
             Text(verbatim: "NR").lineLimit(1).fixedSize().frame(minWidth: 34, alignment: .leading)
             Picker(String(localized: "localSDR.receiver.noiseFilter", bundle: .module), selection: Binding(
                 get: { model.receiver.noiseFilter },
@@ -78,19 +101,21 @@ public struct LocalSDRReceiverControls: View {
                 Text(verbatim: "LMS").tag(Settings.NoiseFilter.lms)
                 Text(verbatim: "Spectral").tag(Settings.NoiseFilter.spectral)
             }
-            .pickerStyle(.segmented)
+            .modifier(ReceiverPickerStyle(stacked: stacked))
             .labelsHidden()
             .fixedSize()
             .help(Text("localSDR.receiver.noiseFilterHelp", bundle: .module))
+        } details: {
             if model.receiver.noiseFilter.hasSeparateFilters {
+                HStack(spacing: 14) {
                 Toggle(String(localized: "localSDR.receiver.denoise", bundle: .module), isOn: bind(\.denoise))
                     .toggleStyle(.switch)
                     .fixedSize()
                 Toggle(String(localized: "localSDR.receiver.autonotch", bundle: .module), isOn: bind(\.autonotch))
                     .toggleStyle(.switch)
                     .fixedSize()
+                }
             }
-            Spacer(minLength: 0)
         }
     }
 
@@ -115,5 +140,19 @@ public struct LocalSDRReceiverControls: View {
     private func intBinding(_ path: WritableKeyPath<KiwiReceiverSettings, Int>) -> Binding<Double> {
         Binding(get: { Double(model.receiver[keyPath: path]) },
                 set: { value in model.updateReceiver { $0[keyPath: path] = Int(value.rounded()) } })
+    }
+}
+
+/// Segmented in a row; a pop-up menu when stacked, since a segmented
+/// control won't shrink below its natural width.
+private struct ReceiverPickerStyle: ViewModifier {
+    let stacked: Bool
+
+    func body(content: Content) -> some View {
+        if stacked {
+            content.pickerStyle(.menu)
+        } else {
+            content.pickerStyle(.segmented)
+        }
     }
 }

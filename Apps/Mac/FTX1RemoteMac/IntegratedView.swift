@@ -242,7 +242,6 @@ private struct IntegratedTopBar: View {
 private struct IntegratedReceiveColumn: View {
     @ObservedObject var sdr: LocalSDRModel
     @ObservedObject var spots: DXSpotStore
-    @State private var receiverExpanded = false
 
     var body: some View {
         ScrollView {
@@ -270,10 +269,10 @@ private struct IntegratedReceiveColumn: View {
                     DXSpotsControl(store: spots)
                 }
                 .toggleStyle(.switch)
-                DisclosureGroup("common.receiver", isExpanded: $receiverExpanded) {
-                    LocalSDRReceiverControls(model: sdr)
-                        .padding(.top, 6)
-                }
+                Divider()
+                Text("common.receiver")
+                    .font(.caption.weight(.semibold))
+                LocalSDRReceiverControls(model: sdr, stacked: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -539,7 +538,6 @@ private struct IntegratedTransmitColumn: View {
                 Spacer()
             }
             rfPower
-            Divider()
             Toggle("settings.rigctld.enableTransmit", isOn: $hub.transmitEnabled)
                 .toggleStyle(.switch)
             if let reason = hub.transmitBlockReason {
@@ -548,8 +546,40 @@ private struct IntegratedTransmitColumn: View {
                     .foregroundStyle(.orange)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: 0)
+            Divider()
+            transmitSettings
         }
+    }
+
+    /// The MENU grid's transmit-side items for the mode the rig transmits
+    /// in (`TransmitMenuItem.items(for:)`), the same buttons the grid shows,
+    /// plus the clarifier. Scrolls when the window is short.
+    private var transmitSettings: some View {
+        let mode = hub.rigState.transmitMode
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Text("integrated.txSettings")
+                    .font(.caption.weight(.semibold))
+                Text(verbatim: mode?.displayName ?? "—")
+                    .font(.caption.monospaced())
+                    .themedSecondaryForeground()
+            }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 3),
+                              spacing: 4) {
+                        ForEach(TransmitMenuItem.items(for: mode)) { item in
+                            TransmitMenuButton<HubService>(item)
+                        }
+                    }
+                    .environment(\.compactMenuItems, true)
+                    ClarifierControl<HubService>(twoLines: true)
+                }
+                .padding(.trailing, 2)
+            }
+            .environmentObject(hub)
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
     }
 
     private var canTransmit: Bool { hub.transmitBlockReason == nil }

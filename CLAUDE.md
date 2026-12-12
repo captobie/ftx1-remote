@@ -3664,7 +3664,7 @@ then the iPad pane, Windows later.
   closing the Kiwi's sockets. Not yet: decoders from the native view,
   Record, the own Kiwi via the WebSDR window (keychain), MAIN mute.
 
-## Integrated View (Mac, phases 1–2; phase 1 2026-12-12, built, Mac + iPad builds and the localization check pass, then tested live by the user the same day, working)
+## Integrated View (Mac, phases 1–3; phase 1 2026-12-12, built, Mac + iPad builds and the localization check pass, then tested live by the user the same day, working)
 
 User request: one window where the operator's own KiwiSDR receives and the
 FTX-1 transmits, with the important menu functions; free to reimagine the
@@ -3723,11 +3723,33 @@ decisions: native Kiwi only, and only the Settings → Devices one.
     PTT (button or space) unkeys only what this window keyed, and releases
     when the window stops being key or closes.
   - Band and Mode moved to the Transmit column (they're the rig's).
-- **Next** (the plan agreed): phase 3 —
-  the transmit-side MENU items by mode (SSB: MIC GAIN, PROC, MIC EQ, AMC,
-  VOX, MONI, TXW; CW: speed, BK-IN, delay, pitch, keyer; FM: shift, tone,
-  DG-ID; always ANT TUNE/ANT/MOX/TX CLAR), pulled out of `MenuPageView`
-  as shared controls; phase 4 — docked decoders, then iPad/Windows.
+- **Phase 3 (2026-12-12; built, Mac + iPad builds, `swift test` and the
+  localization check pass, then tested live by the user the same day,
+  working)**: the MENU
+  grid's transmit-side items moved out of `MenuPageView` into
+  `TransmitMenuButton<Controller>(TransmitMenuItem)`
+  (`FTX1Core/UI/TransmitMenuControls.swift`, with the shared
+  `MenuItemShell`/`MenuItemLabel`); the grid places the same views, so the
+  Mac and iPad grids look and send exactly as before. The Integrated
+  View's Transmit column shows **Transmit settings** for the transmitting
+  mode (`TransmitMenuItem.items(for:)`: SSB/AM — MIC GAIN, PROC, AMC, MIC
+  EQ, TXW, MONI, VOX/GAIN/DELAY; CW — speed, pitch, KEYER, BK-IN,
+  BK-DELAY, MONI, CW SPOT, ZIN; FM/C4FM/DATA-FM — RPT SHIFT, SQL TYPE,
+  TONE, DCS, MIC GAIN, MONI; RTTY/DATA-U — MONI, TXW; every mode then
+  ANT TUNE, TUNER, ANT, MOX), plus `ClarifierControl` (TX CLAR), in a
+  scroll view under Enable Transmit, at a smaller size
+  (`.environment(\.compactMenuItems, true)`; the grid stays full size).
+  The Receive column shows the Receiver controls always (no disclosure),
+  as `LocalSDRReceiverControls(stacked: true)` — sliders under the AGC
+  switch, NB/NR as pop-up menus (a segmented control won't shrink below
+  its natural width and pushed the column off the window's edge) — so
+  they fit the 320 pt column; `ClarifierControl`'s slider now shrinks
+  (70 pt minimum) and its nudge buttons keep one line, which the narrow
+  Transmit column needed — wider layouts (Mac main window, iPad) are
+  unchanged. ANT TUNE and MOX stay greyed while
+  Enable Transmit is off, as in the grid. Adding a transmit item: add it
+  to `TransmitMenuItem`, then place it in the grid and in `items(for:)`.
+- **Next**: phase 4 — docked decoders, then iPad/Windows.
 
 ## 3D panadapter in the SDR view (Mac + iPad, 2026-12-04; unit-tested, Mac and iPad built, seen in the Debug Mac app against the user's Kiwi — not yet tried by the user or on the iPad)
 
