@@ -30,12 +30,17 @@ public struct LocalSDRWaterfallView: View {
     /// DX spots over the waterfall (nil = none); the strip shows only
     /// while its Spots switch is on.
     let spots: DXSpotStore?
+    /// The rig's transmit frequency as a red marker (nil = none): ⌥-click
+    /// puts it there and it can be dragged, while it's movable.
+    let transmit: LocalSDRTransmitMarker?
     @State private var showsSpots = false
 
-    public init(model: LocalSDRModel, store: LocalSDRWaterfallStore, spots: DXSpotStore? = nil) {
+    public init(model: LocalSDRModel, store: LocalSDRWaterfallStore, spots: DXSpotStore? = nil,
+                transmit: LocalSDRTransmitMarker? = nil) {
         self.model = model
         self.store = store
         self.spots = spots
+        self.transmit = transmit
         position = store.position
     }
 
@@ -146,6 +151,9 @@ public struct LocalSDRWaterfallView: View {
                     LocalSDRSpotTicks(store: spots, lowHz: lowHz(frame), spanHz: spanHz(frame))
                 }
                 passbandLayer(frame: frame, width: width)
+                if let transmit {
+                    LocalSDRTransmitMarkerLayer(marker: transmit, x: { x(hz: $0, frame: frame, width: width) })
+                }
             } else {
                 placeholder
             }
@@ -169,6 +177,10 @@ public struct LocalSDRWaterfallView: View {
                 LocalSDRPanadapterPassband(
                     low: fraction(hz: band.low, frame: frame), high: fraction(hz: band.high, frame: frame),
                     dial: fraction(hz: Double(model.frequencyHz), frame: frame), projection: projection)
+                if let transmit {
+                    LocalSDRPanadapterTransmitLine(marker: transmit, projection: projection,
+                                                   fraction: { fraction(hz: $0, frame: frame) })
+                }
             } else {
                 placeholder
             }
@@ -211,6 +223,7 @@ public struct LocalSDRWaterfallView: View {
             map: map,
             target: { x in dragTarget(atX: x, width: width) },
             onClick: { x in click(atX: x, width: width) },
+            onOptionClick: { x in setTransmit(atX: x, width: width) },
             onDrag: { target, dx, x in drag(target, dx: dx, x: x, width: width) },
             onDragEnd: {
                 dragOrigin = nil
@@ -356,6 +369,15 @@ public struct LocalSDRWaterfallView: View {
         model.tune(toWaterfallHz: geometry.hz(column: column, start: frame.start, zoom: frame.zoom))
     }
 
+    /// ⌥-click: the rig's transmit frequency there, on the mode's step —
+    /// when the marker can be moved.
+    private func setTransmit(atX x: CGFloat, width: CGFloat) {
+        guard let transmit, transmit.isMovable, let frame = displayFrame, width > 0 else { return }
+        let step = Double(model.mode.waterfallStepHz)
+        let hz = (hz(atX: x, frame: frame, width: width) / step).rounded() * step
+        transmit.requestFrequency(Int(hz))
+    }
+
     private func hz(atX x: CGFloat, frame: LocalSDRModel.WaterfallView, width: CGFloat) -> Double {
         let geometry = store.geometry
         return geometry.hz(column: Double(x / width) * Double(geometry.fftSize), start: frame.start, zoom: frame.zoom)
@@ -375,6 +397,11 @@ public struct LocalSDRWaterfallView: View {
         #else
         let reach: CGFloat = 14
         #endif
+        // The TX marker first: it can sit inside the passband.
+        if let transmit, transmit.isMovable, let hz = transmit.frequencyHz,
+           abs(self.x(hz: Double(hz), frame: frame, width: width) - x) <= reach + 1 {
+            return .transmit
+        }
         let outward = reach
         let inward = min(reach, (high - low) / 3)
         if x >= low + inward, x <= high - inward { return .middle }
@@ -390,6 +417,10 @@ public struct LocalSDRWaterfallView: View {
             pan(by: dx, width: width)
         case .edge(let edge):
             model.dragPassbandEdge(edge, toWaterfallHz: hz(atX: x, frame: frame, width: width))
+        case .transmit:
+            // Follows the pointer, on a 10 Hz grid (the window throttles).
+            let hz = (hz(atX: x, frame: frame, width: width) / 10).rounded() * 10
+            transmit?.requestFrequency(Int(hz))
         case .middle:
             let origin = tuneDragOrigin ?? model.frequencyHz
             if tuneDragOrigin == nil { tuneDragOrigin = origin }
@@ -907,12 +938,14 @@ private enum LocalSDRWaterfallDragTarget: Equatable {
     case pan
     case edge(KiwiPassband.Edge)
     case middle
+    /// The TX marker (`LocalSDRTransmitMarker`).
+    case transmit
 
     #if os(macOS)
     var cursor: NSCursor {
         switch self {
         case .pan: .crosshair
-        case .edge: .resizeLeftRight
+        case .edge, .transmit: .resizeLeftRight
         case .middle: .openHand
         }
     }
@@ -920,7 +953,7 @@ private enum LocalSDRWaterfallDragTarget: Equatable {
     var dragCursor: NSCursor {
         switch self {
         case .pan, .middle: .closedHand
-        case .edge: .resizeLeftRight
+        case .edge, .transmit: .resizeLeftRight
         }
     }
     #endif
@@ -938,6 +971,8 @@ private struct LocalSDRWaterfallMouse: NSViewRepresentable {
     let map: (CGPoint) -> CGFloat
     let target: (CGFloat) -> LocalSDRWaterfallDragTarget
     let onClick: (CGFloat) -> Void
+    /// A click with ⌥ held.
+    let onOptionClick: (CGFloat) -> Void
     let onDrag: (LocalSDRWaterfallDragTarget, CGFloat, CGFloat) -> Void
     let onDragEnd: () -> Void
     let onScroll: (Int) -> Void
@@ -954,6 +989,7 @@ private struct LocalSDRWaterfallMouse: NSViewRepresentable {
         view.map = map
         view.target = target
         view.onClick = onClick
+        view.onOptionClick = onOptionClick
         view.onDrag = onDrag
         view.onDragEnd = onDragEnd
         view.onScroll = onScroll
@@ -963,6 +999,7 @@ private struct LocalSDRWaterfallMouse: NSViewRepresentable {
         var map: (CGPoint) -> CGFloat = { $0.x }
         var target: (CGFloat) -> LocalSDRWaterfallDragTarget = { _ in .pan }
         var onClick: (CGFloat) -> Void = { _ in }
+        var onOptionClick: (CGFloat) -> Void = { _ in }
         var onDrag: (LocalSDRWaterfallDragTarget, CGFloat, CGFloat) -> Void = { _, _, _ in }
         var onDragEnd: () -> Void = {}
         var onScroll: (Int) -> Void = { _ in }
@@ -1030,7 +1067,11 @@ private struct LocalSDRWaterfallMouse: NSViewRepresentable {
             if dragging {
                 onDragEnd()
             } else if pressX != nil {
-                onClick(localX(event))
+                if event.modifierFlags.contains(.option) {
+                    onOptionClick(localX(event))
+                } else {
+                    onClick(localX(event))
+                }
             }
         }
 
@@ -1118,3 +1159,53 @@ private struct LocalSDRWaterfallTouch: View {
     }
 }
 #endif
+
+/// The TX marker on the flat waterfall: a red line with a "TX" tab, dashed
+/// while receiving, solid while transmitting. Its own view so a TX change
+/// redraws only this.
+private struct LocalSDRTransmitMarkerLayer: View {
+    @ObservedObject var marker: LocalSDRTransmitMarker
+    let x: (Double) -> CGFloat
+
+    var body: some View {
+        Canvas { context, size in
+            guard let hz = marker.frequencyHz else { return }
+            let xPos = x(Double(hz))
+            guard xPos >= -20, xPos <= size.width + 20 else { return }
+            var line = Path()
+            line.move(to: CGPoint(x: xPos, y: 0))
+            line.addLine(to: CGPoint(x: xPos, y: size.height))
+            let style = marker.isTransmitting
+                ? StrokeStyle(lineWidth: 2)
+                : StrokeStyle(lineWidth: 1.5, dash: [5, 3])
+            context.stroke(line, with: .color(.red.opacity(marker.isTransmitting ? 1 : 0.85)), style: style)
+            let tab = CGRect(x: xPos - 11, y: 14, width: 22, height: 13)
+            context.fill(Path(roundedRect: tab, cornerRadius: 3), with: .color(.red))
+            context.draw(Text(verbatim: "TX").font(.system(size: 9, weight: .bold)).foregroundStyle(.white),
+                         at: CGPoint(x: tab.midX, y: tab.midY))
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+/// The TX marker on the 3D view's base plane, like its dial line.
+private struct LocalSDRPanadapterTransmitLine: View {
+    @ObservedObject var marker: LocalSDRTransmitMarker
+    let projection: Panadapter3DProjection
+    let fraction: (Double) -> Double
+
+    var body: some View {
+        Canvas { context, size in
+            guard let hz = marker.frequencyHz else { return }
+            let f = fraction(Double(hz))
+            guard f >= -0.05, f <= 1.05 else { return }
+            var line = Path()
+            line.move(to: projection.point(fraction: f, depth: 0, size: size))
+            line.addLine(to: projection.point(fraction: f, depth: 1, size: size))
+            context.stroke(line, with: .color(.red.opacity(marker.isTransmitting ? 1 : 0.8)),
+                           style: StrokeStyle(lineWidth: marker.isTransmitting ? 2 : 1.5,
+                                              dash: marker.isTransmitting ? [] : [5, 3]))
+        }
+        .allowsHitTesting(false)
+    }
+}

@@ -1,11 +1,19 @@
+import Combine
 import FTX1Core
 import SwiftUI
 
 /// Tools → Integrated View: one transceiver made of two radios — the
 /// operator's own KiwiSDR (Settings → Devices) is the receiver, the FTX-1
 /// the transmitter. The Kiwi's dial is the receive frequency and the rig's
-/// MAIN the transmit frequency; phase 1 keeps them locked together (the
-/// model's Follow and Tune rig always on, `LocalSDRModel.lockedRigLink`).
+/// transmitting VFO the transmit frequency, a red marker on the waterfall.
+/// `IntegratedLinkMode` says how they move: Locked and Offset run the Kiwi
+/// model's own rig link (Follow + Tune rig, never saved —
+/// `LocalSDRModel.lockedRigLink` — with `rigOffsetHz` for Offset); Free
+/// turns the link off and moves TX through `IntegratedRigControl`.
+/// Entering a linked mode keeps TX where it is and moves RX to it.
+///
+/// Space bar (while the window has the keyboard) is push-to-talk, like the
+/// PTT button; both release when the window stops being active.
 ///
 /// Three columns: Receive (the Kiwi's meter, audio and receiver), the
 /// waterfall with the dial strip under it, and Transmit (TX meter, PTT,
@@ -25,10 +33,20 @@ struct IntegratedView: View {
     /// Why the session ended when the SDR window took the Kiwi over.
     @State private var takeoverNote: String?
     @Environment(\.openSettings) private var openSettings
+    @Environment(\.controlActiveState) private var controlActiveState
+    /// Held, not observed: only the waterfall's marker layers observe it
+    /// (observing it here re-rendered the root, which resubscribed
+    /// `onReceive`, which wrote the marker again — an endless update).
+    @State private var marker = LocalSDRTransmitMarker()
+    @State private var rigControl: IntegratedRigControl
+    @AppStorage(IntegratedLinkMode.storageKey) private var linkMode: IntegratedLinkMode = .locked
+    @AppStorage(IntegratedLinkMode.offsetKey) private var offsetHz = IntegratedLinkMode.defaultOffsetHz
+    @FocusState private var windowFocused: Bool
 
     init(hub: HubService) {
         self.hub = hub
         _sdr = StateObject(wrappedValue: .mac(hub: hub, audibleSource: .localSDR, lockedRigLink: true))
+        _rigControl = State(initialValue: IntegratedRigControl(hub: hub))
     }
 
     private var hasKiwi: Bool { LocalSDRModel.isValidHost(kiwiHost) }
@@ -48,7 +66,36 @@ struct IntegratedView: View {
             }
         }
         .navigationTitle(Text("integrated.title"))
+        // Hold the space bar to talk (while this window has the keyboard;
+        // a focused text field keeps its spaces).
+        .focusable()
+        .focusEffectDisabled()
+        .focused($windowFocused)
+        .onKeyPress(.space, phases: [.down, .up]) { press in
+            guard hasKiwi else { return .ignored }
+            if press.phase == .down { rigControl.pressPTT() } else { rigControl.releasePTT() }
+            return .handled
+        }
+        .onChange(of: controlActiveState) { _, state in
+            // A key-up can't arrive once another window has the keyboard.
+            if state != .key { rigControl.releasePTT() }
+        }
+        .onReceive(hub.rigStatePublisher.map { ($0.transmitFrequencyHz ?? 0, $0.ptt) }
+            .removeDuplicates(by: ==)) { hz, ptt in
+            let frequency: Int? = hz > 0 ? hz : nil
+            if marker.frequencyHz != frequency { marker.frequencyHz = frequency }
+            if marker.isTransmitting != ptt { marker.isTransmitting = ptt }
+        }
+        .onAppear {
+            windowFocused = true
+            applyLink()
+        }
+        .onChange(of: linkMode) { _, _ in applyLink() }
+        .onChange(of: offsetHz) { _, hz in
+            if linkMode == .offset { sdr.setRigOffset(hz) }
+        }
         .onDisappear {
+            rigControl.releasePTT()
             sdr.disconnect()
             spots.setEnabled(false)
             hub.kiwiSessions.drop(.integrated)
@@ -73,16 +120,43 @@ struct IntegratedView: View {
                     .padding(12)
                 Divider()
                 VStack(spacing: 10) {
-                    LocalSDRWaterfallView(model: sdr, store: sdr.waterfall, spots: spots)
+                    LocalSDRWaterfallView(model: sdr, store: sdr.waterfall, spots: spots, transmit: marker)
                         .frame(minHeight: 300, maxHeight: .infinity)
-                    IntegratedDialStrip(hub: hub, sdr: sdr)
+                    IntegratedDialStrip(hub: hub, sdr: sdr, rigControl: rigControl,
+                                        linkMode: $linkMode, offsetHz: $offsetHz)
                 }
                 .padding(12)
                 Divider()
-                IntegratedTransmitColumn(hub: hub)
+                IntegratedTransmitColumn(hub: hub, rigControl: rigControl, sdr: sdr, linkMode: linkMode)
                     .frame(width: 290)
                     .padding(12)
             }
+        }
+    }
+
+    /// Puts the Kiwi model's rig link and the marker's handler in step with
+    /// the link mode. The link is turned off first and Follow back on last,
+    /// so TX stays where it is and RX moves to it (− the offset).
+    private func applyLink() {
+        sdr.tuneRig = false
+        sdr.followRig = false
+        switch linkMode {
+        case .locked:
+            sdr.setRigOffset(0)
+            sdr.followRig = true
+            sdr.tuneRig = true
+            marker.setHandler(nil)
+        case .offset:
+            sdr.setRigOffset(offsetHz)
+            sdr.followRig = true
+            sdr.tuneRig = true
+            marker.setHandler { [sdr] tx in
+                let limit = IntegratedLinkMode.maxOffsetHz
+                offsetHz = min(max(tx - sdr.frequencyHz, -limit), limit)
+            }
+        case .free:
+            sdr.setRigOffset(0)
+            marker.setHandler { [rigControl] tx in rigControl.setTransmitFrequency(tx) }
         }
     }
 
@@ -213,8 +287,13 @@ private struct IntegratedReceiveColumn: View {
 private struct IntegratedDialStrip: View {
     @ObservedObject var hub: HubService
     @ObservedObject var sdr: LocalSDRModel
+    let rigControl: IntegratedRigControl
+    @Binding var linkMode: IntegratedLinkMode
+    @Binding var offsetHz: Int
     @State private var frequencyDraft = ""
     @FocusState private var frequencyFocused: Bool
+    @State private var offsetDraft = ""
+    @FocusState private var offsetFocused: Bool
 
     private static let steps = [100, 1_000, 5_000]
 
@@ -222,10 +301,10 @@ private struct IntegratedDialStrip: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .center, spacing: 10) {
                 frequencyBox(label: "RX", hz: sdr.frequencyHz, size: 30, width: 240, highlight: false)
-                Image(systemName: "link")
+                Image(systemName: linkMode == .free ? "link.badge.plus" : "link")
                     .font(.title3)
-                    .foregroundStyle(.secondary)
-                    .help("integrated.linkedHelp")
+                    .foregroundStyle(linkMode == .free ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.secondary))
+                    .help(linkHelp)
                 frequencyBox(label: "TX", hz: hub.rigState.transmitFrequencyHz ?? 0, size: 22, width: 190,
                              highlight: hub.rigState.ptt)
                 Spacer(minLength: 0)
@@ -253,16 +332,32 @@ private struct IntegratedDialStrip: View {
                 Spacer(minLength: 0)
             }
             HStack(spacing: 10) {
-                Label("integrated.link.locked", systemImage: "lock.fill")
-                    .font(.caption.bold())
-                    .fixedSize()
+                Picker("integrated.link", selection: $linkMode) {
+                    Text("integrated.link.locked").tag(IntegratedLinkMode.locked)
+                    Text("integrated.link.offset").tag(IntegratedLinkMode.offset)
+                    Text("integrated.link.free").tag(IntegratedLinkMode.free)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+                .help(linkHelp)
+                switch linkMode {
+                case .locked:
+                    EmptyView()
+                case .offset:
+                    offsetControls
+                case .free:
+                    Button("integrated.txToRx") { rigControl.setTransmitFrequency(sdr.frequencyHz) }
+                        .buttonStyle(ThemedButtonStyle())
+                        .fixedSize()
+                        .help("integrated.txToRxHelp")
+                }
                 Text(verbatim: linkNote)
                     .font(.caption)
-                    .foregroundStyle(sdr.rigLinkNote == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.orange))
+                    .foregroundStyle(linkMode != .free && sdr.rigLinkNote != nil
+                                     ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
                     .lineLimit(2)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                bandPicker
-                modePicker
             }
         }
         .onAppear { frequencyDraft = LocalSDRPanel<EmptyView>.kHzText(sdr.frequencyHz) }
@@ -292,8 +387,87 @@ private struct IntegratedDialStrip: View {
     }
 
     private var linkNote: String {
-        if let note = sdr.rigLinkNote { return note }
-        return String(localized: "integrated.link.lockedDetail")
+        if linkMode != .free, let note = sdr.rigLinkNote { return note }
+        if linkMode != .free, hub.rigState.subTransmits { return String(localized: "integrated.link.mainOnly") }
+        switch linkMode {
+        case .locked: return String(localized: "integrated.link.lockedDetail")
+        case .offset: return String(localized: "integrated.link.offsetDetail")
+        case .free: return rigControl.txRefusal() ?? String(localized: "integrated.link.freeDetail")
+        }
+    }
+
+    private var linkHelp: LocalizedStringKey {
+        switch linkMode {
+        case .locked: "integrated.linkedHelp"
+        case .offset: "integrated.offsetHelp"
+        case .free: "integrated.freeHelp"
+        }
+    }
+
+    /// The offset in kHz (committed on Return), and ± 1 kHz.
+    private var offsetControls: some View {
+        HStack(spacing: 4) {
+            Button { offsetHz = clampedOffset(offsetHz - 1_000) } label: { Image(systemName: "minus") }
+                .buttonStyle(ThemedButtonStyle())
+            TextField("integrated.offsetKHz", text: $offsetDraft)
+                .textFieldStyle(.roundedBorder)
+                .fontDesign(.monospaced)
+                .multilineTextAlignment(.trailing)
+                .frame(width: 70)
+                .focused($offsetFocused)
+                .onSubmit(commitOffset)
+                .help("integrated.offsetFieldHelp")
+            Text(verbatim: "kHz").font(.caption)
+            Button { offsetHz = clampedOffset(offsetHz + 1_000) } label: { Image(systemName: "plus") }
+                .buttonStyle(ThemedButtonStyle())
+        }
+        .fixedSize()
+        .onAppear { offsetDraft = Self.offsetText(offsetHz) }
+        .onChange(of: offsetHz) { _, hz in
+            if !offsetFocused { offsetDraft = Self.offsetText(hz) }
+        }
+    }
+
+    private func clampedOffset(_ hz: Int) -> Int {
+        min(max(hz, -IntegratedLinkMode.maxOffsetHz), IntegratedLinkMode.maxOffsetHz)
+    }
+
+    private func commitOffset() {
+        let text = offsetDraft.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
+        if let kHz = Double(text) { offsetHz = clampedOffset(Int((kHz * 1000).rounded())) }
+        offsetDraft = Self.offsetText(offsetHz)
+    }
+
+    /// Signed kHz, "." always (frequencies don't follow the locale).
+    static func offsetText(_ hz: Int) -> String {
+        let text = LocalSDRPanel<EmptyView>.kHzText(abs(hz))
+        return hz < 0 ? "-" + text : "+" + text
+    }
+
+    private func commitFrequency() {
+        let text = frequencyDraft.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
+        if let kHz = Double(text), kHz > 0 {
+            sdr.setFrequency(Int((kHz * 1000).rounded()))
+        }
+        frequencyDraft = LocalSDRPanel<EmptyView>.kHzText(sdr.frequencyHz)
+    }
+}
+
+// MARK: - Band and mode (the rig)
+
+/// Band and mode go to the rig (MAIN); linked, the Kiwi follows. In Free
+/// the mode is set on the Kiwi too, the band only on the rig.
+private struct IntegratedBandModeRow: View {
+    @ObservedObject var hub: HubService
+    let sdr: LocalSDRModel
+    let linkMode: IntegratedLinkMode
+
+    var body: some View {
+        HStack(spacing: 8) {
+            bandPicker
+            modePicker
+            Spacer(minLength: 0)
+        }
     }
 
     private var bandPicker: some View {
@@ -312,7 +486,11 @@ private struct IntegratedDialStrip: View {
     private var modePicker: some View {
         Picker("common.mode", selection: Binding(
             get: { hub.rigState.mode },
-            set: { hub.send(.setMode($0)) }
+            set: { mode in
+                hub.send(.setMode(mode))
+                // Linked, the Kiwi follows the rig; Free, it's told too.
+                if linkMode == .free, let kiwiMode = KiwiSDRMode(rigMode: mode) { sdr.selectMode(kiwiMode) }
+            }
         )) {
             ForEach(RigMode.allCases.filter { $0 != .unknown }, id: \.self) { mode in
                 Text(mode.displayName).tag(mode)
@@ -322,21 +500,16 @@ private struct IntegratedDialStrip: View {
         .fixedSize()
     }
 
-    private func commitFrequency() {
-        let text = frequencyDraft.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
-        if let kHz = Double(text), kHz > 0 {
-            sdr.setFrequency(Int((kHz * 1000).rounded()))
-        }
-        frequencyDraft = LocalSDRPanel<EmptyView>.kHzText(sdr.frequencyHz)
-    }
 }
 
 // MARK: - Transmit column (the rig)
 
 private struct IntegratedTransmitColumn: View {
     @ObservedObject var hub: HubService
+    let rigControl: IntegratedRigControl
+    let sdr: LocalSDRModel
+    let linkMode: IntegratedLinkMode
     @AppStorage(AppearanceSettings.sMeterStyleKey) private var sMeterStyle: SMeterStyle = .lighted
-    @State private var isPTTPressed = false
     /// The RF POWER slider while dragging; sent on release.
     @State private var draggingPower: Double?
 
@@ -356,6 +529,7 @@ private struct IntegratedTransmitColumn: View {
                 style: sMeterStyle
             )
             .frame(width: Self.meterWidth, height: Self.meterWidth * 120 / 280)
+            IntegratedBandModeRow(hub: hub, sdr: sdr, linkMode: linkMode)
             pttButton
             HStack(spacing: 10) {
                 TuneButton(tune: hub.tuneTone, blockReason: hub.tuneTone.blockReason)
@@ -393,16 +567,8 @@ private struct IntegratedTransmitColumn: View {
             .help(hub.transmitBlockReason ?? String(localized: "integrated.pttHelp"))
             .gesture(
                 DragGesture(minimumDistance: 0)
-                    .onChanged { _ in
-                        guard !isPTTPressed, canTransmit else { return }
-                        isPTTPressed = true
-                        hub.send(.setPTT(true))
-                    }
-                    .onEnded { _ in
-                        guard isPTTPressed else { return }
-                        isPTTPressed = false
-                        hub.send(.setPTT(false))
-                    }
+                    .onChanged { _ in rigControl.pressPTT() }
+                    .onEnded { _ in rigControl.releasePTT() }
             )
     }
 

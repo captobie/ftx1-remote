@@ -3664,7 +3664,7 @@ then the iPad pane, Windows later.
   closing the Kiwi's sockets. Not yet: decoders from the native view,
   Record, the own Kiwi via the WebSDR window (keychain), MAIN mute.
 
-## Integrated View (Mac, phase 1, 2026-12-12; built, Mac + iPad builds and the localization check pass, then tested live by the user the same day, working)
+## Integrated View (Mac, phases 1–2; phase 1 2026-12-12, built, Mac + iPad builds and the localization check pass, then tested live by the user the same day, working)
 
 User request: one window where the operator's own KiwiSDR receives and the
 FTX-1 transmits, with the important menu functions; free to reimagine the
@@ -3694,8 +3694,36 @@ decisions: native Kiwi only, and only the Settings → Devices one.
   block reason). The root observes only the Kiwi model; the hub is
   observed by the dial strip and the transmit column. Minimum 1280×760.
   `TuneButton` and `LocalSDRMeterView` are no longer private.
-- **Next** (the plan agreed): phase 2 — a TX marker on the waterfall and
-  Locked/Offset/Free link modes, ⌥-click/drag TX, Space PTT; phase 3 —
+- **Phase 2 (2026-12-12; built, Mac + iPad builds, Kiwi/LocalSDR tests
+  and the localization check pass, then tested live by the user the same
+  day, working)**:
+  - **TX marker**: `LocalSDRTransmitMarker` (`FTX1Core/KiwiSDR/`), passed
+    as `LocalSDRWaterfallView(transmit:)`: a red line with a "TX" tab
+    (dashed receiving, solid transmitting) on the flat waterfall and on the
+    3D view's base plane, drawn by leaf layers that alone observe it. When
+    movable, ⌥-click puts TX there (mode step) and the marker can be
+    dragged (10 Hz grid; it wins over the passband edges). The window holds
+    it in `@State`, **not** `@StateObject` — observing it at the root made
+    `onReceive` resubscribe and rewrite it on every render, an endless
+    update that hung the app (found by `sample`).
+  - **Link modes** (`IntegratedLinkMode`, `integrated.linkMode`, segmented
+    control in the dial strip): **Locked** (TX = RX), **Offset** (TX = RX +
+    `integrated.offsetHz`, default +1 kHz, ±100 kHz; field + ±1 kHz; ⌥-click
+    or drag sets the offset) — `LocalSDRModel.rigOffsetHz`/`setRigOffset`,
+    applied where the link meets the rig (Follow, the snapshot, the send),
+    so `KiwiRigLink` works in Kiwi frequencies unchanged — and **Free**
+    (link off; TX moved by ⌥-click/drag or TX = RX through
+    `IntegratedRigControl`, throttled to 100 ms, refused while
+    disconnected, transmitting or in Memory mode on the transmitting side;
+    with TX:SUB/split it sets `.setSecondaryFrequency`). Entering a linked
+    mode turns Tune rig off, sets the offset, then Follow back on: TX stays
+    and RX moves to it. Locked/Offset move MAIN, so with TX:SUB or split
+    the note says so. Free: the mode picker sets the Kiwi's mode too.
+  - **Space bar** is PTT while the window has the keyboard (as FreeDV's);
+    PTT (button or space) unkeys only what this window keyed, and releases
+    when the window stops being key or closes.
+  - Band and Mode moved to the Transmit column (they're the rig's).
+- **Next** (the plan agreed): phase 3 —
   the transmit-side MENU items by mode (SSB: MIC GAIN, PROC, MIC EQ, AMC,
   VOX, MONI, TXW; CW: speed, BK-IN, delay, pitch, keyer; FM: shift, tone,
   DG-ID; always ANT TUNE/ANT/MOX/TX CLAR), pulled out of `MenuPageView`

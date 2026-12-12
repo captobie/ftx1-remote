@@ -39,6 +39,41 @@
         }
       }
     },
+    "integrated.freeHelp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free: tuning moves receive only. ⌥-click or drag the TX marker (or turn the rig's dial) to move transmit."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Libre: sintonizar mueve solo la recepción. ⌥-clic o arrastrar el marcador TX (o girar el dial del equipo) para mover la transmisión."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frei: Abstimmen bewegt nur den Empfang. ⌥-Klick oder TX-Markierung ziehen (oder den Knopf des Geräts drehen), um die Sendefrequenz zu verschieben."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Libero: sintonizzare muove solo la ricezione. ⌥-clic o trascinare il marcatore TX (o girare la manopola dell’apparato) per spostare la trasmissione."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Libre : accorder ne déplace que la réception. ⌥-clic ou faire glisser le repère TX (ou tourner le bouton du poste) pour déplacer l’émission."
+          }
+        }
+      }
+    },
     "integrated.kiwiAt %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -70,6 +105,111 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "KiwiSDR à %@"
+          }
+        }
+      }
+    },
+    "integrated.link" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enlace"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopplung"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collegamento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liaison"
+          }
+        }
+      }
+    },
+    "integrated.link.free" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Libre"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frei"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Libero"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Libre"
+          }
+        }
+      }
+    },
+    "integrated.link.freeDetail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌥-click or drag the TX marker to move TX"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌥-clic o arrastrar el marcador TX para mover TX"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌥-Klick oder TX-Markierung ziehen, um TX zu verschieben"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌥-clic o trascinare il marcatore TX per spostare TX"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌥-clic ou faire glisser le repère TX pour déplacer TX"
           }
         }
       }
@@ -144,37 +284,142 @@
         }
       }
     },
+    "integrated.link.mainOnly" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The link moves MAIN; the rig transmits on SUB or split"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El enlace mueve MAIN; el equipo transmite en SUB o split"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Kopplung bewegt MAIN; das Gerät sendet auf SUB oder Split"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il collegamento muove MAIN; l’apparato trasmette su SUB o split"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La liaison déplace MAIN ; le poste émet sur SUB ou en split"
+          }
+        }
+      }
+    },
+    "integrated.link.offset" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offset"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desplazamiento"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versatz"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offset"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Décalage"
+          }
+        }
+      }
+    },
+    "integrated.link.offsetDetail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TX = RX + offset"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TX = RX + desplazamiento"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TX = RX + Versatz"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TX = RX + offset"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TX = RX + décalage"
+          }
+        }
+      }
+    },
     "integrated.linkedHelp" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Receive and transmit move together: tuning the KiwiSDR tunes the rig, and the rig's dial tunes the KiwiSDR."
+            "value" : "Locked: receive and transmit move together. Tuning the KiwiSDR tunes the rig, and the rig's dial tunes the KiwiSDR."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recepción y transmisión se mueven juntas: sintonizar el KiwiSDR sintoniza el equipo, y el dial del equipo sintoniza el KiwiSDR."
+            "value" : "Bloqueado: recepción y transmisión se mueven juntas. Sintonizar el KiwiSDR sintoniza el equipo, y el dial del equipo sintoniza el KiwiSDR."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Empfang und Senden bewegen sich gemeinsam: Abstimmen des KiwiSDR stimmt das Gerät ab, und der Knopf des Geräts stimmt den KiwiSDR ab."
+            "value" : "Gekoppelt: Empfang und Senden bewegen sich gemeinsam. Abstimmen des KiwiSDR stimmt das Gerät ab, und der Knopf des Geräts stimmt den KiwiSDR ab."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ricezione e trasmissione si muovono insieme: sintonizzare il KiwiSDR sintonizza l’apparato, e la manopola dell’apparato sintonizza il KiwiSDR."
+            "value" : "Bloccato: ricezione e trasmissione si muovono insieme. Sintonizzare il KiwiSDR sintonizza l’apparato, e la manopola dell’apparato sintonizza il KiwiSDR."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Réception et émission bougent ensemble : accorder le KiwiSDR accorde le poste, et le bouton du poste accorde le KiwiSDR."
+            "value" : "Verrouillé : réception et émission bougent ensemble. Accorder le KiwiSDR accorde le poste, et le bouton du poste accorde le KiwiSDR."
           }
         }
       }
@@ -284,6 +529,111 @@
         }
       }
     },
+    "integrated.offsetFieldHelp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TX offset from RX in kHz, e.g. +1 or -0.5. Press Return."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desplazamiento de TX respecto a RX en kHz, p. ej. +1 o -0.5. Pulsar Retorno."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TX-Versatz zu RX in kHz, z. B. +1 oder -0.5. Return drücken."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offset di TX rispetto a RX in kHz, ad es. +1 o -0.5. Premere Invio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Décalage de TX par rapport à RX en kHz, p. ex. +1 ou -0.5. Appuyer sur Retour."
+          }
+        }
+      }
+    },
+    "integrated.offsetHelp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offset: the rig transmits this far from the receive frequency, and both move together. ⌥-click or drag the TX marker to change the offset."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desplazamiento: el equipo transmite a esta distancia de la frecuencia de recepción, y ambas se mueven juntas. ⌥-clic o arrastrar el marcador TX para cambiar el desplazamiento."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versatz: Das Gerät sendet um diesen Abstand von der Empfangsfrequenz, und beide bewegen sich gemeinsam. ⌥-Klick oder TX-Markierung ziehen, um den Versatz zu ändern."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offset: l’apparato trasmette a questa distanza dalla frequenza di ricezione, ed entrambe si muovono insieme. ⌥-clic o trascinare il marcatore TX per cambiare l’offset."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Décalage : le poste émet à cette distance de la fréquence de réception, et les deux bougent ensemble. ⌥-clic ou faire glisser le repère TX pour changer le décalage."
+          }
+        }
+      }
+    },
+    "integrated.offsetKHz" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offset"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desplazamiento"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versatz"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offset"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Décalage"
+          }
+        }
+      }
+    },
     "integrated.openSettings" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -325,31 +675,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hold to transmit on the rig."
+            "value" : "Hold to transmit on the rig, or hold the space bar."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mantener pulsado para transmitir con el equipo."
+            "value" : "Mantener pulsado para transmitir con el equipo, o mantener la barra espaciadora."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gedrückt halten, um mit dem Gerät zu senden."
+            "value" : "Gedrückt halten, um mit dem Gerät zu senden, oder die Leertaste halten."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tenere premuto per trasmettere con l’apparato."
+            "value" : "Tenere premuto per trasmettere con l’apparato, o tenere premuta la barra spaziatrice."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Maintenir appuyé pour émettre avec le poste."
+            "value" : "Maintenir appuyé pour émettre avec le poste, ou maintenir la barre d’espace."
           }
         }
       }
@@ -419,7 +769,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Déconnecté : la fenêtre SDR utilise le KiwiSDR."
+            "value" : "Déconnecté : la fenêtre SDR utilise le KiwiSDR."
           }
         }
       }
@@ -529,6 +879,111 @@
         }
       }
     },
+    "integrated.txRefused.disconnected" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TX can't move: the rig isn't connected"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TX no puede moverse: el equipo no está conectado"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TX lässt sich nicht verschieben: Das Gerät ist nicht verbunden"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TX non può essere spostato: l’apparato non è collegato"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TX ne peut pas être déplacé : le poste n’est pas connecté"
+          }
+        }
+      }
+    },
+    "integrated.txRefused.memory" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TX can't move: the transmitting side is in Memory mode"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TX no puede moverse: el lado que transmite está en modo memoria"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TX lässt sich nicht verschieben: Die sendende Seite ist im Speichermodus"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TX non può essere spostato: il lato che trasmette è in modalità memoria"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TX ne peut pas être déplacé : le côté qui émet est en mode mémoire"
+          }
+        }
+      }
+    },
+    "integrated.txRefused.transmitting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TX can't move while transmitting"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TX no puede moverse mientras se transmite"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TX lässt sich während des Sendens nicht verschieben"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TX non può essere spostato durante la trasmissione"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TX ne peut pas être déplacé pendant l’émission"
+          }
+        }
+      }
+    },
     "integrated.txSplit" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -595,6 +1050,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "TX sur SUB"
+          }
+        }
+      }
+    },
+    "integrated.txToRx" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TX = RX"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TX = RX"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TX = RX"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TX = RX"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TX = RX"
+          }
+        }
+      }
+    },
+    "integrated.txToRxHelp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Put the rig's transmit frequency on the receive frequency."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poner la frecuencia de transmisión del equipo en la de recepción."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Sendefrequenz des Geräts auf die Empfangsfrequenz setzen."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Portare la frequenza di trasmissione dell’apparato su quella di ricezione."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Placer la fréquence d’émission du poste sur la fréquence de réception."
           }
         }
       }

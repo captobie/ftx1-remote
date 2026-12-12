@@ -245,6 +245,11 @@ public final class LocalSDRModel: ObservableObject {
     /// Follow and Tune rig start on and aren't saved (the Mac's Integrated
     /// View, where the Kiwi is the rig's receiver); else the saved choices.
     public let lockedRigLink: Bool
+    /// The rig sits this far from the Kiwi's dial (rig = Kiwi + offset):
+    /// the Integrated View's Offset link, a split on the waterfall. 0 = the
+    /// same frequency (every other window). Follow and Tune rig apply it in
+    /// both directions; `setRigOffset` changes it.
+    @Published public private(set) var rigOffsetHz = 0
 
     private weak var rigHost: SDRRigHost?
     private weak var audioTap: LocalSDRAudioTap?
@@ -898,7 +903,10 @@ public final class LocalSDRModel: ObservableObject {
 
     private func follow(_ target: RigTarget) {
         guard followRig, isConnected else { return }
-        switch link.follow(rigFrequencyHz: target.frequencyHz, rigMode: target.mode, kiwiFrequencyHz: frequencyHz,
+        // The link works in the Kiwi's frequencies; the offset is applied
+        // where it meets the rig (here, `rigSnapshot`, `sendQueuedRigTune`).
+        let rigAsKiwi = target.frequencyHz > 0 ? target.frequencyHz - rigOffsetHz : 0
+        switch link.follow(rigFrequencyHz: rigAsKiwi, rigMode: target.mode, kiwiFrequencyHz: frequencyHz,
                            kiwiMode: mode, maxFrequencyHz: maxFrequencyHz, now: Self.now) {
         case let .tune(hz, kiwiMode):
             logger.debug("rig link: follow → Kiwi \(hz) Hz \(kiwiMode?.label ?? "-", privacy: .public)")
@@ -921,7 +929,8 @@ public final class LocalSDRModel: ObservableObject {
         guard let rigHost else { return nil }
         let rig = rigHost.sdrRigState
         return KiwiRigSnapshot(connected: rigHost.sdrRigConnected, transmitting: rig.ptt,
-                               memoryMode: rig.vfoMemoryMode == .memory, frequencyHz: rig.frequencyHz,
+                               memoryMode: rig.vfoMemoryMode == .memory,
+                               frequencyHz: rig.frequencyHz > 0 ? rig.frequencyHz - rigOffsetHz : 0,
                                mode: rig.mode)
     }
 
@@ -939,6 +948,17 @@ public final class LocalSDRModel: ObservableObject {
         case .nothing:
             break
         }
+    }
+
+    /// A new offset between the rig and the Kiwi. With Tune rig on and the
+    /// session open, the rig moves to the Kiwi's dial + the new offset (the
+    /// Kiwi stays); otherwise only the offset changes, and Follow applies it
+    /// from the next rig change.
+    public func setRigOffset(_ hz: Int) {
+        guard hz != rigOffsetHz else { return }
+        rigOffsetHz = hz
+        link.reset()
+        windowTuned()
     }
 
     private func noteRefusal(_ refusal: KiwiRigLink.Refusal) {
@@ -983,7 +1003,7 @@ public final class LocalSDRModel: ObservableObject {
         lastRigSend = .now
         logger.debug("rig link: Kiwi → rig \(hz ?? 0) Hz \(rigMode?.rawValue ?? "-", privacy: .public)")
         if rigLinkNote != nil { rigLinkNote = nil }
-        if let hz { rigHost.sdrSend(.setFrequency(hz: hz)) }
+        if let hz { rigHost.sdrSend(.setFrequency(hz: hz + rigOffsetHz)) }
         if let rigMode { rigHost.sdrSend(.setMode(rigMode)) }
     }
 
