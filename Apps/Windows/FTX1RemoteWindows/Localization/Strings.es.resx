@@ -3404,10 +3404,10 @@
     <value>Usar KiwiSDR (fijado primero en los Favoritos de la ventana SDR como MyKiwiSDR)</value>
   </data>
   <data name="tune.help" xml:space="preserve">
-    <value>Cambiar a CW y enviar una portadora para el sintonizador de antena; pulsar de nuevo para detener y restaurar el modo (se detiene solo tras {0} s)</value>
+    <value>Cambiar a CW y enviar una portadora de 15 W para el sintonizador de antena; pulsar de nuevo para detener y restaurar el modo y la potencia (se detiene solo tras {0} s)</value>
   </data>
   <data name="tune.helpStop" xml:space="preserve">
-    <value>Detener la sintonía y restaurar el modo</value>
+    <value>Detener la sintonía y restaurar el modo y la potencia</value>
   </data>
   <data name="tune.keyingEnded" xml:space="preserve">
     <value>Sintonía detenida: el equipo dejó de transmitir</value>

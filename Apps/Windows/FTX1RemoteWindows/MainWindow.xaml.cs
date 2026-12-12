@@ -2393,14 +2393,10 @@ public sealed partial class MainWindow : Window
         await SetPowerLevelAsync(PowerSlider.Value / 100.0);
     }
 
-    /// RFPOWER, 0.0-1.0: the power slider, and the Desktop hub's set_power
-    /// (the iPad's RF POWER), which moves the slider too.
-    private async Task SetPowerLevelAsync(double level)
+    /// The local side of a power send: clamps, holds off the poll, and moves
+    /// the slider and the MENU grid's RF POWER label. Returns the level sent.
+    private double ShowSentPowerLevel(double level)
     {
-        if (_client is null)
-        {
-            return;
-        }
         level = Math.Clamp(level, RigState.MinimumPowerLevel, 1);
         _powerHoldUntil = DateTime.UtcNow + PowerHoldAfterSend;
         _lastState.PowerLevel = level;
@@ -2411,6 +2407,18 @@ public sealed partial class MainWindow : Window
             _suppressPowerEvents = false;
         }
         _menuGrid.RefreshLabels();
+        return level;
+    }
+
+    /// RFPOWER, 0.0-1.0: the power slider, and the Desktop hub's set_power
+    /// (the iPad's RF POWER), which moves the slider too.
+    private async Task SetPowerLevelAsync(double level)
+    {
+        if (_client is null)
+        {
+            return;
+        }
+        level = ShowSentPowerLevel(level);
         try
         {
             await _client.SetPowerLevelAsync(level);

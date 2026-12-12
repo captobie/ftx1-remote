@@ -3177,6 +3177,12 @@ countdown and the stop rules), same rules and the same `tune.*` strings,
 through `TransmitGate` judged as CW; disconnect/close unkeys and restores
 the mode. A greyed button is usually the License guardrail (US General
 blocks 14.150–14.225 for CW too), not a bug — the tooltip names the rule.
+**15 W tune power (2026-12-12; built, all tests pass incl.
+LocalizationTests, not yet tried on the rig)**: RF POWER goes to 15 W
+(0.15) for the carrier — mode → power → key — when it has been read and
+isn't already 15 W, and the old value is put back on every stop path
+(disconnect included) only if it still reads 15 W, so a change made while
+tuning stays. Tooltips say "mode and power" in all five languages.
 See `Apps/Windows/README.md`'s "TUNE button".
 
 ## Split (Mac, 2026-10-31; rig-tested by the user the same day)

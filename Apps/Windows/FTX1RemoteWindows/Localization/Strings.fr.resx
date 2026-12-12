@@ -3404,10 +3404,10 @@
     <value>Utiliser le KiwiSDR (épinglé en tête des Favoris de la fenêtre SDR comme MyKiwiSDR)</value>
   </data>
   <data name="tune.help" xml:space="preserve">
-    <value>Passer en CW et émettre une porteuse pour la boîte d'accord ; appuyer à nouveau pour arrêter et rétablir le mode (s'arrête seul après {0} s)</value>
+    <value>Passer en CW et émettre une porteuse de 15 W pour la boîte d'accord ; appuyer à nouveau pour arrêter et rétablir le mode et la puissance (s'arrête seul après {0} s)</value>
   </data>
   <data name="tune.helpStop" xml:space="preserve">
-    <value>Arrêter l'accord et rétablir le mode</value>
+    <value>Arrêter l'accord et rétablir le mode et la puissance</value>
   </data>
   <data name="tune.keyingEnded" xml:space="preserve">
     <value>Accord arrêté : le poste a cessé d'émettre</value>

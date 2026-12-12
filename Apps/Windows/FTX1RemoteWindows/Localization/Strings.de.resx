@@ -3404,10 +3404,10 @@
     <value>KiwiSDR verwenden (als MyKiwiSDR zuerst in den Favoriten des SDR-Fensters)</value>
   </data>
   <data name="tune.help" xml:space="preserve">
-    <value>Auf CW wechseln und einen Träger für den Antennentuner senden; erneut drücken beendet und stellt die Betriebsart wieder her (endet nach {0} s von selbst)</value>
+    <value>Auf CW wechseln und mit 15 W einen Träger für den Antennentuner senden; erneut drücken beendet und stellt die Betriebsart und Leistung wieder her (endet nach {0} s von selbst)</value>
   </data>
   <data name="tune.helpStop" xml:space="preserve">
-    <value>Abstimmung beenden und Betriebsart wiederherstellen</value>
+    <value>Abstimmung beenden, Betriebsart und Leistung wiederherstellen</value>
   </data>
   <data name="tune.keyingEnded" xml:space="preserve">
     <value>Abstimmung beendet: Das Gerät hat das Senden beendet</value>

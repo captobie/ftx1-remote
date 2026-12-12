@@ -12,19 +12,25 @@ namespace FTX1RemoteWindows;
 /// The TUNE button — the Mac's TuneTone (CLAUDE.md "TUNE button"). Switches
 /// MAIN to CW, keys a plain carrier so an external auto-tuner (ATU-100 Plus)
 /// sees RF, and on the next press or after 20 s unkeys and puts the previous
-/// mode back (only if the mode is still CW). No audio is sent; the power is
-/// the rig's RF POWER. Goes through TransmitGate, judged as CW.
+/// mode back (only if the mode is still CW). No audio is sent. RF POWER is
+/// set to 15 W for the carrier and put back afterwards (only if it still
+/// reads 15 W, so a change made while tuning stays). Goes through
+/// TransmitGate, judged as CW.
 public sealed partial class MainWindow
 {
     private const int TuneTimeoutSeconds = 20;
     private const long TuneKeyLossGraceMs = 2000;
     private const long TuneKeyLossLimitMs = 1000;
+    /// 15 W on the RFPOWER level scale (0–1 of 100 W).
+    private const double TunePowerLevel = 0.15;
+    private const double TunePowerTolerance = 0.005;
 
     private DispatcherQueueTimer? _tuneTimer;
     private bool _tuning;
     private long _tuneStartedMs;
     private long? _tuneKeyLostAtMs;
     private RigMode? _tunePreviousMode;
+    private double? _tunePreviousPower;
     private string? _tuneMessage;
     private int _tuneSecondsLeft = TuneTimeoutSeconds;
 
@@ -89,11 +95,27 @@ public sealed partial class MainWindow
         _tuneMessage = null;
         _tuneSecondsLeft = TuneTimeoutSeconds;
         _tunePreviousMode = _lastState.Mode;
+        string powerNote;
+        if (_lastState.PowerLevel is not { } power)
+        {
+            _tunePreviousPower = null;
+            powerNote = "power unknown, left alone";
+        }
+        else if (Math.Abs(power - TunePowerLevel) <= TunePowerTolerance)
+        {
+            _tunePreviousPower = null;
+            powerNote = "already 15 W";
+        }
+        else
+        {
+            _tunePreviousPower = power;
+            powerNote = $"power {Math.Round(power * 100)} W";
+        }
         _tuneStartedMs = Environment.TickCount64;
         _tuneKeyLostAtMs = null;
         _tuning = true;
         UpdateTuneButton();
-        AppLog.Write($"tune: started (was {_tunePreviousMode?.DisplayName() ?? "?"})");
+        AppLog.Write($"tune: started (was {_tunePreviousMode?.DisplayName() ?? "?"}, {powerNote})");
         try
         {
             await StopMemoryScanBeforeTransmitAsync();
@@ -101,17 +123,25 @@ public sealed partial class MainWindow
             {
                 return;
             }
-            // In order: mode, then key.
+            // In order: mode, power, then key.
             if (_tunePreviousMode != RigMode.Cw)
             {
                 _commandGeneration++;
                 await client.SetModeAsync(RigMode.Cw);
                 _lastState.Mode = RigMode.Cw;
             }
+            if (_tunePreviousPower is not null && _tuning)
+            {
+                // Same local update as the power slider, so the next poll
+                // can't fight it; a failure here stops the tune before keying.
+                ShowSentPowerLevel(TunePowerLevel);
+                await client.SetPowerLevelAsync(TunePowerLevel);
+            }
             if (!_tuning)
             {
-                // Stopped while the mode change was going out.
+                // Stopped while the mode or power change was going out.
                 await RestoreTuneModeAsync(client);
+                await RestoreTunePowerAsync(client);
                 return;
             }
             await client.SetPttAsync(true);
@@ -148,7 +178,31 @@ public sealed partial class MainWindow
         // Never gated, like every unkey.
         await SendPttOffAsync();
         await RestoreTuneModeAsync(client);
+        await RestoreTunePowerAsync(client);
     }
+
+    /// Only if the power still reads 15 W, so a change the operator made
+    /// while tuning stays.
+    private async Task RestoreTunePowerAsync(RigctldClient client)
+    {
+        var previous = _tunePreviousPower;
+        _tunePreviousPower = null;
+        if (previous is { } level && TunePowerStillSet())
+        {
+            try
+            {
+                ShowSentPowerLevel(level);
+                await client.SetPowerLevelAsync(level);
+            }
+            catch (Exception ex)
+            {
+                StatusText.Text = Loc.F("mainWindow.setPowerFailedX", ex.Message);
+            }
+        }
+    }
+
+    private bool TunePowerStillSet() =>
+        _lastState.PowerLevel is { } now && Math.Abs(now - TunePowerLevel) <= TunePowerTolerance;
 
     /// Only if the operator hasn't changed the mode meanwhile.
     private async Task RestoreTuneModeAsync(RigctldClient client)
@@ -233,6 +287,8 @@ public sealed partial class MainWindow
         AppLog.Write("tune: stopped by disconnect");
         var previous = _tunePreviousMode;
         _tunePreviousMode = null;
+        var previousPower = _tunePreviousPower;
+        _tunePreviousPower = null;
         if (_client is { } client)
         {
             try
@@ -241,6 +297,11 @@ public sealed partial class MainWindow
                 if (previous is { } mode && mode != RigMode.Cw && _lastState.Mode == RigMode.Cw)
                 {
                     client.SetModeAsync(mode).Wait(TimeSpan.FromSeconds(1));
+                }
+                if (previousPower is { } level && TunePowerStillSet())
+                {
+                    ShowSentPowerLevel(level);
+                    client.SetPowerLevelAsync(level).Wait(TimeSpan.FromSeconds(1));
                 }
             }
             catch (Exception ex)

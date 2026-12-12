@@ -3404,10 +3404,10 @@
     <value>Use KiwiSDR (pinned first in the SDR window's Favorites as MyKiwiSDR)</value>
   </data>
   <data name="tune.help" xml:space="preserve">
-    <value>Switch to CW and send a carrier for the antenna tuner; press again to stop and restore the mode (stops by itself after {0} s)</value>
+    <value>Switch to CW and send a 15 W carrier for the antenna tuner; press again to stop and restore the mode and power (stops by itself after {0} s)</value>
   </data>
   <data name="tune.helpStop" xml:space="preserve">
-    <value>Stop tuning and restore the mode</value>
+    <value>Stop tuning and restore the mode and power</value>
   </data>
   <data name="tune.keyingEnded" xml:space="preserve">
     <value>Tuning stopped: the rig stopped transmitting</value>

@@ -3404,10 +3404,10 @@
     <value>Usa KiwiSDR (fissato per primo nei Preferiti della finestra SDR come MyKiwiSDR)</value>
   </data>
   <data name="tune.help" xml:space="preserve">
-    <value>Passa in CW e invia una portante per l'accordatore d'antenna; premere di nuovo per fermare e ripristinare il modo (si ferma da solo dopo {0} s)</value>
+    <value>Passa in CW e invia una portante da 15 W per l'accordatore d'antenna; premere di nuovo per fermare e ripristinare il modo e la potenza (si ferma da solo dopo {0} s)</value>
   </data>
   <data name="tune.helpStop" xml:space="preserve">
-    <value>Ferma l'accordo e ripristina il modo</value>
+    <value>Ferma l'accordo e ripristina il modo e la potenza</value>
   </data>
   <data name="tune.keyingEnded" xml:space="preserve">
     <value>Accordo fermato: l'apparato ha smesso di trasmettere</value>

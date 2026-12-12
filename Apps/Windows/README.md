@@ -1916,22 +1916,34 @@ The Mac's TUNE button (repo root CLAUDE.md, "TUNE button"), ported in
 `MainWindow.Tune.cs`, for an ATU-100 Plus or similar auto-tuner. It sits
 right of the mode picker in the Mode / PTT row.
 
-- Press: MAIN to CW, then PTT on (a plain carrier, no audio; power is the
-  rig's RF POWER, so set it low). Press again, or 20 s, unkeys and restores
-  the previous mode, but only if the mode is still CW (an operator change is
-  kept). The button turns red with a countdown ("TUNE 17").
+- Press: MAIN to CW, RF POWER to 15 W, then PTT on (a plain carrier, no
+  audio). Press again, or 20 s, unkeys and restores the previous mode, but
+  only if the mode is still CW (an operator change is kept). The button
+  turns red with a countdown ("TUNE 17").
+- **Tune power (2026-12-12; built, all tests pass incl. LocalizationTests,
+  not yet tried on the rig)**: the Mac's rule. On start, if RFPOWER has
+  been read and differs from 0.15 by more than 0.005, it's remembered
+  (`_tunePreviousPower`) and 15 W is set through the slider's local update
+  (`ShowSentPowerLevel`: slider, MENU grid label, poll hold) and
+  `RigctldClient.SetPowerLevelAsync`; unknown or already 15 W is left
+  alone. The AppLog line says which ("power N W" / "power unknown, left
+  alone" / "already 15 W"). Every stop path (press, timeout, early stops,
+  `StopTuneBeforeDisconnect` with its 1 s Wait) puts the old power back
+  after the unkey and the mode, only if the power still reads 15 W — a
+  change made while tuning stays. A failed restore goes to the status line.
+  The 5 W floor doesn't touch 15 W.
 - Gate: `TransmitGate.BlockReason` with the transmitter's mode forced to CW,
   so Enable Transmit, the amateur-band check and Settings → License all
   apply; the tooltip shows the reason when the button is disabled. Also
   refused while transmitting (PTT, MOX, the RTTY/PSK sender), not connected,
   or with TX:SUB outside split. A memory scan is stopped first.
 - Stops by itself on disconnect or window close (`StopTuneBeforeDisconnect`,
-  unkeys and restores the mode), Enable Transmit turning off, or PTT unread
+  unkeys and restores the mode and power), Enable Transmit turning off, or PTT unread
   for more than 1 s after a 2 s grace. Unkeying is never gated.
 - **Gotcha**: a greyed button usually means the license guardrail, not a
   bug. With US General selected, 14.150–14.225 MHz is Extra-only, so TUNE
   (CW) is refused there as well as PTT. The tooltip says which rule.
-- Strings: `tune.*` keys in all three resx files, copied from the Mac's
+- Strings: `tune.*` keys in all five resx files, copied from the Mac's
   catalog. No Desktop hub command: the iPad has no TUNE button.
 
 ## Clarifier (2026-11-28; built and tested by the user on the PC the same day, working)
