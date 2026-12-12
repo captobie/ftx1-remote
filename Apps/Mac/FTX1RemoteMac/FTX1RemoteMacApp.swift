@@ -68,6 +68,10 @@ struct FTX1RemoteMacApp: App {
                     openWindow(id: "websdr-follow")
                 }
                 IntegratedViewMenuItem()
+                Divider()
+                Button("app.wpsdControlPanel") {
+                    openWindow(id: "wpsd")
+                }
             }
         }
 
@@ -185,6 +189,16 @@ struct FTX1RemoteMacApp: App {
         // Tools → Integrated View (only with a Kiwi in Settings → Devices):
         // the Kiwi receives, the rig transmits. `hub` passed in for the
         // same reason as the SDR window's.
+        // Tools → WPSD Control Panel: the C4FM hotspot's reflector link,
+        // last-heard list and system actions. Takes only a closure from the
+        // hub (re-read the reflector after a link), so it never observes
+        // `HubService`.
+        Window("app.wpsdControlPanel", id: "wpsd") {
+            WPSDControlPanelView(onLinkChanged: { appDelegate.hub.refreshWPSDReflector() })
+                .appTheme()
+        }
+        .defaultSize(width: 1000, height: 640)
+
         Window("integrated.title", id: "integrated") {
             IntegratedView(hub: appDelegate.hub)
                 .appTheme()

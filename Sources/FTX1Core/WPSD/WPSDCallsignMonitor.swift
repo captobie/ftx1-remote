@@ -84,6 +84,14 @@ public final class WPSDCallsignMonitor {
         }
     }
 
+    /// Reads the linked reflector once now, outside the slow loop — after
+    /// the WPSD Control Panel links or unlinks, so the VFO box follows within
+    /// seconds rather than at the next 30 s poll. No-op while stopped.
+    public func refreshReflector() {
+        guard let host = currentHost else { return }
+        Task { [weak self] in await self?.pollReflector(host: host) }
+    }
+
     public func stop() {
         pollTask?.cancel()
         pollTask = nil

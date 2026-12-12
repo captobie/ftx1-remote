@@ -521,7 +521,9 @@ private struct AudioSettingsTab: View {
 }
 
 /// Other devices on the network: the WPSD hotspot's callsign lookup (see
-/// `WPSDCallsignMonitor`) and the MyKiwiSDR window's KiwiSDR. Applies
+/// `WPSDCallsignMonitor`) and admin login (Tools → WPSD Control Panel; the
+/// password in the keychain, `WPSDAdminCredentials`, handled like the
+/// KiwiSDR's) and the MyKiwiSDR window's KiwiSDR. Applies
 /// instantly, same reasoning as `AudioSettingsTab`: a wrong host just fails
 /// harmlessly (no callsign shown, or a connect error in the MyKiwiSDR
 /// window), not a broken process launch like the rigctld tab's binary path,
@@ -543,12 +545,28 @@ private struct DevicesSettingsTab: View {
     /// What the keychain holds, so only a change is written. Nil until read.
     @State private var storedPassword: String?
     @FocusState private var passwordFocused: Bool
+    @AppStorage(WPSDAdminCredentials.userKey) private var wpsdAdminUser = ""
+    @State private var wpsdPassword = ""
+    /// What the keychain holds, so only a change is written. Nil until read.
+    @State private var storedWPSDPassword: String?
+    @FocusState private var wpsdPasswordFocused: Bool
 
     var body: some View {
         Form {
             Section("settings.devices.c4fmHotspot") {
                 Toggle("settings.c4fmSettings.showReceivedCallsignVia", isOn: $enabled)
                 TextField("settings.c4fmSettings.hotspotAddress", text: $host, prompt: Text("e.g. 192.168.1.50"))
+                TextField("settings.devices.wpsdAdminUser", text: $wpsdAdminUser,
+                          prompt: Text(verbatim: WPSDAdminCredentials.defaultUser))
+                SecureField("settings.devices.wpsdAdminPassword", text: $wpsdPassword)
+                    .focused($wpsdPasswordFocused)
+                    .disabled(storedWPSDPassword == nil)
+                    .onSubmit(saveWPSDPassword)
+                Text("settings.devices.wpsdAdminHelp")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: 420, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Section {
                 TextField("settings.devices.kiwiAddress", text: $kiwiHost, prompt: Text(verbatim: "kiwisdr.local:8073"))
@@ -595,11 +613,27 @@ private struct DevicesSettingsTab: View {
             let saved = await Task.detached { LocalSDRPassword.read() }.value
             kiwiPassword = saved
             storedPassword = saved
+            let wpsd = await Task.detached { WPSDAdminCredentials.readPassword() }.value
+            wpsdPassword = wpsd
+            storedWPSDPassword = wpsd
         }
         .onChange(of: passwordFocused) { _, focused in
             if !focused { savePassword() }
         }
-        .onDisappear(perform: savePassword)
+        .onChange(of: wpsdPasswordFocused) { _, focused in
+            if !focused { saveWPSDPassword() }
+        }
+        .onDisappear {
+            savePassword()
+            saveWPSDPassword()
+        }
+    }
+
+    private func saveWPSDPassword() {
+        guard let stored = storedWPSDPassword, wpsdPassword != stored else { return }
+        let password = wpsdPassword
+        storedWPSDPassword = password
+        Task.detached { WPSDAdminCredentials.writePassword(password) }
     }
 
     private func savePassword() {

@@ -3133,6 +3133,12 @@ final class HubService: ObservableObject {
     /// still only one `wpsdMonitor`/one configured host: it scrapes whichever
     /// single physical hotspot the rig's C4FM audio is actually coming from,
     /// regardless of which VFO that happens to be tuned on right now.
+    /// Re-reads the hotspot's linked reflector now (the WPSD Control Panel
+    /// calls this after a link/unlink). No-op while the monitor is stopped.
+    func refreshWPSDReflector() {
+        wpsdMonitor.refreshReflector()
+    }
+
     private func updateWPSDMonitorState() {
         guard WPSDSettings.enabled, !WPSDSettings.host.isEmpty, rigState.mode == .c4fm || rigState.secondaryMode == .c4fm else {
             wpsdMonitor.stop()

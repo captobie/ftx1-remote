@@ -3122,7 +3122,7 @@ is running and listening.
   responding" toast; Settings shows the last request. Wavelog sends "rtty"
   for most digital spots, FT8 included, so those put the rig in RTTY.
 
-## WPSD live caller from the JSON API (Mac + iPad + Windows, 2026-12-12; Mac/iPad unit-tested and built, endpoint timed against the user's hotspot — not yet seen in the VFO box on air; Windows written on the Mac without a .NET SDK, not yet built or tested)
+## WPSD live caller from the JSON API (Mac + iPad + Windows, 2026-12-12; Mac/iPad unit-tested and built, endpoint timed against the user's hotspot — not yet seen in the VFO box on air; Windows written on the Mac without a .NET SDK, then built and its 710 tests run green on the PC by the user)
 
 The C4FM callsign in the VFO boxes (`WPSDCallsignMonitor`, Mac hub and iPad
 Pi direct) now reads WPSD's documented JSON last-heard API,
@@ -3154,6 +3154,44 @@ Control Panel window (YSF link/unlink via the admin form
 `/admin/?func=ysf_man`, `admin/system_api.php` for reboot/restart/update
 host files, both behind the `pi-star` basic-auth login), and a log-follower
 service on the hotspot for sub-second caller/reflector pushes.
+
+## WPSD Control Panel (Mac, 2026-12-12; parsers unit-tested, window seen in the built app with the live last-heard list — the admin login, link/unlink and system actions not yet tried against the hotspot)
+
+User request. Tools → **WPSD Control Panel** (`Window(id: "wpsd")`,
+`WPSDControlPanel.swift`; Mac only for now, user decision): the C4FM
+hotspot's reflector link, last-heard list and system actions. User
+decisions: no live log (WPSD keeps the log offset in its shared session).
+
+- **Endpoints** (read from WPSD-WebCode's source; `FTX1Core/WPSD/
+  WPSDControl.swift`, `WPSDControlTests`): `/api/` last heard (public,
+  `limit=30&names=false&country=false`, every 3 s while the window is
+  open); `/admin/?func=ysf_man` — GET lists the reflectors (the
+  `<select name="ysfLinkHost">` built from YSFHosts.txt/FCSHosts.txt) and
+  the current link (`<span class="CheckLink">`, WPSD's own translated
+  words), POST `ysfMgrSubmit`/`ysfLinkHost` (YSFnnnnn, FCSnnnnn, none)/
+  `Link` (LINK/UNLINK) runs YSFGateway's `RemoteCommand`; the reply's
+  `ysf-alert-success`/`-error` box is parsed. Needs YSF and YSFGateway's
+  remote commands on (else `ysfManagerUnavailable`). `/admin/
+  system_api.php?action=…&format=json` for restart_wpsd_services,
+  update_hostfiles, reboot, shutdown (`{"output", "exit_status"}`; a
+  dropped connection on reboot/shut down counts as sent). Every admin
+  page is behind basic auth (lighttpd `.htpasswd`, user pi-star), sent
+  over plain HTTP like a browser would — fine over Tailscale/LAN.
+- **Login**: Settings → Devices → C4FM hotspot: Admin user
+  (`wpsd.adminUser`, "pi-star" when empty) and Admin password (keychain,
+  service "FTX1Remote-WPSD", account "admin", `WPSDAdminCredentials`; read
+  and written off the main actor like the Kiwi's). Read at each request.
+- **Window**: reflector pane (current link, search, list with the linked
+  one marked, Link / double-click, Unlink, Parrot = YSF00001), last-heard
+  table (UTC time, call, mode, target, RF/Net, duration or red TX while
+  live, loss), system bar with a confirmation per action. After a link the
+  page is re-read at 3 s and 8 s, and the hub re-reads the reflector for
+  the VFO box at the same times (`HubService.refreshWPSDReflector` →
+  `WPSDCallsignMonitor.refreshReflector`). The window never observes
+  `HubService`. Explicit actions only; nothing is sent on open except the
+  two reads.
+- Not yet: anything with the admin login on the real hotspot; Windows and
+  iPad.
 
 ## TUNE button (Mac, 2026-11-09; rig-tested by the user with BK-IN on and off)
 
