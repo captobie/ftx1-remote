@@ -194,6 +194,20 @@ public final class LocalSDRModel: ObservableObject {
             rtlSession?.setSquelch(fmSquelch)
         }
     }
+    /// The RTL-SDR's frequency correction, ppm (the dongle's crystal
+    /// error; an R820T without a TCXO is often 50–100 ppm off). Saved and
+    /// sent at once; Settings → Devices writes the same key.
+    @Published public var rtlPPM: Int {
+        didSet {
+            rtlPPM = min(max(rtlPPM, Self.rtlPPMRange.lowerBound), Self.rtlPPMRange.upperBound)
+            guard rtlPPM != oldValue else { return }
+            SettingsStore.defaults.set(rtlPPM, forKey: Self.rtlPPMKey)
+            rtlSession?.setPPM(rtlPPM)
+        }
+    }
+    public static let rtlPPMRange = -200...200
+    private var settingsCancellable: AnyCancellable?
+
     /// The modes the connected receiver can demodulate (WFM: an RTL-SDR).
     public var availableModes: [KiwiSDRMode] { KiwiSDRMode.modes(wideFM: isRTL) }
 
@@ -365,6 +379,18 @@ public final class LocalSDRModel: ObservableObject {
         let savedGain = defaults.object(forKey: Self.rtlGainKey) as? Int ?? Self.defaultRTLGainTenthsDB
         rtlGainTenthsDB = savedGain < 0 ? nil : savedGain
         fmSquelch = defaults.object(forKey: Self.rtlSquelchKey) as? Double ?? 0
+        rtlPPM = defaults.integer(forKey: Self.rtlPPMKey)
+        // A change made in Settings applies to an open session too.
+        settingsCancellable = NotificationCenter.default
+            .publisher(for: UserDefaults.didChangeNotification, object: defaults)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    let saved = SettingsStore.defaults.integer(forKey: Self.rtlPPMKey)
+                    if saved != self.rtlPPM { self.rtlPPM = saved }
+                }
+            }
     }
 
     public var isConnected: Bool {
@@ -485,7 +511,7 @@ public final class LocalSDRModel: ObservableObject {
         prepareSession()
         let playout = KiwiAudioPlayout(logger: logger)
         self.playout = playout
-        let ppm = SettingsStore.defaults.integer(forKey: Self.rtlPPMKey)
+        let ppm = rtlPPM
         let session = RTLSDRSession(hostPort: hostPort, tuning: currentTuning, gainTenthsDB: rtlGainTenthsDB,
                                     ppm: ppm, squelch: fmSquelch, logSubsystem: logSubsystem,
                                     onAudio: { playout.push($0) })

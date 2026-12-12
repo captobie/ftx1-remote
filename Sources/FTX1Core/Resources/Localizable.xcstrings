@@ -1,6 +1,76 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "localSDR.receiver.rtlPPM" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frequenzkorrektur"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frequency correction"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corrección de frecuencia"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correction de fréquence"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correzione di frequenza"
+          }
+        }
+      }
+    },
+    "localSDR.receiver.rtlPPMHelp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Quarzfehler des Sticks in ppm. Ein Signal mit bekannter Frequenz einstellen und den Wert ändern, bis es auf der Anzeige liegt. Erscheint ein Signal unter seiner echten Frequenz, den Wert erhöhen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The dongle's crystal error in ppm. Tune to a signal whose frequency you know and step this until it sits on the dial. If a signal shows below its real frequency, raise it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El error del cristal del dongle en ppm. Sintonizar una señal de frecuencia conocida y ajustar este valor hasta que quede en el dial. Si una señal aparece por debajo de su frecuencia real, aumentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’erreur du quartz de la clé en ppm. Accorder un signal de fréquence connue et ajuster cette valeur jusqu’à ce qu’il soit sur le cadran. Si un signal apparaît sous sa fréquence réelle, l’augmenter."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'errore del quarzo della chiavetta in ppm. Sintonizzare un segnale di frequenza nota e regolare il valore finché non è sulla scala. Se un segnale appare sotto la sua frequenza reale, aumentarlo."
+          }
+        }
+      }
+    },
     "localSDR.rigLink.subNotReceiving" : {
       "extractionState" : "manual",
       "localizations" : {

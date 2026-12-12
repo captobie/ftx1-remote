@@ -3731,6 +3731,15 @@ decimating Pi server later (option 2, for use away from home).
   mute all use the followed side: `SDRRigHost.setSDRAudible(_:source:
   side:)` — the Mac sets `setMainAudioOverride`/`setSubAudioOverride`, the
   iPad hosts track a per-side flag. The WebSDR page still follows MAIN.
+- **Frequency correction (2026-12-12)**: the user's dongle reads ~30 kHz
+  low at 440.4 MHz (W7RAT shown at 440.37) = ~+68 ppm crystal error (a
+  signal shown *below* its real frequency needs a *positive* value).
+  OpenWebRX had no correction set either. `LocalSDRModel.rtlPPM`
+  (`rtlSDR.ppm`, ±200) is in the window's Receiver section and applies
+  live (`RTLSDRSession.setPPM`, rtl_tcp command 0x05; librtlsdr retunes);
+  Settings → Devices writes the same key and a change there reaches an
+  open session (UserDefaults change notification). Set to +68 here; the
+  user's HT keying W7RAT then showed on the 440.400 dial line.
 - **Not yet**: listening tests of WFM/squelch on air, the iPad pane
   (untried), Windows, the Integrated View (it uses only the Kiwi host),
   option 2. Measured: Debug app ~34% of a core with the RTL view open.

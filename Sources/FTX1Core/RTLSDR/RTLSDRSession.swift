@@ -136,7 +136,7 @@ public final class RTLSDRSession: @unchecked Sendable {
     private let logger: Logger
     private let host: String
     private let port: UInt16
-    private let ppm: Int
+    private var ppm: Int
     private let onAudio: (@Sendable (KiwiAudioChunk) -> Void)?
 
     // Everything below: on `queue` only.
@@ -349,6 +349,19 @@ public final class RTLSDRSession: @unchecked Sendable {
                 retune(to: clampedCentre(new.carrierHz))
                 placeViewIfNeeded()
             }
+        }
+    }
+
+    /// The dongle's frequency correction, ppm; applied at once (librtlsdr
+    /// retunes with it).
+    public func setPPM(_ value: Int) {
+        queue.async { [self] in
+            guard value != ppm else { return }
+            ppm = value
+            guard header != nil else { return }
+            send(RTLTCPProtocol.command(.frequencyCorrection, signed: Int32(value)))
+            // The capture moves a little: restart the spectrum average.
+            spectrum.restart(settleSamples: Self.sampleRate / 25)
         }
     }
 

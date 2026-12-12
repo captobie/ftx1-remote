@@ -38,6 +38,7 @@ public struct LocalSDRReceiverControls: View {
         VStack(alignment: .leading, spacing: 8) {
             if model.isRTL {
                 rtlGainRow
+                correctionRow
                 squelchRow
             } else {
                 agcRow
@@ -69,6 +70,21 @@ public struct LocalSDRReceiverControls: View {
                        readout: String(format: "%.1f dB", locale: Locale(identifier: "en_US_POSIX"),
                                        Double(tenths) / 10))
             }
+        }
+    }
+
+    /// The dongle's frequency correction, stepped live while watching a
+    /// known signal land on the dial.
+    private var correctionRow: some View {
+        group {
+            Text("localSDR.receiver.rtlPPM", bundle: .module)
+                .lineLimit(1).fixedSize()
+                .help(Text("localSDR.receiver.rtlPPMHelp", bundle: .module))
+        } details: {
+            Stepper(value: $model.rtlPPM, in: LocalSDRModel.rtlPPMRange) {
+                Text(verbatim: "\(model.rtlPPM) ppm").font(.caption.monospacedDigit())
+            }
+            .fixedSize()
         }
     }
 
