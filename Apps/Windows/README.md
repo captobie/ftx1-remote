@@ -2719,6 +2719,83 @@ the command path.
   ranges. Public addresses are refused.
 - **No shared CW keying in v1** — see phase 6.
 
+## RTL-SDR in the SDR window (2026-12-13; DSP unit-tested on the Mac's synthesized cases, built, then tested by the user the same day, working)
+
+The Mac's "Native RTL-SDR in the SDR window" (CLAUDE.md), ported: an R820T
+dongle served by `rtl_tcp` opens in the SDR window's native view like a
+KiwiSDR. Settings → Devices → RTL-SDR has the address (`LocalSdr.RtlHost`,
+port 1234 when none) and the frequency correction (`RtlPpm`, ±200); the
+window pins it as "RTL-SDR" after MyKiwiSDR, and any host typed as
+`rtl_tcp://host[:port]` opens one (native only, no Web page switch).
+
+- `Services/RtlSdr/RtlSdrSession.cs` (TCP, "RTL0" header, 5-byte commands,
+  busy after 5 s with no header, no IQ for 10 s = no response) offers the Kiwi
+  clients' two stream shapes (`ISdrSoundStream`/`ISdrWaterfallStream`, which
+  the Kiwi clients now implement too), so `LocalSdrModel` and the panel are
+  shared. `RtlSdrDsp.cs` is `RTLSDRDSP.swift` (1.024 MS/s, NCO → ÷8 → ÷4 =
+  32 kHz, passband filter, USB/LSB/CW/AM/NBFM, WFM's own ÷4 chain with 75 µs
+  de-emphasis, FM noise squelch, the waterfall FFT); `RtlSdrDspTests` are the
+  Mac's cases. Swift stays the source of truth.
+- Receiver section for an RTL session: auto gain / the R820T's 29 steps
+  (`RtlGainTenthsDb`, −1 = auto, default 29.7 dB), ppm (live, rtl_tcp
+  command 0x05; Settings' value reaches an open session on Save), FM squelch
+  (`RtlFmSquelch`, 0 = off). WFM is offered only for an RTL-SDR.
+- **Follow side** (all native sessions): Auto / MAIN / SUB beside Follow rig
+  (`LocalSdr.FollowSide`, default Auto = the receiver tuned inside the SDR's
+  range, MAIN if both or neither). Follow, Tune rig, Follow width and the
+  rig-audio mute use the followed side (SUB through the SUB box's frequency
+  and mode paths, mute through `SubAudioHeld`); SUB is skipped in single
+  receive or split.
+
+## WPSD Control Panel (2026-12-13; parsers unit-tested, window opened against the user's hotspot, then tested by the user the same day, working)
+
+The Mac's Tools → WPSD Control Panel: the **WPSD** button opens
+`Controls/WpsdControlWindow.cs` — reflector pane (current link, search, list
+with the linked one marked, Link / double-click, Unlink, Parrot = YSF00001),
+last-heard table (every 3 s while open, UTC time, red TX while live) and the
+system actions with a confirmation each. `Services/WpsdControl.cs` is
+`WPSDControl.swift` (`/api/` last heard, `/admin/?func=ysf_man` GET/POST,
+`/admin/system_api.php`; `WpsdControlTests` = the Mac's cases). The admin login
+is Settings → Devices (user `WpsdAdminUser`, "pi-star" when empty; password in
+Credential Manager, "FTX1Remote/WPSD", `Services/WpsdAdminPassword.cs`), read at
+each request and never logged. After a link change the reflector page and the
+VFO box's reflector (`WpsdCallsignMonitor.RefreshReflector`) are read again at
+3 s and 8 s. WPSD's code is GPL-3: only its HTTP endpoints are called.
+
+## Integrated View (2026-12-13; built, opened in the app, then tested by the user the same day, working)
+
+The Mac's Tools → Integrated View (phases 1–3 + the filter section): the
+operator's own KiwiSDR receives, the rig transmits. The **Integrated** button
+shows only while Settings → Devices has the KiwiSDR on with a valid address
+(`MainWindow.Integrated.cs`, `UpdateIntegratedButton`, re-checked on Save;
+turning the Kiwi off closes an open window). `Controls/IntegratedWindow.cs`:
+
+- Its own `LocalSdrModel(lockedRigLink: true)` (Follow and Tune rig on and not
+  saved, MAIN only; mutes MAIN while audible through `_integratedHoldsMain`).
+  One native session at a time with the SDR window: connecting either closes
+  the other (`LocalSdrModel.TakenOver`; the Integrated View says so).
+  Connects only on Connect; closing the window disconnects.
+- **Layout differs from the Mac's three columns**: the SDR window's native
+  panel (waterfall, meter, audio, Mute on TX, Follow width, spots, receiver)
+  in the middle with the link strip and the rig's filter block under it
+  (a second `FilterPanel` on the shared state, kept on MAIN through the main
+  window's), and the Transmit column on the right.
+- **Link modes** (`AppSettings.Integrated.LinkMode`/`OffsetHz`): Locked,
+  Offset (`LocalSdrModel.SetRigOffset`, ±100 kHz, field + ±1 kHz) and Free
+  (TX moved by Alt-click or dragging the TX marker, or TX = RX, at most every
+  100 ms; refused disconnected, keyed or with the transmitting side in Memory
+  mode). The **TX marker** is `KiwiWaterfallView.SetTransmitMarker` — on the
+  flat waterfall only (the Mac also draws it on the 3D view's base plane).
+- **Transmit column**: TX meter (the main window's last readings), band and
+  mode (MAIN; in Free the Kiwi's mode too), hold-to-talk PTT and the space bar
+  (not while typing in a field; released when the window loses focus or
+  closes; unkeys only its own key), TUNE (the main window's), RF POWER (sent on
+  release / per ±1 W, `MenuGrid.SetPowerLevelAsync`), Enable Transmit and the
+  block reason, and the transmit settings for the transmitting mode:
+  `MenuGrid.TransmitSettings`, the same cells as the MENU pages
+  (`AddTransmitItem`, `TransmitMenuItems.For` = the Mac's
+  `TransmitMenuItem.items(for:)`), three to a row, read every 10 s.
+
 ## Localization (Spanish and German, 2026-10-27; Italian and French, 2026-11-14)
 
 The Mac/iPad's es/de port (see CLAUDE.md's "Localization"). The app follows

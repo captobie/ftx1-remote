@@ -93,6 +93,23 @@
                     <TextBlock Text="FreeDV" />
                 </StackPanel>
             </Button>
+            <!-- The Mac's Tools → Integrated View: the own KiwiSDR receives, the rig transmits.
+                 Shown only while Settings → Devices has a KiwiSDR (UpdateIntegratedButton). -->
+            <Button x:Name="IntegratedButton" Click="IntegratedButton_Click" Visibility="Collapsed"
+                    AutomationProperties.Name="{l:Str Key=integrated.title}" ToolTipService.ToolTip="{l:Str Key=integrated.buttonHelp}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon Glyph="&#xE9D9;" FontSize="14" />
+                    <TextBlock Text="{l:Str Key=integrated.button}" />
+                </StackPanel>
+            </Button>
+            <!-- The Mac's Tools → WPSD Control Panel: the C4FM hotspot's reflector link and last heard. -->
+            <Button x:Name="WpsdControlButton" Click="WpsdControlButton_Click"
+                    AutomationProperties.Name="WPSD" ToolTipService.ToolTip="{l:Str Key=wpsd.buttonHelp}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon Glyph="&#xEC05;" FontSize="14" />
+                    <TextBlock Text="WPSD" />
+                </StackPanel>
+            </Button>
         </StackPanel>
 
         <!-- MAIN / SUB VFOs, with the waterfall/oscilloscope between them —

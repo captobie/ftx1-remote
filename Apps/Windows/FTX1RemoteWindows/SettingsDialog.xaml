@@ -144,6 +144,12 @@
                              PlaceholderText="e.g. 192.168.1.50" />
                     <TextBlock Text="{l:Str Key=settings.whileAVFOIs}"
                                Foreground="Gray" FontSize="12" TextWrapping="Wrap" />
+                    <!-- The WPSD Control Panel's admin login (password in Credential Manager). -->
+                    <TextBox x:Name="WpsdAdminUserBox" Header="{l:Str Key=settings.devices.wpsdAdminUser}" Width="320" HorizontalAlignment="Left"
+                             PlaceholderText="pi-star" />
+                    <PasswordBox x:Name="WpsdAdminPasswordBox" Header="{l:Str Key=settings.devices.wpsdAdminPassword}" Width="320" HorizontalAlignment="Left" />
+                    <TextBlock Text="{l:Str Key=settings.devices.wpsdAdminHelp}"
+                               Foreground="Gray" FontSize="12" TextWrapping="Wrap" />
                     <!-- MyKiwiSDR (the Mac's Settings → Devices): the operator's own KiwiSDR. -->
                     <TextBlock Text="KiwiSDR" FontWeight="SemiBold" Margin="0,12,0,0" />
                     <CheckBox x:Name="KiwiEnabledCheckBox" Content="{l:Str Key=settings.myKiwiSDREnable}" />
@@ -151,6 +157,14 @@
                              PlaceholderText="kiwisdr.local:8073" />
                     <PasswordBox x:Name="KiwiPasswordBox" Header="{l:Str Key=settings.myKiwiSDRPassword}" Width="320" HorizontalAlignment="Left" />
                     <TextBlock Text="{l:Str Key=settings.myKiwiSDRHelp}"
+                               Foreground="Gray" FontSize="12" TextWrapping="Wrap" />
+                    <!-- An RTL-SDR dongle served by rtl_tcp: "RTL-SDR" in the SDR window's Favorites. -->
+                    <TextBlock Text="RTL-SDR" FontWeight="SemiBold" Margin="0,12,0,0" />
+                    <TextBox x:Name="RtlHostBox" Header="{l:Str Key=settings.devices.rtlAddress}" Width="320" HorizontalAlignment="Left"
+                             PlaceholderText="raspberrypi:1234" />
+                    <NumberBox x:Name="RtlPpmBox" Header="{l:Str Key=settings.devices.rtlPPM}" Width="220" HorizontalAlignment="Left"
+                               Minimum="-200" Maximum="200" SmallChange="1" SpinButtonPlacementMode="Inline" />
+                    <TextBlock Text="{l:Str Key=settings.devices.rtlHelp}"
                                Foreground="Gray" FontSize="12" TextWrapping="Wrap" />
                     <!-- DX cluster node for the MyKiwiSDR window's Spots switch. -->
                     <TextBlock Text="{l:Str Key=settings.dxCluster}" FontWeight="SemiBold" Margin="0,12,0,0" />

@@ -286,7 +286,7 @@ public abstract class KiwiStreamClient
 /// sequence kiwiclient and the Kiwi's own page send, a keepalive every
 /// second, retuning on the open socket, and a clean close. Events come out of
 /// <see cref="Events"/> in order. Port of the Mac's KiwiSDRClient.
-public sealed class KiwiSdrClient : KiwiStreamClient
+public sealed class KiwiSdrClient : KiwiStreamClient, ISdrSoundStream
 {
     private readonly Channel<KiwiSdrEvent> _events = Channel.CreateBounded<KiwiSdrEvent>(
         new BoundedChannelOptions(256) { FullMode = BoundedChannelFullMode.DropOldest, SingleReader = true });
@@ -510,7 +510,7 @@ public abstract record KiwiWaterfallEvent
 /// zoom=… start=…" on the open socket to pan and zoom. Open it with the sound
 /// stream's timestamp once that one is ready — the Kiwi pairs them, so this
 /// takes no receiver channel of its own. A failure here ends only this stream.
-public sealed class KiwiWaterfallClient : KiwiStreamClient
+public sealed class KiwiWaterfallClient : KiwiStreamClient, ISdrWaterfallStream
 {
     private readonly Channel<KiwiWaterfallEvent> _events = Channel.CreateBounded<KiwiWaterfallEvent>(
         new BoundedChannelOptions(64) { FullMode = BoundedChannelFullMode.DropOldest, SingleReader = true });

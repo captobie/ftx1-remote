@@ -41,12 +41,67 @@ public enum MenuPage
     Ssb,
     Cw,
     Fm,
+    /// The Integrated View's Transmit settings (MenuGrid.TransmitSettings).
+    Transmit,
+}
+
+/// The MENU grid's transmit-side items — the Mac's TransmitMenuItem.
+public enum TransmitMenuItem
+{
+    MicGain, ProcLevel, AmcLevel, MicEq, Txw, MoniLevel, Vox, VoxGain, VoxDelay,
+    CwSpeed, CwPitch, Keyer, BreakIn, BkDelay, CwSpot, ZeroIn,
+    RepeaterShift, SquelchType, ToneFreq, Dcs,
+    AntennaTune, Tuner, Antenna, Mox,
+}
+
+public static class TransmitMenuItems
+{
+    /// The items for the mode the rig transmits in (C4FM counts as FM) —
+    /// the Mac's TransmitMenuItem.items(for:), same order.
+    public static IReadOnlyList<TransmitMenuItem> For(RigMode? mode, bool isC4fm)
+    {
+        TransmitMenuItem[] antennaRow = [TransmitMenuItem.AntennaTune, TransmitMenuItem.Tuner, TransmitMenuItem.Antenna, TransmitMenuItem.Mox];
+        if (isC4fm)
+        {
+            mode = RigMode.Fm;
+        }
+        TransmitMenuItem[] items = mode switch
+        {
+            RigMode.Usb or RigMode.Lsb or RigMode.Am =>
+            [
+                TransmitMenuItem.MicGain, TransmitMenuItem.ProcLevel, TransmitMenuItem.AmcLevel, TransmitMenuItem.MicEq,
+                TransmitMenuItem.Txw, TransmitMenuItem.MoniLevel, TransmitMenuItem.Vox, TransmitMenuItem.VoxGain, TransmitMenuItem.VoxDelay,
+            ],
+            RigMode.Cw =>
+            [
+                TransmitMenuItem.CwSpeed, TransmitMenuItem.CwPitch, TransmitMenuItem.Keyer, TransmitMenuItem.BreakIn,
+                TransmitMenuItem.BkDelay, TransmitMenuItem.MoniLevel, TransmitMenuItem.CwSpot, TransmitMenuItem.ZeroIn,
+            ],
+            RigMode.Fm or RigMode.DataFm =>
+            [
+                TransmitMenuItem.RepeaterShift, TransmitMenuItem.SquelchType, TransmitMenuItem.ToneFreq, TransmitMenuItem.Dcs,
+                TransmitMenuItem.MicGain, TransmitMenuItem.MoniLevel,
+            ],
+            RigMode.Rtty or RigMode.DataUsb => [TransmitMenuItem.MoniLevel, TransmitMenuItem.Txw],
+            _ => [TransmitMenuItem.MoniLevel],
+        };
+        return [.. items, .. antennaRow];
+    }
 }
 
 public sealed class MenuGrid : UserControl
 {
-    private const int Columns = 7;
+    private const int PageColumns = 7;
     private const int Rows = 4;
+    private const int TransmitColumns = 3;
+    /// 7 on the MENU pages, 3 in the Integrated View's transmit settings.
+    private readonly int _columns;
+    /// The Integrated View's compact transmit settings (no page bar, smaller cells).
+    private readonly bool _transmitSettings;
+    /// The mode the rig transmits in, for TransmitSettings (C4FM flagged
+    /// apart, since RigMode has none). Read each time the page is rebuilt.
+    public Func<(RigMode? Mode, bool IsC4fm)>? TransmitMode { get; set; }
+    private (RigMode? Mode, bool IsC4fm) _builtTransmitMode;
 
     /// Shared by every value line, so Settings → Appearance recolors them
     /// all by changing its Color (see ValueColor). Orange by default, like
@@ -115,16 +170,41 @@ public sealed class MenuGrid : UserControl
         RefreshLabels();
     }
 
-    public MenuGrid(RigState state)
+    public MenuGrid(RigState state) : this(state, transmitSettings: false)
+    {
+    }
+
+    /// The Integrated View's Transmit settings: the transmit-side items for
+    /// the transmitting mode (TransmitMode), three to a row, smaller. Call
+    /// RefreshTransmitMode when the mode may have changed.
+    public static MenuGrid TransmitSettings(RigState state, Func<(RigMode? Mode, bool IsC4fm)> transmitMode) =>
+        new(state, transmitSettings: true, transmitMode);
+
+    private MenuGrid(RigState state, bool transmitSettings, Func<(RigMode? Mode, bool IsC4fm)>? transmitMode = null)
     {
         _state = state;
-        for (var c = 0; c < Columns; c++)
+        _transmitSettings = transmitSettings;
+        _columns = transmitSettings ? TransmitColumns : PageColumns;
+        TransmitMode = transmitMode;
+        if (transmitSettings)
+        {
+            _page = MenuPage.Transmit;
+            _grid.ColumnSpacing = 4;
+            _grid.RowSpacing = 4;
+        }
+        for (var c = 0; c < _columns; c++)
         {
             _grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         }
-        for (var r = 0; r < Rows; r++)
+        for (var r = 0; r < (transmitSettings ? 5 : Rows); r++)
         {
             _grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        }
+        if (transmitSettings)
+        {
+            Content = _grid;
+            BuildPage();
+            return;
         }
         // The Mac's segmented page picker.
         foreach (var (page, name) in new[] { (MenuPage.Ssb, "SSB"), (MenuPage.Cw, "CW"), (MenuPage.Fm, "FM/C4FM") })
@@ -181,8 +261,26 @@ public sealed class MenuGrid : UserControl
             case MenuPage.Fm:
                 BuildFmPage();
                 break;
+            case MenuPage.Transmit:
+                _builtTransmitMode = TransmitMode?.Invoke() ?? (null, false);
+                BuildTransmitPage();
+                break;
         }
         RefreshLabels();
+    }
+
+    /// TransmitSettings: rebuilds the cells when the transmitting mode
+    /// changed (they differ by mode), else only the values.
+    public void RefreshTransmitMode()
+    {
+        if (_transmitSettings && (TransmitMode?.Invoke() ?? (null, false)) != _builtTransmitMode)
+        {
+            BuildPage();
+        }
+        else
+        {
+            RefreshLabels();
+        }
     }
 
     /// Set on connect, null on disconnect. The grid is disabled while
@@ -304,16 +402,13 @@ public sealed class MenuGrid : UserControl
         AddCycle(12, "AGC", () => AgcLabel(_state.AgcMode),
             () => _ = SetAgcAsync((AgcCollapsedMode(_state.AgcMode) + 1) % 5));
 
-        AddToggle(13, "MIC EQ", () => _state.MicEqEnabled, on => _ = SetMicEqAsync(on));
+        AddTransmitItem(TransmitMenuItem.MicEq, 13);
 
-        AddStepper(14, "PROC LEVEL", () => OffOrNumber(_state.ProcLevel),
-            current: () => _state.ProcLevel ?? 50, min: 0, max: 100, step: 1,
-            valueLabel: v => OffOrNumber((int)v),
-            set: v => _ = SetProcLevelAsync((int)v));
+        AddTransmitItem(TransmitMenuItem.ProcLevel, 14);
 
         AddAntennaTune(15);
 
-        AddToggle(16, "TUNER", () => _state.TunerEnabled, on => _ = SetTunerAsync(on));
+        AddTransmitItem(TransmitMenuItem.Tuner, 16);
 
         // 17: no function on this page on the rig; left empty.
 
@@ -327,41 +422,21 @@ public sealed class MenuGrid : UserControl
             valueLabel: v => OffOrNumber((int)v),
             set: v => _ = SetDnrLevelAsync((int)v));
 
-        AddCycle(20, "ANT", () => _state.AntSelect switch { 0 => "ANT1", 1 => "ANT2", _ => "—" },
-            () => _ = SetAntSelectAsync(((_state.AntSelect ?? 0) + 1) % 2));
+        AddTransmitItem(TransmitMenuItem.Antenna, 20);
 
-        AddToggle(21, "TXW", () => _state.TxwEnabled, on => _ = SetTxwAsync(on));
+        AddTransmitItem(TransmitMenuItem.Txw, 21);
 
         AddRfPower(22);
 
-        AddStepper(23, "MIC GAIN", () => IntLabel(_state.MicGain),
-            current: () => _state.MicGain ?? 50, min: 0, max: 100, step: 1,
-            valueLabel: v => $"{v:0}",
-            set: v => _ = SetMicGainAsync((int)v));
+        AddTransmitItem(TransmitMenuItem.MicGain, 23);
 
-        AddStepper(24, "AMC LEVEL", () => IntLabel(_state.AmcLevel),
-            current: () => _state.AmcLevel ?? 50, min: 1, max: 100, step: 1,
-            valueLabel: v => $"{v:0}",
-            set: v => _ = SetAmcLevelAsync((int)v));
+        AddTransmitItem(TransmitMenuItem.AmcLevel, 24);
 
-        AddToggle(25, "VOX", () => _state.VoxEnabled, on => _ = SetVoxAsync(on));
+        AddTransmitItem(TransmitMenuItem.Vox, 25);
 
-        AddStepper(26, "VOX GAIN", () => IntLabel(_state.VoxGain),
-            current: () => _state.VoxGain ?? 50, min: 0, max: 100, step: 1,
-            valueLabel: v => $"{v:0}",
-            set: v => _ = SetVoxGainAsync((int)v));
+        AddTransmitItem(TransmitMenuItem.VoxGain, 26);
 
-        // Steps through RigDelayCode's 0-33 codes, shown in ms.
-        AddStepper(27, "VOX DELAY", () => _state.VoxDelayMs is { } ms ? $"{ms} ms" : "—",
-            current: () => RigDelayCode.Code(_state.VoxDelayMs ?? 300) ?? 6, min: 0, max: RigDelayCode.MaxCode, step: 1,
-            valueLabel: code => $"{RigDelayCode.Milliseconds((int)code)} ms",
-            set: code =>
-            {
-                if (RigDelayCode.Milliseconds((int)code) is { } ms)
-                {
-                    _ = SetVoxDelayAsync(ms);
-                }
-            });
+        AddTransmitItem(TransmitMenuItem.VoxDelay, 27);
 
         AddNav(28, "▶", MenuPage.Cw);
     }
@@ -373,41 +448,21 @@ public sealed class MenuGrid : UserControl
     {
         AddCell(1, "PAGE 2/3", () => "CW");
 
-        AddStepper(2, "MONI LEVEL", () => OffOrNumber(_state.MoniLevel),
-            current: () => _state.MoniLevel ?? 50, min: 0, max: 100, step: 1,
-            valueLabel: v => OffOrNumber((int)v),
-            set: v => _ = SetMoniLevelAsync((int)v));
+        AddTransmitItem(TransmitMenuItem.MoniLevel, 2);
 
-        AddToggle(8, "KEYER", () => _state.KeyerEnabled, on => _ = SetKeyerAsync(on));
+        AddTransmitItem(TransmitMenuItem.Keyer, 8);
 
-        AddToggle(9, "BK-IN", () => _state.BreakIn, on => _ = SetBreakInAsync(on));
+        AddTransmitItem(TransmitMenuItem.BreakIn, 9);
 
-        AddStepper(10, "CW SPEED", () => _state.CwSpeedWpm is { } wpm ? $"{wpm} WPM" : "—",
-            current: () => _state.CwSpeedWpm ?? 20, min: 4, max: 60, step: 1,
-            valueLabel: v => $"{v:0} WPM",
-            set: v => _ = SetCwSpeedAsync((int)v));
+        AddTransmitItem(TransmitMenuItem.CwSpeed, 10);
 
-        AddStepper(11, "CW PITCH", () => _state.CwPitchHz is { } hz ? $"{hz} Hz" : "—",
-            current: () => _state.CwPitchHz ?? 700, min: 300, max: 1050, step: 10,
-            valueLabel: v => $"{v:0} Hz",
-            set: v => _ = SetCwPitchAsync((int)v));
+        AddTransmitItem(TransmitMenuItem.CwPitch, 11);
 
-        // "SD" uses the same 00-33 code as VOX DELAY's "VD".
-        AddStepper(12, "BK-DELAY", () => _state.BkDelayMs is { } ms ? $"{ms} ms" : "—",
-            current: () => RigDelayCode.Code(_state.BkDelayMs ?? 300) ?? 6, min: 0, max: RigDelayCode.MaxCode, step: 1,
-            valueLabel: code => $"{RigDelayCode.Milliseconds((int)code)} ms",
-            set: code =>
-            {
-                if (RigDelayCode.Milliseconds((int)code) is { } ms)
-                {
-                    _ = SetBreakInDelayAsync(ms);
-                }
-            });
+        AddTransmitItem(TransmitMenuItem.BkDelay, 12);
 
-        var zin = AddCell(13, "ZIN", () => "PUSH");
-        zin.Click += (_, _) => _ = TriggerZeroInAsync();
+        AddTransmitItem(TransmitMenuItem.ZeroIn, 13);
 
-        AddToggle(14, "CW SPOT", () => _state.CwSpot, on => _ = SetCwSpotAsync(on));
+        AddTransmitItem(TransmitMenuItem.CwSpot, 14);
 
         // CW MESSAGE memory: wired on the Mac but unreliable there, so it's
         // a disabled placeholder on both. Its play ("KY1") must pass
@@ -449,8 +504,7 @@ public sealed class MenuGrid : UserControl
         // MenuPageView's doc comment.
         AddDisabled(3, "T-CALL");
 
-        AddCycle(6, "RPT SHIFT", () => RepeaterShiftLabel(_state.RepeaterShiftMode),
-            () => _ = SetRepeaterShiftAsync(((_state.RepeaterShiftMode ?? 0) + 1) % 4));
+        AddTransmitItem(TransmitMenuItem.RepeaterShift, 6);
 
         AddDisabled(7, "REV");
         AddDisabled(8, "DG-ID TX");
@@ -473,19 +527,11 @@ public sealed class MenuGrid : UserControl
         AddCycle(15, "CH STEP", () => FmChannelStepLabel(_state.FmChannelStep),
             () => _ = SetFmChannelStepAsync(((_state.FmChannelStep ?? 0) + 1) % 6));
 
-        AddCycle(18, "SQL TYPE", () => SqlTypeLabel(_state.SquelchType),
-            () => _ = SetSquelchTypeAsync(((_state.SquelchType ?? 0) + 1) % 6));
+        AddTransmitItem(TransmitMenuItem.SquelchType, 18);
 
-        // Defaults while unread are the Mac's: 100.0 Hz (index 12) and 023.
-        AddStepper(19, "TONE FREQ", () => ToneLabel(_state.CtcssToneIndex),
-            current: () => _state.CtcssToneIndex ?? 12, min: 0, max: RigCtcssTone.AllValuesHz.Length - 1, step: 1,
-            valueLabel: i => ToneLabel((int)i),
-            set: i => _ = SetToneIndexAsync((int)i));
+        AddTransmitItem(TransmitMenuItem.ToneFreq, 19);
 
-        AddStepper(20, "DCS", () => RigDcsCode.Code(_state.DcsCodeIndex ?? -1) ?? "—",
-            current: () => _state.DcsCodeIndex ?? 0, min: 0, max: RigDcsCode.AllValues.Length - 1, step: 1,
-            valueLabel: i => RigDcsCode.Code((int)i) ?? "—",
-            set: i => _ = SetDcsIndexAsync((int)i));
+        AddTransmitItem(TransmitMenuItem.Dcs, 20);
 
         // No CAT for the rig's own HOME channels: tunes to the current band
         // group's HOME frequency instead (see HomeBand; editable in
@@ -511,6 +557,154 @@ public sealed class MenuGrid : UserControl
         AddDeepSettings(26, "DISPLAY", [4]);
         AddDeepSettings(27, "EXTENSION", [5]);
         AddDeepSettings(28, "APRS", [6, 7, 8]);
+    }
+
+    /// One transmit-side MENU item at grid position <paramref name="index"/>:
+    /// the cells the SSB/CW/FM pages and the Integrated View's transmit
+    /// settings (TransmitItems) share, so both look and send the same — the
+    /// Mac's TransmitMenuButton.
+    private void AddTransmitItem(TransmitMenuItem item, int index)
+    {
+        switch (item)
+        {
+            case TransmitMenuItem.MicGain:
+                AddStepper(index, "MIC GAIN", () => IntLabel(_state.MicGain),
+                    current: () => _state.MicGain ?? 50, min: 0, max: 100, step: 1,
+                    valueLabel: v => $"{v:0}",
+                    set: v => _ = SetMicGainAsync((int)v));
+                break;
+            case TransmitMenuItem.ProcLevel:
+                AddStepper(index, "PROC LEVEL", () => OffOrNumber(_state.ProcLevel),
+                    current: () => _state.ProcLevel ?? 50, min: 0, max: 100, step: 1,
+                    valueLabel: v => OffOrNumber((int)v),
+                    set: v => _ = SetProcLevelAsync((int)v));
+                break;
+            case TransmitMenuItem.AmcLevel:
+                AddStepper(index, "AMC LEVEL", () => IntLabel(_state.AmcLevel),
+                    current: () => _state.AmcLevel ?? 50, min: 1, max: 100, step: 1,
+                    valueLabel: v => $"{v:0}",
+                    set: v => _ = SetAmcLevelAsync((int)v));
+                break;
+            case TransmitMenuItem.MicEq:
+                AddToggle(index, "MIC EQ", () => _state.MicEqEnabled, on => _ = SetMicEqAsync(on));
+                break;
+            case TransmitMenuItem.Txw:
+                AddToggle(index, "TXW", () => _state.TxwEnabled, on => _ = SetTxwAsync(on));
+                break;
+            case TransmitMenuItem.MoniLevel:
+                AddStepper(index, "MONI LEVEL", () => OffOrNumber(_state.MoniLevel),
+                    current: () => _state.MoniLevel ?? 50, min: 0, max: 100, step: 1,
+                    valueLabel: v => OffOrNumber((int)v),
+                    set: v => _ = SetMoniLevelAsync((int)v));
+                break;
+            case TransmitMenuItem.Vox:
+                AddToggle(index, "VOX", () => _state.VoxEnabled, on => _ = SetVoxAsync(on));
+                break;
+            case TransmitMenuItem.VoxGain:
+                AddStepper(index, "VOX GAIN", () => IntLabel(_state.VoxGain),
+                    current: () => _state.VoxGain ?? 50, min: 0, max: 100, step: 1,
+                    valueLabel: v => $"{v:0}",
+                    set: v => _ = SetVoxGainAsync((int)v));
+                break;
+            case TransmitMenuItem.VoxDelay:
+                // Steps through RigDelayCode's 0-33 codes, shown in ms.
+                AddStepper(index, "VOX DELAY", () => _state.VoxDelayMs is { } ms ? $"{ms} ms" : "—",
+                    current: () => RigDelayCode.Code(_state.VoxDelayMs ?? 300) ?? 6, min: 0, max: RigDelayCode.MaxCode, step: 1,
+                    valueLabel: code => $"{RigDelayCode.Milliseconds((int)code)} ms",
+                    set: code =>
+                    {
+                        if (RigDelayCode.Milliseconds((int)code) is { } ms)
+                        {
+                            _ = SetVoxDelayAsync(ms);
+                        }
+                    });
+                break;
+            case TransmitMenuItem.CwSpeed:
+                AddStepper(index, "CW SPEED", () => _state.CwSpeedWpm is { } wpm ? $"{wpm} WPM" : "—",
+                    current: () => _state.CwSpeedWpm ?? 20, min: 4, max: 60, step: 1,
+                    valueLabel: v => $"{v:0} WPM",
+                    set: v => _ = SetCwSpeedAsync((int)v));
+                break;
+            case TransmitMenuItem.CwPitch:
+                AddStepper(index, "CW PITCH", () => _state.CwPitchHz is { } hz ? $"{hz} Hz" : "—",
+                    current: () => _state.CwPitchHz ?? 700, min: 300, max: 1050, step: 10,
+                    valueLabel: v => $"{v:0} Hz",
+                    set: v => _ = SetCwPitchAsync((int)v));
+                break;
+            case TransmitMenuItem.Keyer:
+                AddToggle(index, "KEYER", () => _state.KeyerEnabled, on => _ = SetKeyerAsync(on));
+                break;
+            case TransmitMenuItem.BreakIn:
+                AddToggle(index, "BK-IN", () => _state.BreakIn, on => _ = SetBreakInAsync(on));
+                break;
+            case TransmitMenuItem.BkDelay:
+                // "SD" uses the same 00-33 code as VOX DELAY's "VD".
+                AddStepper(index, "BK-DELAY", () => _state.BkDelayMs is { } ms ? $"{ms} ms" : "—",
+                    current: () => RigDelayCode.Code(_state.BkDelayMs ?? 300) ?? 6, min: 0, max: RigDelayCode.MaxCode, step: 1,
+                    valueLabel: code => $"{RigDelayCode.Milliseconds((int)code)} ms",
+                    set: code =>
+                    {
+                        if (RigDelayCode.Milliseconds((int)code) is { } ms)
+                        {
+                            _ = SetBreakInDelayAsync(ms);
+                        }
+                    });
+                break;
+            case TransmitMenuItem.CwSpot:
+                AddToggle(index, "CW SPOT", () => _state.CwSpot, on => _ = SetCwSpotAsync(on));
+                break;
+            case TransmitMenuItem.ZeroIn:
+                var zin = AddCell(index, "ZIN", () => "PUSH");
+                zin.Click += (_, _) => _ = TriggerZeroInAsync();
+                break;
+            case TransmitMenuItem.RepeaterShift:
+                AddCycle(index, "RPT SHIFT", () => RepeaterShiftLabel(_state.RepeaterShiftMode),
+                    () => _ = SetRepeaterShiftAsync(((_state.RepeaterShiftMode ?? 0) + 1) % 4));
+                break;
+            case TransmitMenuItem.SquelchType:
+                AddCycle(index, "SQL TYPE", () => SqlTypeLabel(_state.SquelchType),
+                    () => _ = SetSquelchTypeAsync(((_state.SquelchType ?? 0) + 1) % 6));
+                break;
+            case TransmitMenuItem.ToneFreq:
+                // Defaults while unread are the Mac's: 100.0 Hz (index 12) and 023.
+                AddStepper(index, "TONE FREQ", () => ToneLabel(_state.CtcssToneIndex),
+                    current: () => _state.CtcssToneIndex ?? 12, min: 0, max: RigCtcssTone.AllValuesHz.Length - 1, step: 1,
+                    valueLabel: i => ToneLabel((int)i),
+                    set: i => _ = SetToneIndexAsync((int)i));
+                break;
+            case TransmitMenuItem.Dcs:
+                AddStepper(index, "DCS", () => RigDcsCode.Code(_state.DcsCodeIndex ?? -1) ?? "—",
+                    current: () => _state.DcsCodeIndex ?? 0, min: 0, max: RigDcsCode.AllValues.Length - 1, step: 1,
+                    valueLabel: i => RigDcsCode.Code((int)i) ?? "—",
+                    set: i => _ = SetDcsIndexAsync((int)i));
+                break;
+            case TransmitMenuItem.Tuner:
+                AddToggle(index, "TUNER", () => _state.TunerEnabled, on => _ = SetTunerAsync(on));
+                break;
+            case TransmitMenuItem.Antenna:
+                AddCycle(index, "ANT", () => _state.AntSelect switch { 0 => "ANT1", 1 => "ANT2", _ => "—" },
+                    () => _ = SetAntSelectAsync(((_state.AntSelect ?? 0) + 1) % 2));
+                break;
+            case TransmitMenuItem.AntennaTune:
+                AddAntennaTune(index);
+                break;
+            case TransmitMenuItem.Mox:
+                AddMox(index);
+                break;
+        }
+    }
+
+    /// The Integrated View's Transmit settings: the transmit-side items for
+    /// <paramref name="mode"/> (the transmitting side's; null = C4FM or
+    /// unknown), three to a row — the Mac's TransmitMenuItem.items(for:).
+    private void BuildTransmitPage()
+    {
+        var (mode, isC4fm) = _builtTransmitMode;
+        var index = 1;
+        foreach (var item in TransmitMenuItems.For(mode, isC4fm))
+        {
+            AddTransmitItem(item, index++);
+        }
     }
 
     // Settings: what each button sends, with the value applied to the
@@ -759,6 +953,7 @@ public sealed class MenuGrid : UserControl
                     MenuPage.Ssb => await ReadSsbPageAsync(client),
                     MenuPage.Cw => await ReadCwPageAsync(client),
                     MenuPage.Fm => await ReadFmPageAsync(client),
+                    MenuPage.Transmit => await ReadTransmitPagesAsync(client),
                     _ => null,
                 };
                 if (apply is not null && generationAtStart == _commandGeneration
@@ -805,6 +1000,22 @@ public sealed class MenuGrid : UserControl
         _state.CwSpeedWpm = speed ?? _state.CwSpeedWpm;
         _state.CwPitchHz = pitchCode is { } p ? 300 + p * 10 : _state.CwPitchHz;
         RefreshLabels();
+    }
+
+    /// TransmitSettings: the SSB page (MOX, TUNER, ANT, the mic settings),
+    /// plus the CW or FM page for those modes' items.
+    private async Task<Action> ReadTransmitPagesAsync(RigctldClient client)
+    {
+        var (mode, isC4fm) = _builtTransmitMode;
+        var ssb = await ReadSsbPageAsync(client);
+        var extra = isC4fm || mode is RigMode.Fm or RigMode.DataFm ? await ReadFmPageAsync(client)
+            : mode == RigMode.Cw ? await ReadCwPageAsync(client)
+            : null;
+        return () =>
+        {
+            ssb();
+            extra?.Invoke();
+        };
     }
 
     private async Task<Action> ReadCwPageAsync(RigctldClient client)
@@ -1001,6 +1212,15 @@ public sealed class MenuGrid : UserControl
 
     private string? GateReasonFor(TransmitAction action) => GateReason is { } gate ? gate(action) : Loc.S("transmitGate.transmitDisabled");
 
+    /// RF POWER (5-100 %, read ×100 W): the button's slider, and the
+    /// Integrated View's.
+    public Task SetPowerLevelAsync(double level)
+    {
+        level = Math.Clamp(Math.Round(level * 100) / 100, RigState.MinimumPowerLevel, 1);
+        PowerLevelSent?.Invoke(level);
+        return SendAsync("RF POWER", () => _state.PowerLevel = level, c => c.SetPowerLevelAsync(level));
+    }
+
     /// 22: RF POWER (the "RFPOWER" level, 5-100%; the rig's floor is 5 W). A slider rather than a
     /// stepper, as on the Mac: sends once on release (or per key press),
     /// not per drag tick.
@@ -1012,12 +1232,7 @@ public sealed class MenuGrid : UserControl
         var dragging = false;
         var suppress = false;
 
-        void SendLevel()
-        {
-            var level = slider.Value / 100.0;
-            PowerLevelSent?.Invoke(level);
-            _ = SendAsync("RF POWER", () => _state.PowerLevel = level, c => c.SetPowerLevelAsync(level));
-        }
+        void SendLevel() => _ = SetPowerLevelAsync(slider.Value / 100.0);
 
         slider.ValueChanged += (_, e) =>
         {
@@ -1107,8 +1322,15 @@ public sealed class MenuGrid : UserControl
             HorizontalContentAlignment = HorizontalAlignment.Center,
             Padding = new Thickness(4, 8, 4, 8),
         };
-        Grid.SetRow(button, (item - 1) / Columns);
-        Grid.SetColumn(button, (item - 1) % Columns);
+        Grid.SetRow(button, (item - 1) / _columns);
+        Grid.SetColumn(button, (item - 1) % _columns);
+        if (_transmitSettings)
+        {
+            // Compact, like the Mac's compactMenuItems.
+            topText.FontSize = 10;
+            bottomText.FontSize = 13;
+            button.Padding = new Thickness(2, 4, 2, 4);
+        }
         _grid.Children.Add(button);
         _refreshers.Add(() => bottomText.Text = bottom());
         return button;

@@ -40,6 +40,15 @@ public sealed class KiwiWaterfallView : UserControl
     private readonly Image _image = new() { Stretch = Stretch.Fill, IsHitTestVisible = false };
     private readonly TranslateTransform _imageShift = new();
     private readonly Canvas _passbandLayer = new() { IsHitTestVisible = false };
+    /// The Integrated View's transmit frequency (SetTransmitMarker): a red
+    /// line with a "TX" tab, dashed while receiving, solid while transmitting.
+    private readonly Canvas _transmitLayer = new() { IsHitTestVisible = false };
+    private long? _transmitHz;
+    private bool _transmitting;
+    private (int Start, int Zoom, double Width, double Height, long Hz, bool Transmitting)? _transmitDrawn;
+    /// Set = the marker can be moved: Alt-click puts TX there, dragging the
+    /// marker moves it (10 Hz grid). Null = display only.
+    public Action<long>? TransmitMoved { get; set; }
     private readonly Canvas _scale = new();
     private readonly KiwiBandBar _bandBar = new();
     // DX spots (AttachSpots): callsign tags between the band bar and the
@@ -70,7 +79,7 @@ public sealed class KiwiWaterfallView : UserControl
     private (double Y, double Fraction)? _dividerOrigin;
 
     // Mouse state.
-    private enum DragTarget { Pan, Edge, Middle }
+    private enum DragTarget { Pan, Edge, Middle, Transmit }
     private DragTarget _pressTarget = DragTarget.Pan;
     private KiwiPassband.Edge _pressEdge;
     private double? _pressX;
@@ -88,6 +97,7 @@ public sealed class KiwiWaterfallView : UserControl
         _surface.Children.Add(_image);
         _surface.Children.Add(_spotTicks);
         _surface.Children.Add(_passbandLayer);
+        _surface.Children.Add(_transmitLayer);
         _surface.Children.Add(_placeholder);
         BuildPictures();
 
@@ -319,12 +329,15 @@ public sealed class KiwiWaterfallView : UserControl
         {
             _panadapter.ShowPlaceholder(PlaceholderText());
             _passbandLayer.Children.Clear();
+            _transmitLayer.Children.Clear();
+            _transmitDrawn = null;
             _scale.Children.Clear();
             _bandBar.Clear();
             DrawSpots(null, width);
             _drawn = null;
             return;
         }
+        DrawTransmitMarker(frame, width);
         DrawSpots(frame, width);
         // Own change check (view, width, license choice).
         _bandBar.Update(_model.Geometry, frame.Start, frame.Zoom, width, KiwiBandBar.ShowsTechnician);
@@ -506,6 +519,62 @@ public sealed class KiwiWaterfallView : UserControl
         _passbandLayer.Children.Add(dialLine);
     }
 
+    /// The Integrated View's transmit frequency and whether the rig is keyed;
+    /// null hides the marker. Redrawn only when it moves.
+    public void SetTransmitMarker(long? hz, bool transmitting)
+    {
+        if (hz == _transmitHz && transmitting == _transmitting)
+        {
+            return;
+        }
+        _transmitHz = hz;
+        _transmitting = transmitting;
+        if (DisplayFrame() is { } frame && ViewWidth > 0 && _model.PicturePosition is not null)
+        {
+            DrawTransmitMarker(frame, ViewWidth);
+        }
+    }
+
+    private void DrawTransmitMarker(LocalSdrModel.WaterfallView frame, double width)
+    {
+        var height = _surface.ActualHeight;
+        if (_transmitHz is not { } hz || hz <= 0)
+        {
+            _transmitLayer.Children.Clear();
+            _transmitDrawn = null;
+            return;
+        }
+        var key = (frame.Start, frame.Zoom, width, height, hz, _transmitting);
+        if (_transmitDrawn == key)
+        {
+            return;
+        }
+        _transmitDrawn = key;
+        _transmitLayer.Children.Clear();
+        var x = X(hz, frame, width);
+        if (x < -20 || x > width + 20)
+        {
+            return;
+        }
+        var red = new SolidColorBrush(Color.FromArgb(255, 255, 59, 48));
+        var line = new Line { X1 = x, X2 = x, Y1 = 0, Y2 = height, Stroke = red, StrokeThickness = 1.5 };
+        if (!_transmitting)
+        {
+            line.StrokeDashArray = [4, 3];
+        }
+        _transmitLayer.Children.Add(line);
+        var tab = new Border
+        {
+            Background = red,
+            CornerRadius = new CornerRadius(3),
+            Padding = new Thickness(4, 0, 4, 1),
+            Child = new TextBlock { Text = "TX", FontSize = 10, FontWeight = Microsoft.UI.Text.FontWeights.Bold, Foreground = new SolidColorBrush(Colors.White) },
+        };
+        Canvas.SetLeft(tab, x - 10);
+        Canvas.SetTop(tab, 14);
+        _transmitLayer.Children.Add(tab);
+    }
+
     private void DrawScale(LocalSdrModel.WaterfallView frame, double width)
     {
         _scale.Children.Clear();
@@ -579,6 +648,11 @@ public sealed class KiwiWaterfallView : UserControl
         {
             return (DragTarget.Pan, default);
         }
+        // The TX marker wins over the passband's edges (it's drawn on top).
+        if (TransmitMoved is not null && _transmitHz is { } txHz && Math.Abs(X(txHz, frame, width) - x) <= 5)
+        {
+            return (DragTarget.Transmit, default);
+        }
         var band = _model.PassbandHz;
         var a = X(band.Low, frame, width);
         var b = X(band.High, frame, width);
@@ -603,7 +677,7 @@ public sealed class KiwiWaterfallView : UserControl
     private static void SetCursor(CursorGrid surface, DragTarget target, bool dragging) =>
         surface.SetCursor(target switch
         {
-            DragTarget.Edge => InputSystemCursorShape.SizeWestEast,
+            DragTarget.Edge or DragTarget.Transmit => InputSystemCursorShape.SizeWestEast,
             DragTarget.Middle => dragging ? InputSystemCursorShape.SizeAll : InputSystemCursorShape.Hand,
             _ => dragging ? InputSystemCursorShape.SizeAll : InputSystemCursorShape.Cross,
         });
@@ -612,6 +686,15 @@ public sealed class KiwiWaterfallView : UserControl
     {
         var surface = (CursorGrid)sender;
         var x = FrontX(surface, e);
+        // Alt-click: TX to there (the Mac's ⌥-click).
+        if (TransmitMoved is { } move
+            && e.KeyModifiers.HasFlag(Windows.System.VirtualKeyModifiers.Menu)
+            && DisplayFrame() is { } frame && ViewWidth > 0)
+        {
+            move(RoundedToGrid(HzAt(x, frame, ViewWidth)));
+            e.Handled = true;
+            return;
+        }
         _pressX = x;
         (_pressTarget, _pressEdge) = TargetAt(x);
         _dragging = false;
@@ -709,8 +792,14 @@ public sealed class KiwiWaterfallView : UserControl
                 var dial = _tuneOrigin ??= _model.FrequencyHz;
                 _model.TuneToWaterfallHz(dial + dx / width * _model.Geometry.SpanHz(frame.Zoom));
                 break;
+            case DragTarget.Transmit:
+                TransmitMoved?.Invoke(RoundedToGrid(HzAt(x, frame, width)));
+                break;
         }
     }
+
+    /// The TX marker moves on a 10 Hz grid.
+    private static long RoundedToGrid(double hz) => (long)Math.Round(hz / 10) * 10;
 
     /// A grid that can set its own mouse cursor (UIElement.ProtectedCursor is
     /// protected).

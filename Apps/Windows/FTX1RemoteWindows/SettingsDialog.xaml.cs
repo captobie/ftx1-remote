@@ -45,6 +45,7 @@ public sealed partial class SettingsDialog : Window
     public bool AudioOutputChanged { get; private set; }
     public bool WpsdHostChanged { get; private set; }
     private string _loadedKiwiPassword = "";
+    private string _loadedWpsdPassword = "";
     /// Ticked "Clear History" on the APRS tab; applied on Save, like
     /// everything else here.
     public bool AprsClearHistory { get; private set; }
@@ -164,6 +165,11 @@ public sealed partial class SettingsDialog : Window
         DxClusterHostBox.Text = AppSettings.LocalSdr.DxClusterHost;
         _loadedKiwiPassword = LocalSdrPassword.Read();
         KiwiPasswordBox.Password = _loadedKiwiPassword;
+        RtlHostBox.Text = AppSettings.LocalSdr.RtlHost;
+        RtlPpmBox.Value = AppSettings.LocalSdr.RtlPpm;
+        WpsdAdminUserBox.Text = AppSettings.WpsdAdminUserSetting;
+        _loadedWpsdPassword = WpsdAdminPassword.Read();
+        WpsdAdminPasswordBox.Password = _loadedWpsdPassword;
 
         // APRS
         AprsEnabledCheckBox.IsChecked = AppSettings.AprsEnabled;
@@ -485,7 +491,18 @@ public sealed partial class SettingsDialog : Window
         AppSettings.LocalSdr.Host = KiwiHostBox.Text.Trim();
         AppSettings.LocalSdr.Enabled = KiwiEnabledCheckBox.IsChecked == true;
         AppSettings.LocalSdr.DxClusterHost = DxClusterHostBox.Text.Trim();
+        AppSettings.LocalSdr.RtlHost = RtlHostBox.Text.Trim();
+        if (!double.IsNaN(RtlPpmBox.Value))
+        {
+            AppSettings.LocalSdr.RtlPpm = (int)Math.Clamp(Math.Round(RtlPpmBox.Value), -200, 200);
+        }
         AppSettings.SaveLocalSdr();
+        AppSettings.WpsdAdminUserSetting = WpsdAdminUserBox.Text.Trim();
+        if (WpsdAdminPasswordBox.Password != _loadedWpsdPassword)
+        {
+            WpsdAdminPassword.Write(WpsdAdminPasswordBox.Password);
+            _loadedWpsdPassword = WpsdAdminPasswordBox.Password;
+        }
         if (KiwiPasswordBox.Password != _loadedKiwiPassword)
         {
             LocalSdrPassword.Write(KiwiPasswordBox.Password);

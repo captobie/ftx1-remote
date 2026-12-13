@@ -37,6 +37,8 @@ public readonly record struct KiwiPassband(int Low, int High, int CwShiftHz = 0)
         {
             KiwiSdrMode.Usb or KiwiSdrMode.Cw => ((0, LimitHz - MinimumWidthHz), (MinimumWidthHz, LimitHz)),
             KiwiSdrMode.Lsb => ((-LimitHz, -MinimumWidthHz), (MinimumWidthHz - LimitHz, 0)),
+            // An RTL-SDR's broadcast FM: 30–120 kHz either side.
+            KiwiSdrMode.Wfm => ((-120_000, -30_000), (30_000, 120_000)),
             _ => ((-LimitHz, -halfMinimum), (halfMinimum, LimitHz)),
         };
     }
@@ -61,10 +63,13 @@ public readonly record struct KiwiPassband(int Low, int High, int CwShiftHz = 0)
     /// the Kiwi's own pitch, moved by SHIFT with the dial still on the signal
     /// (the rig's KP pitch doesn't apply here). AM/FM: symmetric, as wide as
     /// the Kiwi can go; SHIFT doesn't apply.
-    public static KiwiPassband? FromRigFilter(RigState state)
+    ///
+    /// side: the receiver followed; the filter fields must hold its values
+    /// (the filter block is on that side).
+    public static KiwiPassband? FromRigFilter(RigState state, FilterSide side = FilterSide.Main)
     {
         var effective = FilterPassbandModel.WidthHz(state).Effective;
-        if (state.ActiveFilterSide != FilterSide.Main
+        if (state.ActiveFilterSide != side
             || KiwiSdrModeExtensions.FromRigMode(state.FilterMode) is not { } mode
             || state.FilterMode is not { } rigMode
             || effective is not > 0)
@@ -123,6 +128,7 @@ public readonly record struct KiwiPassband(int Low, int High, int CwShiftHz = 0)
     {
         KiwiSdrMode.Usb or KiwiSdrMode.Cw => $"{Low}–{High} Hz",
         KiwiSdrMode.Lsb => $"{-High}–{-Low} Hz",
+        KiwiSdrMode.Wfm => $"{Signed(Low / 1000)}…{Signed(High / 1000)} kHz",
         _ => $"{Signed(Low)}…{Signed(High)} Hz",
     };
 

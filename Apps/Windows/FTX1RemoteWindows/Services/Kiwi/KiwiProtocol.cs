@@ -352,12 +352,21 @@ public static class KiwiProtocol
 /// count bins at the maximum zoom: Hz = x_bin × bandwidth / (fftSize ×
 /// 2^zoomMax). One displayed bin at zoom z is 2^(zoomMax − z) of those units,
 /// and the span is bandwidth / 2^z.
-public sealed record KiwiWaterfallGeometry(double BandwidthHz = 30_000_000, int FftSize = 1024, int ZoomMax = 14)
+///
+/// ZoomMin/LowHz/HighLimitHz: a KiwiSDR's whole band (0 … bandwidth, zoom
+/// from 0). An RTL-SDR's geometry spans its whole tuning range in x_bin units
+/// but shows only one capture (its sample rate) at a time, so its zoom starts
+/// higher and views stay inside the tuner's range.
+public sealed record KiwiWaterfallGeometry(double BandwidthHz = 30_000_000, int FftSize = 1024, int ZoomMax = 14,
+                                           int ZoomMin = 0, double LowHz = 0, double? HighLimitHz = null)
 {
     /// x_bin units across the whole band.
     public int MaxBins => FftSize << ZoomMax;
 
-    public int ClampZoom(int zoom) => Math.Min(Math.Max(zoom, 0), ZoomMax);
+    /// The top of the part of the band a view may cover.
+    public double HighHz => HighLimitHz ?? BandwidthHz;
+
+    public int ClampZoom(int zoom) => Math.Min(Math.Max(zoom, ZoomMin), ZoomMax);
 
     public int UnitsPerBin(int zoom) => 1 << (ZoomMax - ClampZoom(zoom));
 
@@ -376,9 +385,10 @@ public sealed record KiwiWaterfallGeometry(double BandwidthHz = 30_000_000, int 
     public int ClampStart(int start, int zoom)
     {
         var unit = UnitsPerBin(zoom);
-        var highest = MaxBins - SpanUnits(zoom);
+        var lowest = (int)Math.Ceiling(XBin(LowHz) / unit) * unit;
+        var highest = (int)Math.Floor(XBin(HighHz) / unit) * unit - SpanUnits(zoom);
         var aligned = (int)Math.Round((double)start / unit, MidpointRounding.AwayFromZero) * unit;
-        return Math.Min(Math.Max(aligned, 0), highest);
+        return Math.Min(Math.Max(aligned, lowest), Math.Max(highest, lowest));
     }
 
     /// The left edge that puts hz in the middle of the span (clamped).
@@ -524,6 +534,9 @@ public enum KiwiSdrMode
     Cw,
     Am,
     Fm,
+    /// Wide FM (broadcast): an RTL-SDR only — a KiwiSDR has none, so it's
+    /// left out of the Kiwi's mode buttons (Modes(wideFm:)).
+    Wfm,
 }
 
 public static class KiwiSdrModeExtensions
@@ -545,12 +558,17 @@ public static class KiwiSdrModeExtensions
 
     public static string Label(this KiwiSdrMode mode) => mode.ToString().ToUpperInvariant();
 
+    /// The modes a receiver offers: WFM only where it can be demodulated.
+    public static KiwiSdrMode[] Modes(bool wideFm) =>
+        Enum.GetValues<KiwiSdrMode>().Where(m => wideFm || m != KiwiSdrMode.Wfm).ToArray();
+
     public static (int Low, int High) DefaultPassband(this KiwiSdrMode mode) => mode switch
     {
         KiwiSdrMode.Usb => (300, 2700),
         KiwiSdrMode.Lsb => (-2700, -300),
         KiwiSdrMode.Cw => (300, 700),
         KiwiSdrMode.Am => (-4900, 4900),
+        KiwiSdrMode.Wfm => (-100_000, 100_000),
         _ => (-6000, 6000),
     };
 
@@ -566,6 +584,7 @@ public static class KiwiSdrModeExtensions
         KiwiSdrMode.Cw => 10,
         KiwiSdrMode.Usb or KiwiSdrMode.Lsb => 100,
         KiwiSdrMode.Am => 1_000,
+        KiwiSdrMode.Wfm => 100_000,
         _ => 5_000,
     };
 
@@ -600,7 +619,9 @@ public static class KiwiSdrModeExtensions
     public static RigMode? RigModeFor(this KiwiSdrMode mode, RigMode? current)
     {
         var followed = FromRigMode(current);
-        return followed is null || followed == mode ? null : mode.ToRigMode();
+        // WFM (an RTL-SDR's) is the rig's FM.
+        var same = mode == KiwiSdrMode.Wfm ? KiwiSdrMode.Fm : mode;
+        return followed is null || followed == same ? null : mode.ToRigMode();
     }
 }
 

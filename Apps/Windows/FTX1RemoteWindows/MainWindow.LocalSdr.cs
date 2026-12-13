@@ -15,27 +15,62 @@ public sealed partial class MainWindow
     private readonly LocalSdrAudioSource _localSdrSource = new();
     private bool _webSdrHoldsMain;
     private bool _kiwiHoldsMain;
+    private bool _kiwiHoldsSub;
     /// Whether anything is holding MAIN's playback muted.
-    private bool MainAudioHeld => _webSdrHoldsMain || _kiwiHoldsMain || _freeDvHoldsMain;
+    private bool MainAudioHeld => _webSdrHoldsMain || _kiwiHoldsMain || _integratedHoldsMain || _freeDvHoldsMain;
+    /// Whether anything is holding SUB's playback muted.
+    private bool SubAudioHeld => _kiwiHoldsSub || _freeDvHoldsSub;
 
     /// The native session's way back into this window.
     private LocalSdrRigLink MakeLocalSdrRigLink() => new()
     {
         Current = CurrentRigSnapshot,
         Connected = () => IsConnected,
-        Tune = (hz, mode) => _ = TuneFromWebSdrAsync(hz, mode),
+        Tune = (side, hz, mode) => _ = TuneReceiverFromSdrAsync(side, hz, mode),
         SetAudioActive = SetKiwiAudioActive,
         Source = _localSdrSource,
-        RigFilter = () => IsConnected ? KiwiPassband.FromRigFilter(_lastState) : null,
+        RigFilter = side => IsConnected ? KiwiPassband.FromRigFilter(_lastState, side) : null,
     };
+
+    /// An SDR's tune to the receiver it follows: MAIN through the WebSDR
+    /// page's path, SUB through the SUB box's.
+    private async Task TuneReceiverFromSdrAsync(FilterSide side, long? hz, RigMode? mode)
+    {
+        if (side == FilterSide.Main)
+        {
+            await TuneFromWebSdrAsync(hz, mode);
+            return;
+        }
+        if (hz is { } frequency)
+        {
+            await SetSubFrequencyAsync(frequency);
+        }
+        if (mode is { } newMode)
+        {
+            await SetSubModeAsync(newMode, false);
+        }
+    }
 
     /// After every poll and on disconnect — the Mac's model subscribes to
     /// hub.$rigState instead.
-    private void PushRigStateToLocalSdr() => _webSdrWindow?.Model.Native?.OnRigState();
-
-    private void SetKiwiAudioActive(bool active)
+    private void PushRigStateToLocalSdr()
     {
-        _kiwiHoldsMain = active;
-        ApplyMainAudioOverride(MainAudioHeld);
+        _webSdrWindow?.Model.Native?.OnRigState();
+        _integratedWindow?.Model.OnRigState();
+        PushRigStateToIntegrated();
+    }
+
+    private void SetKiwiAudioActive(bool active, FilterSide side)
+    {
+        if (side == FilterSide.Main)
+        {
+            _kiwiHoldsMain = active;
+            ApplyMainAudioOverride(MainAudioHeld);
+        }
+        else
+        {
+            _kiwiHoldsSub = active;
+            ApplySubAudioOverride(SubAudioHeld);
+        }
     }
 }

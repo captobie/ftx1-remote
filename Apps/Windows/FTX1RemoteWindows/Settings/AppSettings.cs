@@ -79,6 +79,9 @@ public static class AppSettings
         public MeterSelection SubMeterSelection { get; set; } = MeterSelection.Po;
         public bool WpsdEnabled { get; set; }
         public string WpsdHost { get; set; } = "";
+        /// The dashboard's admin user for the WPSD Control Panel (empty =
+        /// "pi-star"); the password is in Credential Manager (WpsdAdminPassword).
+        public string WpsdAdminUser { get; set; } = "";
         public int PollIntervalMs { get; set; } = PollIntervalMsSetting.Default;
         public int SlowPollEvery { get; set; } = SlowPollEverySetting.Default;
         public int WpsdCallerSeconds { get; set; } = WpsdCallerSecondsSetting.Default;
@@ -151,6 +154,7 @@ public static class AppSettings
         public bool HubEnabled { get; set; }
         public WindowBounds? MainWindowBounds { get; set; }
         public LocalSdrData LocalSdr { get; set; } = new();
+        public IntegratedData Integrated { get; set; } = new();
         public AprsTransmitData AprsTx { get; set; } = new();
     }
 
@@ -190,6 +194,28 @@ public static class AppSettings
         public double PanadapterRise { get; set; } = KiwiPanadapterProjection.StandardRise;
         public double PanadapterHeight { get; set; } = KiwiPanadapterProjection.StandardHeight;
         public double PanadapterBackScale { get; set; } = KiwiPanadapterProjection.StandardBackScale;
+        /// Which receiver the SDR follows, tunes and mutes (SdrFollowSide raw
+        /// value: auto, main, sub; the Mac's localSDR.followSide).
+        public string FollowSide { get; set; } = "auto";
+        /// The RTL-SDR's rtl_tcp server, Settings → Devices ("host" or
+        /// "host:port", 1234 when absent; the Mac's rtlSDR.host). Empty = none.
+        public string RtlHost { get; set; } = "";
+        /// The dongle's frequency correction, ppm (rtlSDR.ppm).
+        public int RtlPpm { get; set; }
+        /// Tuner gain in tenths of a dB, −1 = automatic (rtlSDR.gainTenthsDB).
+        public int RtlGainTenthsDb { get; set; } = 297;
+        /// The FM/WFM noise squelch, 0 (open) … 1 (rtlSDR.fmSquelch).
+        public double RtlFmSquelch { get; set; }
+        /// The RTL-SDR's last frequency (its range barely overlaps a Kiwi's).
+        public int RtlFrequencyHz { get; set; } = 145_000_000;
+    }
+
+    /// The Integrated View (the Mac's integrated.* keys).
+    public sealed class IntegratedData
+    {
+        /// IntegratedLinkMode raw value: locked, offset, free.
+        public string LinkMode { get; set; } = "locked";
+        public int OffsetHz { get; set; } = 1_000;
     }
 
     /// The main window's restored (not maximized) position and size in
@@ -512,6 +538,23 @@ public static class AppSettings
             Save();
         }
     }
+
+    public const string DefaultWpsdAdminUser = "pi-star";
+
+    /// The WPSD admin user as saved (may be empty).
+    public static string WpsdAdminUserSetting
+    {
+        get => _cache.WpsdAdminUser;
+        set
+        {
+            _cache.WpsdAdminUser = value;
+            Save();
+        }
+    }
+
+    /// The WPSD admin user to log in as: the saved one, else "pi-star".
+    public static string WpsdAdminUser =>
+        string.IsNullOrWhiteSpace(_cache.WpsdAdminUser) ? DefaultWpsdAdminUser : _cache.WpsdAdminUser.Trim();
 
     public static int PollIntervalMs
     {
@@ -1213,6 +1256,11 @@ public static class AppSettings
     public static void SaveAprsTx() => Save();
 
     public static void SaveLocalSdr() => Save();
+
+    /// The Integrated View's link settings; mutate, then call SaveIntegrated.
+    public static IntegratedData Integrated => _cache.Integrated;
+
+    public static void SaveIntegrated() => Save();
 
     /// Mutate the returned object, then call <see cref="SaveAudio"/>.
     public static ChannelAudio MainAudio => _cache.MainAudio;

@@ -217,7 +217,7 @@ public sealed partial class MainWindow
         if (sub != _freeDvHoldsSub)
         {
             _freeDvHoldsSub = sub;
-            ApplySubAudioOverride(sub);
+            ApplySubAudioOverride(SubAudioHeld);
         }
     }
 

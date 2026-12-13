@@ -3730,4 +3730,289 @@
   <data name="mainWindow.decodeFT4" xml:space="preserve">
     <value>Decode FT4 from the rig's MAIN or SUB audio, or the SDR window's</value>
   </data>
+  <data name="common.band" xml:space="preserve">
+    <value>Band</value>
+  </data>
+  <data name="common.callsign" xml:space="preserve">
+    <value>Callsign</value>
+  </data>
+  <data name="common.lastHeard" xml:space="preserve">
+    <value>Last Heard</value>
+  </data>
+  <data name="common.mode" xml:space="preserve">
+    <value>Mode</value>
+  </data>
+  <data name="common.source" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="integrated.button" xml:space="preserve">
+    <value>Integrated</value>
+  </data>
+  <data name="integrated.buttonHelp" xml:space="preserve">
+    <value>Integrated View: your KiwiSDR receives, the rig transmits</value>
+  </data>
+  <data name="integrated.connectHelp" xml:space="preserve">
+    <value>Connect to your KiwiSDR. A session in the SDR window is closed first.</value>
+  </data>
+  <data name="integrated.filter" xml:space="preserve">
+    <value>Filter</value>
+  </data>
+  <data name="integrated.freeHelp" xml:space="preserve">
+    <value>Free: tuning moves receive only. Alt-click or drag the TX marker (or turn the rig's dial) to move transmit.</value>
+  </data>
+  <data name="integrated.kiwiAt" xml:space="preserve">
+    <value>KiwiSDR at {0}</value>
+  </data>
+  <data name="integrated.link" xml:space="preserve">
+    <value>Link</value>
+  </data>
+  <data name="integrated.link.freeDetail" xml:space="preserve">
+    <value>Alt-click or drag the TX marker to move TX</value>
+  </data>
+  <data name="integrated.link.lockedDetail" xml:space="preserve">
+    <value>TX follows RX</value>
+  </data>
+  <data name="integrated.link.mainOnly" xml:space="preserve">
+    <value>The link moves MAIN; the rig transmits on SUB or split</value>
+  </data>
+  <data name="integrated.link.offsetDetail" xml:space="preserve">
+    <value>TX = RX + offset</value>
+  </data>
+  <data name="integrated.linkedHelp" xml:space="preserve">
+    <value>Locked: receive and transmit move together. Tuning the KiwiSDR tunes the rig, and the rig's dial tunes the KiwiSDR.</value>
+  </data>
+  <data name="integrated.offsetFieldHelp" xml:space="preserve">
+    <value>TX offset from RX in kHz, e.g. +1 or -0.5. Press Return.</value>
+  </data>
+  <data name="integrated.offsetHelp" xml:space="preserve">
+    <value>Offset: the rig transmits this far from the receive frequency, and both move together. Alt-click or drag the TX marker to change the offset.</value>
+  </data>
+  <data name="integrated.offsetKHz" xml:space="preserve">
+    <value>Offset</value>
+  </data>
+  <data name="integrated.openSettings" xml:space="preserve">
+    <value>Settings…</value>
+  </data>
+  <data name="integrated.pttHelp" xml:space="preserve">
+    <value>Hold to transmit on the rig, or hold the space bar.</value>
+  </data>
+  <data name="integrated.takenOver" xml:space="preserve">
+    <value>Disconnected: the SDR window is using the KiwiSDR.</value>
+  </data>
+  <data name="integrated.title" xml:space="preserve">
+    <value>Integrated View</value>
+  </data>
+  <data name="integrated.transmit" xml:space="preserve">
+    <value>Transmit</value>
+  </data>
+  <data name="integrated.txMain" xml:space="preserve">
+    <value>TX on MAIN</value>
+  </data>
+  <data name="integrated.txRefused.disconnected" xml:space="preserve">
+    <value>TX can't move: the rig isn't connected</value>
+  </data>
+  <data name="integrated.txRefused.memory" xml:space="preserve">
+    <value>TX can't move: the transmitting side is in Memory mode</value>
+  </data>
+  <data name="integrated.txRefused.transmitting" xml:space="preserve">
+    <value>TX can't move while transmitting</value>
+  </data>
+  <data name="integrated.txSettings" xml:space="preserve">
+    <value>Transmit settings</value>
+  </data>
+  <data name="integrated.txSplit" xml:space="preserve">
+    <value>TX split</value>
+  </data>
+  <data name="integrated.txSub" xml:space="preserve">
+    <value>TX on SUB</value>
+  </data>
+  <data name="integrated.txToRx" xml:space="preserve">
+    <value>TX = RX</value>
+  </data>
+  <data name="integrated.txToRxHelp" xml:space="preserve">
+    <value>Put the rig's transmit frequency on the receive frequency.</value>
+  </data>
+  <data name="localSdr.followSide" xml:space="preserve">
+    <value>Receiver followed</value>
+  </data>
+  <data name="localSdr.followSide.auto" xml:space="preserve">
+    <value>Auto</value>
+  </data>
+  <data name="localSdr.followSideHelp" xml:space="preserve">
+    <value>Which receiver Follow rig and Tune rig use, and whose rig audio is muted while the SDR plays. Auto picks the receiver tuned inside the SDR's range, MAIN if both are.</value>
+  </data>
+  <data name="localSdr.receiver.fmSquelch" xml:space="preserve">
+    <value>FM squelch</value>
+  </data>
+  <data name="localSdr.receiver.fmSquelchHelp" xml:space="preserve">
+    <value>Mutes FM and WFM audio until a signal quiets the noise. Off passes everything.</value>
+  </data>
+  <data name="localSdr.receiver.rtlAutoGain" xml:space="preserve">
+    <value>Auto gain</value>
+  </data>
+  <data name="localSdr.receiver.rtlAutoGainHelp" xml:space="preserve">
+    <value>The tuner sets its own gain. Turn off to pick a gain; lower it if strong signals overload the dongle.</value>
+  </data>
+  <data name="localSdr.receiver.rtlGain" xml:space="preserve">
+    <value>Tuner gain</value>
+  </data>
+  <data name="localSdr.receiver.rtlPPM" xml:space="preserve">
+    <value>Frequency correction</value>
+  </data>
+  <data name="localSdr.receiver.rtlPPMHelp" xml:space="preserve">
+    <value>The dongle's crystal error in ppm. Tune to a signal whose frequency you know and step this until it sits on the dial. If a signal shows below its real frequency, raise it.</value>
+  </data>
+  <data name="localSdr.receiver.squelchOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="localSdr.rigLink.outOfTuningRange" xml:space="preserve">
+    <value>Not following: the rig is on {0} MHz, outside this receiver's {1}–{2} MHz</value>
+  </data>
+  <data name="localSdr.rigLink.subNotReceiving" xml:space="preserve">
+    <value>SUB isn't receiving (single receive or split)</value>
+  </data>
+  <data name="rtlSDR.error.closed" xml:space="preserve">
+    <value>rtl_tcp closed the connection</value>
+  </data>
+  <data name="rtlSDR.error.notRTLTCP" xml:space="preserve">
+    <value>That address isn't an rtl_tcp server</value>
+  </data>
+  <data name="settings.devices.rtlAddress" xml:space="preserve">
+    <value>rtl_tcp address</value>
+  </data>
+  <data name="settings.devices.rtlHelp" xml:space="preserve">
+    <value>An RTL-SDR dongle served by rtl_tcp (port 1234 when none is given). It appears as "RTL-SDR" in the SDR window's Favorites and opens in the native view. rtl_tcp serves one client at a time, so stop anything else using the dongle (OpenWebRX).</value>
+  </data>
+  <data name="settings.devices.rtlPPM" xml:space="preserve">
+    <value>Frequency correction (ppm)</value>
+  </data>
+  <data name="settings.devices.wpsdAdminHelp" xml:space="preserve">
+    <value>The dashboard's admin login, used by the WPSD Control Panel to link reflectors and restart or reboot the hotspot. The password is kept in Windows Credential Manager.</value>
+  </data>
+  <data name="settings.devices.wpsdAdminPassword" xml:space="preserve">
+    <value>Admin password</value>
+  </data>
+  <data name="settings.devices.wpsdAdminUser" xml:space="preserve">
+    <value>Admin user</value>
+  </data>
+  <data name="wpsd.action.reboot" xml:space="preserve">
+    <value>Reboot</value>
+  </data>
+  <data name="wpsd.action.restartServices" xml:space="preserve">
+    <value>Restart Services</value>
+  </data>
+  <data name="wpsd.action.shutdown" xml:space="preserve">
+    <value>Shut Down</value>
+  </data>
+  <data name="wpsd.action.updateHostFiles" xml:space="preserve">
+    <value>Update Host Files</value>
+  </data>
+  <data name="wpsd.buttonHelp" xml:space="preserve">
+    <value>WPSD Control Panel: the C4FM hotspot's reflector link, last heard list and system actions</value>
+  </data>
+  <data name="wpsd.col.duration" xml:space="preserve">
+    <value>Duration</value>
+  </data>
+  <data name="wpsd.col.loss" xml:space="preserve">
+    <value>Loss</value>
+  </data>
+  <data name="wpsd.col.target" xml:space="preserve">
+    <value>Target</value>
+  </data>
+  <data name="wpsd.col.time" xml:space="preserve">
+    <value>Time (UTC)</value>
+  </data>
+  <data name="wpsd.confirm.reboot" xml:space="preserve">
+    <value>Reboot the hotspot? It's off the air until it has started again.</value>
+  </data>
+  <data name="wpsd.confirm.restartServices" xml:space="preserve">
+    <value>Restart the hotspot's WPSD services? It stops relaying for about a minute.</value>
+  </data>
+  <data name="wpsd.confirm.shutdown" xml:space="preserve">
+    <value>Shut the hotspot down? To start it again, remove and restore its power.</value>
+  </data>
+  <data name="wpsd.confirm.updateHostFiles" xml:space="preserve">
+    <value>Download the latest reflector and talkgroup lists to the hotspot? This can take a couple of minutes.</value>
+  </data>
+  <data name="wpsd.currentLink" xml:space="preserve">
+    <value>Current link</value>
+  </data>
+  <data name="wpsd.error.httpStatus" xml:space="preserve">
+    <value>The hotspot answered with HTTP {0}.</value>
+  </data>
+  <data name="wpsd.error.linkRefused" xml:space="preserve">
+    <value>The hotspot refused: {0}</value>
+  </data>
+  <data name="wpsd.error.network" xml:space="preserve">
+    <value>Couldn't reach the hotspot: {0}</value>
+  </data>
+  <data name="wpsd.error.noPassword" xml:space="preserve">
+    <value>No admin password: set it in Settings → Devices.</value>
+  </data>
+  <data name="wpsd.error.notFound" xml:space="preserve">
+    <value>The hotspot doesn't have this page (an older WPSD?).</value>
+  </data>
+  <data name="wpsd.error.unauthorized" xml:space="preserve">
+    <value>The hotspot refused the admin login. Check the user and password in Settings → Devices.</value>
+  </data>
+  <data name="wpsd.error.unexpectedReply" xml:space="preserve">
+    <value>The hotspot's reply wasn't understood.</value>
+  </data>
+  <data name="wpsd.error.ysfManagerUnavailable" xml:space="preserve">
+    <value>The hotspot's YSF Manager is off: turn on YSF and YSFGateway's remote commands in WPSD's configuration.</value>
+  </data>
+  <data name="wpsd.link" xml:space="preserve">
+    <value>Link</value>
+  </data>
+  <data name="wpsd.noHost" xml:space="preserve">
+    <value>No hotspot address: set it in Settings → Devices.</value>
+  </data>
+  <data name="wpsd.parrot" xml:space="preserve">
+    <value>Parrot</value>
+  </data>
+  <data name="wpsd.parrotHelp" xml:space="preserve">
+    <value>Link to YSF00001, which plays back what you send.</value>
+  </data>
+  <data name="wpsd.reflector" xml:space="preserve">
+    <value>Reflector</value>
+  </data>
+  <data name="wpsd.searchReflectors" xml:space="preserve">
+    <value>Search reflectors</value>
+  </data>
+  <data name="wpsd.status.actionDone" xml:space="preserve">
+    <value>{0}: done.</value>
+  </data>
+  <data name="wpsd.status.actionFailed" xml:space="preserve">
+    <value>{0} failed (exit status {1}).</value>
+  </data>
+  <data name="wpsd.status.actionNoReply" xml:space="preserve">
+    <value>{0} sent. The hotspot didn't answer, as expected while it restarts or shuts down.</value>
+  </data>
+  <data name="wpsd.status.linkSent" xml:space="preserve">
+    <value>Link to {0} sent.</value>
+  </data>
+  <data name="wpsd.status.unlinkSent" xml:space="preserve">
+    <value>Unlink sent.</value>
+  </data>
+  <data name="wpsd.system" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="wpsd.unlink" xml:space="preserve">
+    <value>Unlink</value>
+  </data>
+  <data name="wpsd.windowTitle" xml:space="preserve">
+    <value>WPSD Control Panel</value>
+  </data>
+  <data name="wpsd.working" xml:space="preserve">
+    <value>Working…</value>
+  </data>
+  <data name="integrated.link.locked" xml:space="preserve">
+    <value>Locked</value>
+  </data>
+  <data name="integrated.link.offset" xml:space="preserve">
+    <value>Offset</value>
+  </data>
+  <data name="integrated.link.free" xml:space="preserve">
+    <value>Free</value>
+  </data>
 </root>

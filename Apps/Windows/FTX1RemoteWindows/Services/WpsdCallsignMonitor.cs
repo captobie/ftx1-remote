@@ -58,6 +58,16 @@ public sealed class WpsdCallsignMonitor
         _ = RunLoopAsync(() => PollReflectorAsync(host, cts.Token), () => ReflectorInterval, cts.Token);
     }
 
+    /// Reads the reflector once now (the WPSD Control Panel after a link or
+    /// unlink), outside the 30 s cycle.
+    public void RefreshReflector()
+    {
+        if (_currentHost is { } host && _cts is { } cts)
+        {
+            _ = PollReflectorAsync(host, cts.Token);
+        }
+    }
+
     public void Stop()
     {
         if (_cts is null)

@@ -47,7 +47,7 @@ public sealed class KiwiRigLink
     /// The rig's (debounced) MAIN frequency and mode changed, or Follow was
     /// turned on: where the Kiwi should go.
     public FollowDecision Follow(int rigFrequencyHz, RigMode? rigMode, int kiwiFrequencyHz, KiwiSdrMode kiwiMode,
-                                 int maxFrequencyHz, double now)
+                                 int maxFrequencyHz, double now, int minFrequencyHz = 0)
     {
         if (Pending is { } pending)
         {
@@ -62,12 +62,12 @@ public sealed class KiwiRigLink
         {
             return new FollowDecision.NoRigFrequency();
         }
-        if (rigFrequencyHz > maxFrequencyHz)
+        if (rigFrequencyHz < minFrequencyHz || rigFrequencyHz > maxFrequencyHz)
         {
             return new FollowDecision.OutOfRange(rigFrequencyHz);
         }
         var mode = KiwiSdrModeExtensions.FromRigMode(rigMode);
-        var modeMatches = mode is null || mode == kiwiMode;
+        var modeMatches = mode is null || mode == kiwiMode || (mode == KiwiSdrMode.Fm && kiwiMode == KiwiSdrMode.Wfm);
         if (Same(rigFrequencyHz, kiwiFrequencyHz) && modeMatches)
         {
             return new FollowDecision.AlreadyThere();

@@ -567,13 +567,16 @@ public sealed class WebSdrWindow : Window
         {
             SetContent(_connectButton, "", Loc.S("common.connect"));
         }
-        _connectButton.IsEnabled = Model.IsConnected || (Models.KiwiSdrUrlBuilder.BaseUrl(draft) is not null && !_webViewFailed);
+        // An RTL-SDR (rtl_tcp://) needs no page, so no WebView2 either.
+        _connectButton.IsEnabled = Model.IsConnected
+            || (Services.LocalSdrModel.IsRtlHost(draft) ? Services.WebSdrFollowModel.IsConnectable(draft)
+                : Models.KiwiSdrUrlBuilder.BaseUrl(draft) is not null && !_webViewFailed);
 
         _suppressToggles = true;
         _followBox.IsChecked = Model.FollowRig;
         _tuneBox.IsChecked = Model.TuneRig;
         _muteOnTxBox.IsChecked = Model.MuteOnTransmit;
-        _viewBar.Visibility = Model.NativeAvailable ? Visibility.Visible : Visibility.Collapsed;
+        _viewBar.Visibility = Model.NativeAvailable && !Model.IsRtlHost ? Visibility.Visible : Visibility.Collapsed;
         var wantedItem = Model.PrefersNativeKiwi ? _nativeItem : _pageItem;
         if (_viewBar.SelectedItem != wantedItem)
         {

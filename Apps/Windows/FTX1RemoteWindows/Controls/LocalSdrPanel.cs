@@ -6,6 +6,7 @@ using FTX1RemoteWindows.Settings;
 using Microsoft.UI;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
@@ -27,6 +28,9 @@ public sealed class LocalSdrPanel : UserControl
 {
     public LocalSdrModel Model { get; }
 
+    /// The Integrated View draws its TX marker on it.
+    public KiwiWaterfallView Waterfall => _waterfall;
+
     private static readonly int[] Steps = [100, 1_000, 5_000];
 
     private readonly Grid _root = new() { RowSpacing = 10, Padding = new Thickness(14) };
@@ -47,7 +51,7 @@ public sealed class LocalSdrPanel : UserControl
     private readonly List<(KiwiSdrMode Mode, ToggleButton Button)> _modeButtons = [];
     /// The main window's meter size (280:120), on the analog face.
     private const double MeterWidth = 190;
-    private readonly SMeter _meter = new(isSub: false, receiveOnly: true, label: "MyKiwiSDR") { Width = MeterWidth };
+    private readonly SMeter _meter = new(isSub: false, receiveOnly: true, label: "SDR") { Width = MeterWidth };
     private readonly TextBlock _sUnitsText = new() { FontFamily = new FontFamily("Consolas"), FontSize = 20, FontWeight = Microsoft.UI.Text.FontWeights.Bold };
     private readonly TextBlock _dbmText = new() { FontFamily = new FontFamily("Consolas"), FontSize = 14 };
     private readonly TextBlock _overloadText = new() { Foreground = new SolidColorBrush(Colors.OrangeRed), VerticalAlignment = VerticalAlignment.Center };
@@ -58,6 +62,11 @@ public sealed class LocalSdrPanel : UserControl
     private readonly ToggleSwitch _tuneSwitch = new() { OnContent = Loc.S("localSdr.tuneRig"), OffContent = Loc.S("localSdr.tuneRig"), MinWidth = 0 };
     private readonly ToggleSwitch _muteTxSwitch = new() { OnContent = Loc.S("localSdr.muteOnTx"), OffContent = Loc.S("localSdr.muteOnTx"), MinWidth = 0 };
     private readonly TextBlock _rigLinkText = new() { FontSize = 12, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+    private readonly ComboBox _followSideBox = new() { MinWidth = 90, VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBlock _followedSideText = new() { FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
+    /// The Kiwi's receiver rows and the RTL-SDR's, shown by session kind.
+    private readonly List<FrameworkElement> _kiwiRows = [];
+    private readonly List<FrameworkElement> _rtlRows = [];
     private readonly TextBlock _statusText = new() { FontSize = 12, TextWrapping = TextWrapping.Wrap };
     private readonly Expander _receiverExpander = new() { Header = Loc.S("localSdr.receiver"), HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left };
     private readonly StackPanel _receiverPanel = new() { Spacing = 8 };
@@ -240,6 +249,7 @@ public sealed class LocalSdrPanel : UserControl
             row.Children.Add(group);
         }
         var modes = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+        // Every mode's button; WFM shows only for an RTL-SDR (Refresh).
         foreach (var mode in Enum.GetValues<KiwiSdrMode>())
         {
             var button = new ToggleButton { Content = mode.Label(), MinWidth = 52 };
@@ -332,10 +342,29 @@ public sealed class LocalSdrPanel : UserControl
     private FrameworkElement BuildRigLinkRow()
     {
         var row = new Grid { ColumnSpacing = 14 };
-        for (var i = 0; i < 5; i++)
+        for (var i = 0; i < 6; i++)
         {
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = i == 4 ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = i == 5 ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
         }
+        // Which receiver Follow/Tune rig use: Auto / MAIN / SUB.
+        var sideRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
+        _followSideBox.Items.Add(new ComboBoxItem { Content = Loc.S("localSdr.followSide.auto"), Tag = SdrFollowSide.Auto });
+        _followSideBox.Items.Add(new ComboBoxItem { Content = "MAIN", Tag = SdrFollowSide.Main });
+        _followSideBox.Items.Add(new ComboBoxItem { Content = "SUB", Tag = SdrFollowSide.Sub });
+        ToolTipService.SetToolTip(_followSideBox, Loc.S("localSdr.followSideHelp"));
+        AutomationProperties.SetName(_followSideBox, Loc.S("localSdr.followSide"));
+        _followSideBox.SelectionChanged += (_, _) =>
+        {
+            if (!_suppress && _followSideBox.SelectedItem is ComboBoxItem { Tag: SdrFollowSide side })
+            {
+                Model.FollowSide = side;
+            }
+        };
+        sideRow.Children.Add(_followSideBox);
+        sideRow.Children.Add(_followedSideText);
+        sideRow.Visibility = Model.LockedRigLink ? Visibility.Collapsed : Visibility.Visible;
+        Grid.SetColumn(sideRow, 4);
+        row.Children.Add(sideRow);
         ToolTipService.SetToolTip(_followWidthSwitch, Loc.S("localSdr.followRigWidthHelp"));
         _followWidthSwitch.Toggled += (_, _) => { if (!_suppress) { Model.SetFollowRigWidth(_followWidthSwitch.IsOn); } };
         ToolTipService.SetToolTip(_followSwitch, Loc.S("localSdr.followRigHelp"));
@@ -344,6 +373,12 @@ public sealed class LocalSdrPanel : UserControl
         _followSwitch.Toggled += (_, _) => { if (!_suppress) { Model.FollowRig = _followSwitch.IsOn; } };
         _tuneSwitch.Toggled += (_, _) => { if (!_suppress) { Model.TuneRig = _tuneSwitch.IsOn; } };
         _muteTxSwitch.Toggled += (_, _) => { if (!_suppress) { Model.MuteOnTransmit = _muteTxSwitch.IsOn; } };
+        // A locked link (the Integrated View) keeps Follow and Tune rig on itself.
+        if (Model.LockedRigLink)
+        {
+            _followSwitch.Visibility = Visibility.Collapsed;
+            _tuneSwitch.Visibility = Visibility.Collapsed;
+        }
         row.Children.Add(_followSwitch);
         Grid.SetColumn(_followWidthSwitch, 1);
         row.Children.Add(_followWidthSwitch);
@@ -351,7 +386,7 @@ public sealed class LocalSdrPanel : UserControl
         row.Children.Add(_tuneSwitch);
         Grid.SetColumn(_muteTxSwitch, 3);
         row.Children.Add(_muteTxSwitch);
-        Grid.SetColumn(_rigLinkText, 4);
+        Grid.SetColumn(_rigLinkText, 5);
         row.Children.Add(_rigLinkText);
         return row;
     }
@@ -384,6 +419,7 @@ public sealed class LocalSdrPanel : UserControl
             gain.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
         });
         _receiverPanel.Children.Add(agc);
+        _kiwiRows.Add(agc);
 
         // Noise blanker.
         var nb = Row();
@@ -417,6 +453,7 @@ public sealed class LocalSdrPanel : UserControl
             wild.Visibility = Model.Receiver.NoiseBlanker == KiwiNoiseBlanker.Wild ? Visibility.Visible : Visibility.Collapsed;
         });
         _receiverPanel.Children.Add(nb);
+        _kiwiRows.Add(nb);
 
         // Noise filter.
         var nr = Row();
@@ -453,6 +490,125 @@ public sealed class LocalSdrPanel : UserControl
             autonotch.IsChecked = Model.Receiver.Autonotch;
         });
         _receiverPanel.Children.Add(nr);
+        _kiwiRows.Add(nr);
+        BuildRtlRows();
+    }
+
+    /// An RTL-SDR's controls: tuner gain (auto or one of the R820T's steps),
+    /// frequency correction and the FM/WFM noise squelch.
+    private void BuildRtlRows()
+    {
+        var gains = RtlTcpProtocol.R820tGains;
+        var gainRow = Row();
+        var autoGain = new ToggleSwitch { OnContent = Loc.S("localSdr.receiver.rtlAutoGain"), OffContent = Loc.S("localSdr.receiver.rtlAutoGain"), MinWidth = 0 };
+        ToolTipService.SetToolTip(autoGain, Loc.S("localSdr.receiver.rtlAutoGainHelp"));
+        var gainBox = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        gainBox.Children.Add(new TextBlock { Text = Loc.S("localSdr.receiver.rtlGain"), VerticalAlignment = VerticalAlignment.Center });
+        var gainSlider = new Slider { Minimum = 0, Maximum = gains.Length - 1, StepFrequency = 1, Width = 180, VerticalAlignment = VerticalAlignment.Center };
+        AutomationProperties.SetName(gainSlider, Loc.S("localSdr.receiver.rtlGain"));
+        var gainText = new TextBlock { FontFamily = new FontFamily("Consolas"), MinWidth = 64, VerticalAlignment = VerticalAlignment.Center };
+        gainBox.Children.Add(gainSlider);
+        gainBox.Children.Add(gainText);
+        autoGain.Toggled += (_, _) =>
+        {
+            if (!_suppress)
+            {
+                Model.SetRtlGain(autoGain.IsOn ? null : AppSettings.LocalSdr.RtlGainTenthsDb is >= 0 and var saved ? saved : 297);
+            }
+        };
+        gainSlider.ValueChanged += (_, e) =>
+        {
+            var tenths = gains[Math.Clamp((int)Math.Round(e.NewValue), 0, gains.Length - 1)];
+            gainText.Text = (tenths / 10.0).ToString("0.0", CultureInfo.InvariantCulture) + " dB";
+            if (!_suppress)
+            {
+                Model.SetRtlGain(tenths);
+            }
+        };
+        gainRow.Children.Add(autoGain);
+        gainRow.Children.Add(gainBox);
+        _receiverRefreshers.Add(() =>
+        {
+            autoGain.IsOn = Model.RtlGainTenthsDb is null;
+            gainBox.Visibility = Model.RtlGainTenthsDb is null ? Visibility.Collapsed : Visibility.Visible;
+            if (Model.RtlGainTenthsDb is { } tenths)
+            {
+                var index = 0;
+                for (var i = 0; i < gains.Length; i++)
+                {
+                    if (Math.Abs(gains[i] - tenths) < Math.Abs(gains[index] - tenths))
+                    {
+                        index = i;
+                    }
+                }
+                gainSlider.Value = index;
+                gainText.Text = (gains[index] / 10.0).ToString("0.0", CultureInfo.InvariantCulture) + " dB";
+            }
+        });
+        _receiverPanel.Children.Add(gainRow);
+        _rtlRows.Add(gainRow);
+
+        var ppmRow = Row();
+        ppmRow.Children.Add(new TextBlock { Text = Loc.S("localSdr.receiver.rtlPPM"), VerticalAlignment = VerticalAlignment.Center });
+        var ppmBox = new NumberBox
+        {
+            Minimum = LocalSdrModel.RtlPpmRange.Min,
+            Maximum = LocalSdrModel.RtlPpmRange.Max,
+            SmallChange = 1,
+            LargeChange = 10,
+            SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Inline,
+            Width = 130,
+        };
+        ToolTipService.SetToolTip(ppmBox, Loc.S("localSdr.receiver.rtlPPMHelp"));
+        AutomationProperties.SetName(ppmBox, Loc.S("localSdr.receiver.rtlPPM"));
+        ppmBox.ValueChanged += (_, e) =>
+        {
+            if (!_suppress && !double.IsNaN(e.NewValue))
+            {
+                Model.RtlPpm = (int)Math.Round(e.NewValue);
+            }
+        };
+        ppmRow.Children.Add(ppmBox);
+        ppmRow.Children.Add(new TextBlock { Text = "ppm", VerticalAlignment = VerticalAlignment.Center });
+        _receiverRefreshers.Add(() => ppmBox.Value = Model.RtlPpm);
+        _receiverPanel.Children.Add(ppmRow);
+        _rtlRows.Add(ppmRow);
+
+        var squelchRow = Row();
+        squelchRow.Children.Add(new TextBlock { Text = Loc.S("localSdr.receiver.fmSquelch"), VerticalAlignment = VerticalAlignment.Center });
+        var squelch = new Slider { Minimum = 0, Maximum = 1, StepFrequency = 0.01, Width = 180, VerticalAlignment = VerticalAlignment.Center };
+        ToolTipService.SetToolTip(squelch, Loc.S("localSdr.receiver.fmSquelchHelp"));
+        AutomationProperties.SetName(squelch, Loc.S("localSdr.receiver.fmSquelch"));
+        var squelchText = new TextBlock { FontFamily = new FontFamily("Consolas"), MinWidth = 48, VerticalAlignment = VerticalAlignment.Center };
+        squelch.ValueChanged += (_, e) =>
+        {
+            squelchText.Text = e.NewValue <= 0 ? Loc.S("localSdr.receiver.squelchOff") : $"{e.NewValue * 100:0}%";
+            if (!_suppress)
+            {
+                Model.FmSquelch = e.NewValue;
+            }
+        };
+        squelchRow.Children.Add(squelch);
+        squelchRow.Children.Add(squelchText);
+        _receiverRefreshers.Add(() =>
+        {
+            squelch.Value = Model.FmSquelch;
+            squelchText.Text = Model.FmSquelch <= 0 ? Loc.S("localSdr.receiver.squelchOff") : $"{Model.FmSquelch * 100:0}%";
+        });
+        _receiverPanel.Children.Add(squelchRow);
+        _rtlRows.Add(squelchRow);
+
+        _receiverRefreshers.Add(() =>
+        {
+            foreach (var row in _kiwiRows)
+            {
+                row.Visibility = Model.IsRtl ? Visibility.Collapsed : Visibility.Visible;
+            }
+            foreach (var row in _rtlRows)
+            {
+                row.Visibility = Model.IsRtl ? Visibility.Visible : Visibility.Collapsed;
+            }
+        });
     }
 
     private static StackPanel Row() => new() { Orientation = Orientation.Horizontal, Spacing = 14 };
@@ -497,9 +653,11 @@ public sealed class LocalSdrPanel : UserControl
             {
                 _frequencyBox.Text = KHzText(Model.FrequencyHz);
             }
+            var available = Model.AvailableModes;
             foreach (var (mode, button) in _modeButtons)
             {
                 button.IsChecked = mode == Model.Mode;
+                button.Visibility = available.Contains(mode) ? Visibility.Visible : Visibility.Collapsed;
             }
 
             _zoomOutButton.IsEnabled = Model.CanZoomOut;
@@ -518,6 +676,13 @@ public sealed class LocalSdrPanel : UserControl
             _followWidthSwitch.IsEnabled = Model.FollowRig;
             _tuneSwitch.IsOn = Model.TuneRig;
             _muteTxSwitch.IsOn = Model.MuteOnTransmit;
+            foreach (var item in _followSideBox.Items.OfType<ComboBoxItem>().Where(i => (SdrFollowSide)i.Tag == Model.FollowSide))
+            {
+                _followSideBox.SelectedItem = item;
+            }
+            _followedSideText.Text = Model.FollowSide == SdrFollowSide.Auto && Model.IsConnected && Model.FollowedSide is { } followed
+                ? "→ " + (followed == Models.FilterSide.Main ? "MAIN" : "SUB")
+                : "";
             _rigLinkText.Text = RigLinkText();
             _rigLinkText.Foreground = Model.RigLinkNote is null
                 ? new SolidColorBrush(Colors.Gray)
@@ -632,14 +797,14 @@ public sealed class LocalSdrPanel : UserControl
         _frequencyBox.Text = KHzText(Model.FrequencyHz);
     }
 
-    private static string KHzText(int hz)
+    internal static string KHzText(int hz)
     {
         var text = (hz / 1000.0).ToString("F3", CultureInfo.InvariantCulture).TrimEnd('0');
         return text.EndsWith('.') ? text[..^1] : text;
     }
 
     /// "14.074.000" — frequencies never follow the locale.
-    private static string DottedHz(int hz) => hz.ToString("N0", CultureInfo.InvariantCulture).Replace(',', '.');
+    internal static string DottedHz(int hz) => hz.ToString("N0", CultureInfo.InvariantCulture).Replace(',', '.');
 
     private static string SpanText(double hz) => hz >= 1_000_000
         ? $"{(hz / 1e6).ToString(hz >= 10_000_000 ? "F0" : "F1", CultureInfo.InvariantCulture)} MHz"

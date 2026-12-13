@@ -3730,4 +3730,289 @@
   <data name="mainWindow.decodeFT4" xml:space="preserve">
     <value>Decodifica FT4 dall'audio MAIN o SUB dell'apparato, o da quello della finestra SDR</value>
   </data>
+  <data name="common.band" xml:space="preserve">
+    <value>Banda</value>
+  </data>
+  <data name="common.callsign" xml:space="preserve">
+    <value>Nominativo</value>
+  </data>
+  <data name="common.lastHeard" xml:space="preserve">
+    <value>Ultimo ascolto</value>
+  </data>
+  <data name="common.mode" xml:space="preserve">
+    <value>Modo</value>
+  </data>
+  <data name="common.source" xml:space="preserve">
+    <value>Sorgente</value>
+  </data>
+  <data name="integrated.button" xml:space="preserve">
+    <value>Integrata</value>
+  </data>
+  <data name="integrated.buttonHelp" xml:space="preserve">
+    <value>Vista integrata: il proprio KiwiSDR riceve, l'apparato trasmette</value>
+  </data>
+  <data name="integrated.connectHelp" xml:space="preserve">
+    <value>Connettersi al proprio KiwiSDR. Prima viene chiusa la sessione della finestra SDR.</value>
+  </data>
+  <data name="integrated.filter" xml:space="preserve">
+    <value>Filtro</value>
+  </data>
+  <data name="integrated.freeHelp" xml:space="preserve">
+    <value>Libero: sintonizzare muove solo la ricezione. Alt-clic o trascinare il marcatore TX (o girare la manopola dell’apparato) per spostare la trasmissione.</value>
+  </data>
+  <data name="integrated.kiwiAt" xml:space="preserve">
+    <value>KiwiSDR su {0}</value>
+  </data>
+  <data name="integrated.link" xml:space="preserve">
+    <value>Collegamento</value>
+  </data>
+  <data name="integrated.link.freeDetail" xml:space="preserve">
+    <value>Alt-clic o trascinare il marcatore TX per spostare TX</value>
+  </data>
+  <data name="integrated.link.lockedDetail" xml:space="preserve">
+    <value>TX segue RX</value>
+  </data>
+  <data name="integrated.link.mainOnly" xml:space="preserve">
+    <value>Il collegamento muove MAIN; l’apparato trasmette su SUB o split</value>
+  </data>
+  <data name="integrated.link.offsetDetail" xml:space="preserve">
+    <value>TX = RX + offset</value>
+  </data>
+  <data name="integrated.linkedHelp" xml:space="preserve">
+    <value>Bloccato: ricezione e trasmissione si muovono insieme. Sintonizzare il KiwiSDR sintonizza l’apparato, e la manopola dell’apparato sintonizza il KiwiSDR.</value>
+  </data>
+  <data name="integrated.offsetFieldHelp" xml:space="preserve">
+    <value>Offset di TX rispetto a RX in kHz, ad es. +1 o -0.5. Premere Invio.</value>
+  </data>
+  <data name="integrated.offsetHelp" xml:space="preserve">
+    <value>Offset: l’apparato trasmette a questa distanza dalla frequenza di ricezione, ed entrambe si muovono insieme. Alt-clic o trascinare il marcatore TX per cambiare l’offset.</value>
+  </data>
+  <data name="integrated.offsetKHz" xml:space="preserve">
+    <value>Offset</value>
+  </data>
+  <data name="integrated.openSettings" xml:space="preserve">
+    <value>Impostazioni…</value>
+  </data>
+  <data name="integrated.pttHelp" xml:space="preserve">
+    <value>Tenere premuto per trasmettere con l’apparato, o tenere premuta la barra spaziatrice.</value>
+  </data>
+  <data name="integrated.takenOver" xml:space="preserve">
+    <value>Disconnesso: la finestra SDR sta usando il KiwiSDR.</value>
+  </data>
+  <data name="integrated.title" xml:space="preserve">
+    <value>Vista integrata</value>
+  </data>
+  <data name="integrated.transmit" xml:space="preserve">
+    <value>Trasmissione</value>
+  </data>
+  <data name="integrated.txMain" xml:space="preserve">
+    <value>TX su MAIN</value>
+  </data>
+  <data name="integrated.txRefused.disconnected" xml:space="preserve">
+    <value>TX non può essere spostato: l’apparato non è collegato</value>
+  </data>
+  <data name="integrated.txRefused.memory" xml:space="preserve">
+    <value>TX non può essere spostato: il lato che trasmette è in modalità memoria</value>
+  </data>
+  <data name="integrated.txRefused.transmitting" xml:space="preserve">
+    <value>TX non può essere spostato durante la trasmissione</value>
+  </data>
+  <data name="integrated.txSettings" xml:space="preserve">
+    <value>Impostazioni di trasmissione</value>
+  </data>
+  <data name="integrated.txSplit" xml:space="preserve">
+    <value>TX split</value>
+  </data>
+  <data name="integrated.txSub" xml:space="preserve">
+    <value>TX su SUB</value>
+  </data>
+  <data name="integrated.txToRx" xml:space="preserve">
+    <value>TX = RX</value>
+  </data>
+  <data name="integrated.txToRxHelp" xml:space="preserve">
+    <value>Portare la frequenza di trasmissione dell’apparato su quella di ricezione.</value>
+  </data>
+  <data name="localSdr.followSide" xml:space="preserve">
+    <value>Ricevitore seguito</value>
+  </data>
+  <data name="localSdr.followSide.auto" xml:space="preserve">
+    <value>Auto</value>
+  </data>
+  <data name="localSdr.followSideHelp" xml:space="preserve">
+    <value>Quale ricevitore usano Segui l'apparato e Sintonizza l'apparato, e di quale si silenzia l'audio mentre suona l'SDR. Auto sceglie il ricevitore sintonizzato nella gamma dell'SDR, MAIN se lo sono entrambi.</value>
+  </data>
+  <data name="localSdr.receiver.fmSquelch" xml:space="preserve">
+    <value>Squelch FM</value>
+  </data>
+  <data name="localSdr.receiver.fmSquelchHelp" xml:space="preserve">
+    <value>Silenzia l'audio FM e WFM finché un segnale non riduce il rumore. Disattivato lascia passare tutto.</value>
+  </data>
+  <data name="localSdr.receiver.rtlAutoGain" xml:space="preserve">
+    <value>Guadagno automatico</value>
+  </data>
+  <data name="localSdr.receiver.rtlAutoGainHelp" xml:space="preserve">
+    <value>Il sintonizzatore regola da solo il guadagno. Disattivare per sceglierlo; abbassarlo se i segnali forti saturano il dongle.</value>
+  </data>
+  <data name="localSdr.receiver.rtlGain" xml:space="preserve">
+    <value>Guadagno sintonizzatore</value>
+  </data>
+  <data name="localSdr.receiver.rtlPPM" xml:space="preserve">
+    <value>Correzione di frequenza</value>
+  </data>
+  <data name="localSdr.receiver.rtlPPMHelp" xml:space="preserve">
+    <value>L'errore del quarzo della chiavetta in ppm. Sintonizzare un segnale di frequenza nota e regolare il valore finché non è sulla scala. Se un segnale appare sotto la sua frequenza reale, aumentarlo.</value>
+  </data>
+  <data name="localSdr.receiver.squelchOff" xml:space="preserve">
+    <value>Disattivato</value>
+  </data>
+  <data name="localSdr.rigLink.outOfTuningRange" xml:space="preserve">
+    <value>Non segue: l'apparato è su {0} MHz, fuori dai {1}–{2} MHz di questo ricevitore</value>
+  </data>
+  <data name="localSdr.rigLink.subNotReceiving" xml:space="preserve">
+    <value>SUB non è in ricezione (ricezione singola o split)</value>
+  </data>
+  <data name="rtlSDR.error.closed" xml:space="preserve">
+    <value>rtl_tcp ha chiuso la connessione</value>
+  </data>
+  <data name="rtlSDR.error.notRTLTCP" xml:space="preserve">
+    <value>Quell'indirizzo non è un server rtl_tcp</value>
+  </data>
+  <data name="settings.devices.rtlAddress" xml:space="preserve">
+    <value>Indirizzo rtl_tcp</value>
+  </data>
+  <data name="settings.devices.rtlHelp" xml:space="preserve">
+    <value>Un dongle RTL-SDR servito da rtl_tcp (porta 1234 se non indicata). Compare come «RTL-SDR» nei Preferiti della finestra SDR e si apre nella vista nativa. rtl_tcp serve un client alla volta: fermare qualsiasi altro programma che usa il dongle (OpenWebRX).</value>
+  </data>
+  <data name="settings.devices.rtlPPM" xml:space="preserve">
+    <value>Correzione di frequenza (ppm)</value>
+  </data>
+  <data name="settings.devices.wpsdAdminHelp" xml:space="preserve">
+    <value>L'accesso di amministratore della dashboard, usato dal Pannello di controllo WPSD per collegare i reflector e riavviare l'hotspot o i suoi servizi. La password è conservata in Gestione credenziali di Windows.</value>
+  </data>
+  <data name="settings.devices.wpsdAdminPassword" xml:space="preserve">
+    <value>Password di amministratore</value>
+  </data>
+  <data name="settings.devices.wpsdAdminUser" xml:space="preserve">
+    <value>Utente amministratore</value>
+  </data>
+  <data name="wpsd.action.reboot" xml:space="preserve">
+    <value>Riavvia</value>
+  </data>
+  <data name="wpsd.action.restartServices" xml:space="preserve">
+    <value>Riavvia servizi</value>
+  </data>
+  <data name="wpsd.action.shutdown" xml:space="preserve">
+    <value>Spegni</value>
+  </data>
+  <data name="wpsd.action.updateHostFiles" xml:space="preserve">
+    <value>Aggiorna file host</value>
+  </data>
+  <data name="wpsd.buttonHelp" xml:space="preserve">
+    <value>Pannello di controllo WPSD: collegamento al reflector, ultimi ascoltati e azioni di sistema dell'hotspot C4FM</value>
+  </data>
+  <data name="wpsd.col.duration" xml:space="preserve">
+    <value>Durata</value>
+  </data>
+  <data name="wpsd.col.loss" xml:space="preserve">
+    <value>Perdita</value>
+  </data>
+  <data name="wpsd.col.target" xml:space="preserve">
+    <value>Destinazione</value>
+  </data>
+  <data name="wpsd.col.time" xml:space="preserve">
+    <value>Ora (UTC)</value>
+  </data>
+  <data name="wpsd.confirm.reboot" xml:space="preserve">
+    <value>Riavviare l'hotspot? Resta fuori servizio finché non si riavvia.</value>
+  </data>
+  <data name="wpsd.confirm.restartServices" xml:space="preserve">
+    <value>Riavviare i servizi WPSD dell'hotspot? Smette di ritrasmettere per circa un minuto.</value>
+  </data>
+  <data name="wpsd.confirm.shutdown" xml:space="preserve">
+    <value>Spegnere l'hotspot? Per riaccenderlo, scollegare e ricollegare l'alimentazione.</value>
+  </data>
+  <data name="wpsd.confirm.updateHostFiles" xml:space="preserve">
+    <value>Scaricare sull'hotspot gli elenchi aggiornati di reflector e gruppi di conversazione? Può richiedere un paio di minuti.</value>
+  </data>
+  <data name="wpsd.currentLink" xml:space="preserve">
+    <value>Collegamento attuale</value>
+  </data>
+  <data name="wpsd.error.httpStatus" xml:space="preserve">
+    <value>L'hotspot ha risposto con HTTP {0}.</value>
+  </data>
+  <data name="wpsd.error.linkRefused" xml:space="preserve">
+    <value>L'hotspot ha rifiutato: {0}</value>
+  </data>
+  <data name="wpsd.error.network" xml:space="preserve">
+    <value>Impossibile raggiungere l'hotspot: {0}</value>
+  </data>
+  <data name="wpsd.error.noPassword" xml:space="preserve">
+    <value>Nessuna password di amministratore: impostarla in Impostazioni → Dispositivi.</value>
+  </data>
+  <data name="wpsd.error.notFound" xml:space="preserve">
+    <value>L'hotspot non ha questa pagina (una versione meno recente di WPSD?).</value>
+  </data>
+  <data name="wpsd.error.unauthorized" xml:space="preserve">
+    <value>L'hotspot ha rifiutato l'accesso di amministratore. Controllare utente e password in Impostazioni → Dispositivi.</value>
+  </data>
+  <data name="wpsd.error.unexpectedReply" xml:space="preserve">
+    <value>La risposta dell'hotspot non è stata compresa.</value>
+  </data>
+  <data name="wpsd.error.ysfManagerUnavailable" xml:space="preserve">
+    <value>Lo YSF Manager dell'hotspot è disattivato: attivare YSF e i comandi remoti di YSFGateway nella configurazione di WPSD.</value>
+  </data>
+  <data name="wpsd.link" xml:space="preserve">
+    <value>Collega</value>
+  </data>
+  <data name="wpsd.noHost" xml:space="preserve">
+    <value>Nessun indirizzo dell'hotspot: impostarlo in Impostazioni → Dispositivi.</value>
+  </data>
+  <data name="wpsd.parrot" xml:space="preserve">
+    <value>Parrot</value>
+  </data>
+  <data name="wpsd.parrotHelp" xml:space="preserve">
+    <value>Collegare a YSF00001, che ripete ciò che si trasmette.</value>
+  </data>
+  <data name="wpsd.reflector" xml:space="preserve">
+    <value>Reflector</value>
+  </data>
+  <data name="wpsd.searchReflectors" xml:space="preserve">
+    <value>Cerca reflector</value>
+  </data>
+  <data name="wpsd.status.actionDone" xml:space="preserve">
+    <value>{0}: fatto.</value>
+  </data>
+  <data name="wpsd.status.actionFailed" xml:space="preserve">
+    <value>{0} non riuscito (stato di uscita {1}).</value>
+  </data>
+  <data name="wpsd.status.actionNoReply" xml:space="preserve">
+    <value>{0} inviato. L'hotspot non ha risposto, come previsto durante il riavvio o lo spegnimento.</value>
+  </data>
+  <data name="wpsd.status.linkSent" xml:space="preserve">
+    <value>Collegamento a {0} inviato.</value>
+  </data>
+  <data name="wpsd.status.unlinkSent" xml:space="preserve">
+    <value>Scollegamento inviato.</value>
+  </data>
+  <data name="wpsd.system" xml:space="preserve">
+    <value>Sistema</value>
+  </data>
+  <data name="wpsd.unlink" xml:space="preserve">
+    <value>Scollega</value>
+  </data>
+  <data name="wpsd.windowTitle" xml:space="preserve">
+    <value>Pannello di controllo WPSD</value>
+  </data>
+  <data name="wpsd.working" xml:space="preserve">
+    <value>In corso…</value>
+  </data>
+  <data name="integrated.link.locked" xml:space="preserve">
+    <value>Bloccato</value>
+  </data>
+  <data name="integrated.link.offset" xml:space="preserve">
+    <value>Offset</value>
+  </data>
+  <data name="integrated.link.free" xml:space="preserve">
+    <value>Libero</value>
+  </data>
 </root>

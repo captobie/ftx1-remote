@@ -3,11 +3,6 @@ using FTX1RemoteWindows.Settings;
 
 namespace FTX1RemoteWindows.Services;
 
-/// What the WebSDR window needs to know about the rig: Main's frequency
-/// and mode (0 / null while not connected), PTT, and Memory mode (the rig
-/// rejects a VFO frequency set there).
-public readonly record struct RigSnapshot(long FrequencyHz, RigMode? Mode, bool Ptt, bool InMemoryMode);
-
 /// The WebSDR window's way back into MainWindow — the parts of the Mac's
 /// HubService that WebSDRFollowModel uses.
 public sealed class WebSdrRigLink
@@ -330,6 +325,10 @@ public sealed class WebSdrFollowModel
             {
                 return false;
             }
+            if (IsRtlHost)
+            {
+                return true;
+            }
             var known = KnownStation;
             var isKiwi = known?.Platform == SdrPlatform.KiwiSdr || LocalSdrModel.IsSavedHost(_hostPort);
             if (!isKiwi)
@@ -341,7 +340,16 @@ public sealed class WebSdrFollowModel
         }
     }
 
-    private bool NativeApplies => _prefersNativeKiwi && NativeAvailable;
+    private bool NativeApplies => NativeAvailable && (_prefersNativeKiwi || IsRtlHost);
+
+    /// The host is an RTL-SDR on rtl_tcp ("rtl_tcp://…"): native only, there's
+    /// no web page to show.
+    public bool IsRtlHost => LocalSdrModel.IsRtlHost(_hostPort);
+
+    /// Whether the window can connect to hostPort: a web address, or an
+    /// RTL-SDR's rtl_tcp:// one (native only).
+    public static bool IsConnectable(string hostPort) =>
+        KiwiSdrUrlBuilder.BaseUrl(hostPort) is not null || LocalSdrModel.IsRtlHost(hostPort);
 
     /// What's known about the current host: the pick, else a favorite.
     private WebSdrFavorite? KnownStation
@@ -355,10 +363,29 @@ public sealed class WebSdrFollowModel
 
     /// The current station's name (the directory's, a favorite's or the page
     /// title), else its host. The operator's own Kiwi is "MyKiwiSDR".
-    public string StationName => IsOwnKiwi ? OwnKiwiName : KnownStation?.Name ?? _hostPort;
+    public string StationName =>
+        OwnKiwi is { } kiwi && LocalSdrModel.IsSameHost(_hostPort, kiwi.HostPort) ? OwnKiwiName
+        : OwnRtl is { } rtl && LocalSdrModel.IsSameHost(_hostPort, rtl.HostPort) ? OwnRtlName
+        : KnownStation?.Name ?? _hostPort;
 
-    /// A product name, the same in every language.
+    /// Product names, the same in every language.
     public const string OwnKiwiName = "MyKiwiSDR";
+    public const string OwnRtlName = "RTL-SDR";
+
+    /// Settings → Devices' RTL-SDR as a favorite, pinned after the own Kiwi;
+    /// null without one.
+    public WebSdrFavorite? OwnRtl
+    {
+        get
+        {
+            if (Native is null)
+            {
+                return null;
+            }
+            var host = LocalSdrModel.SavedRtlHostPort;
+            return host.Length > 0 && LocalSdrModel.IsValidHost(host) ? WebSdrFavorite.Create(host, OwnRtlName) : null;
+        }
+    }
 
     /// The operator's own Kiwi (Settings → Devices, while its "pin" switch is
     /// on) as a favorite, pinned first in the Favorites menu; null without
@@ -380,12 +407,21 @@ public sealed class WebSdrFollowModel
 
     /// The Favorites menu: the own Kiwi first, then the saved ones (a saved
     /// copy of the own Kiwi's address left out).
-    public IReadOnlyList<WebSdrFavorite> MenuFavorites => OwnKiwi is { } own
-        ? [own, .. _favorites.Where(f => !LocalSdrModel.IsSameHost(f.HostPort, own.HostPort))]
-        : _favorites;
+    public IReadOnlyList<WebSdrFavorite> MenuFavorites
+    {
+        get
+        {
+            WebSdrFavorite[] pinned = new[] { OwnKiwi, OwnRtl }.OfType<WebSdrFavorite>().ToArray();
+            return pinned.Length == 0
+                ? _favorites
+                : [.. pinned, .. _favorites.Where(f => !pinned.Any(p => LocalSdrModel.IsSameHost(f.HostPort, p.HostPort)))];
+        }
+    }
 
-    /// The current host is the pinned own Kiwi (its star can't be toggled).
-    public bool IsOwnKiwi => OwnKiwi is { } own && LocalSdrModel.IsSameHost(_hostPort, own.HostPort);
+    /// The current host is the pinned own Kiwi or RTL-SDR (its star can't be
+    /// toggled).
+    public bool IsOwnKiwi => new[] { OwnKiwi, OwnRtl }.OfType<WebSdrFavorite>()
+        .Any(own => LocalSdrModel.IsSameHost(_hostPort, own.HostPort));
 
     private void StartNativeSession()
     {
@@ -1112,6 +1148,14 @@ public sealed class WebSdrFollowModel
     /// connected, or Follow off), so the user isn't staring at a blank view.
     private void Evaluate(bool forceHostPage = false)
     {
+        if (IsRtlHost && _hostPort.Length > 0)
+        {
+            // No page to build: an RTL-SDR is native only.
+            Status = IsConnected ? ""
+                : Loc.S("webSdrFollowModel.disconnected")
+                  + (_lastTunedDescription is null ? "" : Loc.F("webSdrFollowModel.lastTunedToX", _lastTunedDescription));
+            return;
+        }
         if (KiwiSdrUrlBuilder.BaseUrl(_hostPort) is not { } baseUrl)
         {
             Status = _hostPort.Length == 0

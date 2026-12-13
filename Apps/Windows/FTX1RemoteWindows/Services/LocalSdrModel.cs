@@ -13,14 +13,16 @@ public sealed class LocalSdrRigLink
     public required Func<RigSnapshot> Current { get; init; }
     /// Whether the rig link is up (the Mac's hub.connectionState).
     public required Func<bool> Connected { get; init; }
-    /// Main's frequency (null = unchanged) and mode (null = unchanged) — the
-    /// Mac's hub.send(.setFrequency/.setMode).
-    public required Action<long?, RigMode?> Tune { get; init; }
-    /// The Mac's HubService.setMainAudioOverride(.localSDR, …): mutes the
-    /// rig's Main playback while the Kiwi is audible.
-    public required Action<bool> SetAudioActive { get; init; }
-    /// MAIN's receive filter as a Kiwi passband, null if unknown (Follow width).
-    public required Func<KiwiPassband?> RigFilter { get; init; }
+    /// A receiver's frequency (null = unchanged) and mode (null = unchanged)
+    /// — the Mac's hub.send(.setFrequency/.setMode), or the Secondary ones
+    /// for SUB.
+    public required Action<FilterSide, long?, RigMode?> Tune { get; init; }
+    /// The Mac's setSDRAudible(_:source:side:): mutes that receiver's
+    /// playback while the SDR is audible.
+    public required Action<bool, FilterSide> SetAudioActive { get; init; }
+    /// A receiver's filter as a Kiwi passband, null if unknown or the filter
+    /// block is on the other side (Follow width).
+    public required Func<FilterSide, KiwiPassband?> RigFilter { get; init; }
     /// The CW and RTTY/PSK windows' MyKiwiSDR source (the Mac's hub.localSDRSource).
     public required LocalSdrAudioSource Source { get; init; }
 }
@@ -54,9 +56,12 @@ public sealed class LocalSdrModel
 
     /// The rig as the link sees it: MAIN's frequency and mode, and its filter
     /// as a Kiwi passband (null if unknown).
-    private readonly record struct RigTarget(int Frequency, RigMode? Mode, KiwiPassband? Filter);
+    private readonly record struct RigTarget(FilterSide Side, int Frequency, RigMode? Mode, KiwiPassband? Filter);
 
+    /// A Kiwi's range (the top grows to its reported bandwidth).
     public static readonly (int Min, int Max) FrequencyRange = (10_000, 30_000_000);
+    public static readonly (int Min, int Max) RtlFrequencyRange = (RtlSdrSession.MinFrequencyHz, RtlSdrSession.MaxFrequencyHz);
+    public static readonly (int Min, int Max) RtlPpmRange = (-200, 200);
     private static readonly TimeSpan RigSendInterval = TimeSpan.FromMilliseconds(100);
     private static readonly TimeSpan RetuneInterval = TimeSpan.FromMilliseconds(50);
     private static readonly TimeSpan ViewInterval = TimeSpan.FromMilliseconds(60);
@@ -66,8 +71,9 @@ public sealed class LocalSdrModel
     private readonly DispatcherQueue _dispatcher = DispatcherQueue.GetForCurrentThread();
     private readonly KiwiRigLink _link = new();
 
-    private KiwiSdrClient? _client;
-    private KiwiWaterfallClient? _waterfallClient;
+    private ISdrSoundStream? _client;
+    private ISdrWaterfallStream? _waterfallClient;
+    private RtlSdrSession? _rtlSession;
     private KiwiAudioPlayer? _player;
     private long _timestamp;
     private string _connectedHost = "";
@@ -86,7 +92,7 @@ public sealed class LocalSdrModel
     private DispatcherQueueTimer? _pendingExpiry;
     private int? _queuedRigFrequency;
     private RigMode? _queuedRigMode;
-    private RigTarget? _lastPushed;
+    private RigSnapshot? _lastPushed;
     private RigTarget? _rigTarget;
     private KiwiPlayoutAdjuster? _adjuster;
     private SdrAudioFileWriter? _recorder;
@@ -97,21 +103,168 @@ public sealed class LocalSdrModel
     private DateTime _lastMeterPublish = DateTime.MinValue;
     private int _session;
 
-    public LocalSdrModel(LocalSdrRigLink rig)
+    /// lockedRigLink: Follow and Tune rig stay on and aren't saved, and the
+    /// followed receiver is MAIN (the Integrated View transmits on MAIN).
+    public LocalSdrModel(LocalSdrRigLink rig, bool lockedRigLink = false)
     {
         _rig = rig;
+        LockedRigLink = lockedRigLink;
         var saved = AppSettings.LocalSdr;
         FrequencyHz = saved.FrequencyHz is var f && f >= FrequencyRange.Min && f <= FrequencyRange.Max ? f : 14_074_000;
         Mode = KiwiSdrModeExtensions.FromRawValue(saved.Mode) ?? KiwiSdrMode.Usb;
+        if (Mode == KiwiSdrMode.Wfm)
+        {
+            Mode = KiwiSdrMode.Fm;
+        }
         Passband = SavedPassband(Mode);
         _volume = Math.Clamp(saved.Volume, 0, 1);
         IsMuted = saved.Muted;
         Receiver = saved.Receiver.Clamped();
         _preferredZoom = saved.WaterfallZoom;
         _followRigWidth = saved.FollowRigWidth;
-        FollowRig = saved.FollowRig;
-        TuneRig = saved.TuneRig;
-        MuteOnTransmit = saved.MuteOnTransmit;
+        _followRig = lockedRigLink || saved.FollowRig;
+        _tuneRig = lockedRigLink || saved.TuneRig;
+        _followSide = lockedRigLink ? SdrFollowSide.Main : SdrFollowSideExtensions.FromRawValue(saved.FollowSide);
+        _muteOnTransmit = saved.MuteOnTransmit;
+        RtlGainTenthsDb = saved.RtlGainTenthsDb < 0 ? null : saved.RtlGainTenthsDb;
+        _fmSquelch = Math.Clamp(saved.RtlFmSquelch, 0, 1);
+        _rtlPpm = Math.Clamp(saved.RtlPpm, RtlPpmRange.Min, RtlPpmRange.Max);
+    }
+
+    public bool LockedRigLink { get; }
+
+    private static LocalSdrModel? s_activeSession;
+
+    /// Another model's Connect closed this one's session.
+    public event Action? TakenOver;
+
+    /// The session (or the last one) is an RTL-SDR on rtl_tcp, not a Kiwi.
+    public bool IsRtl { get; private set; }
+    /// The RTL-SDR's tuner gain, tenths of a dB; null = automatic.
+    public int? RtlGainTenthsDb { get; private set; }
+
+    private double _fmSquelch;
+    /// The RTL-SDR's FM/WFM noise squelch, 0 (always open) … 1, saved and
+    /// applied at once.
+    public double FmSquelch
+    {
+        get => _fmSquelch;
+        set
+        {
+            var clamped = Math.Clamp(value, 0, 1);
+            if (clamped == _fmSquelch)
+            {
+                return;
+            }
+            _fmSquelch = clamped;
+            AppSettings.LocalSdr.RtlFmSquelch = clamped;
+            AppSettings.SaveLocalSdr();
+            _rtlSession?.SetSquelch(clamped);
+        }
+    }
+
+    private int _rtlPpm;
+    /// The RTL-SDR's frequency correction, ppm (the dongle's crystal error;
+    /// a signal shown below its real frequency needs a positive value).
+    public int RtlPpm
+    {
+        get => _rtlPpm;
+        set
+        {
+            var clamped = Math.Clamp(value, RtlPpmRange.Min, RtlPpmRange.Max);
+            if (clamped == _rtlPpm)
+            {
+                return;
+            }
+            _rtlPpm = clamped;
+            AppSettings.LocalSdr.RtlPpm = clamped;
+            AppSettings.SaveLocalSdr();
+            _rtlSession?.SetPpm(clamped);
+            Changed?.Invoke();
+        }
+    }
+
+    /// Settings → Devices saved: an open session picks up the new ppm.
+    public void ReloadSettings()
+    {
+        var saved = Math.Clamp(AppSettings.LocalSdr.RtlPpm, RtlPpmRange.Min, RtlPpmRange.Max);
+        if (saved != _rtlPpm)
+        {
+            RtlPpm = saved;
+        }
+    }
+
+    /// The RTL-SDR's tuner gain (null = automatic), saved and sent at once.
+    public void SetRtlGain(int? tenthsDb)
+    {
+        if (tenthsDb == RtlGainTenthsDb)
+        {
+            return;
+        }
+        RtlGainTenthsDb = tenthsDb;
+        AppSettings.LocalSdr.RtlGainTenthsDb = tenthsDb ?? -1;
+        AppSettings.SaveLocalSdr();
+        _rtlSession?.SetGain(tenthsDb);
+        Changed?.Invoke();
+    }
+
+    /// The modes the connected receiver can demodulate (WFM: an RTL-SDR).
+    public IReadOnlyList<KiwiSdrMode> AvailableModes => KiwiSdrModeExtensions.Modes(IsRtl);
+
+    private SdrFollowSide _followSide;
+    /// Which receiver Follow, Tune rig, Follow width and the rig-audio mute
+    /// use (Auto: the one tuned inside this SDR's range).
+    public SdrFollowSide FollowSide
+    {
+        get => _followSide;
+        set
+        {
+            if (_followSide == value)
+            {
+                return;
+            }
+            _followSide = value;
+            if (!LockedRigLink)
+            {
+                AppSettings.LocalSdr.FollowSide = value.RawValue();
+                AppSettings.SaveLocalSdr();
+            }
+            if (IsConnected)
+            {
+                RigChanged();
+            }
+            Changed?.Invoke();
+        }
+    }
+
+    /// The receiver being followed now (FollowSide resolved against the rig;
+    /// null when SUB was picked and isn't receiving).
+    public FilterSide? FollowedSide { get; private set; } = FilterSide.Main;
+
+    /// The rig's frequency minus the SDR's (the Integrated View's Offset
+    /// link): Follow puts the SDR at rig − offset, Tune rig sends SDR + offset.
+    public int RigOffsetHz { get; private set; }
+
+    /// A new offset. With Tune rig on and the session open, the rig moves to
+    /// the SDR's dial + the new offset (the SDR stays); otherwise only the
+    /// offset changes, and Follow applies it from the next rig change.
+    public void SetRigOffset(int hz)
+    {
+        if (hz == RigOffsetHz)
+        {
+            return;
+        }
+        RigOffsetHz = hz;
+        _link.Reset();
+        WindowTuned();
+    }
+
+    /// For the Integrated View's Free link: Follow and Tune rig off/on
+    /// without saving (a locked model never saves them).
+    public void SetLinkEnabled(bool follow, bool tune)
+    {
+        TuneRig = tune;
+        FollowRig = follow;
     }
 
     // MARK: State
@@ -174,7 +327,26 @@ public sealed class LocalSdrModel
     /// The same Kiwi (KiwiProtocol.IsSameHost).
     public static bool IsSameHost(string a, string b) => KiwiProtocol.IsSameHost(a, b);
 
-    public static bool IsValidHost(string hostPort) => KiwiProtocol.SoundUrl(hostPort.Trim(), 0) is not null;
+    public static bool IsValidHost(string hostPort) =>
+        IsRtlHost(hostPort) ? RtlTcpProtocol.Endpoint(hostPort) is not null
+                            : KiwiProtocol.SoundUrl(hostPort.Trim(), 0) is not null;
+
+    /// An "rtl_tcp://…" address: an RTL-SDR, not a Kiwi.
+    public static bool IsRtlHost(string hostPort) => RtlTcpProtocol.IsRtlHost(hostPort);
+
+    /// Settings → Devices' RTL-SDR as an "rtl_tcp://" address, or "".
+    public static string SavedRtlHostPort
+    {
+        get
+        {
+            var host = AppSettings.LocalSdr.RtlHost.Trim();
+            if (host.Length == 0)
+            {
+                return "";
+            }
+            return IsRtlHost(host) ? host : RtlTcpProtocol.Scheme + host;
+        }
+    }
 
     private double _volume;
     public double Volume
@@ -201,8 +373,11 @@ public sealed class LocalSdrModel
                 return;
             }
             _followRig = value;
-            AppSettings.LocalSdr.FollowRig = value;
-            AppSettings.SaveLocalSdr();
+            if (!LockedRigLink)
+            {
+                AppSettings.LocalSdr.FollowRig = value;
+                AppSettings.SaveLocalSdr();
+            }
             if (value && _rigTarget is { } target)
             {
                 Follow(target);
@@ -238,8 +413,11 @@ public sealed class LocalSdrModel
                 return;
             }
             _tuneRig = value;
-            AppSettings.LocalSdr.TuneRig = value;
-            AppSettings.SaveLocalSdr();
+            if (!LockedRigLink)
+            {
+                AppSettings.LocalSdr.TuneRig = value;
+                AppSettings.SaveLocalSdr();
+            }
             if (!value)
             {
                 CancelRigSend();
@@ -284,6 +462,15 @@ public sealed class LocalSdrModel
         {
             return;
         }
+        // One native session at a time (the SDR window's and the Integrated
+        // View's): both play the SDR, mute MAIN and feed the decoders, and
+        // each would take a Kiwi channel — the Mac's KiwiSessionArbiter.
+        if (s_activeSession is { } other && !ReferenceEquals(other, this) && other.IsConnected)
+        {
+            other.Disconnect();
+            other.TakenOver?.Invoke();
+        }
+        s_activeSession = this;
         CloseSession();
         var hostPort = rawHostPort.Trim();
         if (!IsValidHost(hostPort))
@@ -293,6 +480,24 @@ public sealed class LocalSdrModel
         }
         State = ConnectionState.Disconnected;
         Error = null;
+        if (IsRtlHost(hostPort))
+        {
+            ++_session;
+            StartRtlSession(hostPort);
+            return;
+        }
+        IsRtl = false;
+        if (Mode == KiwiSdrMode.Wfm)
+        {
+            // A Kiwi has no wide FM.
+            Mode = KiwiSdrMode.Fm;
+            Passband = SavedPassband(KiwiSdrMode.Fm);
+        }
+        if (FrequencyHz < FrequencyRange.Min || FrequencyHz > FrequencyRange.Max)
+        {
+            var savedHz = AppSettings.LocalSdr.FrequencyHz;
+            FrequencyHz = savedHz >= FrequencyRange.Min && savedHz <= FrequencyRange.Max ? savedHz : 14_074_000;
+        }
         if (!IsSavedHost(hostPort))
         {
             ++_session;
@@ -315,19 +520,7 @@ public sealed class LocalSdrModel
 
     private void StartSession(string hostPort, string password)
     {
-        // Start where the rig is, so the first tune is already right.
-        if (FollowRig && _rig.Connected())
-        {
-            var target = ReadRigTarget();
-            _rigTarget = target;
-            if (_link.Follow(target.Frequency, target.Mode, FrequencyHz, Mode, MaxFrequencyHz, Now)
-                is KiwiRigLink.FollowDecision.Tune tune)
-            {
-                ApplyTuning(tune.FrequencyHz, tune.Mode);
-            }
-            ApplyRigWidth(target);
-        }
-        _isTransmitting = _rig.Current().Ptt;
+        PrepareSession();
         _timestamp = KiwiProtocol.TimestampNow();
         _connectedHost = hostPort;
         _passwordInUse = password;
@@ -338,6 +531,46 @@ public sealed class LocalSdrModel
         Changed?.Invoke();
         _ = PumpAsync(client, _session);
         client.Start();
+    }
+
+    /// An RTL-SDR on rtl_tcp: the same session shape, with the IQ
+    /// demodulated here (RtlSdrSession).
+    private void StartRtlSession(string hostPort)
+    {
+        IsRtl = true;
+        if (FrequencyHz < RtlFrequencyRange.Min || FrequencyHz > RtlFrequencyRange.Max)
+        {
+            var savedHz = AppSettings.LocalSdr.RtlFrequencyHz;
+            FrequencyHz = savedHz >= RtlFrequencyRange.Min && savedHz <= RtlFrequencyRange.Max ? savedHz : 145_000_000;
+        }
+        PrepareSession();
+        _timestamp = KiwiProtocol.TimestampNow();
+        _connectedHost = hostPort;
+        _passwordInUse = "";
+        var session = new RtlSdrSession(hostPort, CurrentTuning, RtlGainTenthsDb, RtlPpm, FmSquelch);
+        _rtlSession = session;
+        _client = session.Sound;
+        State = ConnectionState.Connecting;
+        Changed?.Invoke();
+        _ = PumpAsync(session.Sound, _session);
+        session.Sound.Start();
+    }
+
+    /// The rig link for a new session (either kind): start where the rig is,
+    /// so the first tune is already right.
+    private void PrepareSession()
+    {
+        if (FollowRig && _rig.Connected() && TargetFor(_rig.Current()) is { } target)
+        {
+            _rigTarget = target;
+            if (_link.Follow(RigAsSdr(target), target.Mode, FrequencyHz, Mode, MaxFrequencyHz, Now, MinFrequencyHz)
+                is KiwiRigLink.FollowDecision.Tune tune)
+            {
+                ApplyTuning(tune.FrequencyHz, tune.Mode);
+            }
+            ApplyRigWidth(target);
+        }
+        _isTransmitting = _rig.Current().Ptt;
     }
 
     public void Disconnect()
@@ -363,6 +596,7 @@ public sealed class LocalSdrModel
         StopRigLink();
         _client?.Stop();
         _client = null;
+        _rtlSession = null;
         CancelTimer(ref _retuneTimer);
         CancelTimer(ref _receiverTimer);
         StopWaterfall();
@@ -372,7 +606,7 @@ public sealed class LocalSdrModel
         UpdateMainAudio();
     }
 
-    private async Task PumpAsync(KiwiSdrClient client, int session)
+    private async Task PumpAsync(ISdrSoundStream client, int session)
     {
         try
         {
@@ -396,7 +630,7 @@ public sealed class LocalSdrModel
         switch (kiwiEvent)
         {
             case KiwiSdrEvent.Ready ready:
-                AppLog.Write($"kiwisdr: connected, audio at {ready.SampleRate} Hz");
+                AppLog.Write($"{(IsRtl ? "rtlsdr" : "kiwisdr")}: connected, audio at {ready.SampleRate} Hz");
                 SampleRate = ready.SampleRate;
                 _audioSampleRate = ready.SampleRate;
                 State = ConnectionState.Connected;
@@ -436,6 +670,7 @@ public sealed class LocalSdrModel
                 break;
             case KiwiSdrEvent.Closed closed:
                 _client = null;
+                _rtlSession = null;
                 CancelTimer(ref _retuneTimer);
                 CancelTimer(ref _receiverTimer);
                 EndAudioSession();
@@ -478,14 +713,18 @@ public sealed class LocalSdrModel
     private KiwiTuning CurrentTuning =>
         new(FrequencyHz, Mode, Passband.Low, Passband.High, Passband.CwShiftHz);
 
-    /// The Kiwi's reported bandwidth (30 MHz until the waterfall says).
-    public int MaxFrequencyHz => (int)Geometry.BandwidthHz;
+    /// The Kiwi's reported bandwidth (30 MHz until the waterfall says), or
+    /// the RTL-SDR tuner's top.
+    public int MaxFrequencyHz => IsRtl ? RtlFrequencyRange.Max : (int)Geometry.BandwidthHz;
+
+    /// 10 kHz for a Kiwi, the tuner's bottom for an RTL-SDR.
+    public int MinFrequencyHz => IsRtl ? RtlFrequencyRange.Min : FrequencyRange.Min;
 
     /// A frequency the window tuned to (entry, steppers). Clamped to the
-    /// Kiwi's range (from 10 kHz).
+    /// receiver's range.
     public void SetFrequency(int hz)
     {
-        var clamped = Math.Min(Math.Max(hz, FrequencyRange.Min), MaxFrequencyHz);
+        var clamped = Math.Min(Math.Max(hz, MinFrequencyHz), MaxFrequencyHz);
         if (clamped == FrequencyHz)
         {
             return;
@@ -512,7 +751,7 @@ public sealed class LocalSdrModel
     /// follows with Tune rig on.
     public void TuneToSpot(int hz, KiwiSdrMode? mode)
     {
-        var clamped = Math.Min(Math.Max(hz, FrequencyRange.Min), MaxFrequencyHz);
+        var clamped = Math.Min(Math.Max(hz, MinFrequencyHz), MaxFrequencyHz);
         KiwiSdrMode? changeMode = mode is { } m && m != Mode ? m : null;
         if (clamped == FrequencyHz && changeMode is null)
         {
@@ -554,7 +793,14 @@ public sealed class LocalSdrModel
         if (frequencyHz is { } hz && hz != FrequencyHz)
         {
             FrequencyHz = hz;
-            AppSettings.LocalSdr.FrequencyHz = hz;
+            if (IsRtl)
+            {
+                AppSettings.LocalSdr.RtlFrequencyHz = hz;
+            }
+            else
+            {
+                AppSettings.LocalSdr.FrequencyHz = hz;
+            }
             _rig.Source.FrequencyChanged(hz);
             changed = true;
         }
@@ -562,7 +808,10 @@ public sealed class LocalSdrModel
         {
             Mode = newMode;
             Passband = RigBand(_rigTarget, newMode) ?? SavedPassband(newMode);
-            AppSettings.LocalSdr.Mode = newMode.RawValue();
+            if (newMode != KiwiSdrMode.Wfm || IsRtl)
+            {
+                AppSettings.LocalSdr.Mode = newMode.RawValue();
+            }
             changed = true;
         }
         if (!changed)
@@ -703,19 +952,29 @@ public sealed class LocalSdrModel
         UpdateMainAudio();
     }
 
-    private bool _mainOverrideActive;
+    /// The receiver whose playback this SDR has muted, null if none.
+    private FilterSide? _mutedSide;
 
-    /// While the Kiwi is audible (connected, not muted here), the rig's Main
-    /// playback is muted, and given back once it isn't.
+    /// While the SDR is audible (connected, not muted here), the followed
+    /// receiver's playback is muted, and given back once it isn't or another
+    /// receiver is followed.
     private void UpdateMainAudio()
     {
         var audible = State == ConnectionState.Connected && !IsMuted;
-        if (audible == _mainOverrideActive)
+        FilterSide? want = audible ? FollowedSide ?? FilterSide.Main : null;
+        if (want == _mutedSide)
         {
             return;
         }
-        _mainOverrideActive = audible;
-        _rig.SetAudioActive(audible);
+        if (_mutedSide is { } old)
+        {
+            _rig.SetAudioActive(false, old);
+        }
+        _mutedSide = want;
+        if (want is { } side)
+        {
+            _rig.SetAudioActive(true, side);
+        }
     }
 
     // MARK: Follow width
@@ -904,7 +1163,7 @@ public sealed class LocalSdrModel
             _isTransmitting = snapshot.Ptt;
             ApplyVolume();
         }
-        var pushed = ReadRigTarget();
+        var pushed = snapshot;
         if (_lastPushed == pushed)
         {
             return;
@@ -914,8 +1173,7 @@ public sealed class LocalSdrModel
         _followTimer = OneShot(FollowDebounce, () =>
         {
             _followTimer = null;
-            _rigTarget = pushed;
-            Follow(pushed);
+            RigChanged();
         });
     }
 
@@ -923,8 +1181,8 @@ public sealed class LocalSdrModel
     {
         var snapshot = _rig.Current();
         _isTransmitting = snapshot.Ptt;
-        _lastPushed = ReadRigTarget();
-        _rigTarget = _lastPushed;
+        _lastPushed = snapshot;
+        _rigTarget = TargetFor(snapshot);
         ApplyVolume();
     }
 
@@ -946,11 +1204,59 @@ public sealed class LocalSdrModel
         ApplyVolume();
     }
 
-    private RigTarget ReadRigTarget()
+    /// The followed receiver's target (updating FollowedSide and the
+    /// rig-audio mute when the side changes), null when SUB was picked and
+    /// isn't receiving.
+    private RigTarget? TargetFor(RigSnapshot rig)
     {
-        var snapshot = _rig.Current();
-        return new RigTarget((int)snapshot.FrequencyHz, snapshot.Mode, _rig.RigFilter());
+        var side = FollowSide.Resolved(rig, MinFrequencyHz, MaxFrequencyHz);
+        if (side != FollowedSide)
+        {
+            FollowedSide = side;
+            _link.Reset();
+            ApplyVolume();
+            Changed?.Invoke();
+        }
+        return side is { } s
+            ? new RigTarget(s, (int)rig.ReceiverFrequencyHz(s), rig.ReceiverMode(s), _rig.RigFilter(s))
+            : null;
     }
+
+    /// The rig's frequency in the SDR's terms (the offset taken off).
+    private int RigAsSdr(RigTarget target) => target.Frequency > 0 ? target.Frequency - RigOffsetHz : 0;
+
+    /// A (debounced) rig change, or a new follow side: follow it if what's
+    /// followed changed.
+    private void RigChanged()
+    {
+        var rig = _rig.Current();
+        if (TargetFor(rig) is not { } target)
+        {
+            _rigTarget = null;
+            // Only when the rig says so: before its first read SUB just has
+            // no frequency yet.
+            if (FollowRig && IsConnected && (rig.SingleReceive == true || rig.SplitEnabled == true))
+            {
+                RigLinkNote = Loc.S("localSdr.rigLink.subNotReceiving");
+                Changed?.Invoke();
+            }
+            else if (RigLinkNote is not null)
+            {
+                RigLinkNote = null;
+                Changed?.Invoke();
+            }
+            return;
+        }
+        if (_rigTarget == target)
+        {
+            return;
+        }
+        _rigTarget = target;
+        Follow(target);
+    }
+
+    private static string Mhz(double hz, int digits) =>
+        (hz / 1e6).ToString("F" + digits, System.Globalization.CultureInfo.InvariantCulture);
 
     private void Follow(RigTarget target)
     {
@@ -958,7 +1264,7 @@ public sealed class LocalSdrModel
         {
             return;
         }
-        switch (_link.Follow(target.Frequency, target.Mode, FrequencyHz, Mode, MaxFrequencyHz, Now))
+        switch (_link.Follow(RigAsSdr(target), target.Mode, FrequencyHz, Mode, MaxFrequencyHz, Now, MinFrequencyHz))
         {
             case KiwiRigLink.FollowDecision.Tune tune:
                 AppLog.Write($"kiwisdr: rig link: follow → Kiwi {tune.FrequencyHz} Hz {tune.Mode?.Label() ?? "-"}");
@@ -975,9 +1281,9 @@ public sealed class LocalSdrModel
                 ApplyRigWidth(target);
                 break;
             case KiwiRigLink.FollowDecision.OutOfRange range:
-                RigLinkNote = Loc.F("localSdr.rigLink.outOfRange",
-                                    (range.FrequencyHz / 1e6).ToString("F3", System.Globalization.CultureInfo.InvariantCulture),
-                                    (MaxFrequencyHz / 1e6).ToString("F0", System.Globalization.CultureInfo.InvariantCulture));
+                RigLinkNote = IsRtl
+                    ? Loc.F("localSdr.rigLink.outOfTuningRange", Mhz(range.FrequencyHz, 3), Mhz(MinFrequencyHz, 0), Mhz(MaxFrequencyHz, 0))
+                    : Loc.F("localSdr.rigLink.outOfRange", Mhz(range.FrequencyHz, 3), Mhz(MaxFrequencyHz, 0));
                 Changed?.Invoke();
                 break;
         }
@@ -986,13 +1292,16 @@ public sealed class LocalSdrModel
     private KiwiRigSnapshot RigSnapshotNow()
     {
         var rig = _rig.Current();
-        return new KiwiRigSnapshot(_rig.Connected(), rig.Ptt, rig.InMemoryMode, (int)rig.FrequencyHz, rig.Mode);
+        var side = FollowedSide ?? FilterSide.Main;
+        var hz = (int)rig.ReceiverFrequencyHz(side);
+        return new KiwiRigSnapshot(_rig.Connected(), rig.Ptt, rig.ReceiverInMemoryMode(side),
+                                   hz > 0 ? hz - RigOffsetHz : 0, rig.ReceiverMode(side));
     }
 
     /// A tune made in the window: to the rig too, if Tune rig is on.
     private void WindowTuned()
     {
-        if (!TuneRig || !IsConnected)
+        if (!TuneRig || !IsConnected || FollowedSide is null)
         {
             return;
         }
@@ -1066,7 +1375,11 @@ public sealed class LocalSdrModel
             RigLinkNote = null;
             Changed?.Invoke();
         }
-        _rig.Tune(hz, mode);
+        if (FollowedSide is not { } side)
+        {
+            return;
+        }
+        _rig.Tune(side, hz is { } h ? h + RigOffsetHz : null, mode);
     }
 
     private void CancelRigSend()
@@ -1107,12 +1420,14 @@ public sealed class LocalSdrModel
     private double PassbandCentreHz => (PassbandHz.Low + PassbandHz.High) / 2;
 
     public bool CanZoomIn => (View?.Zoom ?? int.MaxValue) < Geometry.ZoomMax;
-    public bool CanZoomOut => (View?.Zoom ?? 0) > 0;
+    public bool CanZoomOut => (View?.Zoom ?? 0) > Geometry.ZoomMin;
 
     private void StartWaterfall()
     {
         StopWaterfall();
-        var client = new KiwiWaterfallClient(_connectedHost, _passwordInUse, _timestamp, _identUser);
+        ISdrWaterfallStream client = _rtlSession is { } rtl
+            ? rtl.MakeWaterfall()
+            : new KiwiWaterfallClient(_connectedHost, _passwordInUse, _timestamp, _identUser);
         _waterfallClient = client;
         Waterfall = WaterfallState.Connecting;
         ResetPicture();
@@ -1130,7 +1445,7 @@ public sealed class LocalSdrModel
         ResetPicture();
     }
 
-    private async Task PumpWaterfallAsync(KiwiWaterfallClient client, int session)
+    private async Task PumpWaterfallAsync(ISdrWaterfallStream client, int session)
     {
         try
         {

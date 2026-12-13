@@ -53,6 +53,7 @@
     <!-- Wavelog: the API client, the tune request parsing and the tune listener. -->
     <Compile Include="..\FTX1RemoteWindows\Services\Wavelog.cs" Link="Linked\Wavelog.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\WpsdPages.cs" Link="Linked\WpsdPages.cs" />
+    <Compile Include="..\FTX1RemoteWindows\Services\WpsdControl.cs" Link="Linked\WpsdControl.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\WavelogTuneRequest.cs" Link="Linked\WavelogTuneRequest.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\WavelogTuneListener.cs" Link="Linked\WavelogTuneListener.cs" />
     <Compile Include="..\FTX1RemoteWindows\Models\LoggedQso.cs" Link="Linked\LoggedQso.cs" />
@@ -71,6 +72,9 @@
     <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiReceiverSettings.cs" Link="Linked\KiwiReceiverSettings.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiPassband.cs" Link="Linked\KiwiPassband.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiRigLink.cs" Link="Linked\KiwiRigLink.cs" />
+    <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\SdrFollowSide.cs" Link="Linked\SdrFollowSide.cs" />
+    <Compile Include="..\FTX1RemoteWindows\Services\RtlSdr\RtlSdrDsp.cs" Link="Linked\RtlSdrDsp.cs" />
+    <Compile Include="..\FTX1RemoteWindows\Services\RtlSdr\RtlSdrSession.cs" Link="Linked\RtlSdrSession.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiWaterfall.cs" Link="Linked\KiwiWaterfall.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiPanadapter.cs" Link="Linked\KiwiPanadapter.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiClients.cs" Link="Linked\KiwiClients.cs" />

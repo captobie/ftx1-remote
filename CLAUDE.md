@@ -3191,7 +3191,13 @@ decisions: no live log (WPSD keeps the log offset in its shared session).
   `WPSDCallsignMonitor.refreshReflector`). The window never observes
   `HubService`. Explicit actions only; nothing is sent on open except the
   two reads.
-- Not yet: the system actions on the real hotspot; Windows and iPad.
+- Not yet: the system actions on the real hotspot; the iPad.
+- **Windows (2026-12-13; parsers unit-tested with the Mac's cases, window
+  opened against the user's hotspot, then tested by the user the same day,
+  working)**: the **WPSD** button, `Controls/
+  WpsdControlWindow.cs` over `Services/WpsdControl.cs`; admin user/password
+  in Settings → Devices (Credential Manager "FTX1Remote/WPSD"). See
+  `Apps/Windows/README.md`'s "WPSD Control Panel".
 
 ## TUNE button (Mac, 2026-11-09; rig-tested by the user with BK-IN on and off)
 
@@ -3821,8 +3827,13 @@ decimating Pi server later (option 2, for use away from home).
   open session (UserDefaults change notification). Set to +68 here; the
   user's HT keying W7RAT then showed on the 440.400 dial line.
 - **Not yet**: listening tests of WFM/squelch on air, the iPad pane
-  (untried), Windows, the Integrated View (it uses only the Kiwi host),
-  option 2. Measured: Debug app ~34% of a core with the RTL view open.
+  (untried), the Integrated View (it uses only the Kiwi host), option 2.
+- **Windows port (2026-12-13; DSP unit-tested with the Mac's cases, built,
+  then tested by the user the same day, working)**: `Services/RtlSdr/`
+  (session + DSP, the Kiwi clients now share `ISdrSoundStream`/
+  `ISdrWaterfallStream`), follow side, WFM, FM squelch, gain and live ppm,
+  Settings → Devices → RTL-SDR. See `Apps/Windows/README.md`'s "RTL-SDR in
+  the SDR window". Measured: Debug app ~34% of a core with the RTL view open.
 
 ## Integrated View (Mac, phases 1–3; phase 1 2026-12-12, built, Mac + iPad builds and the localization check pass, then tested live by the user the same day, working)
 
@@ -3923,7 +3934,16 @@ decisions: native Kiwi only, and only the Settings → Devices one.
   with Follow width on, the Kiwi's passband follows
   MAIN's WIDTH and SHIFT. The spectrum is the rig's audio and stops while
   the main window's scope column is Off.
-- **Next**: phase 4 — docked decoders, then iPad/Windows.
+- **Windows (2026-12-13; built, opened in the app, then tested by the user
+  the same day, working)**: phases 1–3 +
+  the filter section, an **Integrated** button shown only while Settings →
+  Devices has the KiwiSDR on with a valid address. Different layout (the SDR
+  window's native panel in the middle, filter block under it, Transmit column
+  right), TX marker on the flat waterfall only, transmit settings through
+  `MenuGrid.TransmitSettings` (same cells as the MENU pages). One native
+  session at a time with the SDR window (`LocalSdrModel.TakenOver`). See
+  `Apps/Windows/README.md`'s "Integrated View".
+- **Next**: phase 4 — docked decoders, then the iPad.
 
 ## 3D panadapter in the SDR view (Mac + iPad, 2026-12-04; unit-tested, Mac and iPad built, seen in the Debug Mac app against the user's Kiwi — not yet tried by the user or on the iPad)
 

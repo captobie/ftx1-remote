@@ -145,6 +145,8 @@ public sealed partial class MainWindow : Window
 
     /// The analog meters under each VFO (Controls/SMeter.cs), fed every poll.
     private readonly SMeter _mainMeter = new(isSub: false);
+    /// The last poll's PO/SWR/TX meters, for the Integrated View's meter.
+    private MeterReadings _lastMeterReadings = new(null, null, null);
     private readonly SMeter _subMeter = new(isSub: true);
 
     /// Upper bound of the SQL sliders, which show `SquelchRange - threshold`
@@ -255,6 +257,7 @@ public sealed partial class MainWindow : Window
         InitVfoEntryFlyouts();
         InitSplitControls();
         InitTuneControls();
+        UpdateIntegratedButton();
         _mainDigits = new VfoDigits(FrequencyAText, FrequencyAGrid);
         _subDigits = new VfoDigits(FrequencyBText, FrequencyBGrid);
         if (!RestoreWindowBounds())
@@ -520,6 +523,8 @@ public sealed partial class MainWindow : Window
             ShutDownFt8();
             _cwMonitor.Stop();
             _recordingsWindow?.Close();
+            _integratedWindow?.Close();
+            _wpsdControlWindow?.Close();
             _memoryListStore.Cancel();
             _memoryListWindow?.Close();
             _cwReceiver.Dispose();
@@ -636,6 +641,12 @@ public sealed partial class MainWindow : Window
         _wpsdMonitor.Stop();
         UpdateWpsdMonitorState();
 
+        // Settings → Devices: the RTL-SDR's correction reaches an open
+        // session, and the Integrated View's button follows the KiwiSDR.
+        _webSdrWindow?.Model.Native?.ReloadSettings();
+        _integratedWindow?.Model.ReloadSettings();
+        UpdateIntegratedButton();
+
         if (dialog.AudioOutputChanged)
         {
             _freeDvReceiver.RestartOutput();
@@ -678,6 +689,8 @@ public sealed partial class MainWindow : Window
         _freeDvWindow?.ApplyTheme();
         _recordingsWindow?.ApplyTheme();
         _memoryListWindow?.ApplyTheme();
+        _integratedWindow?.ApplyTheme();
+        _wpsdControlWindow?.ApplyTheme();
     }
 
     /// The VFO boxes are drawn here, not by WinUI, so the theme's VfoTheme
@@ -1350,6 +1363,7 @@ public sealed partial class MainWindow : Window
             : null;
 
         var readings = new MeterReadings(powerWatts, swr, _lastState.TxMeters);
+        _lastMeterReadings = readings;
         _mainMeter.Update(_lastState.SmeterDb, readings, _lastState.Ptt);
         _subMeter.Update(_lastState.SubSmeterDb, readings, _lastState.Ptt);
     }
@@ -2242,6 +2256,7 @@ public sealed partial class MainWindow : Window
         UpdateSplitControls();
         UpdateTuneButton();
         _menuGrid.RefreshLabels();
+        PushRigStateToIntegrated();
         EnforcePrivilegesWhileKeyed();
     }
 
@@ -2485,6 +2500,7 @@ public sealed partial class MainWindow : Window
         else if (latest is not null)
         {
             _filterPanel.SetSpectrum(latest.Spectrum);
+            _integratedWindow?.SetFilterSpectrum(latest.Spectrum);
         }
     }
 
@@ -2494,6 +2510,7 @@ public sealed partial class MainWindow : Window
         _latestSubSpectrum = null;
         _scope.Clear();
         _filterPanel.SetSpectrum([]);
+        _integratedWindow?.SetFilterSpectrum([]);
     }
 
     private void ScopeModeButton_Click(object sender, RoutedEventArgs e)
@@ -2784,7 +2801,12 @@ public sealed partial class MainWindow : Window
     /// otherwise linger in _lastState), which the WebSDR window reads as
     /// "no rig frequency".
     private RigSnapshot CurrentRigSnapshot() => IsConnected
-        ? new RigSnapshot(_lastState.FrequencyHz, _lastState.MainIsC4fm == true ? null : _lastState.Mode, _lastState.Ptt, _lastState.InMemoryMode)
+        ? new RigSnapshot(_lastState.FrequencyHz, _lastState.MainIsC4fm == true ? null : _lastState.Mode, _lastState.Ptt,
+                          _lastState.InMemoryMode,
+                          SubFrequencyHz: _lastState.SecondaryFrequencyHz ?? 0,
+                          SubMode: _lastState.SubIsC4fm == true ? null : _lastState.SubMode,
+                          SubInMemoryMode: _lastState.SubVfoMemoryRaw == 11,
+                          SingleReceive: _singleReceive, SplitEnabled: _splitOn)
         : new RigSnapshot(0, null, false, false);
 
     /// After every poll and on disconnect — the Mac's WebSDR window
