@@ -41,11 +41,13 @@ struct IntegratedView: View {
     @State private var rigControl: IntegratedRigControl
     @AppStorage(IntegratedLinkMode.storageKey) private var linkMode: IntegratedLinkMode = .locked
     @AppStorage(IntegratedLinkMode.offsetKey) private var offsetHz = IntegratedLinkMode.defaultOffsetHz
+    @AppStorage(IntegratedAudioOutput.storageKey) private var audioOutput: IntegratedAudioOutput = .kiwiSDR
     @FocusState private var windowFocused: Bool
 
     init(hub: HubService) {
         self.hub = hub
-        _sdr = StateObject(wrappedValue: .mac(hub: hub, audibleSource: .localSDR, lockedRigLink: true))
+        _sdr = StateObject(wrappedValue: .mac(hub: hub, audibleSource: .localSDR,
+                                              lockedRigLink: true, holdMainWhileMuted: true))
         _rigControl = State(initialValue: IntegratedRigControl(hub: hub))
     }
 
@@ -89,6 +91,10 @@ struct IntegratedView: View {
         .onAppear {
             windowFocused = true
             applyLink()
+            sdr.playsAudio = (audioOutput == .kiwiSDR)
+        }
+        .onChange(of: audioOutput) { _, output in
+            sdr.playsAudio = (output == .kiwiSDR)
         }
         .onChange(of: linkMode) { _, _ in applyLink() }
         .onChange(of: offsetHz) { _, hz in
@@ -115,7 +121,7 @@ struct IntegratedView: View {
             IntegratedTopBar(hub: hub, sdr: sdr, takeoverNote: takeoverNote, connect: connect)
             Divider()
             HStack(alignment: .top, spacing: 0) {
-                IntegratedReceiveColumn(hub: hub, sdr: sdr, spots: spots)
+                IntegratedReceiveColumn(hub: hub, sdr: sdr, spots: spots, audioOutput: $audioOutput)
                     .frame(width: 320)
                     .padding(12)
                 Divider()
@@ -244,6 +250,7 @@ private struct IntegratedReceiveColumn: View {
     let hub: HubService
     @ObservedObject var sdr: LocalSDRModel
     @ObservedObject var spots: DXSpotStore
+    @Binding var audioOutput: IntegratedAudioOutput
 
     var body: some View {
         ScrollView {
@@ -251,17 +258,27 @@ private struct IntegratedReceiveColumn: View {
                 IntegratedColumnHeader(title: "integrated.receive", subtitle: "MyKiwiSDR")
                 LocalSDRMeterView(meter: sdr.meter)
                 HStack(spacing: 8) {
-                    Image(systemName: "speaker.fill").themedSecondaryForeground()
-                    Slider(value: $sdr.volume, in: 0...1)
-                        .help("localSDR.volume")
-                    Button(action: sdr.toggleMuted) {
-                        Label(sdr.isMuted ? "localSDR.muted" : "localSDR.mute",
-                              systemImage: sdr.isMuted ? "speaker.slash.fill" : "speaker.wave.2")
+                    Text("integrated.audioOutput")
+                        .font(.caption.weight(.semibold))
+                    Picker("integrated.audioOutput", selection: $audioOutput) {
+                        Text("integrated.audioOutput.kiwiSDR").tag(IntegratedAudioOutput.kiwiSDR)
+                        Text("integrated.audioOutput.radio").tag(IntegratedAudioOutput.radio)
                     }
-                    .labelStyle(.titleAndIcon)
-                    .buttonStyle(ThemedButtonStyle(isOn: sdr.isMuted, prominentWhenOn: false))
-                    .foregroundStyle(sdr.isMuted ? .red : .primary)
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
                     .fixedSize()
+                    .help("integrated.audioOutputHelp")
+                }
+                switch audioOutput {
+                case .kiwiSDR:
+                    IntegratedVolumeMuteRow(
+                        volume: $sdr.volume,
+                        isMuted: sdr.isMuted,
+                        volumeHelp: "localSDR.volume",
+                        toggleMuted: sdr.toggleMuted
+                    )
+                case .radio:
+                    IntegratedRadioAudioControls(hub: hub)
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     Toggle("localSDR.muteOnTx", isOn: $sdr.muteOnTransmit)
@@ -279,6 +296,44 @@ private struct IntegratedReceiveColumn: View {
                 LocalSDRReceiverControls(model: sdr, stacked: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+/// Leaf view so only the radio audio controls observe `hub`.
+private struct IntegratedRadioAudioControls: View {
+    @ObservedObject var hub: HubService
+
+    var body: some View {
+        IntegratedVolumeMuteRow(
+            volume: Binding(get: { Double(hub.mainAudioVolume) },
+                            set: { hub.mainAudioVolume = Float($0) }),
+            isMuted: hub.isMainAudioMuted,
+            volumeHelp: "integrated.radioVolumeHelp",
+            toggleMuted: hub.toggleMainAudioMuted
+        )
+    }
+}
+
+private struct IntegratedVolumeMuteRow: View {
+    @Binding var volume: Double
+    let isMuted: Bool
+    let volumeHelp: LocalizedStringKey
+    let toggleMuted: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "speaker.fill").themedSecondaryForeground()
+            Slider(value: $volume, in: 0...1)
+                .help(volumeHelp)
+            Button(action: toggleMuted) {
+                Label(isMuted ? "localSDR.muted" : "localSDR.mute",
+                      systemImage: isMuted ? "speaker.slash.fill" : "speaker.wave.2")
+            }
+            .labelStyle(.titleAndIcon)
+            .buttonStyle(ThemedButtonStyle(isOn: isMuted, prominentWhenOn: false))
+            .foregroundStyle(isMuted ? .red : .primary)
+            .fixedSize()
         }
     }
 }

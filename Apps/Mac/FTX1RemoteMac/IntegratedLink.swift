@@ -24,6 +24,17 @@ enum IntegratedLinkMode: String, CaseIterable, Identifiable {
     static let maxOffsetHz = 100_000
 }
 
+/// Which receiver's audio the Integrated View plays out loud.
+/// Saved as `integrated.audioOutput`.
+enum IntegratedAudioOutput: String, CaseIterable, Identifiable {
+    case kiwiSDR
+    case radio
+
+    var id: String { rawValue }
+
+    static let storageKey = "integrated.audioOutput"
+}
+
 /// What the Integrated View does to the rig itself (not through the Kiwi
 /// model's link): moving TX in Free mode, and push-to-talk from the button
 /// and the space bar. Throttles TX moves from a drag to one every 100 ms

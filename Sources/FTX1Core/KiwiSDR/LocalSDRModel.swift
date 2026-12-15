@@ -178,6 +178,16 @@ public final class LocalSDRModel: ObservableObject {
         }
     }
     @Published public private(set) var isMuted: Bool
+    /// Whether this model plays audio to the speaker (and holds the rig's
+    /// Main audio override while connected). Not persisted here: the
+    /// Integrated View sets this false when its audio output is switched to
+    /// the radio, leaving `isMuted` (shared with the SDR window) untouched.
+    @Published public var playsAudio = true {
+        didSet {
+            guard playsAudio != oldValue else { return }
+            applyVolume()
+        }
+    }
     /// AGC, noise blanker and noise filter.
     @Published public private(set) var receiver: KiwiReceiverSettings
     /// The session (or the last one) is an RTL-SDR on rtl_tcp, not a Kiwi:
@@ -310,6 +320,11 @@ public final class LocalSDRModel: ObservableObject {
     /// Follow and Tune rig start on and aren't saved (the Mac's Integrated
     /// View, where the Kiwi is the rig's receiver); else the saved choices.
     public let lockedRigLink: Bool
+    /// When true, the rig's Main playback stays muted even while `isMuted`
+    /// is true (as long as connected and `playsAudio` is on): used by the
+    /// Integrated View, where Mute silences the app and the audio-output
+    /// switch is what hands playback back to the radio.
+    private let holdMainWhileMuted: Bool
     /// The rig sits this far from the Kiwi's dial (rig = Kiwi + offset):
     /// the Integrated View's Offset link, a split on the waterfall. 0 = the
     /// same frequency (every other window). Follow and Tune rig apply it in
@@ -349,9 +364,11 @@ public final class LocalSDRModel: ObservableObject {
                 audibleSource: SDRAudioSource = .localSDR,
                 configurePlayback: ((AudioPlaybackEngine) -> Void)? = nil,
                 makeRecordingWriter: LocalSDRRecordingWriterFactory? = nil,
-                lockedRigLink: Bool = false) {
+                lockedRigLink: Bool = false,
+                holdMainWhileMuted: Bool = false) {
         self.rigHost = rigHost
         self.lockedRigLink = lockedRigLink
+        self.holdMainWhileMuted = holdMainWhileMuted
         self.audibleSource = audibleSource
         self.audioTap = audioTap
         self.logSubsystem = logSubsystem
@@ -921,9 +938,18 @@ public final class LocalSDRModel: ObservableObject {
     }
 
     /// Mute is volume 0, so the player keeps its buffer and unmuting is
-    /// immediate. Mute on TX the same way, without touching `isMuted`.
+    /// immediate. Mute on TX and `playsAudio == false` work the same way,
+    /// without touching `isMuted`.
     private var playbackVolume: Float {
-        isMuted || (muteOnTransmit && isTransmitting) ? 0 : Float(volume)
+        Self.effectivePlaybackVolume(playsAudio: playsAudio, isMuted: isMuted,
+                                     muteOnTransmit: muteOnTransmit, isTransmitting: isTransmitting,
+                                     volume: volume)
+    }
+
+    nonisolated static func effectivePlaybackVolume(playsAudio: Bool, isMuted: Bool,
+                                                muteOnTransmit: Bool, isTransmitting: Bool,
+                                                volume: Double) -> Float {
+        !playsAudio || isMuted || (muteOnTransmit && isTransmitting) ? 0 : Float(volume)
     }
 
     private func applyVolume() {
@@ -931,13 +957,20 @@ public final class LocalSDRModel: ObservableObject {
         updateMainAudio()
     }
 
-    /// While the Kiwi is audible (connected, not muted here), the rig's Main
+    /// While the Kiwi is audible (connected, `playsAudio` on, and —
+    /// unless `holdMainWhileMuted` — not muted here), the rig's Main
     /// Mac playback is muted, and given back once it isn't.
     private func updateMainAudio() {
         guard let rigHost else { return }
-        var audible = false
-        if case .connected = state { audible = !isMuted }
+        let connected = if case .connected = state { true } else { false }
+        let audible = Self.shouldHoldRigAudio(connected: connected, playsAudio: playsAudio,
+                                              isMuted: isMuted, holdMainWhileMuted: holdMainWhileMuted)
         rigHost.setSDRAudible(audible, source: audibleSource, side: followedSide ?? .main)
+    }
+
+    nonisolated static func shouldHoldRigAudio(connected: Bool, playsAudio: Bool,
+                                            isMuted: Bool, holdMainWhileMuted: Bool) -> Bool {
+        connected && playsAudio && (holdMainWhileMuted || !isMuted)
     }
 
     // MARK: - Recording

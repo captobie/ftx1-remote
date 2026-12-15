@@ -10,7 +10,8 @@ import os
 /// Integrated View's passes `.localSDR` and a locked rig link.
 extension LocalSDRModel {
     static func mac(hub: HubService?, audibleSource: SDRAudioSource = .webSDR,
-                    lockedRigLink: Bool = false) -> LocalSDRModel {
+                    lockedRigLink: Bool = false,
+                    holdMainWhileMuted: Bool = false) -> LocalSDRModel {
         let recordingName = "KiwiSDR"
         return LocalSDRModel(
             rigHost: hub,
@@ -32,7 +33,8 @@ extension LocalSDRModel {
                     .notice("recording to \(url.lastPathComponent, privacy: .public)")
                 return SDRAudioFileWriter(url: url)
             },
-            lockedRigLink: lockedRigLink)
+            lockedRigLink: lockedRigLink,
+            holdMainWhileMuted: holdMainWhileMuted)
     }
 }
 

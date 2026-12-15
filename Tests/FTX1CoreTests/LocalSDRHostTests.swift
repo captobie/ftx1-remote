@@ -32,3 +32,34 @@ final class KiwiIdentUserTests: XCTestCase {
         XCTAssertEqual(KiwiProtocol.identUser(callsign: "   "), "NOCALL")
     }
 }
+
+/// Integrated View vs SDR window audio gating on `LocalSDRModel`.
+final class LocalSDRAudioOutputTests: XCTestCase {
+    func testPlaybackVolumeSilencesWhenPlaysAudioIsOff() {
+        XCTAssertEqual(
+            LocalSDRModel.effectivePlaybackVolume(playsAudio: false, isMuted: false,
+                                                  muteOnTransmit: false, isTransmitting: false, volume: 0.8),
+            0
+        )
+        XCTAssertEqual(
+            LocalSDRModel.effectivePlaybackVolume(playsAudio: true, isMuted: false,
+                                                  muteOnTransmit: false, isTransmitting: false, volume: 0.8),
+            Float(0.8)
+        )
+    }
+
+    func testShouldHoldRigAudioDependsOnPlaysAudioAndHoldMainWhileMuted() {
+        // Disconnected never holds rig audio.
+        XCTAssertFalse(LocalSDRModel.shouldHoldRigAudio(connected: false, playsAudio: true,
+                                                        isMuted: false, holdMainWhileMuted: true))
+        // Switched to radio audio (playsAudio == false) releases rig audio even when connected.
+        XCTAssertFalse(LocalSDRModel.shouldHoldRigAudio(connected: true, playsAudio: false,
+                                                        isMuted: false, holdMainWhileMuted: true))
+        // SDR window behavior (holdMainWhileMuted == false): muting Kiwi hands Main back.
+        XCTAssertFalse(LocalSDRModel.shouldHoldRigAudio(connected: true, playsAudio: true,
+                                                        isMuted: true, holdMainWhileMuted: false))
+        // Integrated View behavior (holdMainWhileMuted == true): Mute keeps Main muted.
+        XCTAssertTrue(LocalSDRModel.shouldHoldRigAudio(connected: true, playsAudio: true,
+                                                       isMuted: true, holdMainWhileMuted: true))
+    }
+}
