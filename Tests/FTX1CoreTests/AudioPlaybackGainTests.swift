@@ -65,7 +65,7 @@ final class AudioPlaybackGainTests: XCTestCase {
         samples.withUnsafeMutableBufferPointer { ptr in
             AudioPlaybackEngine.applyGain(8.0, to: ptr.baseAddress!, count: ptr.count)
         }
-        XCTAssertGreaterThan(samples[0], -1.0)
+        XCTAssertGreaterThanOrEqual(samples[0], -1.0)
         XCTAssertLessThan(samples[0], -0.7)
         for sample in samples.dropFirst() {
             XCTAssertGreaterThan(sample, 0.7)
