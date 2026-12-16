@@ -237,6 +237,9 @@
   <data name="common.nothingIsListeningOn" xml:space="preserve">
     <value>nessuno è in ascolto su UDP {0}</value>
   </data>
+  <data name="common.ok" xml:space="preserve">
+    <value>OK</value>
+  </data>
   <data name="common.phone" xml:space="preserve">
     <value>Fonia</value>
   </data>
@@ -1649,6 +1652,105 @@
   </data>
   <data name="privilegePresets.uSTechnician" xml:space="preserve">
     <value>USA Technician</value>
+  </data>
+  <data name="profiles.apply" xml:space="preserve">
+    <value>Applica…</value>
+  </data>
+  <data name="profiles.applyNow" xml:space="preserve">
+    <value>Applica</value>
+  </data>
+  <data name="profiles.bandModeNote" xml:space="preserve">
+    <value>L’apparato conserva le impostazioni delle funzioni per banda e modo. Se l’applicazione cambia banda o modo, anche quelle della banda vengono impostate come nel profilo, comprese quelle non elencate qui.</value>
+  </data>
+  <data name="profiles.beforeLastApply" xml:space="preserve">
+    <value>Prima dell’ultima applicazione</value>
+  </data>
+  <data name="profiles.buttonHelp" xml:space="preserve">
+    <value>Salvare e ripristinare le impostazioni dell’apparato</value>
+  </data>
+  <data name="profiles.cancelled" xml:space="preserve">
+    <value>Annullato.</value>
+  </data>
+  <data name="profiles.connectFirst" xml:space="preserve">
+    <value>Collegarsi prima all’apparato.</value>
+  </data>
+  <data name="profiles.delete" xml:space="preserve">
+    <value>Elimina</value>
+  </data>
+  <data name="profiles.deleteConfirm" xml:space="preserve">
+    <value>Eliminare il profilo «{0}»?</value>
+  </data>
+  <data name="profiles.empty" xml:space="preserve">
+    <value>Ancora nessun profilo. Nuova istantanea salva le impostazioni dell’apparato così come sono.</value>
+  </data>
+  <data name="profiles.export" xml:space="preserve">
+    <value>Esporta…</value>
+  </data>
+  <data name="profiles.failed" xml:space="preserve">
+    <value>Errore: {0}</value>
+  </data>
+  <data name="profiles.group.functions" xml:space="preserve">
+    <value>Impostazioni delle funzioni</value>
+  </data>
+  <data name="profiles.group.operating" xml:space="preserve">
+    <value>Stato operativo</value>
+  </data>
+  <data name="profiles.import" xml:space="preserve">
+    <value>Importa…</value>
+  </data>
+  <data name="profiles.name" xml:space="preserve">
+    <value>Nome</value>
+  </data>
+  <data name="profiles.new" xml:space="preserve">
+    <value>Nuova istantanea…</value>
+  </data>
+  <data name="profiles.newTitle" xml:space="preserve">
+    <value>Nuovo profilo dalle impostazioni attuali dell’apparato</value>
+  </data>
+  <data name="profiles.noDifferences" xml:space="preserve">
+    <value>L’apparato corrisponde già a questo profilo.</value>
+  </data>
+  <data name="profiles.notTaken" xml:space="preserve">
+    <value>Non accettate dall’apparato: {0}</value>
+  </data>
+  <data name="profiles.notWhileTransmitting" xml:space="preserve">
+    <value>Non mentre l’apparato è in trasmissione.</value>
+  </data>
+  <data name="profiles.reading" xml:space="preserve">
+    <value>Lettura delle impostazioni dell’apparato…</value>
+  </data>
+  <data name="profiles.rename" xml:space="preserve">
+    <value>Rinomina…</value>
+  </data>
+  <data name="profiles.renameTitle" xml:space="preserve">
+    <value>Rinominare il profilo</value>
+  </data>
+  <data name="profiles.saved" xml:space="preserve">
+    <value>«{0}» salvato: {1} impostazioni ({2} non disponibili in questo modo o su questo apparato).</value>
+  </data>
+  <data name="profiles.stopTheScanFirst" xml:space="preserve">
+    <value>Fermare prima la scansione delle memorie.</value>
+  </data>
+  <data name="profiles.stopped" xml:space="preserve">
+    <value>Interrotto prima della fine.</value>
+  </data>
+  <data name="profiles.title" xml:space="preserve">
+    <value>Profili</value>
+  </data>
+  <data name="profiles.undo" xml:space="preserve">
+    <value>Annulla ultima applicazione…</value>
+  </data>
+  <data name="profiles.update" xml:space="preserve">
+    <value>Aggiorna dall’apparato</value>
+  </data>
+  <data name="profiles.updateConfirm" xml:space="preserve">
+    <value>Sostituire «{0}» con le impostazioni attuali dell’apparato?</value>
+  </data>
+  <data name="profiles.writing" xml:space="preserve">
+    <value>Scrittura delle impostazioni nell’apparato…</value>
+  </data>
+  <data name="profiles.written" xml:space="preserve">
+    <value>Impostazioni scritte: {0}.</value>
   </data>
   <data name="qsoLogger.couldntSendToX" xml:space="preserve">
     <value>Impossibile inviare a {0}:{1}: {2}</value>

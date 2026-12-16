@@ -69,6 +69,9 @@ struct FTX1RemoteMacApp: App {
                 }
                 IntegratedViewMenuItem()
                 Divider()
+                Button("app.profiles") {
+                    openWindow(id: "profiles")
+                }
                 Button("app.wpsdControlPanel") {
                     openWindow(id: "wpsd")
                 }
@@ -193,6 +196,12 @@ struct FTX1RemoteMacApp: App {
         // last-heard list and system actions. Takes only a closure from the
         // hub (re-read the reflector after a link), so it never observes
         // `HubService`.
+        Window("app.profiles", id: "profiles") {
+            ProfilesWindowView(hub: appDelegate.hub)
+                .appTheme()
+        }
+        .defaultSize(width: 620, height: 460)
+
         Window("app.wpsdControlPanel", id: "wpsd") {
             WPSDControlPanelView(onLinkChanged: { appDelegate.hub.refreshWPSDReflector() })
                 .appTheme()

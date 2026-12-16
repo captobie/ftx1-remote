@@ -636,6 +636,9 @@ final class HubService: ObservableObject {
     /// for why that matters.
     private var commandGeneration = 0
 
+    /// Asks `pollLoop` for a full slow cycle on its next tick.
+    private var slowPrimeRequested = false
+
     /// Where `runSlowTierSteps` resumes: the slow tier is spread over the
     /// fast ticks a few reads at a time instead of running as one block
     /// (see `pollLoop()`).
@@ -2257,6 +2260,43 @@ final class HubService: ObservableObject {
     /// These ~300 rarely-changed settings deliberately aren't part of the
     /// 500ms poll/broadcast cycle alongside VFO/SWR/PTT; they're fetched
     /// straight into the settings screen's own state instead of `rigState`.
+    // MARK: Profiles
+
+    /// Why a profile can't be read or written now; nil when it can. Asked
+    /// again before every write, so keying the rig stops an apply.
+    var profileBlockReason: String? {
+        if connectionState != .connected { return String(localized: "profiles.connectFirst") }
+        if rigState.ptt || tuneTone.isTuning { return String(localized: "profiles.notWhileTransmitting") }
+        if rigState.memoryScan == .scanning || rigState.memoryScan == .paused {
+            return String(localized: "profiles.stopTheScanFirst")
+        }
+        return nil
+    }
+
+    /// Set while a profile reads or writes the rig: the slow tier and the
+    /// frequency lane stand aside, or each of its ~400 reads would wait
+    /// behind theirs (~70 s instead of ~25 s over the Pi). The fast tier
+    /// goes on, so PTT and the meters stay live.
+    var isProfileBusy = false
+
+    /// Reads and writes settings straight over the rigctld link, in between
+    /// the poll loop's own reads.
+    var profileEngine: ProfileEngine { ProfileEngine(rig: rigctld) }
+
+    /// After a profile was written: everything remembered from before may be
+    /// wrong, and most of what changed is only read by the slow tier.
+    func profileDidApply() {
+        commandGeneration += 1
+        // Frequencies changing places here isn't a front-panel swap, and the
+        // remembered VFO and pre-scan TX side are the old setup's.
+        lastDistinctFrequencies = nil
+        lastVFOState = nil
+        txSideBeforeMemoryScan = nil
+        slowPrimeRequested = true
+        let side = rigState.activeFilterSide
+        Task { await refreshFilterState(side: side, afterDelay: .milliseconds(200)) }
+    }
+
     func readMenuItem(p1: Int, p2: Int, p3: Int) async -> String? {
         try? await rigctld.getMenuItem(p1: p1, p2: p2, p3: p3)
     }
@@ -2581,11 +2621,12 @@ final class HubService: ObservableObject {
                 try await Task.sleep(for: pollInterval)
                 continue
             }
-            if primeSlowTier {
+            if primeSlowTier || slowPrimeRequested {
                 primeSlowTier = false
+                slowPrimeRequested = false
                 slowTierCursor = 0
                 await timed("slow prime") { await runSlowTierSteps(readBudget: nil) }
-            } else {
+            } else if !isProfileBusy {
                 await timed("slow") { await runSlowTierSteps(readBudget: slowTierReadsPerTick) }
             }
             let elapsed = ContinuousClock.now - tickStart
@@ -2611,7 +2652,7 @@ final class HubService: ObservableObject {
     private func frequencyLane() async {
         while !Task.isCancelled {
             let start = ContinuousClock.now
-            if connectionState == .connected, rigState.vfoMemoryMode != .memory, !isMemoryScanActive {
+            if connectionState == .connected, rigState.vfoMemoryMode != .memory, !isMemoryScanActive, !isProfileBusy {
                 let generation = commandGeneration
                 frequencyReadSerial += 1
                 let read = frequencyReadSerial

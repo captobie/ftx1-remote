@@ -102,6 +102,14 @@
                     <TextBlock Text="{l:Str Key=integrated.button}" />
                 </StackPanel>
             </Button>
+            <!-- The Mac's Tools → Profiles: saved snapshots of the rig's settings. -->
+            <Button x:Name="ProfilesButton" Click="ProfilesButton_Click"
+                    AutomationProperties.Name="{l:Str Key=profiles.title}" ToolTipService.ToolTip="{l:Str Key=profiles.buttonHelp}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon Glyph="&#xE9E9;" FontSize="14" />
+                    <TextBlock Text="{l:Str Key=profiles.title}" />
+                </StackPanel>
+            </Button>
             <!-- The Mac's Tools → WPSD Control Panel: the C4FM hotspot's reflector link and last heard. -->
             <Button x:Name="WpsdControlButton" Click="WpsdControlButton_Click"
                     AutomationProperties.Name="WPSD" ToolTipService.ToolTip="{l:Str Key=wpsd.buttonHelp}">

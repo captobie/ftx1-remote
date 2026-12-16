@@ -237,6 +237,9 @@
   <data name="common.nothingIsListeningOn" xml:space="preserve">
     <value>nada escucha en UDP {0}</value>
   </data>
+  <data name="common.ok" xml:space="preserve">
+    <value>OK</value>
+  </data>
   <data name="common.phone" xml:space="preserve">
     <value>Fonía</value>
   </data>
@@ -1649,6 +1652,105 @@
   </data>
   <data name="privilegePresets.uSTechnician" xml:space="preserve">
     <value>EE. UU. Technician</value>
+  </data>
+  <data name="profiles.apply" xml:space="preserve">
+    <value>Aplicar…</value>
+  </data>
+  <data name="profiles.applyNow" xml:space="preserve">
+    <value>Aplicar</value>
+  </data>
+  <data name="profiles.bandModeNote" xml:space="preserve">
+    <value>El equipo guarda los ajustes de funciones por banda y modo. Si al aplicar cambia la banda o el modo, los de esa banda también pasan a los del perfil, incluidos los que no figuran aquí.</value>
+  </data>
+  <data name="profiles.beforeLastApply" xml:space="preserve">
+    <value>Antes de la última aplicación</value>
+  </data>
+  <data name="profiles.buttonHelp" xml:space="preserve">
+    <value>Guardar y restaurar los ajustes del equipo</value>
+  </data>
+  <data name="profiles.cancelled" xml:space="preserve">
+    <value>Cancelado.</value>
+  </data>
+  <data name="profiles.connectFirst" xml:space="preserve">
+    <value>Conéctese primero al equipo.</value>
+  </data>
+  <data name="profiles.delete" xml:space="preserve">
+    <value>Eliminar</value>
+  </data>
+  <data name="profiles.deleteConfirm" xml:space="preserve">
+    <value>¿Eliminar el perfil «{0}»?</value>
+  </data>
+  <data name="profiles.empty" xml:space="preserve">
+    <value>Todavía no hay perfiles. Nueva instantánea guarda los ajustes del equipo tal como están.</value>
+  </data>
+  <data name="profiles.export" xml:space="preserve">
+    <value>Exportar…</value>
+  </data>
+  <data name="profiles.failed" xml:space="preserve">
+    <value>Error: {0}</value>
+  </data>
+  <data name="profiles.group.functions" xml:space="preserve">
+    <value>Ajustes de funciones</value>
+  </data>
+  <data name="profiles.group.operating" xml:space="preserve">
+    <value>Estado de operación</value>
+  </data>
+  <data name="profiles.import" xml:space="preserve">
+    <value>Importar…</value>
+  </data>
+  <data name="profiles.name" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="profiles.new" xml:space="preserve">
+    <value>Nueva instantánea…</value>
+  </data>
+  <data name="profiles.newTitle" xml:space="preserve">
+    <value>Nuevo perfil con los ajustes actuales del equipo</value>
+  </data>
+  <data name="profiles.noDifferences" xml:space="preserve">
+    <value>El equipo ya coincide con este perfil.</value>
+  </data>
+  <data name="profiles.notTaken" xml:space="preserve">
+    <value>No aceptados por el equipo: {0}</value>
+  </data>
+  <data name="profiles.notWhileTransmitting" xml:space="preserve">
+    <value>No mientras el equipo está transmitiendo.</value>
+  </data>
+  <data name="profiles.reading" xml:space="preserve">
+    <value>Leyendo los ajustes del equipo…</value>
+  </data>
+  <data name="profiles.rename" xml:space="preserve">
+    <value>Renombrar…</value>
+  </data>
+  <data name="profiles.renameTitle" xml:space="preserve">
+    <value>Renombrar perfil</value>
+  </data>
+  <data name="profiles.saved" xml:space="preserve">
+    <value>«{0}» guardado: {1} ajustes ({2} no disponibles en este modo o en este equipo).</value>
+  </data>
+  <data name="profiles.stopTheScanFirst" xml:space="preserve">
+    <value>Detenga primero el escaneo de memorias.</value>
+  </data>
+  <data name="profiles.stopped" xml:space="preserve">
+    <value>Se detuvo antes de terminar.</value>
+  </data>
+  <data name="profiles.title" xml:space="preserve">
+    <value>Perfiles</value>
+  </data>
+  <data name="profiles.undo" xml:space="preserve">
+    <value>Deshacer última aplicación…</value>
+  </data>
+  <data name="profiles.update" xml:space="preserve">
+    <value>Actualizar desde el equipo</value>
+  </data>
+  <data name="profiles.updateConfirm" xml:space="preserve">
+    <value>¿Sustituir «{0}» por los ajustes actuales del equipo?</value>
+  </data>
+  <data name="profiles.writing" xml:space="preserve">
+    <value>Escribiendo los ajustes en el equipo…</value>
+  </data>
+  <data name="profiles.written" xml:space="preserve">
+    <value>Ajustes escritos: {0}.</value>
   </data>
   <data name="qsoLogger.couldntSendToX" xml:space="preserve">
     <value>No se pudo enviar a {0}:{1}: {2}</value>

@@ -50,6 +50,10 @@
     <!-- FilterModels.cs's NarrowWidthPreset refers to the catalog, which needs the tone tables. -->
     <Compile Include="..\FTX1RemoteWindows\Models\DeepSettingsCatalog.cs" Link="Linked\DeepSettingsCatalog.cs" />
     <Compile Include="..\FTX1RemoteWindows\Models\RigToneTables.cs" Link="Linked\RigToneTables.cs" />
+    <!-- Profiles: catalog, engine and store (not the rig adapter or the window). -->
+    <Compile Include="..\FTX1RemoteWindows\Models\ProfileCatalog.cs" Link="Linked\ProfileCatalog.cs" />
+    <Compile Include="..\FTX1RemoteWindows\Services\ProfileEngine.cs" Link="Linked\ProfileEngine.cs" />
+    <Compile Include="..\FTX1RemoteWindows\Services\ProfileStore.cs" Link="Linked\ProfileStore.cs" />
     <!-- Wavelog: the API client, the tune request parsing and the tune listener. -->
     <Compile Include="..\FTX1RemoteWindows\Services\Wavelog.cs" Link="Linked\Wavelog.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\WpsdPages.cs" Link="Linked\WpsdPages.cs" />

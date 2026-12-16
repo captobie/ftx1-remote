@@ -2796,6 +2796,28 @@ turning the Kiwi off closes an open window). `Controls/IntegratedWindow.cs`:
   (`AddTransmitItem`, `TransmitMenuItems.For` = the Mac's
   `TransmitMenuItem.items(for:)`), three to a row, read every 10 s.
 
+## Profiles (2026-12-16; written on the Mac without a .NET SDK — not built or run yet)
+
+The Mac's Tools → Profiles: the **Profiles** button saves the radio's
+settings and operating state under a name, and applies them again after
+showing what would change, by group. `Controls/ProfilesWindow.cs`,
+`MainWindow.Profiles.cs`, `Models/ProfileCatalog.cs`,
+`Services/ProfileEngine.cs`/`ProfileStore.cs`/`RigctldProfileRig.cs`,
+`RigctldClient.WriteMenuTextAsync`. The Swift files (`Sources/FTX1Core/
+Profiles/`) stay the source of truth; the rules are in `CLAUDE.md`'s
+"Profiles". Profile files are the same as the Mac's, so Export/Import works
+both ways. Tests: `ProfileTests`.
+
+To check on the PC:
+
+1. `dotnet build` and `dotnet test`.
+2. The Profiles button fits in the top row at your window size.
+3. New Snapshot (note how long it takes), then Apply the same profile: it
+   should say the radio already matches.
+4. Change a few settings, Apply, check the list and the radio, then Undo
+   Last Apply. First time while only receiving.
+5. Export a Mac profile, Import it here.
+
 ## Localization (Spanish and German, 2026-10-27; Italian and French, 2026-11-14)
 
 The Mac/iPad's es/de port (see CLAUDE.md's "Localization"). The app follows

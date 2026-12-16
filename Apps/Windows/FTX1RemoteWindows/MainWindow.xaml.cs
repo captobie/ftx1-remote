@@ -691,6 +691,7 @@ public sealed partial class MainWindow : Window
         _memoryListWindow?.ApplyTheme();
         _integratedWindow?.ApplyTheme();
         _wpsdControlWindow?.ApplyTheme();
+        _profilesWindow?.ApplyTheme();
     }
 
     /// The VFO boxes are drawn here, not by WinUI, so the theme's VfoTheme
@@ -1039,9 +1040,10 @@ public sealed partial class MainWindow : Window
         await _filterPanel.RefreshClarifiersAsync(client);
         UpdateClarifierIndicators();
 
-        var slowTier = _pollCount++ % AppSettings.SlowPollEvery == 0;
+        var slowTier = (_pollCount++ % AppSettings.SlowPollEvery == 0 || _slowPollRequested) && !_profileBusy;
         if (slowTier)
         {
+            _slowPollRequested = false;
             try
             {
                 // Not from a poll that straddled a command: a split write

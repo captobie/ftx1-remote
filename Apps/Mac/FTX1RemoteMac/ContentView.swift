@@ -739,6 +739,8 @@ private struct ToolWindowButtons: View {
             tool("CW Key", icon: "pianokeys", window: "straight-key", help: "content.tools.cwKeyHelp")
             tool("SDR", icon: "antenna.radiowaves.left.and.right", window: "websdr-follow",
                  help: "content.tools.webSDRHelp")
+            tool(String(localized: "app.profiles"), icon: "slider.horizontal.3", window: "profiles",
+                 help: "content.tools.profilesHelp")
         }
         .labelStyle(.titleAndIcon)
     }

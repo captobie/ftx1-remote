@@ -76,6 +76,9 @@ public sealed class RigctldClient : IAsyncDisposable
         _readBuffer.Clear();
     }
 
+    /// False once disconnected, or after a reconnect that failed.
+    public bool HasLink => _stream is not null;
+
     public void Disconnect()
     {
         _stream?.Dispose();
@@ -925,6 +928,51 @@ public sealed class RigctldClient : IAsyncDisposable
                 stored = stored[..^1];
             }
             return stored;
+        }
+        finally
+        {
+            _roundTripLock.Release();
+        }
+    }
+
+    /// A set whose value holds spaces (a menu text), which "W" can't carry
+    /// (it splits on whitespace): lowercase "w" takes the whole line but then
+    /// waits out rigctld's timeout for a reply a set never gets, so the
+    /// item's read goes out behind it and its answer ends the wait. Port of
+    /// RigctldClient.swift's profileWriteText.
+    public async Task WriteMenuTextAsync(string command, string value, CancellationToken cancellationToken = default)
+    {
+        if (value.Contains(';') || value.Contains('\n') || value.Contains('\r'))
+        {
+            throw new RigctldError($"Invalid text for {command}");
+        }
+        await _roundTripLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await WriteAsync($"w {command}{value};\nW {command}; ;", cancellationToken).ConfigureAwait(false);
+            using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(6));
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
+            try
+            {
+                while (!(await ReadLineAsync(linked.Token, acceptNul: true).ConfigureAwait(false))
+                    .StartsWith(command, StringComparison.Ordinal))
+                {
+                }
+            }
+            catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+            {
+                AppLog.Write($"rigctld: no reply to text write {command} within 6 s, reconnecting");
+                Disconnect();
+                try
+                {
+                    await ConnectAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                }
+                catch (RigctldError ex)
+                {
+                    AppLog.Write($"rigctld: reconnect failed: {ex.Message}");
+                }
+                throw new RigctldError($"No reply to text write {command}");
+            }
         }
         finally
         {

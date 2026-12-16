@@ -3199,6 +3199,52 @@ decisions: no live log (WPSD keeps the log offset in its shared session).
   in Settings → Devices (Credential Manager "FTX1Remote/WPSD"). See
   `Apps/Windows/README.md`'s "WPSD Control Panel".
 
+## Profiles (Mac and Windows, 2026-12-16; unit-tested, Mac snapshot and a read-only compare run against the rig; no profile has been applied to the rig yet, the Apply sheet not seen on screen, Windows written on the Mac and not built)
+
+User request: snapshots of all the radio's settings, to switch between
+operating setups or get back after too many changes. No iPad/iPhone UI.
+User decisions: a profile holds **settings + operating state**, and applying
+**shows the differences first**, with a checkbox per group. Tools →
+**Profiles** (`Window(id: "profiles")`, also a tool button); Windows: the
+**Profiles** button.
+
+- **Contents** (`FTX1Core/Profiles/ProfileCatalog.swift`, 395 items; Windows
+  `Models/ProfileCatalog.cs`, keep in step): operating state (VFO/memory
+  mode and channel, frequency, mode, split, TX side, clarifier), function
+  settings (MENU grid and knobs, both receivers) and every readable,
+  writable SET-menu item. Not included: memory channel contents, keyer
+  memories, date/time, actions, and the **CAT ports' rate/time-out/stop-bit
+  items** (they could cut the app's link).
+- **Raw values**: an item's id is its raw CAT read; the profile stores the
+  rig's own characters and writes id + value back, so a wrong catalog label
+  or digit width can't corrupt anything. Exceptions in `ProfileEngine`:
+  "VM011" needs "MC0" written just before; SUB's V/M goes through the VS1
+  wrap; "FA" includes the RX clarifier, so it's subtracted at capture; "GT"
+  answers AUTO as 4-6 but takes 4; "AC…3" is a tune cycle and is never
+  written; menu texts with spaces need rigctld's lowercase `w`.
+- **Apply**: only what differs, operating state first (each item re-read
+  just before writing, since a band change moves others), then the function
+  settings (now the new band's/mode's), then the menu; every write read
+  back, refusals listed. Refused while transmitting, tuning or scanning
+  (checked before every write). Nothing in it keys the rig. The settings
+  from before are saved as "Before last apply" (Undo Last Apply); Undo
+  holds the previous band's values, so a band the apply *moved to* keeps
+  the profile's per-band settings.
+- **Limits**: power, AGC, preamp, filters etc. are stored by the rig per
+  band/mode and captured for the current one only; CAT can't read factory
+  defaults; some settings don't answer in some modes (AGC/mic EQ in C4FM,
+  mic gain in CW) and are left out.
+- **Speed**: ~400 reads, ~21 s over the Pi on their own, ~70 s with the
+  app's polling in between, so while a profile reads or writes the slow tier
+  (and the Mac's frequency lane) stand aside (`isProfileBusy`/`_profileBusy`;
+  the in-app time with that wasn't measured). `profileDidApply` re-primes
+  the slow tier and forgets the remembered VFO/TX side/swap baseline.
+- **Files**: one JSON per profile (`format` 1, `id`, `name`, `created`
+  without fractions of a second, `values`), the same on both apps (Export/
+  Import), in `…/FTX1Remote/profiles` (Mac) and
+  `%LOCALAPPDATA%\FTX1RemoteWindows\profiles`.
+- Tests: `ProfileTests` (Swift and Windows, same cases, a fake rig).
+
 ## TUNE button (Mac, 2026-11-09; rig-tested by the user with BK-IN on and off)
 
 User request, for an ATU-100 Plus auto-tuner. A **TUNE** button right of the

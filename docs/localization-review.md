@@ -212,3 +212,24 @@ Judgment calls: "Home" is the operator's own location (grid square), not a
 home screen, hence "own position" wording rather than Start/Inicio. On
 Windows the footer note starts lower-case, as it follows "·" there.
 
+# Profiles (2026-12-16)
+
+New strings for the Profiles window (Mac `profiles.*`, `app.profiles`,
+`content.tools.profilesHelp`; Windows `profiles.*`, `common.ok`),
+machine-written. SET-menu group names and setting labels stay English, like
+the rig's own menus.
+
+| English | German | Spanish | Italian | French |
+|---|---|---|---|---|
+| Profiles | Profile | Perfiles | Profili | Profils |
+| New Snapshot… | Neue Momentaufnahme… | Nueva instantánea… | Nuova istantanea… | Nouvel instantané… |
+| Apply… | Anwenden… | Aplicar… | Applica… | Appliquer… |
+| Update from Radio | Vom Gerät aktualisieren | Actualizar desde el equipo | Aggiorna dall’apparato | Actualiser depuis l’appareil |
+| Undo Last Apply… | Letztes Anwenden rückgängig… | Deshacer última aplicación… | Annulla ultima applicazione… | Annuler la dernière application… |
+| Before last apply | Vor dem letzten Anwenden | Antes de la última aplicación | Prima dell’ultima applicazione | Avant la dernière application |
+| Operating state | Betriebszustand | Estado de operación | Stato operativo | État de fonctionnement |
+| Function settings | Funktionseinstellungen | Ajustes de funciones | Impostazioni delle funzioni | Réglages des fonctions |
+
+Judgment calls: "snapshot" is Momentaufnahme/instantánea; "Apply" is used
+for writing a profile to the radio. The counted strings are worded as
+"Settings written: N" rather than with plural forms.

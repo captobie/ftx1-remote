@@ -237,6 +237,9 @@
   <data name="common.nothingIsListeningOn" xml:space="preserve">
     <value>nothing is listening on UDP {0}</value>
   </data>
+  <data name="common.ok" xml:space="preserve">
+    <value>OK</value>
+  </data>
   <data name="common.phone" xml:space="preserve">
     <value>Phone</value>
   </data>
@@ -1649,6 +1652,105 @@
   </data>
   <data name="privilegePresets.uSTechnician" xml:space="preserve">
     <value>US Technician</value>
+  </data>
+  <data name="profiles.apply" xml:space="preserve">
+    <value>Apply…</value>
+  </data>
+  <data name="profiles.applyNow" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="profiles.bandModeNote" xml:space="preserve">
+    <value>Function settings are kept by the radio per band and mode. If applying changes band or mode, that band’s settings are set to the profile’s too, including ones not listed here.</value>
+  </data>
+  <data name="profiles.beforeLastApply" xml:space="preserve">
+    <value>Before last apply</value>
+  </data>
+  <data name="profiles.buttonHelp" xml:space="preserve">
+    <value>Save and restore the radio’s settings</value>
+  </data>
+  <data name="profiles.cancelled" xml:space="preserve">
+    <value>Cancelled.</value>
+  </data>
+  <data name="profiles.connectFirst" xml:space="preserve">
+    <value>Connect to the radio first.</value>
+  </data>
+  <data name="profiles.delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="profiles.deleteConfirm" xml:space="preserve">
+    <value>Delete the profile “{0}”?</value>
+  </data>
+  <data name="profiles.empty" xml:space="preserve">
+    <value>No profiles yet. New Snapshot saves the radio’s settings as they are now.</value>
+  </data>
+  <data name="profiles.export" xml:space="preserve">
+    <value>Export…</value>
+  </data>
+  <data name="profiles.failed" xml:space="preserve">
+    <value>Failed: {0}</value>
+  </data>
+  <data name="profiles.group.functions" xml:space="preserve">
+    <value>Function settings</value>
+  </data>
+  <data name="profiles.group.operating" xml:space="preserve">
+    <value>Operating state</value>
+  </data>
+  <data name="profiles.import" xml:space="preserve">
+    <value>Import…</value>
+  </data>
+  <data name="profiles.name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="profiles.new" xml:space="preserve">
+    <value>New Snapshot…</value>
+  </data>
+  <data name="profiles.newTitle" xml:space="preserve">
+    <value>New profile from the radio’s current settings</value>
+  </data>
+  <data name="profiles.noDifferences" xml:space="preserve">
+    <value>The radio already matches this profile.</value>
+  </data>
+  <data name="profiles.notTaken" xml:space="preserve">
+    <value>Not accepted by the radio: {0}</value>
+  </data>
+  <data name="profiles.notWhileTransmitting" xml:space="preserve">
+    <value>Not while the radio is transmitting.</value>
+  </data>
+  <data name="profiles.reading" xml:space="preserve">
+    <value>Reading the radio’s settings…</value>
+  </data>
+  <data name="profiles.rename" xml:space="preserve">
+    <value>Rename…</value>
+  </data>
+  <data name="profiles.renameTitle" xml:space="preserve">
+    <value>Rename profile</value>
+  </data>
+  <data name="profiles.saved" xml:space="preserve">
+    <value>Saved “{0}”: {1} settings ({2} not available in this mode or on this radio).</value>
+  </data>
+  <data name="profiles.stopTheScanFirst" xml:space="preserve">
+    <value>Stop the memory scan first.</value>
+  </data>
+  <data name="profiles.stopped" xml:space="preserve">
+    <value>Stopped before the end.</value>
+  </data>
+  <data name="profiles.title" xml:space="preserve">
+    <value>Profiles</value>
+  </data>
+  <data name="profiles.undo" xml:space="preserve">
+    <value>Undo Last Apply…</value>
+  </data>
+  <data name="profiles.update" xml:space="preserve">
+    <value>Update from Radio</value>
+  </data>
+  <data name="profiles.updateConfirm" xml:space="preserve">
+    <value>Replace “{0}” with the radio’s current settings?</value>
+  </data>
+  <data name="profiles.writing" xml:space="preserve">
+    <value>Writing settings to the radio…</value>
+  </data>
+  <data name="profiles.written" xml:space="preserve">
+    <value>Settings written: {0}.</value>
   </data>
   <data name="qsoLogger.couldntSendToX" xml:space="preserve">
     <value>Couldn't send to {0}:{1}: {2}</value>

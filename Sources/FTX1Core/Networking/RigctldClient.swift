@@ -942,6 +942,24 @@ public actor RigctldClient {
         return String(stored)
     }
 
+    /// A raw set whose value holds spaces (a menu text such as an APRS
+    /// message), which `W` would split at: lowercase `w` takes the whole
+    /// line. It then waits out rigctld's timeout for an answer a set never
+    /// gets (~2 s), so it's followed by a read, as `writeKeyerMemory` is.
+    public func profileWriteText(_ command: String, value: String) async throws {
+        guard !value.contains(where: { $0 == ";" || $0.isNewline }) else { throw RigctldError.badResponse }
+        await acquireRoundTrip()
+        defer { releaseRoundTrip() }
+        Self.catLogger.debug("-> \(command, privacy: .public)\(value, privacy: .private) (text write)")
+        try await write("w \(command)\(value);\nW \(command); ;")
+        _ = try await withReplyTimeout(command, .seconds(6), error: .rawCommandTimedOut) {
+            while true {
+                let line = try await self.readLine(terminators: [0, UInt8(ascii: "\n")])
+                if line.hasPrefix(command) { return line }
+            }
+        }
+    }
+
     /// Reads the frequency of whichever VFO isn't currently active, without
     /// switching the rig to it. Two things were tried and rejected before
     /// this:

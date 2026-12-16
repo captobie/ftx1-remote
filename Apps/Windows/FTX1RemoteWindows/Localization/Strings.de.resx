@@ -237,6 +237,9 @@
   <data name="common.nothingIsListeningOn" xml:space="preserve">
     <value>auf UDP {0} lauscht nichts</value>
   </data>
+  <data name="common.ok" xml:space="preserve">
+    <value>OK</value>
+  </data>
   <data name="common.phone" xml:space="preserve">
     <value>Sprechfunk</value>
   </data>
@@ -1649,6 +1652,105 @@
   </data>
   <data name="privilegePresets.uSTechnician" xml:space="preserve">
     <value>USA Technician</value>
+  </data>
+  <data name="profiles.apply" xml:space="preserve">
+    <value>Anwenden…</value>
+  </data>
+  <data name="profiles.applyNow" xml:space="preserve">
+    <value>Anwenden</value>
+  </data>
+  <data name="profiles.bandModeNote" xml:space="preserve">
+    <value>Funktionseinstellungen speichert das Gerät je Band und Betriebsart. Wechselt beim Anwenden Band oder Betriebsart, werden auch deren Einstellungen auf die des Profils gesetzt, auch hier nicht aufgeführte.</value>
+  </data>
+  <data name="profiles.beforeLastApply" xml:space="preserve">
+    <value>Vor dem letzten Anwenden</value>
+  </data>
+  <data name="profiles.buttonHelp" xml:space="preserve">
+    <value>Geräteeinstellungen speichern und wiederherstellen</value>
+  </data>
+  <data name="profiles.cancelled" xml:space="preserve">
+    <value>Abgebrochen.</value>
+  </data>
+  <data name="profiles.connectFirst" xml:space="preserve">
+    <value>Zuerst mit dem Gerät verbinden.</value>
+  </data>
+  <data name="profiles.delete" xml:space="preserve">
+    <value>Löschen</value>
+  </data>
+  <data name="profiles.deleteConfirm" xml:space="preserve">
+    <value>Profil „{0}“ löschen?</value>
+  </data>
+  <data name="profiles.empty" xml:space="preserve">
+    <value>Noch keine Profile. „Neue Momentaufnahme“ speichert die Geräteeinstellungen, wie sie jetzt sind.</value>
+  </data>
+  <data name="profiles.export" xml:space="preserve">
+    <value>Exportieren…</value>
+  </data>
+  <data name="profiles.failed" xml:space="preserve">
+    <value>Fehlgeschlagen: {0}</value>
+  </data>
+  <data name="profiles.group.functions" xml:space="preserve">
+    <value>Funktionseinstellungen</value>
+  </data>
+  <data name="profiles.group.operating" xml:space="preserve">
+    <value>Betriebszustand</value>
+  </data>
+  <data name="profiles.import" xml:space="preserve">
+    <value>Importieren…</value>
+  </data>
+  <data name="profiles.name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="profiles.new" xml:space="preserve">
+    <value>Neue Momentaufnahme…</value>
+  </data>
+  <data name="profiles.newTitle" xml:space="preserve">
+    <value>Neues Profil aus den aktuellen Geräteeinstellungen</value>
+  </data>
+  <data name="profiles.noDifferences" xml:space="preserve">
+    <value>Das Gerät entspricht diesem Profil bereits.</value>
+  </data>
+  <data name="profiles.notTaken" xml:space="preserve">
+    <value>Vom Gerät nicht übernommen: {0}</value>
+  </data>
+  <data name="profiles.notWhileTransmitting" xml:space="preserve">
+    <value>Nicht während das Gerät sendet.</value>
+  </data>
+  <data name="profiles.reading" xml:space="preserve">
+    <value>Geräteeinstellungen werden gelesen…</value>
+  </data>
+  <data name="profiles.rename" xml:space="preserve">
+    <value>Umbenennen…</value>
+  </data>
+  <data name="profiles.renameTitle" xml:space="preserve">
+    <value>Profil umbenennen</value>
+  </data>
+  <data name="profiles.saved" xml:space="preserve">
+    <value>„{0}“ gespeichert: {1} Einstellungen ({2} in dieser Betriebsart oder an diesem Gerät nicht verfügbar).</value>
+  </data>
+  <data name="profiles.stopTheScanFirst" xml:space="preserve">
+    <value>Zuerst den Speichersuchlauf stoppen.</value>
+  </data>
+  <data name="profiles.stopped" xml:space="preserve">
+    <value>Vor dem Ende abgebrochen.</value>
+  </data>
+  <data name="profiles.title" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="profiles.undo" xml:space="preserve">
+    <value>Letztes Anwenden rückgängig…</value>
+  </data>
+  <data name="profiles.update" xml:space="preserve">
+    <value>Vom Gerät aktualisieren</value>
+  </data>
+  <data name="profiles.updateConfirm" xml:space="preserve">
+    <value>„{0}“ durch die aktuellen Geräteeinstellungen ersetzen?</value>
+  </data>
+  <data name="profiles.writing" xml:space="preserve">
+    <value>Einstellungen werden ins Gerät geschrieben…</value>
+  </data>
+  <data name="profiles.written" xml:space="preserve">
+    <value>Geschriebene Einstellungen: {0}.</value>
   </data>
   <data name="qsoLogger.couldntSendToX" xml:space="preserve">
     <value>Senden an {0}:{1} fehlgeschlagen: {2}</value>
