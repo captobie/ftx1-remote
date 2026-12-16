@@ -3989,6 +3989,25 @@ decisions: native Kiwi only, and only the Settings → Devices one.
   `MenuGrid.TransmitSettings` (same cells as the MENU pages). One native
   session at a time with the SDR window (`LocalSdrModel.TakenOver`). See
   `Apps/Windows/README.md`'s "Integrated View".
+- **RTL-SDR as second receiver, title "(Experimental)" (2026-12-16; unit-
+  tested, checked in the Debug app: RTL-SDR picked and connected, then Auto
+  moving the session back to the Kiwi with the rig on 80 m; then tested by
+  the user the same day, incl. the switch on a rig band change and the
+  lights, working)**: window title
+  `integrated.title` = "Integrated View (Experimental)" (menu item
+  unchanged). The top bar has a light per set-up SDR, "KiwiSDR" and
+  "RTL-SDR" (this view says KiwiSDR, not MyKiwiSDR). Either own SDR (Settings → Devices) enables the view; with
+  both, the top bar has **Auto / KiwiSDR / RTL-SDR** (`integrated.receiver`,
+  `SDRReceiverChoice` in `FTX1Core/KiwiSDR/`, default Auto = the Kiwi up to
+  30 MHz, the RTL-SDR above, by the rig's **MAIN** frequency). One
+  `LocalSDRModel` drives either; after Connect (`sessionWanted`, until
+  Disconnect, close or the SDR window taking over) a change of receiver
+  reconnects, settled 1 s so a memory scan doesn't flap; in Free the new
+  session starts at the rig's frequency. With it:
+  `LocalSDRWaterfallStore.reset` restores the Kiwi geometry (an RTL
+  session's left the next Kiwi's range at the tuner's), and RTL recordings
+  are named "… RTL-SDR" (both windows). The RTL meter is uncalibrated, as
+  in the SDR window. Windows not changed.
 - **Next**: phase 4 — docked decoders, then the iPad.
 
 ## 3D panadapter in the SDR view (Mac + iPad, 2026-12-04; unit-tested, Mac and iPad built, seen in the Debug Mac app against the user's Kiwi — not yet tried by the user or on the iPad)

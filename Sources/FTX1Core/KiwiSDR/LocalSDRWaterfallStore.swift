@@ -65,6 +65,8 @@ public final class LocalSDRWaterfallStore: ObservableObject {
     }
 
     public func reset() {
+        // An RTL-SDR's geometry mustn't set the next Kiwi session's range.
+        geometry = KiwiWaterfallGeometry()
         bitmap = nil
         levels = nil
         anchor = nil

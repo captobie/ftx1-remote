@@ -997,7 +997,7 @@ public final class LocalSDRModel: ObservableObject {
     private func beginFile() {
         recordingSplit = KiwiRecordingSplit(fileTuning: splitTuning)
         let date = Date()
-        recorder = makeRecordingWriter?(frequencyHz, mode, date)
+        recorder = makeRecordingWriter?(frequencyHz, mode, date, isRTL)
         segmentStartedAt = date
     }
 
@@ -1477,9 +1477,10 @@ public protocol LocalSDRRecordingWriter: AnyObject, Sendable {
     func finish() async -> URL?
 }
 
-/// Makes the next file for a recording at this tuning, started at `date`.
+/// Makes the next file for a recording at this tuning, started at `date`;
+/// `isRTL`: from an RTL-SDR, not a Kiwi.
 public typealias LocalSDRRecordingWriterFactory =
-    @MainActor (_ frequencyHz: Int, _ mode: KiwiSDRMode, _ date: Date) -> LocalSDRRecordingWriter?
+    @MainActor (_ frequencyHz: Int, _ mode: KiwiSDRMode, _ date: Date, _ isRTL: Bool) -> LocalSDRRecordingWriter?
 
 extension KiwiSDRError {
     /// For the status line and the waterfall's placeholder.

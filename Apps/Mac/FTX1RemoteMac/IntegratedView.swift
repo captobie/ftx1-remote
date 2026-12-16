@@ -3,8 +3,12 @@ import FTX1Core
 import SwiftUI
 
 /// Tools → Integrated View: one transceiver made of two radios — the
-/// operator's own KiwiSDR (Settings → Devices) is the receiver, the FTX-1
-/// the transmitter. The Kiwi's dial is the receive frequency and the rig's
+/// operator's own SDR (Settings → Devices) is the receiver, the FTX-1
+/// the transmitter. The receiver is the KiwiSDR or the RTL-SDR
+/// (`SDRReceiverChoice`: by default the Kiwi on HF, the RTL-SDR above
+/// 30 MHz, by the rig's MAIN frequency); one `LocalSDRModel` drives either,
+/// and after Connect a band change moves the session to the other. "Kiwi"
+/// below means whichever is receiving. The Kiwi's dial is the receive frequency and the rig's
 /// transmitting VFO the transmit frequency, a red marker on the waterfall.
 /// `IntegratedLinkMode` says how they move: Locked and Offset run the Kiwi
 /// model's own rig link (Follow + Tune rig, never saved —
@@ -30,6 +34,15 @@ struct IntegratedView: View {
     /// DX cluster spots on the waterfall; off whenever the window opens.
     @StateObject private var spots = DXSpotStore(logSubsystem: "com.ftx1remote.mac")
     @AppStorage(LocalSDRModel.hostKey) private var kiwiHost = ""
+    @AppStorage(LocalSDRModel.rtlHostKey) private var rtlHost = ""
+    @AppStorage("integrated.receiver") private var receiverChoice: SDRReceiverChoice = .auto
+    /// The rig's MAIN frequency is above the KiwiSDR's range; nil until read.
+    @State private var rigAboveKiwi: Bool?
+    /// Connect was pressed (and not Disconnect since): a band change may move
+    /// the session to the other receiver.
+    @State private var sessionWanted = false
+    /// The address last connected to.
+    @State private var targetHost = ""
     /// Why the session ended when the SDR window took the Kiwi over.
     @State private var takeoverNote: String?
     @Environment(\.openSettings) private var openSettings
@@ -52,10 +65,34 @@ struct IntegratedView: View {
     }
 
     private var hasKiwi: Bool { LocalSDRModel.isValidHost(kiwiHost) }
+    private var hasRTL: Bool { LocalSDRModel.isValidHost(rtlAddress) }
+    private var hasReceiver: Bool { hasKiwi || hasRTL }
+
+    /// Settings → Devices' RTL-SDR as an "rtl_tcp://" address, or "".
+    private var rtlAddress: String {
+        let host = rtlHost.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !host.isEmpty else { return "" }
+        return LocalSDRModel.isRTLHost(host) ? host : LocalSDRModel.rtlScheme + host
+    }
+
+    /// The receiver to use now.
+    private var receiver: SDRReceiverChoice.Receiver {
+        receiverChoice.receiver(
+            rigFrequencyHz: rigAboveKiwi.map { $0 ? SDRReceiverChoice.kiwiTopHz + 1 : 1 } ?? 0,
+            hasKiwi: hasKiwi, hasRTL: hasRTL,
+            current: targetHost.isEmpty ? nil : LocalSDRModel.isRTLHost(targetHost) ? .rtlSDR : .kiwiSDR
+        ) ?? .kiwiSDR
+    }
+
+    private var receiverName: String { receiver == .rtlSDR ? "RTL-SDR" : "KiwiSDR" }
+
+    private var receiverHost: String {
+        receiver == .rtlSDR ? rtlAddress : kiwiHost.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 
     var body: some View {
         Group {
-            if hasKiwi {
+            if hasReceiver {
                 content
             } else {
                 ContentUnavailableView {
@@ -74,7 +111,7 @@ struct IntegratedView: View {
         .focusEffectDisabled()
         .focused($windowFocused)
         .onKeyPress(.space, phases: [.down, .up]) { press in
-            guard hasKiwi else { return .ignored }
+            guard hasReceiver else { return .ignored }
             if press.phase == .down { rigControl.pressPTT() } else { rigControl.releasePTT() }
             return .handled
         }
@@ -104,24 +141,43 @@ struct IntegratedView: View {
             rigControl.releasePTT()
             sdr.disconnect()
             spots.setEnabled(false)
+            sessionWanted = false
             hub.kiwiSessions.drop(.integrated)
         }
         .onChange(of: sdr.isConnected) { _, connected in
-            if !connected { hub.kiwiSessions.drop(.integrated) }
+            // Still reading the password means a session is on its way.
+            if !connected, !sdr.isLoadingPassword { hub.kiwiSessions.drop(.integrated) }
         }
-        .onChange(of: kiwiHost) { _, _ in
-            // A different Kiwi in Settings: the session was to the old one.
-            if sdr.isConnected { sdr.disconnect() }
+        .onChange(of: [kiwiHost, rtlHost]) { _, _ in
+            // Another address in Settings: the session was to the old one.
+            if sdr.isConnected || sdr.isLoadingPassword,
+               targetHost != kiwiHost.trimmingCharacters(in: .whitespacesAndNewlines), targetHost != rtlAddress {
+                disconnect()
+            }
+        }
+        .onReceive(hub.rigStatePublisher.map { $0.frequencyHz }.filter { $0 > 0 }
+            .map { $0 > SDRReceiverChoice.kiwiTopHz }.removeDuplicates()) { above in
+            if rigAboveKiwi != above { rigAboveKiwi = above }
+        }
+        .task(id: receiverHost) {
+            // Settled for a second, so a memory scan hopping between bands
+            // doesn't reconnect at each hop.
+            try? await Task.sleep(for: .seconds(1))
+            if !Task.isCancelled { switchReceiver() }
         }
         .fixedWindowMinimum(width: 1280, height: 760)
     }
 
     private var content: some View {
         VStack(spacing: 0) {
-            IntegratedTopBar(hub: hub, sdr: sdr, takeoverNote: takeoverNote, connect: connect)
+            IntegratedTopBar(hub: hub, sdr: sdr, receiverName: receiverName, receiverHost: receiverHost,
+                             hasKiwi: hasKiwi, hasRTL: hasRTL,
+                             choice: hasKiwi && hasRTL ? $receiverChoice : nil,
+                             takeoverNote: takeoverNote, connect: connect, disconnect: disconnect)
             Divider()
             HStack(alignment: .top, spacing: 0) {
-                IntegratedReceiveColumn(hub: hub, sdr: sdr, spots: spots, audioOutput: $audioOutput)
+                IntegratedReceiveColumn(hub: hub, sdr: sdr, receiverName: receiverName, spots: spots,
+                                        audioOutput: $audioOutput)
                     .frame(width: 320)
                     .padding(12)
                 Divider()
@@ -168,11 +224,38 @@ struct IntegratedView: View {
 
     private func connect() {
         takeoverNote = nil
+        sessionWanted = true
+        startSession(receiverHost)
+    }
+
+    private func disconnect() {
+        sessionWanted = false
+        sdr.disconnect()
+    }
+
+    /// A band change (or another receiver picked) while a session is wanted.
+    private func switchReceiver() {
+        guard sessionWanted, receiverHost != targetHost else { return }
+        // The SDR window connected meanwhile: it keeps the receiver.
+        guard hub.kiwiSessions.current != .sdrWindow else {
+            sessionWanted = false
+            return
+        }
+        startSession(receiverHost)
+    }
+
+    private func startSession(_ host: String) {
         hub.kiwiSessions.claim(.integrated) { [sdr] in
+            sessionWanted = false
             sdr.disconnect()
             takeoverNote = String(localized: "integrated.takenOver")
         }
-        sdr.connect()
+        targetHost = host
+        sdr.connect(hostPort: host)
+        // Linked, the new session follows the rig; Free, start it there too.
+        if linkMode == .free, hub.rigState.frequencyHz > 0 {
+            sdr.setFrequency(hub.rigState.frequencyHz)
+        }
     }
 }
 
@@ -183,15 +266,40 @@ struct IntegratedView: View {
 private struct IntegratedTopBar: View {
     @ObservedObject var hub: HubService
     @ObservedObject var sdr: LocalSDRModel
+    let receiverName: String
+    let receiverHost: String
+    /// Which receivers are set up: a light for each.
+    let hasKiwi: Bool
+    let hasRTL: Bool
+    /// nil with only one receiver set up.
+    let choice: Binding<SDRReceiverChoice>?
     let takeoverNote: String?
     let connect: () -> Void
+    let disconnect: () -> Void
 
     var body: some View {
         HStack(spacing: 14) {
             statusPill(title: "FTX-1", connected: hub.connectionState == .connected)
-            statusPill(title: "MyKiwiSDR", connected: { if case .connected = sdr.state { true } else { false } }())
+            // One session at a time, so at most one of these is lit.
+            if hasKiwi {
+                statusPill(title: "KiwiSDR", connected: isReceiving && !sdr.isRTL)
+            }
+            if hasRTL {
+                statusPill(title: "RTL-SDR", connected: isReceiving && sdr.isRTL)
+            }
+            if let choice {
+                Picker("integrated.receiver", selection: choice) {
+                    Text("integrated.receiver.auto").tag(SDRReceiverChoice.auto)
+                    Text(verbatim: "KiwiSDR").tag(SDRReceiverChoice.kiwiSDR)
+                    Text(verbatim: "RTL-SDR").tag(SDRReceiverChoice.rtlSDR)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+                .help("integrated.receiverHelp")
+            }
             if sdr.isConnected || sdr.isLoadingPassword {
-                Button("common.disconnect", systemImage: "stop.circle", action: sdr.disconnect)
+                Button("common.disconnect", systemImage: "stop.circle", action: disconnect)
                     .labelStyle(.titleAndIcon)
                     .buttonStyle(ThemedButtonStyle())
             } else {
@@ -210,6 +318,10 @@ private struct IntegratedTopBar: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
+    }
+
+    private var isReceiving: Bool {
+        if case .connected = sdr.state { true } else { false }
     }
 
     private func statusPill(title: String, connected: Bool) -> some View {
@@ -232,7 +344,7 @@ private struct IntegratedTopBar: View {
         case .disconnected:
             return sdr.isLoadingPassword
                 ? String(localized: "localSDR.status.readingPassword")
-                : String(localized: "integrated.kiwiAt \(LocalSDRModel.savedHostPort)")
+                : String(localized: "integrated.receiverAt \(receiverName) \(receiverHost)")
         case .connecting:
             return String(localized: "localSDR.status.connecting \(sdr.connectedHostPort)")
         case .connected(let rate):
@@ -249,19 +361,20 @@ private struct IntegratedReceiveColumn: View {
     /// Not observed here: the filter section's controls observe it.
     let hub: HubService
     @ObservedObject var sdr: LocalSDRModel
+    let receiverName: String
     @ObservedObject var spots: DXSpotStore
     @Binding var audioOutput: IntegratedAudioOutput
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                IntegratedColumnHeader(title: "integrated.receive", subtitle: "MyKiwiSDR")
-                LocalSDRMeterView(meter: sdr.meter)
+                IntegratedColumnHeader(title: "integrated.receive", subtitle: receiverName)
+                LocalSDRMeterView(meter: sdr.meter, label: receiverName)
                 HStack(spacing: 8) {
                     Text("integrated.audioOutput")
                         .font(.caption.weight(.semibold))
                     Picker("integrated.audioOutput", selection: $audioOutput) {
-                        Text("integrated.audioOutput.kiwiSDR").tag(IntegratedAudioOutput.kiwiSDR)
+                        Text(verbatim: "SDR").tag(IntegratedAudioOutput.kiwiSDR)
                         Text("integrated.audioOutput.radio").tag(IntegratedAudioOutput.radio)
                     }
                     .pickerStyle(.segmented)
@@ -775,14 +888,16 @@ private struct IntegratedColumnHeader: View {
 }
 
 /// Tools → Integrated View, shown only while Settings → Devices has a
-/// KiwiSDR (it's the view's receiver). Not among the main window's tool
+/// KiwiSDR or RTL-SDR (the view's receiver). Not among the main window's tool
 /// buttons (user decision, for now).
 struct IntegratedViewMenuItem: View {
     @AppStorage(LocalSDRModel.hostKey) private var kiwiHost = ""
+    @AppStorage(LocalSDRModel.rtlHostKey) private var rtlHost = ""
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        if LocalSDRModel.isValidHost(kiwiHost) {
+        if LocalSDRModel.isValidHost(kiwiHost)
+            || !rtlHost.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             Button("integrated.menuItem") {
                 openWindow(id: "integrated")
             }

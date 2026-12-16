@@ -238,6 +238,8 @@ struct LocalSDRPanel<Header: View>: View {
 struct LocalSDRMeterView: View {
     @ObservedObject var meter: LocalSDRMeterStore
     @AppStorage(AppearanceSettings.sMeterStyleKey) private var style: SMeterStyle = .lighted
+    /// The receiver's name on the meter's face.
+    var label = "MyKiwiSDR"
 
     /// The main window's meter size (`ContentView.meterWidth`, 280:120).
     private static let width: CGFloat = 190
@@ -250,7 +252,7 @@ struct LocalSDRMeterView: View {
                 ptt: false,
                 style: style,
                 receiveOnly: true,
-                label: "MyKiwiSDR"
+                label: label
             )
             // Digital is a single S line here (no TX meter), so it's short.
             .frame(width: Self.width, height: style == .digital ? 30 : Self.width * 120 / 280)

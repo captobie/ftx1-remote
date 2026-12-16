@@ -37,41 +37,6 @@
         }
       }
     },
-    "integrated.audioOutput.kiwiSDR" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "KiwiSDR"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "KiwiSDR"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "KiwiSDR"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "KiwiSDR"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "KiwiSDR"
-          }
-        }
-      }
-    },
     "integrated.audioOutput.radio" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -113,31 +78,31 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wählen, ob die App Audio vom KiwiSDR oder vom FTX-1 wiedergibt."
+            "value" : "Wählen, ob die App Audio vom SDR oder vom FTX-1 wiedergibt."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choose whether the app plays audio from the KiwiSDR or the FTX-1."
+            "value" : "Choose whether the app plays audio from the SDR or the FTX-1."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elegir si la aplicación reproduce el audio del KiwiSDR o del FTX-1."
+            "value" : "Elegir si la aplicación reproduce el audio del SDR o del FTX-1."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choisir si l’app lit l’audio du KiwiSDR ou du FTX-1."
+            "value" : "Choisir si l’app lit l’audio du SDR ou du FTX-1."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scegliere se l'app riproduce l'audio del KiwiSDR o dell'FTX-1."
+            "value" : "Scegliere se l’app riproduce l’audio dell’SDR o dell’FTX-1."
           }
         }
       }
@@ -145,34 +110,34 @@
     "integrated.connectHelp" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit dem eigenen SDR verbinden. Eine Sitzung im SDR-Fenster wird zuvor beendet."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connect to your KiwiSDR. A session in the SDR window is closed first."
+            "value" : "Connect to your SDR. A session in the SDR window is closed first."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conectar con su KiwiSDR. Antes se cierra la sesión de la ventana SDR."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mit dem eigenen KiwiSDR verbinden. Eine Sitzung im SDR-Fenster wird zuvor beendet."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connettersi al proprio KiwiSDR. Prima viene chiusa la sessione della finestra SDR."
+            "value" : "Conectar con su SDR. Antes se cierra la sesión de la ventana SDR."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se connecter à votre KiwiSDR. Une session dans la fenêtre SDR est d’abord fermée."
+            "value" : "Se connecter à votre SDR. Une session dans la fenêtre SDR est d’abord fermée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connettersi al proprio SDR. Prima viene chiusa la sessione della finestra SDR."
           }
         }
       }
@@ -242,41 +207,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Libre : accorder ne déplace que la réception. ⌥-clic ou faire glisser le repère TX (ou tourner le bouton du poste) pour déplacer l’émission."
-          }
-        }
-      }
-    },
-    "integrated.kiwiAt %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "KiwiSDR at %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "KiwiSDR en %@"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "KiwiSDR unter %@"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "KiwiSDR su %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "KiwiSDR à %@"
           }
         }
       }
@@ -567,31 +497,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Locked: receive and transmit move together. Tuning the KiwiSDR tunes the rig, and the rig's dial tunes the KiwiSDR."
+            "value" : "Locked: receive and transmit move together. Tuning the SDR tunes the rig, and the rig's dial tunes the SDR."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bloqueado: recepción y transmisión se mueven juntas. Sintonizar el KiwiSDR sintoniza el equipo, y el dial del equipo sintoniza el KiwiSDR."
+            "value" : "Bloqueado: recepción y transmisión se mueven juntas. Sintonizar el SDR sintoniza el equipo, y el dial del equipo sintoniza el SDR."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gekoppelt: Empfang und Senden bewegen sich gemeinsam. Abstimmen des KiwiSDR stimmt das Gerät ab, und der Knopf des Geräts stimmt den KiwiSDR ab."
+            "value" : "Gekoppelt: Empfang und Senden bewegen sich gemeinsam. Abstimmen des SDR stimmt das Gerät ab, und der Knopf des Geräts stimmt das SDR ab."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bloccato: ricezione e trasmissione si muovono insieme. Sintonizzare il KiwiSDR sintonizza l’apparato, e la manopola dell’apparato sintonizza il KiwiSDR."
+            "value" : "Bloccato: ricezione e trasmissione si muovono insieme. Sintonizzare l’SDR sintonizza l’apparato, e la manopola dell’apparato sintonizza l’SDR."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verrouillé : réception et émission bougent ensemble. Accorder le KiwiSDR accorde le poste, et le bouton du poste accorde le KiwiSDR."
+            "value" : "Verrouillé : réception et émission bougent ensemble. Accorder le SDR accorde le poste, et le bouton du poste accorde le SDR."
           }
         }
       }
@@ -634,34 +564,34 @@
     "integrated.noKiwi" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein SDR eingerichtet"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No KiwiSDR set up"
+            "value" : "No SDR set up"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No hay ningún KiwiSDR configurado"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kein KiwiSDR eingerichtet"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nessun KiwiSDR configurato"
+            "value" : "No hay ningún SDR configurado"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucun KiwiSDR configuré"
+            "value" : "Aucun SDR configuré"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun SDR configurato"
           }
         }
       }
@@ -669,34 +599,34 @@
     "integrated.noKiwiDescription" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die integrierte Ansicht empfängt mit dem eigenen KiwiSDR oder RTL-SDR. Eine Adresse unter Einstellungen → Geräte eingeben."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The Integrated View receives with your own KiwiSDR. Enter its address in Settings → Devices."
+            "value" : "The Integrated View receives with your own KiwiSDR or RTL-SDR. Enter an address in Settings → Devices."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La vista integrada recibe con su propio KiwiSDR. Introduzca su dirección en Ajustes → Dispositivos."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die integrierte Ansicht empfängt mit dem eigenen KiwiSDR. Dessen Adresse unter Einstellungen → Geräte eingeben."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La vista integrata riceve con il proprio KiwiSDR. Inserire il suo indirizzo in Impostazioni → Dispositivi."
+            "value" : "La vista integrada recibe con su propio KiwiSDR o RTL-SDR. Introduzca una dirección en Ajustes → Dispositivos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La vue intégrée reçoit avec votre propre KiwiSDR. Saisir son adresse dans Réglages → Appareils."
+            "value" : "La vue intégrée reçoit avec votre propre KiwiSDR ou RTL-SDR. Saisir une adresse dans Réglages → Appareils."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vista integrata riceve con il proprio KiwiSDR o RTL-SDR. Inserire un indirizzo in Impostazioni → Dispositivi."
           }
         }
       }
@@ -949,34 +879,34 @@
     "integrated.takenOver" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Getrennt: Das SDR-Fenster verwendet den Empfänger."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Disconnected: the SDR window is using the KiwiSDR."
+            "value" : "Disconnected: the SDR window is using the receiver."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desconectado: la ventana SDR está usando el KiwiSDR."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Getrennt: Das SDR-Fenster verwendet den KiwiSDR."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Disconnesso: la finestra SDR sta usando il KiwiSDR."
+            "value" : "Desconectado: la ventana SDR está usando el receptor."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Déconnecté : la fenêtre SDR utilise le KiwiSDR."
+            "value" : "Déconnecté : la fenêtre SDR utilise le récepteur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnesso: la finestra SDR sta usando il ricevitore."
           }
         }
       }
@@ -984,34 +914,34 @@
     "integrated.title" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Integrierte Ansicht (experimentell)"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Integrated View"
+            "value" : "Integrated View (Experimental)"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vista integrada"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Integrierte Ansicht"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vista integrata"
+            "value" : "Vista integrada (experimental)"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vue intégrée"
+            "value" : "Vue intégrée (expérimentale)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vista integrata (sperimentale)"
           }
         }
       }
@@ -32782,6 +32712,146 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas pendant que l’appareil émet."
+          }
+        }
+      }
+    },
+    "integrated.receiver" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empfänger"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receiver"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receptor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Récepteur"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricevitore"
+          }
+        }
+      }
+    },
+    "integrated.receiver.auto" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto"
+          }
+        }
+      }
+    },
+    "integrated.receiverHelp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welches SDR empfängt. Auto: der KiwiSDR bis 30 MHz, darüber der RTL-SDR, nach der MAIN-Frequenz des Geräts."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which SDR receives. Auto: the KiwiSDR up to 30 MHz, the RTL-SDR above, by the rig’s MAIN frequency."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qué SDR recibe. Auto: el KiwiSDR hasta 30 MHz, el RTL-SDR por encima, según la frecuencia MAIN del equipo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quel SDR reçoit. Auto : le KiwiSDR jusqu’à 30 MHz, le RTL-SDR au-delà, selon la fréquence MAIN du poste."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quale SDR riceve. Auto: il KiwiSDR fino a 30 MHz, l’RTL-SDR oltre, in base alla frequenza MAIN dell’apparato."
+          }
+        }
+      }
+    },
+    "integrated.receiverAt %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ unter %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ at %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ en %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ à %2$@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ su %2$@"
           }
         }
       }

@@ -5,14 +5,13 @@ import os
 
 /// The Mac's side of the shared `LocalSDRModel`: the hub is the rig host,
 /// `HubService.webSDRSource` the decoders' SDR source, and recordings are
-/// WAV files in the Recordings folder named "… KiwiSDR". The SDR window's
+/// WAV files in the Recordings folder named "… KiwiSDR" or "… RTL-SDR". The SDR window's
 /// native Kiwi view; it holds MAIN's mute as the SDR (`.webSDR`). The
 /// Integrated View's passes `.localSDR` and a locked rig link.
 extension LocalSDRModel {
     static func mac(hub: HubService?, audibleSource: SDRAudioSource = .webSDR,
                     lockedRigLink: Bool = false,
                     holdMainWhileMuted: Bool = false) -> LocalSDRModel {
-        let recordingName = "KiwiSDR"
         return LocalSDRModel(
             rigHost: hub,
             audioTap: hub?.webSDRSource,
@@ -21,7 +20,8 @@ extension LocalSDRModel {
             configurePlayback: { engine in
                 engine.setOutputDevice(AudioOutputDeviceLister.deviceID(forUID: AudioOutputSettings.deviceUID))
             },
-            makeRecordingWriter: { frequencyHz, mode, date in
+            makeRecordingWriter: { frequencyHz, mode, date, isRTL in
+                let recordingName = isRTL ? "RTL-SDR" : "KiwiSDR"
                 let label = "\(AudioRecorder.label(frequencyHz: frequencyHz, modeName: mode.label)) \(recordingName)"
                 var url = AudioRecorder.newRecordingURL(label: label, date: date)
                 var n = 2
