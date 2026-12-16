@@ -3199,7 +3199,7 @@ decisions: no live log (WPSD keeps the log offset in its shared session).
   in Settings → Devices (Credential Manager "FTX1Remote/WPSD"). See
   `Apps/Windows/README.md`'s "WPSD Control Panel".
 
-## Profiles (Mac and Windows, 2026-12-16; unit-tested, Mac snapshot and a read-only compare run against the rig; no profile has been applied to the rig yet, the Apply sheet not seen on screen, Windows written on the Mac and not built)
+## Profiles (Mac and Windows, 2026-12-16; unit-tested, then tested on the rig by the user the same day on both apps, working)
 
 User request: snapshots of all the radio's settings, to switch between
 operating setups or get back after too many changes. No iPad/iPhone UI.
