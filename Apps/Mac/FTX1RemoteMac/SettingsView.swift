@@ -491,6 +491,17 @@ private struct AudioSettingsTab: View {
             Text("settings.audioSettings.squelchHangTimeHelp")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            LabeledContent("settings.audioSettings.outputBoost") {
+                HStack {
+                    Slider(value: $hub.audioOutputBoostDb, in: AudioPlaybackSettings.outputBoostDbRange, step: 1)
+                    Text(hub.audioOutputBoostDb == 0 ? "0 dB" : String(format: "+%.0f dB", hub.audioOutputBoostDb))
+                        .monospacedDigit()
+                        .frame(width: 52, alignment: .trailing)
+                }
+            }
+            Text("settings.audioSettings.outputBoostHelp")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
         .padding(.top, 8)
         .onAppear {

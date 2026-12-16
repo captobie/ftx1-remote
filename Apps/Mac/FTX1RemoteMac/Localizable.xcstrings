@@ -21526,6 +21526,76 @@
         }
       }
     },
+    "settings.audioSettings.outputBoost" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgangsverstärkung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Output boost"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganancia de salida"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gain de sortie"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guadagno di uscita"
+          }
+        }
+      }
+    },
+    "settings.audioSettings.outputBoostHelp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hebt die Wiedergabelautstärke für MAIN und SUB an, damit leises Funkgerät-Audio zu anderen Apps passt, mit sanfter Begrenzung bei lauten Spitzen. Gilt sofort für MAIN und SUB."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boosts receiver playback gain so quiet radio audio matches other apps, with soft limiting on loud peaks. Applies to MAIN and SUB at once."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aumenta la ganancia de reproducción para igualar el audio bajo de la radio con otras apps, con limitación suave en picos fuertes. Se aplica al instante a MAIN y SUB."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Augmente le gain de lecture pour amener l'audio faible de la radio au niveau des autres apps, avec limitation douce sur les crêtes. S'applique aussitôt à MAIN et SUB."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aumenta il guadagno di riproduzione per portare l'audio basso della radio al livello delle altre app, con limitazione morbida sui picchi forti. Si applica subito a MAIN e SUB."
+          }
+        }
+      }
+    },
     "settings.audioSettings.outputDevice" : {
       "extractionState" : "manual",
       "localizations" : {

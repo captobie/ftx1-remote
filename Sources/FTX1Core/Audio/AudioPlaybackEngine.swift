@@ -54,6 +54,9 @@ public final class AudioPlaybackEngine {
     private var scheduledEndFrame: AVAudioFramePosition?
     private var underrunCount = 0
 
+    private let outputGainLock = NSLock()
+    private var _outputGain: Float = 1
+
     #if os(macOS)
     /// Resolved to a live `AudioDeviceID` by the caller (`HubService`, via
     /// `AudioOutputDeviceLister`) and applied in `start()` — Mac-only, since
@@ -69,6 +72,25 @@ public final class AudioPlaybackEngine {
     public var volume: Float {
         get { player.volume }
         set { player.volume = newValue }
+    }
+
+    /// Linear gain applied to decoded Float32 audio before scheduling on
+    /// `player` (with soft-knee peak limiting above 0.7 so peaks never
+    /// hard-clip past `[-1, 1]`). Defaults to `1` (unity) so pass-through
+    /// players (TX, SDR, FreeDV) are unaffected unless configured. Applied
+    /// after `SquelchGate.rms` so squelch calibration stays untouched.
+    public var outputGain: Float {
+        get {
+            outputGainLock.lock()
+            defer { outputGainLock.unlock() }
+            return _outputGain
+        }
+        set {
+            let clamped = max(0, newValue)
+            outputGainLock.lock()
+            _outputGain = clamped
+            outputGainLock.unlock()
+        }
     }
 
     public var squelchThreshold: Float {
@@ -265,6 +287,14 @@ public final class AudioPlaybackEngine {
         let isOpen = squelchEnabled ? squelchGate.update(rms: rms) : true
         gateMixer.outputVolume = isOpen ? 1 : 0
 
+        let gain = outputGain
+        if gain != 1, let channelData = buffer.floatChannelData {
+            let frameCount = Int(buffer.frameLength)
+            for ch in 0..<Int(buffer.format.channelCount) {
+                Self.applyGain(gain, to: channelData[ch], count: frameCount)
+            }
+        }
+
         pushLogCounter += 1
         if pushLogCounter % 40 == 0 {
             // Roughly every ~2s at typical chunk sizes — confirms buffers
@@ -272,7 +302,7 @@ public final class AudioPlaybackEngine {
             // (which can silence output even while everything else is
             // working correctly) is open or closed, without logging every
             // single chunk.
-            Self.logger.notice("push: rms=\(rms, privacy: .public) threshold=\(self.squelchGate.threshold, privacy: .public) gateOpen=\(isOpen, privacy: .public) volume=\(self.player.volume, privacy: .public) engineRunning=\(self.engine.isRunning, privacy: .public)")
+            Self.logger.notice("push: rms=\(rms, privacy: .public) threshold=\(self.squelchGate.threshold, privacy: .public) gateOpen=\(isOpen, privacy: .public) volume=\(self.player.volume, privacy: .public) outputGain=\(gain, privacy: .public) engineRunning=\(self.engine.isRunning, privacy: .public)")
         }
 
         guard hasPrimed else {
@@ -317,6 +347,27 @@ public final class AudioPlaybackEngine {
         } else {
             if scheduledEndFrame != nil { underrunCount += 1 }
             scheduledEndFrame = now + frames
+        }
+    }
+
+    /// Scales Float32 samples by `gain` with a C1-continuous soft-knee limiter
+    /// above `0.7` (-3.1 dBFS) so boosted peaks smoothly asymptote toward `±1`
+    /// instead of hard-clipping.
+    static func applyGain(_ gain: Float, to samples: UnsafeMutablePointer<Float>, count: Int) {
+        guard gain != 1, count > 0 else { return }
+        let knee: Float = 0.7
+        let headroom: Float = 1.0 - knee
+        for i in 0..<count {
+            let x = samples[i] * gain
+            let absX = abs(x)
+            if absX <= knee {
+                samples[i] = x
+            } else if absX > knee {
+                let compressed = knee + headroom * tanhf((absX - knee) / headroom)
+                samples[i] = x >= 0 ? compressed : -compressed
+            } else {
+                samples[i] = 0
+            }
         }
     }
 

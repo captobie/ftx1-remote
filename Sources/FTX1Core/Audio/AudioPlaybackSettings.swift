@@ -60,6 +60,29 @@ public enum AudioPlaybackSettings {
         }
     }
 
+    /// Extra playback gain in dB applied on the Mac to MAIN and SUB receiver
+    /// audio (`AudioPlaybackEngine.outputGain`), compensating for the FTX-1's
+    /// low USB audio output (~0.06–0.08 RMS, ~-23 dBFS). Applied after the
+    /// squelch RMS check with soft-knee limiting so squelch calibration stays
+    /// unchanged and loud peaks don't hard-clip.
+    public static let outputBoostDbKey = "audio.playback.outputBoostDb"
+    public static let defaultOutputBoostDb: Double = 12.0
+    public static let outputBoostDbRange: ClosedRange<Double> = 0.0...24.0
+    public static var outputBoostDb: Double {
+        get {
+            let value = (SettingsStore.defaults.object(forKey: outputBoostDbKey) as? Double) ?? defaultOutputBoostDb
+            return min(max(value, outputBoostDbRange.lowerBound), outputBoostDbRange.upperBound)
+        }
+        set {
+            SettingsStore.defaults.set(newValue, forKey: outputBoostDbKey)
+        }
+    }
+
+    public static func linearGain(forBoostDb db: Double) -> Float {
+        let clamped = min(max(db, outputBoostDbRange.lowerBound), outputBoostDbRange.upperBound)
+        return powf(10.0, Float(clamped) / 20.0)
+    }
+
     public static var isMuted: Bool {
         get { SettingsStore.defaults.bool(forKey: isMutedKey) }
         set { SettingsStore.defaults.set(newValue, forKey: isMutedKey) }

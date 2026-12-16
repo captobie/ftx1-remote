@@ -200,6 +200,16 @@ final class HubService: ObservableObject {
             AudioPlaybackSettings.squelchHangTime = squelchHangTime
         }
     }
+    /// Extra playback gain in dB (Settings → Audio), shared by the Main and
+    /// Sub players — see `AudioPlaybackSettings.outputBoostDb`.
+    @Published var audioOutputBoostDb: Double = AudioPlaybackSettings.outputBoostDb {
+        didSet {
+            let gain = AudioPlaybackSettings.linearGain(forBoostDb: audioOutputBoostDb)
+            mainAudioPlayback.outputGain = gain
+            subAudioPlayback.outputGain = gain
+            AudioPlaybackSettings.outputBoostDb = audioOutputBoostDb
+        }
+    }
     /// Bound live by `SettingsView`'s "Enable Transmit" toggle — unlike the
     /// rest of the rigctld tab, this applies immediately rather than
     /// waiting for "Done", since it's a safety cutoff, not a connection
@@ -735,6 +745,10 @@ final class HubService: ObservableObject {
             isSubAudioMuted = false
             AudioPlaybackSettings.subIsMuted = false
         }
+
+        let initialBoostGain = AudioPlaybackSettings.linearGain(forBoostDb: audioOutputBoostDb)
+        mainAudioPlayback.outputGain = initialBoostGain
+        subAudioPlayback.outputGain = initialBoostGain
 
         rigctldProcess.onBinaryResolved = { [weak self] resolution in
             self?.rigctldBinaryInUse = resolution
