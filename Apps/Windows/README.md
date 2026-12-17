@@ -2798,7 +2798,7 @@ an open window closes when neither is left). `Controls/IntegratedWindow.cs`:
   (`AddTransmitItem`, `TransmitMenuItems.For` = the Mac's
   `TransmitMenuItem.items(for:)`), three to a row, read every 10 s.
 
-### RTL-SDR as second receiver (2026-12-16; unit-tested, built and checked in the app)
+### RTL-SDR as second receiver (2026-12-16; unit-tested, built and checked in the app, then tested by the user the same day, working)
 
 The Mac's commit 703060c. With both SDRs set up, the top bar has **Auto /
 KiwiSDR / RTL-SDR** (`AppSettings.Integrated.Receiver`, default Auto = the

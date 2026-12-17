@@ -4008,7 +4008,7 @@ decisions: native Kiwi only, and only the Settings → Devices one.
   session's left the next Kiwi's range at the tuner's), and RTL recordings
   are named "… RTL-SDR" (both windows). The RTL meter is uncalibrated, as
   in the SDR window. **Windows (2026-12-16; unit-tested, built and checked
-  in the app)**: the same, with `Services/Kiwi/SdrReceiverChoice.cs`; also
+  in the app, then tested by the user the same day, working)**: the same, with `Services/Kiwi/SdrReceiverChoice.cs`; also
   fixed there: Disconnect left MAIN muted, and nine-digit frequencies were
   clipped in the 7-segment font. See `Apps/Windows/README.md`'s
   "RTL-SDR as second receiver".
