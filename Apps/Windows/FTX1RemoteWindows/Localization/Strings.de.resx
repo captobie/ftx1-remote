@@ -3851,19 +3851,16 @@
     <value>Integriert</value>
   </data>
   <data name="integrated.buttonHelp" xml:space="preserve">
-    <value>Integrierte Ansicht: der eigene KiwiSDR empfängt, das Gerät sendet</value>
+    <value>Integrierte Ansicht: das eigene SDR empfängt, das Gerät sendet</value>
   </data>
   <data name="integrated.connectHelp" xml:space="preserve">
-    <value>Mit dem eigenen KiwiSDR verbinden. Eine Sitzung im SDR-Fenster wird zuvor beendet.</value>
+    <value>Mit dem eigenen SDR verbinden. Eine Sitzung im SDR-Fenster wird zuvor beendet.</value>
   </data>
   <data name="integrated.filter" xml:space="preserve">
     <value>Filter</value>
   </data>
   <data name="integrated.freeHelp" xml:space="preserve">
     <value>Frei: Abstimmen bewegt nur den Empfang. Alt-Klick oder TX-Markierung ziehen (oder den Knopf des Geräts drehen), um die Sendefrequenz zu verschieben.</value>
-  </data>
-  <data name="integrated.kiwiAt" xml:space="preserve">
-    <value>KiwiSDR unter {0}</value>
   </data>
   <data name="integrated.link" xml:space="preserve">
     <value>Kopplung</value>
@@ -3881,7 +3878,10 @@
     <value>TX = RX + Versatz</value>
   </data>
   <data name="integrated.linkedHelp" xml:space="preserve">
-    <value>Gekoppelt: Empfang und Senden bewegen sich gemeinsam. Abstimmen des KiwiSDR stimmt das Gerät ab, und der Knopf des Geräts stimmt den KiwiSDR ab.</value>
+    <value>Gekoppelt: Empfang und Senden bewegen sich gemeinsam. Abstimmen des SDR stimmt das Gerät ab, und der Knopf des Geräts stimmt das SDR ab.</value>
+  </data>
+  <data name="integrated.menuItem" xml:space="preserve">
+    <value>Integrierte Ansicht</value>
   </data>
   <data name="integrated.offsetFieldHelp" xml:space="preserve">
     <value>TX-Versatz zu RX in kHz, z. B. +1 oder -0.5. Return drücken.</value>
@@ -3898,11 +3898,23 @@
   <data name="integrated.pttHelp" xml:space="preserve">
     <value>Gedrückt halten, um mit dem Gerät zu senden, oder die Leertaste halten.</value>
   </data>
+  <data name="integrated.receiver" xml:space="preserve">
+    <value>Empfänger</value>
+  </data>
+  <data name="integrated.receiver.auto" xml:space="preserve">
+    <value>Auto</value>
+  </data>
+  <data name="integrated.receiverAt" xml:space="preserve">
+    <value>{0} unter {1}</value>
+  </data>
+  <data name="integrated.receiverHelp" xml:space="preserve">
+    <value>Welches SDR empfängt. Auto: der KiwiSDR bis 30 MHz, darüber der RTL-SDR, nach der MAIN-Frequenz des Geräts.</value>
+  </data>
   <data name="integrated.takenOver" xml:space="preserve">
-    <value>Getrennt: Das SDR-Fenster verwendet den KiwiSDR.</value>
+    <value>Getrennt: Das SDR-Fenster verwendet den Empfänger.</value>
   </data>
   <data name="integrated.title" xml:space="preserve">
-    <value>Integrierte Ansicht</value>
+    <value>Integrierte Ansicht (experimentell)</value>
   </data>
   <data name="integrated.transmit" xml:space="preserve">
     <value>Senden</value>

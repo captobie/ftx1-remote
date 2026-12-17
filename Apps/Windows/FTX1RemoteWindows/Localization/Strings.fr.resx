@@ -3851,19 +3851,16 @@
     <value>Intégrée</value>
   </data>
   <data name="integrated.buttonHelp" xml:space="preserve">
-    <value>Vue intégrée : son propre KiwiSDR reçoit, le poste émet</value>
+    <value>Vue intégrée : son propre SDR reçoit, le poste émet</value>
   </data>
   <data name="integrated.connectHelp" xml:space="preserve">
-    <value>Se connecter à votre KiwiSDR. Une session dans la fenêtre SDR est d’abord fermée.</value>
+    <value>Se connecter à votre SDR. Une session dans la fenêtre SDR est d’abord fermée.</value>
   </data>
   <data name="integrated.filter" xml:space="preserve">
     <value>Filtre</value>
   </data>
   <data name="integrated.freeHelp" xml:space="preserve">
     <value>Libre : accorder ne déplace que la réception. Alt-clic ou faire glisser le repère TX (ou tourner le bouton du poste) pour déplacer l’émission.</value>
-  </data>
-  <data name="integrated.kiwiAt" xml:space="preserve">
-    <value>KiwiSDR à {0}</value>
   </data>
   <data name="integrated.link" xml:space="preserve">
     <value>Liaison</value>
@@ -3881,7 +3878,10 @@
     <value>TX = RX + décalage</value>
   </data>
   <data name="integrated.linkedHelp" xml:space="preserve">
-    <value>Verrouillé : réception et émission bougent ensemble. Accorder le KiwiSDR accorde le poste, et le bouton du poste accorde le KiwiSDR.</value>
+    <value>Verrouillé : réception et émission bougent ensemble. Accorder le SDR accorde le poste, et le bouton du poste accorde le SDR.</value>
+  </data>
+  <data name="integrated.menuItem" xml:space="preserve">
+    <value>Vue intégrée</value>
   </data>
   <data name="integrated.offsetFieldHelp" xml:space="preserve">
     <value>Décalage de TX par rapport à RX en kHz, p. ex. +1 ou -0.5. Appuyer sur Retour.</value>
@@ -3898,11 +3898,23 @@
   <data name="integrated.pttHelp" xml:space="preserve">
     <value>Maintenir appuyé pour émettre avec le poste, ou maintenir la barre d’espace.</value>
   </data>
+  <data name="integrated.receiver" xml:space="preserve">
+    <value>Récepteur</value>
+  </data>
+  <data name="integrated.receiver.auto" xml:space="preserve">
+    <value>Auto</value>
+  </data>
+  <data name="integrated.receiverAt" xml:space="preserve">
+    <value>{0} à {1}</value>
+  </data>
+  <data name="integrated.receiverHelp" xml:space="preserve">
+    <value>Quel SDR reçoit. Auto : le KiwiSDR jusqu’à 30 MHz, le RTL-SDR au-delà, selon la fréquence MAIN du poste.</value>
+  </data>
   <data name="integrated.takenOver" xml:space="preserve">
-    <value>Déconnecté : la fenêtre SDR utilise le KiwiSDR.</value>
+    <value>Déconnecté : la fenêtre SDR utilise le récepteur.</value>
   </data>
   <data name="integrated.title" xml:space="preserve">
-    <value>Vue intégrée</value>
+    <value>Vue intégrée (expérimentale)</value>
   </data>
   <data name="integrated.transmit" xml:space="preserve">
     <value>Émission</value>

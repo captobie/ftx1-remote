@@ -2764,11 +2764,13 @@ VFO box's reflector (`WpsdCallsignMonitor.RefreshReflector`) are read again at
 
 ## Integrated View (2026-12-13; built, opened in the app, then tested by the user the same day, working)
 
-The Mac's Tools → Integrated View (phases 1–3 + the filter section): the
-operator's own KiwiSDR receives, the rig transmits. The **Integrated** button
-shows only while Settings → Devices has the KiwiSDR on with a valid address
+The Mac's Tools → Integrated View (phases 1–3 + the filter section + the
+RTL-SDR as second receiver): the
+operator's own SDR receives, the rig transmits. The window is titled
+"Integrated View (Experimental)". The **Integrated** button shows only while
+Settings → Devices has the KiwiSDR on with a valid address, or an RTL-SDR
 (`MainWindow.Integrated.cs`, `UpdateIntegratedButton`, re-checked on Save;
-turning the Kiwi off closes an open window). `Controls/IntegratedWindow.cs`:
+an open window closes when neither is left). `Controls/IntegratedWindow.cs`:
 
 - Its own `LocalSdrModel(lockedRigLink: true)` (Follow and Tune rig on and not
   saved, MAIN only; mutes MAIN while audible through `_integratedHoldsMain`).
@@ -2795,6 +2797,30 @@ turning the Kiwi off closes an open window). `Controls/IntegratedWindow.cs`:
   `MenuGrid.TransmitSettings`, the same cells as the MENU pages
   (`AddTransmitItem`, `TransmitMenuItems.For` = the Mac's
   `TransmitMenuItem.items(for:)`), three to a row, read every 10 s.
+
+### RTL-SDR as second receiver (2026-12-16; unit-tested, built and checked in the app)
+
+The Mac's commit 703060c. With both SDRs set up, the top bar has **Auto /
+KiwiSDR / RTL-SDR** (`AppSettings.Integrated.Receiver`, default Auto = the
+KiwiSDR up to 30 MHz, the RTL-SDR above, by the rig's **MAIN** frequency;
+frequency unknown keeps the current one). The rule is
+`Services/Kiwi/SdrReceiverChoice.cs` (`SdrReceiverChoiceTests`), WinUI-free.
+A light per set-up SDR; only the one receiving is green.
+
+- One `LocalSdrModel` drives either. After Connect (until Disconnect, window
+  close or the SDR window taking over) a change of receiver reconnects,
+  settled 1 s so a memory scan doesn't flap. In Free the new session starts
+  at the rig's frequency. A band change never takes the receiver back from
+  the SDR window (`LocalSdrModel.AnotherSessionIsActive`).
+- The station row and the meter readout name the receiver ("KiwiSDR" here,
+  "MyKiwiSDR" stays in the SDR window). Changing the connected receiver's
+  address in Settings disconnects.
+- Fixed with it (both windows): a Kiwi session after an RTL-SDR one took the
+  tuner's waterfall range until its own waterfall arrived; RTL-SDR
+  recordings are named "… RTL-SDR"; and Disconnect now gives the rig's
+  audio back (it stayed muted until the window closed).
+- The frequency boxes (both windows) and the TX box shrink nine-digit
+  frequencies to fit; the 7-segment font clipped the first digit.
 
 ## Profiles (2026-12-16; written on the Mac, then built, unit-tested and tested on the radio by the user on the PC the same day, working)
 

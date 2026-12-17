@@ -96,7 +96,7 @@
             <!-- The Mac's Tools → Integrated View: the own KiwiSDR receives, the rig transmits.
                  Shown only while Settings → Devices has a KiwiSDR (UpdateIntegratedButton). -->
             <Button x:Name="IntegratedButton" Click="IntegratedButton_Click" Visibility="Collapsed"
-                    AutomationProperties.Name="{l:Str Key=integrated.title}" ToolTipService.ToolTip="{l:Str Key=integrated.buttonHelp}">
+                    AutomationProperties.Name="{l:Str Key=integrated.menuItem}" ToolTipService.ToolTip="{l:Str Key=integrated.buttonHelp}">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                     <FontIcon Glyph="&#xE9D9;" FontSize="14" />
                     <TextBlock Text="{l:Str Key=integrated.button}" />

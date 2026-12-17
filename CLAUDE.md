@@ -4007,7 +4007,11 @@ decisions: native Kiwi only, and only the Settings → Devices one.
   `LocalSDRWaterfallStore.reset` restores the Kiwi geometry (an RTL
   session's left the next Kiwi's range at the tuner's), and RTL recordings
   are named "… RTL-SDR" (both windows). The RTL meter is uncalibrated, as
-  in the SDR window. Windows not changed.
+  in the SDR window. **Windows (2026-12-16; unit-tested, built and checked
+  in the app)**: the same, with `Services/Kiwi/SdrReceiverChoice.cs`; also
+  fixed there: Disconnect left MAIN muted, and nine-digit frequencies were
+  clipped in the 7-segment font. See `Apps/Windows/README.md`'s
+  "RTL-SDR as second receiver".
 - **Next**: phase 4 — docked decoders, then the iPad.
 
 ## 3D panadapter in the SDR view (Mac + iPad, 2026-12-04; unit-tested, Mac and iPad built, seen in the Debug Mac app against the user's Kiwi — not yet tried by the user or on the iPad)

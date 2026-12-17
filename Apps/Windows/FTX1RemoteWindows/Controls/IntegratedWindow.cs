@@ -49,8 +49,12 @@ public interface IIntegratedRigHost
 public enum IntegratedLinkMode { Locked, Offset, Free }
 
 /// The Integrated View — the Mac's Tools → Integrated View (IntegratedView.swift):
-/// one transceiver made of two radios, the operator's own KiwiSDR (Settings →
-/// Devices) receiving and the FTX-1 transmitting. The Kiwi's dial is the
+/// one transceiver made of two radios, the operator's own SDR (Settings →
+/// Devices) receiving and the FTX-1 transmitting. The receiver is the KiwiSDR
+/// or the RTL-SDR (SdrReceiverChoice: by default the Kiwi up to 30 MHz, the
+/// RTL-SDR above, by the rig's MAIN frequency); one LocalSdrModel drives
+/// either, and after Connect a band change moves the session to the other.
+/// "Kiwi" below means whichever is receiving. The Kiwi's dial is the
 /// receive frequency, the rig's transmitting VFO the transmit frequency, a red
 /// marker on the waterfall. Locked and Offset run the Kiwi model's own rig link
 /// (Follow + Tune rig, never saved — LocalSdrModel.LockedRigLink — with
@@ -62,7 +66,7 @@ public enum IntegratedLinkMode { Locked, Offset, Free }
 /// filter block under it, and the Transmit column on the right (TX meter, band,
 /// mode, hold-to-talk PTT, TUNE, RF POWER, Enable Transmit, and the transmit
 /// settings for the transmitting mode). The space bar is PTT while the window
-/// has the keyboard (not while typing in a field). Its own Kiwi session, never
+/// has the keyboard (not while typing in a field). Its own SDR session, never
 /// at the same time as the SDR window's (LocalSdrModel.TakenOver). Connects only
 /// on Connect; closing the window disconnects.
 public sealed class IntegratedWindow : Window
@@ -79,9 +83,25 @@ public sealed class IntegratedWindow : Window
     // Top bar
     private readonly Ellipse _rigDot = new() { Width = 8, Height = 8 };
     private readonly Ellipse _kiwiDot = new() { Width = 8, Height = 8 };
+    private readonly Ellipse _rtlDot = new() { Width = 8, Height = 8 };
+    private FrameworkElement? _kiwiPill;
+    private FrameworkElement? _rtlPill;
+    private readonly SelectorBar _receiverBar = new() { VerticalAlignment = VerticalAlignment.Center };
     private readonly Button _connectButton = new();
     private readonly TextBlock _kiwiStatusText = new() { FontSize = 12, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
     private string? _takeoverNote;
+
+    // Receiver
+    private SdrReceiverChoice _receiverChoice;
+    /// The rig's MAIN frequency is above the KiwiSDR's range; null until read.
+    private bool? _rigAboveKiwi;
+    /// Connect was pressed (and not Disconnect since): a band change may move
+    /// the session to the other receiver.
+    private bool _sessionWanted;
+    /// The address last connected to.
+    private string _targetHost = "";
+    private string _scheduledHost = "";
+    private readonly DispatcherQueueTimer _switchTimer;
 
     // Link strip
     private readonly TextBlock _txText = new() { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right, TextAlignment = TextAlignment.Right };
@@ -132,7 +152,15 @@ public sealed class IntegratedWindow : Window
         var scale = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;
         AppWindow.Resize(new Windows.Graphics.SizeInt32((int)(1420 * scale), (int)(960 * scale)));
 
-        _panel = new LocalSdrPanel(model, () => Loc.F("integrated.kiwiAt", LocalSdrModel.SavedHostPort));
+        _receiverChoice = SdrReceiverChoiceExtensions.FromRawValue(AppSettings.Integrated.Receiver);
+        // Settled for a second, so a memory scan hopping between bands doesn't
+        // reconnect at each hop.
+        _switchTimer = DispatcherQueue.CreateTimer();
+        _switchTimer.Interval = TimeSpan.FromSeconds(1);
+        _switchTimer.IsRepeating = false;
+        _switchTimer.Tick += (_, _) => SwitchReceiver();
+        _panel = new LocalSdrPanel(model, () => Loc.F("integrated.receiverAt", ReceiverName, ReceiverHost),
+                                   () => ReceiverName);
         _filter = new FilterPanel(host.State) { IsTransmitting = () => host.IsTransmittingFromThisPc };
         _filter.StatusMessage += message => _statusText.Text = message;
         _transmitGrid = MenuGrid.TransmitSettings(host.State, () => (host.Transmitter.Mode, host.Transmitter.IsC4fm));
@@ -190,6 +218,8 @@ public sealed class IntegratedWindow : Window
             ReleasePtt();
             _readTimer.Stop();
             _txThrottle.Stop();
+            _switchTimer.Stop();
+            _sessionWanted = false;
             Model.Changed -= OnModelChanged;
             Model.TakenOver -= OnTakenOver;
             _panel.Shutdown();
@@ -202,6 +232,7 @@ public sealed class IntegratedWindow : Window
         ApplyLink();
         host.KeepFilterOnMain();
         OnRigState();
+        UpdateReceiver();
         OnModelChanged();
     }
 
@@ -226,18 +257,49 @@ public sealed class IntegratedWindow : Window
     {
         var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, Padding = new Thickness(14, 8, 14, 8) };
         bar.Children.Add(Pill("FTX-1", _rigDot));
-        bar.Children.Add(Pill("MyKiwiSDR", _kiwiDot));
+        _kiwiPill = Pill("KiwiSDR", _kiwiDot);
+        _rtlPill = Pill("RTL-SDR", _rtlDot);
+        bar.Children.Add(_kiwiPill);
+        bar.Children.Add(_rtlPill);
+        foreach (var (choice, title) in new[]
+                 {
+                     (SdrReceiverChoice.Auto, Loc.S("integrated.receiver.auto")),
+                     (SdrReceiverChoice.KiwiSdr, "KiwiSDR"),
+                     (SdrReceiverChoice.RtlSdr, "RTL-SDR"),
+                 })
+        {
+            var item = new SelectorBarItem { Text = title, Tag = choice };
+            _receiverBar.Items.Add(item);
+            if (choice == _receiverChoice)
+            {
+                _receiverBar.SelectedItem = item;
+            }
+        }
+        AutomationProperties.SetName(_receiverBar, Loc.S("integrated.receiver"));
+        ToolTipService.SetToolTip(_receiverBar, Loc.S("integrated.receiverHelp"));
+        _receiverBar.SelectionChanged += (_, _) =>
+        {
+            if (_receiverBar.SelectedItem is { Tag: SdrReceiverChoice choice } && choice != _receiverChoice)
+            {
+                _receiverChoice = choice;
+                AppSettings.Integrated.Receiver = choice.RawValue();
+                AppSettings.SaveIntegrated();
+                UpdateReceiver();
+            }
+        };
+        bar.Children.Add(_receiverBar);
         ToolTipService.SetToolTip(_connectButton, Loc.S("integrated.connectHelp"));
         _connectButton.Click += (_, _) =>
         {
             if (Model.IsConnected || Model.IsLoadingPassword)
             {
-                Model.Disconnect();
+                Disconnect();
             }
             else
             {
                 _takeoverNote = null;
-                Model.Connect();
+                _sessionWanted = true;
+                StartSession(ReceiverHost);
             }
         };
         bar.Children.Add(_connectButton);
@@ -290,8 +352,10 @@ public sealed class IntegratedWindow : Window
         box.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         box.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         box.Children.Add(_txLabel);
-        Grid.SetColumn(digits, 1);
-        box.Children.Add(digits);
+        // Nine digits (V/UHF) shrink to fit the box.
+        var fit = new Viewbox { Child = digits, StretchDirection = StretchDirection.DownOnly, HorizontalAlignment = HorizontalAlignment.Right };
+        Grid.SetColumn(fit, 1);
+        box.Children.Add(fit);
         _txBorder.Child = box;
         _txDigits = new VfoDigits(_txText, digits);
         strip.Children.Add(_txBorder);
@@ -500,6 +564,91 @@ public sealed class IntegratedWindow : Window
         column.Children.Add(_transmitGrid);
         column.Children.Add(_statusText);
         return new ScrollViewer { Content = column };
+    }
+
+    // MARK: Receiver
+
+    /// The receiver to use now.
+    private SdrReceiver Receiver => _receiverChoice.Receiver(
+        _rigAboveKiwi is { } above ? (above ? SdrReceiverChoiceExtensions.KiwiTopHz + 1 : 1) : 0,
+        LocalSdrModel.HasOwnKiwi, LocalSdrModel.HasOwnRtl,
+        _targetHost.Length == 0 ? null : LocalSdrModel.IsRtlHost(_targetHost) ? SdrReceiver.RtlSdr : SdrReceiver.KiwiSdr)
+        ?? SdrReceiver.KiwiSdr;
+
+    private string ReceiverName => Receiver == SdrReceiver.RtlSdr ? "RTL-SDR" : "KiwiSDR";
+
+    private string ReceiverHost =>
+        Receiver == SdrReceiver.RtlSdr ? LocalSdrModel.SavedRtlHostPort : LocalSdrModel.SavedHostPort;
+
+    /// After a change of choice, band or Settings: the lights, the picker, the
+    /// names, and (settled for a second) the session.
+    private void UpdateReceiver()
+    {
+        var hasKiwi = LocalSdrModel.HasOwnKiwi;
+        var hasRtl = LocalSdrModel.HasOwnRtl;
+        _kiwiPill!.Visibility = hasKiwi ? Visibility.Visible : Visibility.Collapsed;
+        _rtlPill!.Visibility = hasRtl ? Visibility.Visible : Visibility.Collapsed;
+        _receiverBar.Visibility = hasKiwi && hasRtl ? Visibility.Visible : Visibility.Collapsed;
+        _panel.RefreshNames();
+        _kiwiStatusText.Text = KiwiStatus();
+        if (ReceiverHost != _scheduledHost)
+        {
+            _scheduledHost = ReceiverHost;
+            _switchTimer.Stop();
+            _switchTimer.Start();
+        }
+    }
+
+    /// A band change (or another receiver picked) while a session is wanted.
+    private void SwitchReceiver()
+    {
+        if (!_sessionWanted || ReceiverHost == _targetHost)
+        {
+            return;
+        }
+        // The SDR window connected meanwhile: it keeps the receiver.
+        if (Model.AnotherSessionIsActive)
+        {
+            _sessionWanted = false;
+            return;
+        }
+        StartSession(ReceiverHost);
+    }
+
+    private void StartSession(string hostPort)
+    {
+        // Connect ignores a call while a password read is under way.
+        if (Model.IsLoadingPassword)
+        {
+            Model.Disconnect();
+        }
+        _targetHost = hostPort;
+        _scheduledHost = hostPort;
+        Model.Connect(hostPort);
+        // Linked, the new session follows the rig; Free, start it there too.
+        if (_linkMode == IntegratedLinkMode.Free && _host.IsConnected && _host.State.FrequencyHz > 0)
+        {
+            Model.SetFrequency((int)Math.Min(_host.State.FrequencyHz, int.MaxValue));
+        }
+        _panel.RefreshNames();
+    }
+
+    private void Disconnect()
+    {
+        _sessionWanted = false;
+        Model.Disconnect();
+    }
+
+    /// Settings saved: a session to an address that's gone or changed ends.
+    public void OnSettingsChanged()
+    {
+        if ((Model.IsConnected || Model.IsLoadingPassword)
+            && !(LocalSdrModel.HasOwnKiwi && _targetHost == LocalSdrModel.SavedHostPort)
+            && !(LocalSdrModel.HasOwnRtl && _targetHost == LocalSdrModel.SavedRtlHostPort))
+        {
+            Disconnect();
+        }
+        UpdateReceiver();
     }
 
     // MARK: Link
@@ -713,6 +862,7 @@ public sealed class IntegratedWindow : Window
 
     private void OnTakenOver()
     {
+        _sessionWanted = false;
         _takeoverNote = Loc.S("integrated.takenOver");
         OnModelChanged();
     }
@@ -720,7 +870,9 @@ public sealed class IntegratedWindow : Window
     private void OnModelChanged()
     {
         var connected = Model.State == LocalSdrModel.ConnectionState.Connected;
-        _kiwiDot.Fill = new SolidColorBrush(connected ? Colors.LimeGreen : Colors.Red);
+        // One session at a time, so at most one of these is lit.
+        _kiwiDot.Fill = new SolidColorBrush(connected && !Model.IsRtl ? Colors.LimeGreen : Colors.Red);
+        _rtlDot.Fill = new SolidColorBrush(connected && Model.IsRtl ? Colors.LimeGreen : Colors.Red);
         var busy = Model.IsConnected || Model.IsLoadingPassword;
         _connectButton.Content = Loc.S(busy ? "common.disconnect" : "common.connect");
         _kiwiStatusText.Text = KiwiStatus();
@@ -741,7 +893,7 @@ public sealed class IntegratedWindow : Window
         {
             LocalSdrModel.ConnectionState.Disconnected => Model.IsLoadingPassword
                 ? Loc.S("localSdr.status.readingPassword")
-                : Loc.F("integrated.kiwiAt", LocalSdrModel.SavedHostPort),
+                : Loc.F("integrated.receiverAt", ReceiverName, ReceiverHost),
             LocalSdrModel.ConnectionState.Connecting => Loc.F("localSdr.status.connecting", Model.ConnectedHostPort),
             LocalSdrModel.ConnectionState.Connected => Loc.F("localSdr.status.connected", Model.ConnectedHostPort,
                 Model.SampleRate.ToString("F1", CultureInfo.InvariantCulture)),
@@ -763,6 +915,11 @@ public sealed class IntegratedWindow : Window
             {
                 _ = _transmitGrid.RefreshFromRigAsync(client);
             }
+        }
+        if (connected && state.FrequencyHz > 0 && state.FrequencyHz > SdrReceiverChoiceExtensions.KiwiTopHz != _rigAboveKiwi)
+        {
+            _rigAboveKiwi = state.FrequencyHz > SdrReceiverChoiceExtensions.KiwiTopHz;
+            UpdateReceiver();
         }
         _host.KeepFilterOnMain();
         _filter.RefreshUI();

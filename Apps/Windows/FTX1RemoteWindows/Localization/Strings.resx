@@ -3851,19 +3851,16 @@
     <value>Integrated</value>
   </data>
   <data name="integrated.buttonHelp" xml:space="preserve">
-    <value>Integrated View: your KiwiSDR receives, the rig transmits</value>
+    <value>Integrated View: your SDR receives, the rig transmits</value>
   </data>
   <data name="integrated.connectHelp" xml:space="preserve">
-    <value>Connect to your KiwiSDR. A session in the SDR window is closed first.</value>
+    <value>Connect to your SDR. A session in the SDR window is closed first.</value>
   </data>
   <data name="integrated.filter" xml:space="preserve">
     <value>Filter</value>
   </data>
   <data name="integrated.freeHelp" xml:space="preserve">
     <value>Free: tuning moves receive only. Alt-click or drag the TX marker (or turn the rig's dial) to move transmit.</value>
-  </data>
-  <data name="integrated.kiwiAt" xml:space="preserve">
-    <value>KiwiSDR at {0}</value>
   </data>
   <data name="integrated.link" xml:space="preserve">
     <value>Link</value>
@@ -3881,7 +3878,10 @@
     <value>TX = RX + offset</value>
   </data>
   <data name="integrated.linkedHelp" xml:space="preserve">
-    <value>Locked: receive and transmit move together. Tuning the KiwiSDR tunes the rig, and the rig's dial tunes the KiwiSDR.</value>
+    <value>Locked: receive and transmit move together. Tuning the SDR tunes the rig, and the rig's dial tunes the SDR.</value>
+  </data>
+  <data name="integrated.menuItem" xml:space="preserve">
+    <value>Integrated View</value>
   </data>
   <data name="integrated.offsetFieldHelp" xml:space="preserve">
     <value>TX offset from RX in kHz, e.g. +1 or -0.5. Press Return.</value>
@@ -3898,11 +3898,23 @@
   <data name="integrated.pttHelp" xml:space="preserve">
     <value>Hold to transmit on the rig, or hold the space bar.</value>
   </data>
+  <data name="integrated.receiver" xml:space="preserve">
+    <value>Receiver</value>
+  </data>
+  <data name="integrated.receiver.auto" xml:space="preserve">
+    <value>Auto</value>
+  </data>
+  <data name="integrated.receiverAt" xml:space="preserve">
+    <value>{0} at {1}</value>
+  </data>
+  <data name="integrated.receiverHelp" xml:space="preserve">
+    <value>Which SDR receives. Auto: the KiwiSDR up to 30 MHz, the RTL-SDR above, by the rig’s MAIN frequency.</value>
+  </data>
   <data name="integrated.takenOver" xml:space="preserve">
-    <value>Disconnected: the SDR window is using the KiwiSDR.</value>
+    <value>Disconnected: the SDR window is using the receiver.</value>
   </data>
   <data name="integrated.title" xml:space="preserve">
-    <value>Integrated View</value>
+    <value>Integrated View (Experimental)</value>
   </data>
   <data name="integrated.transmit" xml:space="preserve">
     <value>Transmit</value>

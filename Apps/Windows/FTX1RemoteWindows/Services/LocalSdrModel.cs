@@ -348,6 +348,17 @@ public sealed class LocalSdrModel
         }
     }
 
+    /// Settings → Devices has the operator's own KiwiSDR, switched on.
+    public static bool HasOwnKiwi => AppSettings.LocalSdr.IsEnabled && IsValidHost(SavedHostPort);
+
+    /// Settings → Devices has an RTL-SDR.
+    public static bool HasOwnRtl => SavedRtlHostPort is { Length: > 0 } host && IsValidHost(host);
+
+    /// Another model (the SDR window's or the Integrated View's) has the
+    /// native session.
+    public bool AnotherSessionIsActive =>
+        s_activeSession is { } other && !ReferenceEquals(other, this) && (other.IsConnected || other.IsLoadingPassword);
+
     private double _volume;
     public double Volume
     {
@@ -465,7 +476,7 @@ public sealed class LocalSdrModel
         // One native session at a time (the SDR window's and the Integrated
         // View's): both play the SDR, mute MAIN and feed the decoders, and
         // each would take a Kiwi channel — the Mac's KiwiSessionArbiter.
-        if (s_activeSession is { } other && !ReferenceEquals(other, this) && other.IsConnected)
+        if (s_activeSession is { } other && AnotherSessionIsActive)
         {
             other.Disconnect();
             other.TakenOver?.Invoke();
@@ -578,6 +589,9 @@ public sealed class LocalSdrModel
         CloseSession();
         State = ConnectionState.Disconnected;
         Error = null;
+        // Again, now that the state says so: CloseSession still saw the SDR
+        // as audible and kept the rig's audio muted.
+        UpdateMainAudio();
         Changed?.Invoke();
     }
 
@@ -1064,7 +1078,8 @@ public sealed class LocalSdrModel
     private void BeginFile()
     {
         _recordingSplit = new KiwiRecordingSplit(SplitTuning);
-        var label = $"{Recordings.Label(FrequencyHz, Mode.Label())} KiwiSDR";
+        var receiver = IsRtl ? "RTL-SDR" : "KiwiSDR";
+        var label = $"{Recordings.Label(FrequencyHz, Mode.Label())} {receiver}";
         var date = DateTime.Now;
         var path = Recordings.NewRecordingPath(label, date);
         for (var n = 2; File.Exists(path); n++)
@@ -1501,6 +1516,8 @@ public sealed class LocalSdrModel
 
     private void ResetPicture()
     {
+        // An RTL-SDR's geometry mustn't set the next Kiwi session's range.
+        Geometry = new();
         Bitmap = null;
         Levels = null;
         _anchor = null;

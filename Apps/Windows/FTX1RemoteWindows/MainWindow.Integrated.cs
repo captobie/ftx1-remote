@@ -9,24 +9,29 @@ namespace FTX1RemoteWindows;
 /// The Integrated View (Controls/IntegratedWindow.cs) and the WPSD Control
 /// Panel (Controls/WpsdControlWindow.cs) — the Mac's Tools → Integrated View
 /// and Tools → WPSD Control Panel. The Integrated View's button shows only
-/// while Settings → Devices has a KiwiSDR (it's that view's receiver).
+/// while Settings → Devices has a KiwiSDR or an RTL-SDR (that view's receiver).
 public sealed partial class MainWindow : IIntegratedRigHost
 {
     private IntegratedWindow? _integratedWindow;
     private WpsdControlWindow? _wpsdControlWindow;
-    /// The Integrated View's Kiwi is audible: MAIN's playback is muted.
+    /// The Integrated View's SDR is audible: MAIN's playback is muted.
     private bool _integratedHoldsMain;
     /// The Integrated View's own key (button or space bar), so only it is released there.
     private bool _integratedKeying;
 
-    /// The Integrated View's button: only with a KiwiSDR in Settings → Devices.
+    /// The Integrated View's button: only with an SDR in Settings → Devices.
+    /// An open window hears about changed addresses.
     private void UpdateIntegratedButton()
     {
-        var hasKiwi = AppSettings.LocalSdr.IsEnabled && LocalSdrModel.IsValidHost(LocalSdrModel.SavedHostPort);
-        IntegratedButton.Visibility = hasKiwi ? Visibility.Visible : Visibility.Collapsed;
-        if (!hasKiwi)
+        var hasReceiver = LocalSdrModel.HasOwnKiwi || LocalSdrModel.HasOwnRtl;
+        IntegratedButton.Visibility = hasReceiver ? Visibility.Visible : Visibility.Collapsed;
+        if (!hasReceiver)
         {
             _integratedWindow?.Close();
+        }
+        else
+        {
+            _integratedWindow?.OnSettingsChanged();
         }
     }
 

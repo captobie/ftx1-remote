@@ -77,6 +77,7 @@
     <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiPassband.cs" Link="Linked\KiwiPassband.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiRigLink.cs" Link="Linked\KiwiRigLink.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\SdrFollowSide.cs" Link="Linked\SdrFollowSide.cs" />
+    <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\SdrReceiverChoice.cs" Link="Linked\SdrReceiverChoice.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\RtlSdr\RtlSdrDsp.cs" Link="Linked\RtlSdrDsp.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\RtlSdr\RtlSdrSession.cs" Link="Linked\RtlSdrSession.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiWaterfall.cs" Link="Linked\KiwiWaterfall.cs" />

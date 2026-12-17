@@ -43,6 +43,10 @@ public sealed class LocalSdrPanel : UserControl
     private readonly TextBlock _hostText = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 420 };
     /// The station's name, from the SDR window's model.
     private readonly Func<string> _stationName;
+    /// The receiver's name by the meter (the Integrated View, which switches
+    /// between two); null in the SDR window.
+    private readonly Func<string>? _meterName;
+    private readonly TextBlock _meterNameText = new() { FontSize = 12, FontWeight = Microsoft.UI.Text.FontWeights.Bold };
     /// The readout's source TextBlock; VfoDigits draws it in the theme's font.
     private readonly TextBlock _frequencyText = new() { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right, TextAlignment = TextAlignment.Right };
     private readonly Border _frequencyBorder = new() { Width = MeterWidth, Height = 50, CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1.5), Padding = new Thickness(10, 0, 10, 0) };
@@ -84,10 +88,11 @@ public sealed class LocalSdrPanel : UserControl
     private bool _suppress;
     private bool _frequencyFocused;
 
-    public LocalSdrPanel(LocalSdrModel model, Func<string> stationName)
+    public LocalSdrPanel(LocalSdrModel model, Func<string> stationName, Func<string>? meterName = null)
     {
         Model = model;
         _stationName = stationName;
+        _meterName = meterName;
         _waterfall = new KiwiWaterfallView(Model) { MinHeight = 240 };
         for (var i = 0; i < 9; i++)
         {
@@ -210,7 +215,8 @@ public sealed class LocalSdrPanel : UserControl
         // themed digits.
         var frequencyGrid = new Grid();
         frequencyGrid.Children.Add(_frequencyText);
-        _frequencyBorder.Child = frequencyGrid;
+        // Nine digits (an RTL-SDR above 100 MHz) shrink to fit the box.
+        _frequencyBorder.Child = new Viewbox { Child = frequencyGrid, StretchDirection = StretchDirection.DownOnly, HorizontalAlignment = HorizontalAlignment.Right };
         _frequencyDigits = new VfoDigits(_frequencyText, frequencyGrid);
         row.Children.Add(_frequencyBorder);
         ToolTipService.SetToolTip(_frequencyBox, Loc.S("localSdr.frequencyHelp"));
@@ -269,6 +275,10 @@ public sealed class LocalSdrPanel : UserControl
         var meter = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
         meter.Children.Add(_meter);
         var readout = new StackPanel { Spacing = 4, MinWidth = 90, VerticalAlignment = VerticalAlignment.Center };
+        if (_meterName is not null)
+        {
+            readout.Children.Add(_meterNameText);
+        }
         readout.Children.Add(_sUnitsText);
         readout.Children.Add(_dbmText);
         readout.Children.Add(_overloadText);
@@ -641,12 +651,23 @@ public sealed class LocalSdrPanel : UserControl
 
     // MARK: Refresh
 
+    /// The station's and meter's names changed without the model changing.
+    public void RefreshNames()
+    {
+        _hostText.Text = _stationName();
+        if (_meterName is not null)
+        {
+            _meterNameText.Text = _meterName();
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_meter, _meterName());
+        }
+    }
+
     private void Refresh()
     {
         _suppress = true;
         try
         {
-            _hostText.Text = _stationName();
+            RefreshNames();
 
             _frequencyText.Text = DottedHz(Model.FrequencyHz);
             if (!_frequencyFocused)
