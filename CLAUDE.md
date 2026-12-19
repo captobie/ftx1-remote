@@ -1477,7 +1477,7 @@ free Mac app and a radio".
   runs (`lsof -nP -iTCP -sTCP:LISTEN | grep FTX1Remot`, lowest port) —
   a second client can read the simulated rig's state directly.
 
-## iPad TestFlight prep (2026-10-15; 0.9 build 6 uploaded the same day, build 7 on 2026-10-16 with the PTT key-before-mic fix, build 8 the same day with the shared audio session, build 9 on 2026-10-26 with the CW Monitor sidetone and the 5 W RF POWER floor, build 10 on 2026-11-02 with split, Spanish and German, build 11 on 2026-11-26 with the SDR pane)
+## iPad TestFlight prep (2026-10-15; 0.9 build 6 uploaded the same day, build 7 on 2026-10-16 with the PTT key-before-mic fix, build 8 the same day with the shared audio session, build 9 on 2026-10-26 with the CW Monitor sidetone and the 5 W RF POWER floor, build 10 on 2026-11-02 with split, Spanish and German, build 11 on 2026-11-26 with the SDR pane, build 12 on 2026-12-19 with the TX-on-SUB mode and frequency fixes)
 
 App Store/TestFlight requirements on the iPad target: `PrivacyInfo.xcprivacy`
 in `Apps/iPad/FTX1RemoteiPad/` (picked up by the synchronized group as a
