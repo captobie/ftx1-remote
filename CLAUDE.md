@@ -4172,6 +4172,21 @@ for the wire shape). The commands keep their side field.
   Mode's `SimulatedRig` answers CF/IF/OI ("FA" with the RX offset, as
   the rig does).
 
+## SUB mode control (Mac + Windows, 2026-12-19; tested on the Mac by the user the same day, working; Windows not built; iPad not tried)
+
+On the Mac and Windows both VFO boxes' mode tag is a drop-down of modes,
+and the frequency pop-up has mode buttons (Mac: `VFODisplayBox(showsModeMenu:)`
++ `ModeButtonGrid`; Windows: `MainWindow.ModeChoices` for the menu and
+`VfoEntryFlyout`). SUB sends `.setSecondaryMode`; the split TX box has
+neither (it follows MAIN); the pop-up buttons are VFO mode only. The iPad is
+unchanged (pop-up only). MAIN's `.setMode` (all apps, Pi direct included;
+Windows' `SetModeAsync`) is now raw "MD0<code>", C4FM too: hamlib's "M
+currVFO" followed the rig's active side, so with TX:SUB it changed SUB.
+Frequency writes are by name too ("F Main"/"F Sub"; Hamlib's FTX-1 backend
+sends "FA"/"FB" without switching sides): with TX:SUB "F currVFO" wrote SUB
+from the MAIN box, and "whichever isn't active" wrote MAIN from the SUB box.
+Still following the active side: "CH" channel steps (and PTT, on purpose).
+
 ## D-COLOR (MENU grid SSB 5, 2026-11-27; unit-tested and Simulator-rig tested, the read seen on the real rig; set not yet tried on the rig, Windows not built)
 
 The rig's own scope color scheme, COLOR-1…COLOR-11 — "SS"'s COLOR

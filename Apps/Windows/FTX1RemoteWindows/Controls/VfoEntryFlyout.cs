@@ -10,6 +10,9 @@ namespace FTX1RemoteWindows.Controls;
 /// What a VFO box's flyout needs to know when it opens.
 internal readonly record struct VfoEntryState(bool CanEdit, bool Memory, long Hz, int? Channel);
 
+/// One mode a VFO box offers: in its flyout and its mode tag's menu.
+internal readonly record struct ModeChoice(string Name, bool Current, Func<Task> Select);
+
 /// Port of the Mac's tap-the-frequency popovers (FrequencyEntryView and
 /// MemoryChannelEntryView, presented by VFODisplayBox): clicking a VFO's
 /// frequency opens a flyout with a text field + Set and up/down arrows —
@@ -34,6 +37,7 @@ internal sealed class VfoEntryFlyout
     private readonly Func<int, Task> _setChannel;
     private readonly Func<bool, Task> _stepChannel;
     private readonly Action<string> _showError;
+    private readonly Func<IReadOnlyList<ModeChoice>> _getModes;
 
     public VfoEntryFlyout(
         FrameworkElement anchor,
@@ -41,7 +45,8 @@ internal sealed class VfoEntryFlyout
         Func<long, Task> setFrequency,
         Func<int, Task> setChannel,
         Func<bool, Task> stepChannel,
-        Action<string> showError)
+        Action<string> showError,
+        Func<IReadOnlyList<ModeChoice>> getModes)
     {
         _anchor = anchor;
         _getState = getState;
@@ -49,6 +54,7 @@ internal sealed class VfoEntryFlyout
         _setChannel = setChannel;
         _stepChannel = stepChannel;
         _showError = showError;
+        _getModes = getModes;
         anchor.Tapped += (_, _) => Open();
         ToolTipService.SetToolTip(anchor, Loc.S("vfoEntryFlyout.clickToEnterA"));
     }
@@ -117,10 +123,65 @@ internal sealed class VfoEntryFlyout
             await RunAsync(() => _setFrequency(currentHz), Loc.S("vfoEntryFlyout.setFrequencyFailed"));
         }
 
-        return Layout(
+        var layout = Layout(
             Row(box, set),
             step,
             UpDown(() => StepAsync(-1), () => StepAsync(1), Loc.S("vfoEntryFlyout.stepDown"), Loc.S("vfoEntryFlyout.stepUp")));
+        if (_getModes() is { Count: > 0 } modes)
+        {
+            layout.Children.Add(BuildModeGrid(modes));
+        }
+        return layout;
+    }
+
+    /// The Mac's ModeButtonGrid: three to a row, the current one filled.
+    /// The flyout stays open, so a frequency can be entered after a mode.
+    private Grid BuildModeGrid(IReadOnlyList<ModeChoice> modes)
+    {
+        const int Columns = 3;
+        var grid = new Grid { ColumnSpacing = 8, RowSpacing = 8 };
+        var buttons = new List<Button>();
+        for (var column = 0; column < Columns; column++)
+        {
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        }
+        void Highlight(Button selected)
+        {
+            foreach (var button in buttons)
+            {
+                if (button == selected)
+                {
+                    button.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
+                }
+                else
+                {
+                    button.ClearValue(FrameworkElement.StyleProperty);
+                }
+            }
+        }
+        for (var i = 0; i < modes.Count; i++)
+        {
+            var choice = modes[i];
+            if (i % Columns == 0)
+            {
+                grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            }
+            var button = new Button { Content = choice.Name, HorizontalAlignment = HorizontalAlignment.Stretch };
+            button.Click += async (_, _) =>
+            {
+                Highlight(button);
+                await RunAsync(choice.Select, Loc.S("vfoEntryFlyout.setModeFailed"));
+            };
+            Grid.SetRow(button, i / Columns);
+            Grid.SetColumn(button, i % Columns);
+            buttons.Add(button);
+            grid.Children.Add(button);
+            if (choice.Current)
+            {
+                button.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
+            }
+        }
+        return grid;
     }
 
     private UIElement BuildChannelContent(Flyout flyout, VfoEntryState state)

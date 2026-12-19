@@ -1294,6 +1294,8 @@ public sealed partial class MainWindow : Window
         _lastState.MainIsC4fm = null;
         _lastState.SubIsC4fm = null;
         UpdateWpsdMonitorState();
+        // Hides the mode tags' chevrons once the client is gone.
+        UpdateModeTags();
     }
 
     /// The callsign line under each frequency, like the Mac's VFODisplayBox
@@ -1487,6 +1489,54 @@ public sealed partial class MainWindow : Window
         SubModeText.Text = _splitOn == true ? MainModeText.Text
             : _lastState.MemoryScanOn(true) == MemoryScanState.Scanning ? "—"
             : _lastState.SubIsC4fm == true ? "C4FM" : _lastState.SubMode?.DisplayName() ?? "";
+        MainModeChevron.Visibility = CanChooseMode(sub: false) ? Visibility.Visible : Visibility.Collapsed;
+        SubModeChevron.Visibility = CanChooseMode(sub: true) ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// Whether a VFO box's mode tag offers the modes: connected, not
+    /// scanning that side, and not the split TX VFO (it follows MAIN).
+    private bool CanChooseMode(bool sub) =>
+        _client is not null && !(sub && _splitOn == true)
+        && _lastState.MemoryScanOn(sub) != MemoryScanState.Scanning;
+
+    /// What a VFO box's mode menu and frequency flyout offer, in the Mac's
+    /// order; empty when the box has no mode to set.
+    private IReadOnlyList<ModeChoice> ModeChoices(bool sub)
+    {
+        if (!CanChooseMode(sub))
+        {
+            return [];
+        }
+        var isC4fm = (sub ? _lastState.SubIsC4fm : _lastState.MainIsC4fm) == true;
+        var current = sub ? _lastState.SubMode : _lastState.Mode;
+        var choices = Enum.GetValues<RigMode>()
+            .Select(mode => new ModeChoice(mode.DisplayName(), !isC4fm && current == mode,
+                () => sub ? SetSubModeAsync(mode, false) : SetMainModeAsync(mode)))
+            .ToList();
+        choices.Add(new ModeChoice("C4FM", isC4fm,
+            () => sub ? SetSubModeAsync(null, true) : SetMainModeC4fmAsync()));
+        return choices;
+    }
+
+    private void MainModeTag_Tapped(object sender, TappedRoutedEventArgs e) => ShowModeMenu(MainModeBorder, sub: false);
+
+    private void SubModeTag_Tapped(object sender, TappedRoutedEventArgs e) => ShowModeMenu(SubModeBorder, sub: true);
+
+    private void ShowModeMenu(FrameworkElement anchor, bool sub)
+    {
+        var choices = ModeChoices(sub);
+        if (choices.Count == 0)
+        {
+            return;
+        }
+        var menu = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.Bottom };
+        foreach (var choice in choices)
+        {
+            var item = new ToggleMenuFlyoutItem { Text = choice.Name, IsChecked = choice.Current };
+            item.Click += async (_, _) => await choice.Select();
+            menu.Items.Add(item);
+        }
+        menu.ShowAt(anchor);
     }
 
     /// The Mac's RigState.mainTxRxLabel/subTxRxLabel: TXRX (red) on the TX
@@ -1788,7 +1838,8 @@ public sealed partial class MainWindow : Window
             SetMainFrequencyAsync,
             channel => SetMemoryChannelAsync(sub: false, channel),
             up => StepMemoryChannelAsync(sub: false, up),
-            message => StatusText.Text = message);
+            message => StatusText.Text = message,
+            () => ModeChoices(sub: false));
         _ = new VfoEntryFlyout(FrequencyBText,
             // In split the box is the TX VFO, whatever SUB is on, so plain
             // frequency entry ("FB", rig-confirmed on the Mac 2026-10-31).
@@ -1798,7 +1849,8 @@ public sealed partial class MainWindow : Window
             SetSubFrequencyAsync,
             channel => SetMemoryChannelAsync(sub: true, channel),
             up => StepMemoryChannelAsync(sub: true, up),
-            message => StatusText.Text = message);
+            message => StatusText.Text = message,
+            () => ModeChoices(sub: true));
     }
 
     private VfoEntryState EntryState(int? memoryRaw, long? hz, int? channel)
@@ -1924,8 +1976,8 @@ public sealed partial class MainWindow : Window
         await SetMainModeAsync(mode);
     }
 
-    /// The mode picker, and the Desktop hub's set_mode. "M currVFO", so
-    /// like the Mac's .setMode it follows the active side.
+    /// MAIN's mode: the mode picker, the MAIN box's mode controls and the
+    /// Desktop hub's set_mode.
     private async Task SetMainModeAsync(RigMode mode)
     {
         if (_client is null)
@@ -1947,9 +1999,8 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    /// C4FM on the active side — the Mac's RigctldClient.setActiveModeC4FM
-    /// (raw "MD<side>H": hamlib's "M" has no C4FM on this rig). The mode
-    /// picker has no C4FM, so only the Desktop hub's set_mode sends this.
+    /// MAIN to C4FM (raw "MD0H"), from the MAIN box's mode controls and the
+    /// Desktop hub's set_mode; the mode picker has no C4FM.
     private async Task SetMainModeC4fmAsync()
     {
         if (_client is null)
@@ -1963,8 +2014,7 @@ public sealed partial class MainWindow : Window
         }
         try
         {
-            var p1 = (await client.SendAsync("v")).Trim() == "Sub" ? 1 : 0;
-            await client.SendRawFireAndForgetAsync($"MD{p1}H");
+            await client.SendRawFireAndForgetAsync("MD0H");
         }
         catch (Exception ex)
         {
@@ -1973,8 +2023,7 @@ public sealed partial class MainWindow : Window
     }
 
     /// SUB's mode by side, raw "MD1<code>" — the Mac's .setSecondaryMode,
-    /// sent only by the Desktop hub (this window has no SUB mode control).
-    /// Shown at once, as the Mac's applyOptimistically does; the slow
+    /// from the SUB box's mode controls and the Desktop hub. Shown at once, as the Mac's applyOptimistically does; the slow
     /// tier's "MD1" read confirms it.
     private async Task SetSubModeAsync(RigMode? mode, bool c4fm)
     {

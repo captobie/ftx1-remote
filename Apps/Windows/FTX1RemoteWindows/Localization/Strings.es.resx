@@ -2806,6 +2806,9 @@
   <data name="vfoEntryFlyout.setMemoryChannelFailed" xml:space="preserve">
     <value>Error al seleccionar el canal de memoria</value>
   </data>
+  <data name="vfoEntryFlyout.setModeFailed" xml:space="preserve">
+    <value>Error al cambiar el modo</value>
+  </data>
   <data name="vfoEntryFlyout.stepDown" xml:space="preserve">
     <value>Paso abajo</value>
   </data>

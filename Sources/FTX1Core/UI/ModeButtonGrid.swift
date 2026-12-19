@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The operating-mode buttons in `VFODisplayBox`'s frequency popover (the
-/// iPad's, which has no mode row on its main screen): every settable
+/// Mac's and the iPad's): every settable
 /// `RigMode`, three to a row, the current one filled. A tap sends the mode
 /// and leaves the popover open, so a frequency can be entered after it.
 public struct ModeButtonGrid: View {

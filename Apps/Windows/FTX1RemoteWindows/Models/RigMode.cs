@@ -5,7 +5,7 @@ namespace FTX1RemoteWindows.Models;
 /// .setMode case sends verbatim via the "M" rigctld command), so these
 /// strings are load-bearing, not display labels. C4FM is intentionally
 /// left out of v1: on the Swift side it requires a raw CAT passthrough
-/// (RigctldClient.setActiveModeC4FM(), "MD0H") instead of the generic "M"
+/// (raw "MD0H", as every mode write is now) instead of the generic "M"
 /// verb, which this v1 client skeleton doesn't implement yet — see
 /// Apps/Windows/README.md's porting table.
 public enum RigMode

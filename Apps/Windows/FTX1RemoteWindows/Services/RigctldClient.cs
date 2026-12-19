@@ -184,7 +184,7 @@ public sealed class RigctldClient : IAsyncDisposable
 
     public async Task SetFrequencyAsync(long hz, CancellationToken cancellationToken = default)
     {
-        _ = await SendAsync($"F {CurrentVfoArg} {hz}", cancellationToken).ConfigureAwait(false);
+        _ = await SendAsync($"F Main {hz}", cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<RigMode?> GetModeAsync(CancellationToken cancellationToken = default)
@@ -193,9 +193,11 @@ public sealed class RigctldClient : IAsyncDisposable
         return RigModeExtensions.FromRawValue(lines[0]);
     }
 
+    /// MAIN's mode, raw "MD0": hamlib's "M currVFO" follows the rig's
+    /// active side, so with TX on SUB it changed SUB.
     public async Task SetModeAsync(RigMode mode, CancellationToken cancellationToken = default)
     {
-        _ = await SendAsync($"M {CurrentVfoArg} {mode.RawValue()} 0", cancellationToken).ConfigureAwait(false);
+        await SendRawFireAndForgetAsync($"MD0{mode.CatModeCode()}", cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<bool> GetPttAsync(CancellationToken cancellationToken = default)
@@ -298,22 +300,12 @@ public sealed class RigctldClient : IAsyncDisposable
         return hz;
     }
 
-    /// Writes the frequency of whichever VFO isn't currently active, then
-    /// verifies the active VFO didn't move and switches back if it did —
-    /// same defensive shape as RigctldClient.swift's
-    /// setSecondaryFrequency(_:), since it isn't confirmed on real
-    /// hardware whether "F <VFO> <hz>" on a non-active VFO can shift which
-    /// one is active as a side effect.
+    /// Writes SUB's frequency (in split, the TX VFO's) by name, like
+    /// RigctldClient.swift's setSecondaryFrequency(_:): "whichever isn't
+    /// active" was MAIN whenever TX was on SUB.
     public async Task SetSecondaryFrequencyAsync(long hz, CancellationToken cancellationToken = default)
     {
-        var currentVfo = await SendAsync("v", cancellationToken).ConfigureAwait(false);
-        var otherVfo = currentVfo == "Sub" ? "Main" : "Sub";
-        _ = await SendAsync($"F {otherVfo} {hz}", cancellationToken).ConfigureAwait(false);
-        var vfoAfterSet = await SendAsync("v", cancellationToken).ConfigureAwait(false);
-        if (vfoAfterSet != currentVfo)
-        {
-            _ = await SendAsync($"V {currentVfo}", cancellationToken).ConfigureAwait(false);
-        }
+        _ = await SendAsync($"F Sub {hz}", cancellationToken).ConfigureAwait(false);
     }
 
     /// Swaps the MAIN-side and SUB-side VFO contents, like the rig's

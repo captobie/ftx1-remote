@@ -62,12 +62,15 @@ public struct VFODisplayBox: View {
     /// default) shows nothing extra.
     let memoryScan: MemoryScanState?
     /// This VFO's mode, for the frequency popover's mode buttons
-    /// (`ModeButtonGrid`), shown only together with `onSetMode`. `mode`
-    /// above is just the label.
+    /// (`ModeButtonGrid`) and the mode tag's menu, both only together with
+    /// `onSetMode`. `mode` above is just the label.
     let currentMode: RigMode?
-    /// Mode-button callback. `nil` (the default, the Mac) leaves the
-    /// frequency popover without mode buttons.
+    /// Mode-button callback. `nil` (the default) leaves the frequency
+    /// popover without mode buttons.
     let onSetMode: ((RigMode) -> Void)?
+    /// Whether the mode tag is also a drop-down of modes (the Mac). Unlike
+    /// the popover's buttons it's there in Memory mode too.
+    let showsModeMenu: Bool
     /// Programmed channels for the memory popover's list
     /// (`MemoryChannelListView`, which selects through
     /// `onSetMemoryChannel`). `nil` (the default) with no
@@ -109,6 +112,7 @@ public struct VFODisplayBox: View {
         memoryScan: MemoryScanState? = nil,
         currentMode: RigMode? = nil,
         onSetMode: ((RigMode) -> Void)? = nil,
+        showsModeMenu: Bool = false,
         memoryList: MemoryListSnapshot? = nil,
         onRefreshMemoryList: (() -> Void)? = nil,
         currentBand: String? = nil,
@@ -132,6 +136,7 @@ public struct VFODisplayBox: View {
         self.memoryScan = memoryScan
         self.currentMode = currentMode
         self.onSetMode = onSetMode
+        self.showsModeMenu = showsModeMenu
         self.memoryList = memoryList
         self.onRefreshMemoryList = onRefreshMemoryList
         self.currentBand = currentBand
@@ -211,11 +216,7 @@ public struct VFODisplayBox: View {
                         .tagBoxed(border: tagBorderColor)
                 }
                 Spacer(minLength: 8)
-                Text(isScanning ? "—" : mode)
-                    .font(.caption2)
-                    .foregroundStyle(themed(vfo.mode))
-                    .tagBoxed(border: tagBorderColor)
-                    .fixedSize()
+                modeTag
             }
             // Reflector/APRS indicator sits directly under MAIN/SUB. Its
             // height is reserved even when empty so neither it nor anything
@@ -327,6 +328,43 @@ public struct VFODisplayBox: View {
     }
 
     private var vfo: VFOTheme { appTheme?.theme.vfo ?? VFOTheme() }
+
+    /// The mode, upper right: a drop-down when `showsModeMenu`, else (and
+    /// mid-scan, when the mode isn't known) a plain tag.
+    @ViewBuilder
+    private var modeTag: some View {
+        if showsModeMenu, let onSetMode, !isScanning {
+            Menu {
+                // Toggles give the current mode the menu's own checkmark.
+                ForEach(RigMode.allCases.filter { $0 != .unknown }, id: \.self) { item in
+                    Toggle(item.displayName, isOn: Binding(
+                        get: { item == currentMode },
+                        set: { _ in onSetMode(item) }
+                    ))
+                }
+            } label: {
+                HStack(spacing: 3) {
+                    Text(mode)
+                    Image(systemName: "chevron.down")
+                        .imageScale(.small)
+                }
+                .font(.caption2)
+                .foregroundStyle(themed(vfo.mode))
+                .tagBoxed(border: tagBorderColor)
+                .contentShape(Rectangle())
+            }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .menuIndicator(.hidden)
+            .fixedSize()
+        } else {
+            Text(isScanning ? "—" : mode)
+                .font(.caption2)
+                .foregroundStyle(themed(vfo.mode))
+                .tagBoxed(border: tagBorderColor)
+                .fixedSize()
+        }
+    }
 
     private var borderStyle: AnyShapeStyle {
         if isActive {

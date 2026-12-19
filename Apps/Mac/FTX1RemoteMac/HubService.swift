@@ -1754,8 +1754,7 @@ final class HubService: ObservableObject {
     /// other side's own controls). `true`: stop and restore. `false`: stop
     /// but keep the TX side — anything that transmits keys the side the
     /// display shows as TX right now, never one switched behind the
-    /// operator's back. "F currVFO" (`.setFrequency`), "M currVFO"
-    /// (`.setMode`) and "CH" (`.stepMemoryChannel`) follow the rig's
+    /// operator's back. "CH" (`.stepMemoryChannel`) follows the rig's
     /// active side, which a SUB scan made SUB, so they stop either side's
     /// scan; restoring first lands them on MAIN as meant.
     /// Clarifier commands that can move the transmit frequency: any offset

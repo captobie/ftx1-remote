@@ -18,9 +18,8 @@ public enum RigCommand: Sendable, Equatable {
     /// `RigctldClient.swapActiveVFO()`.
     case swapActiveVFO
     case setMode(RigMode)
-    /// SUB's mode, by side — raw "MD1<code>" (`RigMode.catModeCode`), so
-    /// unlike `.setMode` ("M currVFO") it doesn't depend on which side is
-    /// active. Counterpart of `.setSecondaryFrequency`.
+    /// SUB's mode, by side — raw "MD1<code>" (`RigMode.catModeCode`);
+    /// `.setMode` is MAIN's "MD0". Neither depends on which side is active.
     case setSecondaryMode(RigMode)
     case setPTT(Bool)
     case setBand(String)

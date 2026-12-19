@@ -86,35 +86,22 @@ public actor CommandQueue {
     private func apply(_ command: RigCommand) async throws {
         switch command {
         case .setFrequency(let hz):
-            _ = try await rigctld.send("F \(Self.currentVFOArg) \(hz)")
+            // MAIN by name: "currVFO" is SUB while TX is on SUB.
+            _ = try await rigctld.send("F Main \(hz)")
         case .setSecondaryFrequency(let hz):
             try await rigctld.setSecondaryFrequency(hz)
         case .swapActiveVFO:
             try await rigctld.swapActiveVFO()
         case .setMode(let mode):
-            // Real C4FM has no hamlib-vocabulary raw value to send through
-            // the generic "M" verb here — see RigMode.c4fm/RigMode.dataFM
-            // and RigctldClient.setActiveModeC4FM() for why.
-            if mode == .c4fm {
-                try await rigctld.setActiveModeC4FM()
-            } else {
-                // Passband "-1" is hamlib's RIG_PASSBAND_NOCHANGE: newcat's
-                // set_mode sends "MD" and returns without touching the
-                // width. The previous "0" (RIG_PASSBAND_NORMAL) made hamlib
-                // follow the mode change with an explicit width set to its
-                // own idea of "normal" for that mode — the first entry in
-                // the backend's filter list, which for CW/RTTY/DATA modes
-                // is 500 Hz. Hardware-observed 2026-09-13: FM → DATA-U came
-                // back at 500 Hz instead of the 2400 Hz the operator had
-                // been using, because hamlib overwrote the rig's own
-                // per-mode last-used width. With -1 the rig restores its
-                // own remembered width, matching the front panel.
-                _ = try await rigctld.send("M \(Self.currentVFOArg) \(mode.rawValue) -1")
-            }
+            // Raw "MD0" (MAIN), not hamlib's "M currVFO": that follows the
+            // rig's active side, so with TX on SUB it changed SUB. It also
+            // covers C4FM, which has no hamlib mode, and leaves the width
+            // alone, so the rig restores its own per-mode one, as the front
+            // panel does.
+            guard let code = mode.catModeCode else { return }
+            try await rigctld.sendRawFireAndForget("MD0\(code)")
         case .setSecondaryMode(let mode):
-            // Raw "MD1" (SUB) rather than hamlib's "M", which only
-            // addresses the active side; the same raw form C4FM already
-            // uses on the active side (`setActiveModeC4FM`).
+            // Raw "MD1" (SUB), `.setMode`'s counterpart.
             guard let code = mode.catModeCode else { return }
             try await rigctld.sendRawFireAndForget("MD1\(code)")
         case .setPTT(let on):

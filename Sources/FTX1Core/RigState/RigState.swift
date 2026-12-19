@@ -844,11 +844,9 @@ public enum RigMode: String, Codable, Sendable, CaseIterable, Hashable {
     /// mode verb has no bit for either variant on this rig's backend, so
     /// this raw value is never sent to or parsed from hamlib directly; it
     /// only identifies the mode within this app (Codable wire protocol,
-    /// `RigMode(rawValue:)`). `CommandQueue` special-cases `.setMode` for
-    /// this value to go through `RigctldClient.setActiveModeC4FM()`'s raw
-    /// CAT passthrough instead of hamlib's "M" verb; reads go through the
-    /// existing `isActiveModeC4FM()`/`isSecondaryModeC4FM()` fallback for
-    /// the same reason.
+    /// `RigMode(rawValue:)`). Mode writes are raw "MD" (`catModeCode`);
+    /// reads go through the existing `isActiveModeC4FM()`/
+    /// `isSecondaryModeC4FM()` fallback for the same reason.
     case c4fm = "C4FM"
     case unknown = "UNKNOWN"
 
@@ -886,8 +884,9 @@ public enum RigMode: String, Codable, Sendable, CaseIterable, Hashable {
 
     /// The raw "MD" P2 code to set this mode — the inverse of
     /// `init?(catModeCode:)`, picking the plain variant where that table
-    /// folds two codes together (CW-U, RTTY-L, C4FM-DN, as
-    /// `RigctldClient.setActiveModeC4FM()` does). Nil for `.unknown`.
+    /// folds two codes together (CW-U, RTTY-L, C4FM-DN — the last a best
+    /// guess: the manual doesn't say how "H" and "I" (VW) differ). Nil for
+    /// `.unknown`.
     public var catModeCode: Character? {
         switch self {
         case .lsb: "1"

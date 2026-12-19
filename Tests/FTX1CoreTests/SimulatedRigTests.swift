@@ -86,6 +86,36 @@ final class SimulatedRigTests: XCTestCase {
         XCTAssertEqual(c4fm, "H")
     }
 
+    func testModeSetsAddressTheirOwnSideWithTXOnSub() async throws {
+        await apply(.setTXSide(.sub))
+        await apply(.setMode(.lsb))
+        var main = try await client.getModeCode(p1: 0)
+        var sub = try await client.getModeCode(p1: 1)
+        XCTAssertEqual(main, "1")
+        XCTAssertEqual(sub, "4", "MAIN's mode command must not change SUB")
+
+        await apply(.setSecondaryMode(.am))
+        main = try await client.getModeCode(p1: 0)
+        sub = try await client.getModeCode(p1: 1)
+        XCTAssertEqual(main, "1")
+        XCTAssertEqual(sub, "5")
+    }
+
+    func testFrequencySetsAddressTheirOwnSideWithTXOnSub() async throws {
+        await apply(.setTXSide(.sub))
+        await apply(.setFrequency(hz: 14_074_000))
+        var main = try await client.getFrequency()
+        var sub = try await client.getFrequency(ofVFO: "Sub")
+        XCTAssertEqual(main, 14_074_000)
+        XCTAssertEqual(sub, 144_390_000, "MAIN's frequency command must not change SUB")
+
+        await apply(.setSecondaryFrequency(hz: 145_500_000))
+        main = try await client.getFrequency()
+        sub = try await client.getFrequency(ofVFO: "Sub")
+        XCTAssertEqual(main, 14_074_000, "SUB's frequency command must not change MAIN")
+        XCTAssertEqual(sub, 145_500_000)
+    }
+
     func testUnknownRawCommandAnswersQuestionMark() async throws {
         let reply = try await client.sendRawCommand("ZZ9")
         XCTAssertEqual(reply, "?;")
@@ -287,7 +317,7 @@ final class SimulatedRigTests: XCTestCase {
         XCTAssertEqual(active, "Sub")
         let side = try await client.getRawDigit("FT")
         XCTAssertEqual(side, 1)
-        await apply(.setFrequency(hz: 145_000_000))
+        _ = try await client.send("F currVFO 145000000")
         let sub = try await client.getFrequency(ofVFO: "Sub")
         XCTAssertEqual(sub, 145_000_000, "currVFO follows VS/FT")
     }
