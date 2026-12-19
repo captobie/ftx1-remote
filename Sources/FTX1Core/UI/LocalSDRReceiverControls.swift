@@ -6,7 +6,8 @@ import SwiftUI
 public struct LocalSDRReceiverControls: View {
     @ObservedObject var model: LocalSDRModel
     /// Each group's sliders and switches on their own lines under its
-    /// switch or picker, for a narrow column (the Mac's Integrated View).
+    /// switch or picker, with small button strips, for a narrow column (the
+    /// Mac's Integrated View).
     private let stacked: Bool
 
     public init(model: LocalSDRModel, stacked: Bool = false) {
@@ -136,7 +137,8 @@ public struct LocalSDRReceiverControls: View {
                 Text("localSDR.receiver.standard", bundle: .module).tag(Settings.NoiseBlanker.standard)
                 Text(verbatim: "Wild").tag(Settings.NoiseBlanker.wild)
             }
-            .modifier(ReceiverPickerStyle(stacked: stacked))
+            .pickerStyle(.segmented)
+            .controlSize(stacked ? .small : .regular)
             .labelsHidden()
             .fixedSize()
             .help(Text("localSDR.receiver.noiseBlankerHelp", bundle: .module))
@@ -168,7 +170,8 @@ public struct LocalSDRReceiverControls: View {
                 Text(verbatim: "LMS").tag(Settings.NoiseFilter.lms)
                 Text(verbatim: "Spectral").tag(Settings.NoiseFilter.spectral)
             }
-            .modifier(ReceiverPickerStyle(stacked: stacked))
+            .pickerStyle(.segmented)
+            .controlSize(stacked ? .small : .regular)
             .labelsHidden()
             .fixedSize()
             .help(Text("localSDR.receiver.noiseFilterHelp", bundle: .module))
@@ -207,19 +210,5 @@ public struct LocalSDRReceiverControls: View {
     private func intBinding(_ path: WritableKeyPath<KiwiReceiverSettings, Int>) -> Binding<Double> {
         Binding(get: { Double(model.receiver[keyPath: path]) },
                 set: { value in model.updateReceiver { $0[keyPath: path] = Int(value.rounded()) } })
-    }
-}
-
-/// Segmented in a row; a pop-up menu when stacked, since a segmented
-/// control won't shrink below its natural width.
-private struct ReceiverPickerStyle: ViewModifier {
-    let stacked: Bool
-
-    func body(content: Content) -> some View {
-        if stacked {
-            content.pickerStyle(.menu)
-        } else {
-            content.pickerStyle(.segmented)
-        }
     }
 }
