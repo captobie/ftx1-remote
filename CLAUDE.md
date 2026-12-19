@@ -4172,7 +4172,7 @@ for the wire shape). The commands keep their side field.
   Mode's `SimulatedRig` answers CF/IF/OI ("FA" with the RX offset, as
   the rig does).
 
-## SUB mode control (Mac + Windows, 2026-12-19; tested on the Mac by the user the same day, working; Windows not built; iPad not tried)
+## SUB mode control (Mac + Windows, 2026-12-19; tests and rig testing on the Mac and Windows by the user the same day, working; iPad not tried)
 
 On the Mac and Windows both VFO boxes' mode tag is a drop-down of modes,
 and the frequency pop-up has mode buttons (Mac: `VFODisplayBox(showsModeMenu:)`
