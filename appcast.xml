@@ -3,6 +3,21 @@
     <channel>
         <title>FTX1RemoteMac</title>
         <item>
+            <title>0.16</title>
+            <pubDate>Sat, 19 Dec 2026 07:54:50 -0800</pubDate>
+            <sparkle:version>14</sparkle:version>
+            <sparkle:shortVersionString>0.16</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.5</sparkle:minimumSystemVersion>
+            <enclosure url="https://github.com/captobie/ftx1-remote/releases/download/v0.16/FTX1RemoteMac-0.16.zip" length="32347199" type="application/octet-stream" sparkle:edSignature="ay9/3T04fMw3FxRln3edzhEbKYYj8FwvbAf3ySDW7lITk1wejW2eeuEK38kx6EtYawer2oAtmCPBojjvGNzsBg=="/>
+            <sparkle:deltas>
+                <enclosure url="https://github.com/captobie/ftx1-remote/releases/download/v0.16/FTX1RemoteMac14-13.delta" sparkle:deltaFrom="13" length="2282470" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976464" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="u3DdhzmWAy8P4wi3Qhvqhp9thhfO/jqbsb+U6eyq5MhIZiFwDlLLwvKQYrY2ZQySKBigHuuEWWjIgRaBW7SmDA=="/>
+                <enclosure url="https://github.com/captobie/ftx1-remote/releases/download/v0.16/FTX1RemoteMac14-12.delta" sparkle:deltaFrom="12" length="2721322" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976464" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="ZomNr39X8asoH8uW1Gi3/AbQggWLMtAwgCCRYsbjEl9bPFR6IlMwh+KeYL5XplUWetuA436sRJ2ieY+x/wQBBg=="/>
+                <enclosure url="https://github.com/captobie/ftx1-remote/releases/download/v0.16/FTX1RemoteMac14-11.delta" sparkle:deltaFrom="11" length="21583918" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976464" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="2retKT8d5JWhoApvJogRNAIkOVX5oKnPX+oyh9DWUVO5iHGoNZDyCIzZUv2C4awB7vOKJUd8ZIdbWoMyeY22BQ=="/>
+                <enclosure url="https://github.com/captobie/ftx1-remote/releases/download/v0.16/FTX1RemoteMac14-10.delta" sparkle:deltaFrom="10" length="23055110" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976464" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="qhdSiJplA6kn+h6d6JQ8fwA33je2ceravtufxG8lAfp3QkZS1C90NaHdZKASXZQkh4xcn7YqxNCFfKCfOprxBg=="/>
+                <enclosure url="https://github.com/captobie/ftx1-remote/releases/download/v0.16/FTX1RemoteMac14-9.delta" sparkle:deltaFrom="9" length="23070086" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976464" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="vdl9EeukXJKcOAMjjPVn0keL6Q/1vYGBxJMdb20NEBEo9cwwF1ExtNgLpUrEhaWtBi95iwKWtdsL2sowQffQBg=="/>
+            </sparkle:deltas>
+        </item>
+        <item>
             <title>0.15</title>
             <pubDate>Tue, 08 Dec 2026 06:47:40 -0800</pubDate>
             <sparkle:version>13</sparkle:version>
@@ -30,21 +45,6 @@
                 <enclosure url="https://github.com/captobie/ftx1-remote/releases/download/v0.14/FTX1RemoteMac12-9.delta" sparkle:deltaFrom="9" length="22018646" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976464" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="Md4WQw8cZ2zU2Unvq78qCrp9UxmxWqKNX8EzYtoXQdZrW0pEjKUEzUWmpqEuSAXUdpvqG2EGOmd6gXknuko3Aw=="/>
                 <enclosure url="https://github.com/captobie/ftx1-remote/releases/download/v0.14/FTX1RemoteMac12-8.delta" sparkle:deltaFrom="8" length="22203030" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976464" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="1A41bDi86lbsrp4uQJN4I0M+8o7R9RKwCUZHKEs0tEVotCLDw/pA0NFt4wnyQRxGyjPWVelKxDrq7VPN2qLUAA=="/>
                 <enclosure url="https://github.com/captobie/ftx1-remote/releases/download/v0.14/FTX1RemoteMac12-7.delta" sparkle:deltaFrom="7" length="22803338" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976464" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="SFd2DWB/+u58yBjD7Diu6eaJegpLNjZgkL4wjM2OORC2aR5NfiCEu49lXhY2+ixrY/A0uV0tiPk0J0YQEb/wCA=="/>
-            </sparkle:deltas>
-        </item>
-        <item>
-            <title>0.13</title>
-            <pubDate>Sat, 14 Nov 2026 12:29:41 -0800</pubDate>
-            <sparkle:version>11</sparkle:version>
-            <sparkle:shortVersionString>0.13</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>26.5</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/captobie/ftx1-remote/releases/download/v0.13/FTX1RemoteMac-0.13.zip" length="12156231" type="application/octet-stream" sparkle:edSignature="aBGe1E4+C8DAUxOzYDtkMveSxtG5G0/Ldm/gpRqGVGWeUrQsYfVWOKTo+np2pZnOCeXKO/kOnxfRTV8Uh4M0DA=="/>
-            <sparkle:deltas>
-                <enclosure url="https://github.com/captobie/ftx1-remote/releases/download/v0.13/FTX1RemoteMac11-10.delta" sparkle:deltaFrom="10" length="2844562" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976464" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="SsApLDvtqAfpPB42MaccwZuxNf3S7UajXcJXUzDA/UVyEvAXRonCwqe6AQckferFgXQCJ1q+SLQDyERpKP5TDA=="/>
-                <enclosure url="https://github.com/captobie/ftx1-remote/releases/download/v0.13/FTX1RemoteMac11-9.delta" sparkle:deltaFrom="9" length="2876066" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976464" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="x9z3M6DVVbwus17GHBI+lsM2nrfhVvwxGqX5jGpluAk1XJk+cHbIvemz4O9fh1X5Da2himke1NoIRWiH7aA+Cg=="/>
-                <enclosure url="https://github.com/captobie/ftx1-remote/releases/download/v0.13/FTX1RemoteMac11-8.delta" sparkle:deltaFrom="8" length="3127910" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976464" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="nPd6qzMDnTJQplu5B8DSsBqNu4pT8XiIBgLgqcFP/EwvxC85hN6TiYonKDdB3BsjTEGWoWRSPj3R/359MAo5Ag=="/>
-                <enclosure url="https://github.com/captobie/ftx1-remote/releases/download/v0.13/FTX1RemoteMac11-7.delta" sparkle:deltaFrom="7" length="3803514" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976464" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="GvcV8C4KaVkF/c8WsOCgRJaO4fOLtAxeR3S2B1kncGmU3XOXcEffnliQrlpqbfKfDtd22F/OhhoUwN6ciO3OAw=="/>
-                <enclosure url="https://github.com/captobie/ftx1-remote/releases/download/v0.13/FTX1RemoteMac11-6.delta" sparkle:deltaFrom="6" length="8200118" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976464" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="xgmJ+gbtKxt3s7ulLZv3BBQ6DVE01f3a/kaUobWyIrbaOL84m0CgqTy2mI8bkowSQ/Eim8Lb1LTUkcHMy+drAQ=="/>
             </sparkle:deltas>
         </item>
     </channel>
