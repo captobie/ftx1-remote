@@ -57,8 +57,9 @@ public sealed partial class MainWindow
     // Poll
 
     /// Runs first in every poll. While the rig scans, the scan tick replaces
-    /// the poll (returns true). Otherwise reads "RI0" while either side is
-    /// in Memory mode (or a scan was last seen running); if the rig turns
+    /// the poll (returns true). Otherwise reads "RI0" for the Hi-SWR flag,
+    /// and uses its scan state while either side is in Memory mode (or a
+    /// scan was last seen running); if the rig turns
     /// out to be scanning — started from the front panel, or a BUSY resume
     /// — this poll stops before reading anything, since those reads would
     /// only catch a random channel.
@@ -69,13 +70,19 @@ public sealed partial class MainWindow
             await MemoryScanTickAsync(client);
             return true;
         }
+        var generation = _commandGeneration;
+        var information = await ReadRadioInformationAsync(client);
+        if (information is not null)
+        {
+            _lastState.HighSwr = information.IsHighSwr;
+            UpdateTxRxIndicators();
+        }
         if (_lastState.VfoMemoryRaw != 11 && _lastState.SubVfoMemoryRaw != 11 && !_lastState.MemoryScanActive)
         {
             _lastState.MemoryScan = null;
             return false;
         }
-        var generation = _commandGeneration;
-        if (await ReadRadioInformationAsync(client) is not { } info || generation != _commandGeneration)
+        if (information is not { } info || generation != _commandGeneration)
         {
             return false;
         }

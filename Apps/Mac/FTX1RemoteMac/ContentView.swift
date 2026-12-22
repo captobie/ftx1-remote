@@ -82,39 +82,31 @@ struct ContentView: View {
                     subVFOBox
                     // The rig buttons share the scope buttons' column, so
                     // they start at Waterfall's left edge and end at Off's
-                    // right, spread evenly between; SWR stays level with
-                    // the Waterfall row.
-                    HStack(alignment: .scopeButtonsTop, spacing: 8) {
-                        VStack(spacing: 8) {
-                            HStack(spacing: 0) {
-                                vmToggleButton
-                                Spacer(minLength: 8)
-                                txSideButton
-                                Spacer(minLength: 8)
-                                splitButton
-                                Spacer(minLength: 8)
-                                vfoSwapButton
-                                Spacer(minLength: 8)
-                                audioChannelSwapButton
-                            }
-                            VStack(spacing: 4) {
-                                scopeDisplayModeButtons
-                                    .alignmentGuide(.scopeButtonsTop) { $0[.top] }
-                                // Under Waterfall: the same three equal
-                                // columns.
-                                HStack(spacing: 4) {
-                                    memoryListButton
-                                    memoryScanButton
-                                    memoryScanSkipButton
-                                }
+                    // right, spread evenly between.
+                    VStack(spacing: 8) {
+                        HStack(spacing: 0) {
+                            vmToggleButton
+                            Spacer(minLength: 8)
+                            txSideButton
+                            Spacer(minLength: 8)
+                            splitButton
+                            Spacer(minLength: 8)
+                            vfoSwapButton
+                            Spacer(minLength: 8)
+                            audioChannelSwapButton
+                        }
+                        VStack(spacing: 4) {
+                            scopeDisplayModeButtons
+                            // Under Waterfall: the same three equal
+                            // columns.
+                            HStack(spacing: 4) {
+                                memoryListButton
+                                memoryScanButton
+                                memoryScanSkipButton
                             }
                         }
-                        Text(swrLabel)
-                            .font(.system(.caption, design: .monospaced))
-                            .foregroundStyle(hub.rigState.swr == nil ? secondaryStyle : AnyShapeStyle(.primary))
-                            .fixedSize()
                     }
-                    VFODisplayBox(label: "MAIN", frequencyHz: hub.rigState.frequencyHz, isActive: true, mode: hub.rigState.mode.displayName, txRxLabel: hub.rigState.mainTxRxLabel, callsign: hub.rigState.mode == .c4fm ? hub.rigState.c4fmCallsign : (hub.rigState.aprsActive ? hub.rigState.aprsLastCallsign : nil), reflector: hub.rigState.mode == .c4fm ? hub.rigState.c4fmReflector : nil, aprsActive: hub.rigState.aprsActive, onSetFrequency: { hub.send(.setFrequency(hz: $0)) }, vfoMemoryMode: hub.rigState.vfoMemoryMode, memoryChannel: hub.rigState.memoryChannel, memoryChannelTag: hub.rigState.memoryChannelTag, onSetMemoryChannel: { hub.send(.setMemoryChannel($0)) }, onStepMemoryChannel: { hub.send(.stepMemoryChannel(up: $0)) }, memoryScan: hub.rigState.memoryScan(on: .main), currentMode: hub.rigState.mode, onSetMode: { hub.send(.setMode($0)) }, showsModeMenu: true, clarifier: hub.rigState.mainClarifier)
+                    VFODisplayBox(label: "MAIN", frequencyHz: hub.rigState.frequencyHz, isActive: true, mode: hub.rigState.mode.displayName, txRxLabel: hub.rigState.mainTxRxLabel, callsign: hub.rigState.mode == .c4fm ? hub.rigState.c4fmCallsign : (hub.rigState.aprsActive ? hub.rigState.aprsLastCallsign : nil), reflector: hub.rigState.mode == .c4fm ? hub.rigState.c4fmReflector : nil, aprsActive: hub.rigState.aprsActive, onSetFrequency: { hub.send(.setFrequency(hz: $0)) }, vfoMemoryMode: hub.rigState.vfoMemoryMode, memoryChannel: hub.rigState.memoryChannel, memoryChannelTag: hub.rigState.memoryChannelTag, onSetMemoryChannel: { hub.send(.setMemoryChannel($0)) }, onStepMemoryChannel: { hub.send(.stepMemoryChannel(up: $0)) }, memoryScan: hub.rigState.memoryScan(on: .main), currentMode: hub.rigState.mode, onSetMode: { hub.send(.setMode($0)) }, showsModeMenu: true, clarifier: hub.rigState.mainClarifier, highSWR: hub.rigState.mainShowsHighSWR)
                 }
                 GridRow(alignment: .top) {
                     channelControls(isSub: true)
@@ -261,9 +253,9 @@ struct ContentView: View {
     @ViewBuilder
     private var subVFOBox: some View {
         if hub.rigState.splitEnabled == true {
-            VFODisplayBox(label: "SPLIT", frequencyHz: hub.rigState.secondaryFrequencyHz, isActive: true, mode: hub.rigState.mode.displayName, txRxLabel: hub.rigState.subTxRxLabel, onSetFrequency: { hub.send(.setSecondaryFrequency(hz: $0)) }, clarifier: hub.rigState.splitTransmitClarifier)
+            VFODisplayBox(label: "SPLIT", frequencyHz: hub.rigState.secondaryFrequencyHz, isActive: true, mode: hub.rigState.mode.displayName, txRxLabel: hub.rigState.subTxRxLabel, onSetFrequency: { hub.send(.setSecondaryFrequency(hz: $0)) }, clarifier: hub.rigState.splitTransmitClarifier, highSWR: hub.rigState.subShowsHighSWR)
         } else {
-            VFODisplayBox(label: "SUB", frequencyHz: hub.rigState.secondaryFrequencyHz, isActive: hub.rigState.singleReceive != true, mode: hub.rigState.secondaryMode?.displayName ?? "—", txRxLabel: hub.rigState.subTxRxLabel, callsign: hub.rigState.secondaryMode == .c4fm ? hub.rigState.c4fmCallsign : (hub.rigState.aprsSubActive ? hub.rigState.aprsSubLastCallsign : nil), reflector: hub.rigState.secondaryMode == .c4fm ? hub.rigState.c4fmReflector : nil, aprsActive: hub.rigState.aprsSubActive, onSetFrequency: { hub.send(.setSecondaryFrequency(hz: $0)) }, vfoMemoryMode: hub.rigState.subVfoMemoryMode, memoryChannel: hub.rigState.subMemoryChannel, memoryChannelTag: hub.rigState.subMemoryChannelTag, onSetMemoryChannel: { hub.send(.setSubMemoryChannel($0)) }, onStepMemoryChannel: { hub.send(.stepSubMemoryChannel(up: $0)) }, memoryScan: hub.rigState.memoryScan(on: .sub), currentMode: hub.rigState.secondaryMode, onSetMode: { hub.send(.setSecondaryMode($0)) }, showsModeMenu: true, clarifier: hub.rigState.subClarifier)
+            VFODisplayBox(label: "SUB", frequencyHz: hub.rigState.secondaryFrequencyHz, isActive: hub.rigState.singleReceive != true, mode: hub.rigState.secondaryMode?.displayName ?? "—", txRxLabel: hub.rigState.subTxRxLabel, callsign: hub.rigState.secondaryMode == .c4fm ? hub.rigState.c4fmCallsign : (hub.rigState.aprsSubActive ? hub.rigState.aprsSubLastCallsign : nil), reflector: hub.rigState.secondaryMode == .c4fm ? hub.rigState.c4fmReflector : nil, aprsActive: hub.rigState.aprsSubActive, onSetFrequency: { hub.send(.setSecondaryFrequency(hz: $0)) }, vfoMemoryMode: hub.rigState.subVfoMemoryMode, memoryChannel: hub.rigState.subMemoryChannel, memoryChannelTag: hub.rigState.subMemoryChannelTag, onSetMemoryChannel: { hub.send(.setSubMemoryChannel($0)) }, onStepMemoryChannel: { hub.send(.stepSubMemoryChannel(up: $0)) }, memoryScan: hub.rigState.memoryScan(on: .sub), currentMode: hub.rigState.secondaryMode, onSetMode: { hub.send(.setSecondaryMode($0)) }, showsModeMenu: true, clarifier: hub.rigState.subClarifier, highSWR: hub.rigState.subShowsHighSWR)
         }
     }
 
@@ -389,16 +381,6 @@ struct ContentView: View {
                         hub.send(.setPTT(false))
                     }
             )
-    }
-
-    /// Reserves the SWR row's height even before there's a reading (rather
-    /// than omitting the row via `if let`), so the window's total content
-    /// height — fixed once the disconnected layout first appears — doesn't
-    /// grow on connect and squeeze the frequency digits' `minimumScaleFactor`
-    /// down to fit.
-    private var swrLabel: String {
-        guard let swr = hub.rigState.swr else { return "SWR --" }
-        return String(format: "SWR %.2f", swr)
     }
 
     private var scopeDisplayModeButtons: some View {
@@ -694,17 +676,6 @@ struct ContentView: View {
 #Preview {
     ContentView()
         .environmentObject(HubService())
-}
-
-private extension VerticalAlignment {
-    /// The scope mode buttons' top edge, so the SWR readout beside the
-    /// middle column lines up with them rather than with the rig buttons
-    /// above.
-    enum ScopeButtonsTop: AlignmentID {
-        static func defaultValue(in context: ViewDimensions) -> CGFloat { context[.top] }
-    }
-
-    static let scopeButtonsTop = VerticalAlignment(ScopeButtonsTop.self)
 }
 
 

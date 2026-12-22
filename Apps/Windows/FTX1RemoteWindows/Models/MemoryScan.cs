@@ -16,7 +16,7 @@ public enum MemoryScanState
 /// RadioInformation. Probed against the rig 2026-10-06: P7 0/1/2 =
 /// stopped/scanning/paused and P8 = squelch open (e.g. "RI00000021;"
 /// paused on a busy channel). Only the fields the app uses are kept.
-public sealed record RadioInformation(bool IsTransmitting, MemoryScanState Scan, bool SquelchOpen)
+public sealed record RadioInformation(bool IsHighSwr, bool IsTransmitting, MemoryScanState Scan, bool SquelchOpen)
 {
     /// Null for an answer of the wrong shape.
     public static RadioInformation? Parse(string reply)
@@ -37,6 +37,6 @@ public sealed record RadioInformation(bool IsTransmitting, MemoryScanState Scan,
             _ => MemoryScanState.Stopped,
         };
         // P4: 1 TX, 2 TX INHIBIT (both keyed), 0 RX.
-        return new RadioInformation(digits[3] != 0, scan, digits[7] == 1);
+        return new RadioInformation(digits[1] == 1, digits[3] != 0, scan, digits[7] == 1);
     }
 }

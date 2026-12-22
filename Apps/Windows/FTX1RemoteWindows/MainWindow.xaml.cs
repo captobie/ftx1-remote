@@ -1549,6 +1549,10 @@ public sealed partial class MainWindow : Window
         SetTxRxTag(MainTxRxTag, MainTxRxText, split || sub ? "RX" : "TXRX");
         SetTxRxTag(SubTxRxTag, SubTxRxText, split ? "TX" : sub ? "TXRX" : "RX");
         TxSideButton.Content = sub ? "TX:SUB" : "TX:MAIN";
+        var highSwr = _lastState.HighSwr == true;
+        var left = split || sub;
+        MainHighSwrTag.Visibility = highSwr && !left ? Visibility.Visible : Visibility.Collapsed;
+        SubHighSwrTag.Visibility = highSwr && left ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private static void SetTxRxTag(Border tag, TextBlock text, string label)
@@ -1675,6 +1679,8 @@ public sealed partial class MainWindow : Window
         _lastVfoState = null;
         _lastState.MemoryScan = null;
         _txSideBeforeScanSub = null;
+        _lastState.HighSwr = null;
+        UpdateTxRxIndicators();
         UpdateScanDisplay();
     }
 

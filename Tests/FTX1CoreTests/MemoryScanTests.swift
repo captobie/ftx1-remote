@@ -3,6 +3,11 @@ import XCTest
 
 final class MemoryScanTests: XCTestCase {
     /// Real "RI0" answers from the rig, 2026-10-06.
+    func testHighSWRIsP2() throws {
+        XCTAssertTrue(try XCTUnwrap(RadioInformation(reply: "RI01010000;")).isHighSWR)
+        XCTAssertFalse(try XCTUnwrap(RadioInformation(reply: "RI00010000;")).isHighSWR)
+    }
+
     func testRadioInformationFromRealAnswers() throws {
         let stopped = try XCTUnwrap(RadioInformation(reply: "RI00000000;"))
         XCTAssertEqual(stopped.scan, .stopped)

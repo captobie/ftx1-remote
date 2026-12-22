@@ -88,6 +88,9 @@ public struct VFODisplayBox: View {
     /// This side's clarifier, shown on the indicator line (see
     /// `ClarifierIndicator`). nil = not shown.
     let clarifier: ClarifierState?
+    /// The rig reports high SWR and this box is the transmitting side: a
+    /// red HI-SWR tag on the top line.
+    let highSWR: Bool
 
     @State private var isEditing = false
     /// Settings → Appearance's theme (`VFOTheme`); nil outside
@@ -117,7 +120,8 @@ public struct VFODisplayBox: View {
         onRefreshMemoryList: (() -> Void)? = nil,
         currentBand: String? = nil,
         onSetBand: ((String) -> Void)? = nil,
-        clarifier: ClarifierState? = nil
+        clarifier: ClarifierState? = nil,
+        highSWR: Bool = false
     ) {
         self.label = label
         self.frequencyHz = frequencyHz
@@ -142,6 +146,7 @@ public struct VFODisplayBox: View {
         self.currentBand = currentBand
         self.onSetBand = onSetBand
         self.clarifier = clarifier
+        self.highSWR = highSWR
     }
 
     /// Whether the memory popover shows the channel list.
@@ -206,6 +211,13 @@ public struct VFODisplayBox: View {
                         .font(.caption2)
                         .foregroundStyle(txRxFillColor == nil ? Color.secondary : Color.white)
                         .tagBoxed(fill: txRxFillColor)
+                        .fixedSize()
+                }
+                if highSWR {
+                    Text(verbatim: "HI-SWR")
+                        .font(.caption2.bold())
+                        .foregroundStyle(Color.white)
+                        .tagBoxed(fill: .red)
                         .fixedSize()
                 }
                 if let channelText {

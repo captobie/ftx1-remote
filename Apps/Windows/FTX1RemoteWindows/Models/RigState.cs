@@ -11,6 +11,8 @@ public sealed class RigState
     public string? Band { get; set; }
     public double? PowerWatts { get; set; }
     public double? Swr { get; set; }
+    /// The rig's own Hi-SWR flag (raw "RI0" P2).
+    public bool? HighSwr { get; set; }
     public bool Ptt { get; set; }
 
     /// Main's signal strength in dB relative to S9 (hamlib's STRENGTH).

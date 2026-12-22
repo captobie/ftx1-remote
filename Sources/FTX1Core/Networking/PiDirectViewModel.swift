@@ -1323,11 +1323,14 @@ public final class PiDirectViewModel: ObservableObject {
             state.memoryChannelTag = (try? await rigctld.getMemoryChannelTag(channel: mainChannel)).flatMap { $0 }
         }
 
-        // The scan state is for the whole radio ("RI0" P7); read only in
-        // Memory mode, or while a scan was last seen running, as on the Mac.
+        // "RI0" also carries the scan state for the whole radio (P7), used
+        // only in Memory mode, or while a scan was last seen running, as on
+        // the Mac.
         let scanWasActive = state.memoryScan == .scanning || state.memoryScan == .paused
+        let information = (try? await rigctld.getRadioInformation()).flatMap({ $0 })
+        state.highSWR = information?.isHighSWR ?? state.highSWR
         if state.vfoMemoryMode == .memory || state.subVfoMemoryMode == .memory || scanWasActive {
-            if let info = (try? await rigctld.getRadioInformation()).flatMap({ $0 }),
+            if let info = information,
                !(info.scan == .stopped && memoryScanStartedAt.map { ContinuousClock.now - $0 < .seconds(1) } == true) {
                 if info.scan == .stopped, scanWasActive {
                     // Stopped without the app (front panel): leave the TX

@@ -31,6 +31,8 @@ public enum MemoryScanDirection: String, Codable, Sendable {
 /// open, as the manual says (e.g. "RI00000021;" paused on a busy channel).
 /// Only the fields the app uses are kept.
 public struct RadioInformation: Equatable, Sendable {
+    /// P2: 0 normal, 1 Hi-SWR.
+    public var isHighSWR: Bool
     /// P3: CW MESSAGE 0 stopped, 1 recording, 2 playing.
     public var cwMessageRaw: Int
     /// P4: 1 TX, 2 TX INHIBIT (both keyed), 0 RX.
@@ -44,6 +46,7 @@ public struct RadioInformation: Equatable, Sendable {
         guard reply.hasPrefix("RI") else { return nil }
         let digits = Array(reply.dropFirst(2).prefix { $0.isNumber }).compactMap(\.wholeNumberValue)
         guard digits.count >= 8 else { return nil }
+        isHighSWR = digits[1] == 1
         cwMessageRaw = digits[2]
         isTransmitting = digits[3] != 0
         switch digits[6] {

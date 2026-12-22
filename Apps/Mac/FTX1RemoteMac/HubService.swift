@@ -2832,13 +2832,15 @@ final class HubService: ObservableObject {
         if let memoryChannel {
             memoryChannelTag = try? await rigctld.getMemoryChannelTag(channel: memoryChannel)
         }
-        // The rig's memory scan, read last so it covers the reads above:
-        // only in Memory mode (one more raw read per tick there), or while a
-        // scan was last seen running, to see it end after leaving Memory
-        // mode from the front panel.
+        // "RI0", read last so its memory scan state covers the reads above.
+        // The scan state is used only in Memory mode, or while a scan was
+        // last seen running, to see it end after leaving Memory mode from
+        // the front panel.
+        let information = try? await rigctld.getRadioInformation()
+        // Only the Hi-SWR flag is wanted outside Memory mode.
         var radioInfo: RadioInformation?
         if vfoMemoryModeRaw == 11 || rigState.subVfoMemoryMode == .memory || isMemoryScanActive {
-            radioInfo = try? await rigctld.getRadioInformation()
+            radioInfo = information
         }
         // A scan the app didn't start (front panel): "SC;" reads back the
         // side last told to scan, e.g. "SC11;".
@@ -2922,6 +2924,7 @@ final class HubService: ObservableObject {
         rigState.mode = mainMode ?? rigState.mode
         rigState.powerWatts = powerWatts
         rigState.swr = swr
+        rigState.highSWR = information?.isHighSWR ?? rigState.highSWR
         rigState.ptt = ptt ?? rigState.ptt
         rigState.lastUpdated = Date()
         rigState.secondaryFrequencyHz = secondaryFrequencyHz ?? rigState.secondaryFrequencyHz

@@ -147,6 +147,10 @@
                             <Border x:Name="MainTxRxTag" Background="Red" CornerRadius="3" Padding="4,1" VerticalAlignment="Center">
                                 <TextBlock x:Name="MainTxRxText" Text="TXRX" FontSize="12" FontWeight="SemiBold" Foreground="White" />
                             </Border>
+                            <!-- The rig's Hi-SWR flag, on the transmitting side. -->
+                            <Border x:Name="MainHighSwrTag" Background="Red" CornerRadius="3" Padding="4,1" VerticalAlignment="Center" Visibility="Collapsed">
+                                <TextBlock Text="HI-SWR" FontSize="12" FontWeight="Bold" Foreground="White" />
+                            </Border>
                             <!-- "CH n TAG" while in Memory mode, "VM nn" in the other
                                  sub-modes, hidden in VFO mode. -->
                             <TextBlock x:Name="MemoryChannelAText" FontWeight="SemiBold" Foreground="DarkOrange" Visibility="Collapsed" />
@@ -254,6 +258,10 @@
                             <TextBlock x:Name="SubLabelText" Text="SUB" FontWeight="SemiBold" />
                             <Border x:Name="SubTxRxTag" Background="Green" CornerRadius="3" Padding="4,1" VerticalAlignment="Center">
                                 <TextBlock x:Name="SubTxRxText" Text="RX" FontSize="12" FontWeight="SemiBold" Foreground="White" />
+                            </Border>
+                            <!-- The rig's Hi-SWR flag, on the transmitting side. -->
+                            <Border x:Name="SubHighSwrTag" Background="Red" CornerRadius="3" Padding="4,1" VerticalAlignment="Center" Visibility="Collapsed">
+                                <TextBlock Text="HI-SWR" FontSize="12" FontWeight="Bold" Foreground="White" />
                             </Border>
                             <TextBlock x:Name="MemoryChannelBText" FontWeight="SemiBold" Foreground="DarkOrange" Visibility="Collapsed" />
                         </StackPanel>

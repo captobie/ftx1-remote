@@ -32,6 +32,7 @@ public sealed class RigStateWire
     [JsonPropertyName("band")] public string? Band { get; set; }
     [JsonPropertyName("powerWatts")] public double? PowerWatts { get; set; }
     [JsonPropertyName("swr")] public double? Swr { get; set; }
+    [JsonPropertyName("highSWR")] public bool? HighSwr { get; set; }
     [JsonPropertyName("ptt")] public bool Ptt { get; set; }
     /// Seconds since 2001-01-01T00:00:00Z (Swift's default Date coding).
     [JsonPropertyName("lastUpdated")] public double LastUpdated { get; set; }
@@ -254,6 +255,7 @@ public static class RigStateWireMapper
             Band = s.FrequencyHz > 0 ? BandPlan.BandContaining(s.FrequencyHz)?.Name : null,
             PowerWatts = s.PowerWatts,
             Swr = s.Swr,
+            HighSwr = s.HighSwr,
             Ptt = s.Ptt,
             LastUpdated = HubWire.SwiftDate(s.LastUpdated),
             SecondaryFrequencyHz = s.SecondaryFrequencyHz,

@@ -17,6 +17,9 @@ public struct RigState: Codable, Equatable, Sendable {
     public var band: String?
     public var powerWatts: Double?
     public var swr: Double?
+    /// The rig's own Hi-SWR flag (raw "RI0" P2). nil until read, and from a
+    /// hub that predates it.
+    public var highSWR: Bool?
     public var ptt: Bool
     public var lastUpdated: Date
     /// The picker entry a frequency falls in: the amateur band, which wins on
@@ -296,6 +299,9 @@ public struct RigState: Codable, Equatable, Sendable {
     public var subTransmits: Bool {
         splitEnabled == true || txSide == .sub
     }
+    /// HI-SWR belongs to the transmitting side's box.
+    public var mainShowsHighSWR: Bool { highSWR == true && !subTransmits }
+    public var subShowsHighSWR: Bool { highSWR == true && subTransmits }
     /// The frequency the rig transmits on: SUB's with TX:SUB, the split TX
     /// VFO's ("FB") in split, else MAIN's. `nil`/0 while not yet read.
     public var transmitFrequencyHz: Int? {
@@ -549,6 +555,7 @@ public struct RigState: Codable, Equatable, Sendable {
         band: String? = nil,
         powerWatts: Double? = nil,
         swr: Double? = nil,
+        highSWR: Bool? = nil,
         ptt: Bool = false,
         lastUpdated: Date = Date(),
         secondaryFrequencyHz: Int? = nil,
@@ -626,6 +633,7 @@ public struct RigState: Codable, Equatable, Sendable {
         self.band = band
         self.powerWatts = powerWatts
         self.swr = swr
+        self.highSWR = highSWR
         self.ptt = ptt
         self.lastUpdated = lastUpdated
         self.secondaryFrequencyHz = secondaryFrequencyHz

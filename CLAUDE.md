@@ -4701,6 +4701,16 @@ native speaker — `docs/localization-review.md` has the it/fr term table.
   es`/`de` to try a language. See `Apps/Windows/README.md`'s
   "Localization".
 
+## HI-SWR alert (Mac, iPad, Windows, 2026-12-22; unit-tested, then seen working live by the user the same day; Windows not yet built or tested)
+
+A red "HI-SWR" tag on the top line of the transmitting side's VFO box
+(MAIN; the left box with TX:SUB or split). Source: the rig's own flag, raw
+"RI0" P2, read every poll —
+`RigState.highSWR`, `mainShowsHighSWR`/`subShowsHighSWR`, on the hub wire
+both ways. It mirrors the rig: no SWR threshold, no hold. The iPhone has no
+VFO box and no alert. The Mac's "SWR x.xx" readout beside the scope buttons
+was removed the same day (the meters still show SWR).
+
 ## Structure
 
 - `Sources/FTX1Core/` — Swift Package Manager package (target `FTX1Core`,
