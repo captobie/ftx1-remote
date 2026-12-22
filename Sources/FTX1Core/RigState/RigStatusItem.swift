@@ -5,15 +5,8 @@
 public struct RigStatusItem: Identifiable, Equatable, Sendable {
     public enum Kind: String, CaseIterable, Sendable {
         case proc, keyer, moni, tune, breakIn, vox, msg, rec, shift, lock, fineFast
+        // MAIN's receive settings.
         case att, preamp, dnf, nb, dnr, narrow, agc
-
-        /// MAIN's receive settings, the strip's second row.
-        public var isReceive: Bool {
-            switch self {
-            case .att, .preamp, .dnf, .nb, .dnr, .narrow, .agc: true
-            default: false
-            }
-        }
     }
 
     public let kind: Kind
