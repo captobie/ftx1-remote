@@ -2925,6 +2925,7 @@ final class HubService: ObservableObject {
         rigState.powerWatts = powerWatts
         rigState.swr = swr
         rigState.highSWR = information?.isHighSWR ?? rigState.highSWR
+        rigState.tunerTuning = information?.isTuning ?? rigState.tunerTuning
         rigState.ptt = ptt ?? rigState.ptt
         rigState.lastUpdated = Date()
         rigState.secondaryFrequencyHz = secondaryFrequencyHz ?? rigState.secondaryFrequencyHz
@@ -3012,6 +3013,13 @@ final class HubService: ObservableObject {
             // on/off instead, since both share the "ML" mnemonic under a P1
             // sub-selector. See RigState.moniLevel.
             slowStep({ try? await self.rigctld.getRawInt("ML1") }) { self.rigState.moniLevel = $0 },
+            // "ML0" (MONI on/off) answers a three-digit 000/001, so not
+            // getRawBool — its first digit is always 0.
+            slowStep({ try? await self.rigctld.getRawInt("ML0") }) { self.rigState.moniEnabled = $0 != 0 },
+            // Speech processor on/off; skipped in C4FM like "PR1" below.
+            slowStep({ self.rigState.mode == .c4fm ? nil : try? await self.rigctld.getRawInt("PR0") }) { self.rigState.procEnabled = $0 != 0 },
+            slowStep({ try? await self.rigctld.getRawBool("LK") }) { self.rigState.lockEnabled = $0 },
+            slowStep({ try? await self.rigctld.getRawInt("FN") }) { self.rigState.fineTuningMode = $0 },
             slowStep({ (try? await self.rigctld.getCWMessageStatus()).flatMap(CWMessageStatus.init(rawValue:)) }) { self.rigState.cwMessageStatus = $0 },
             slowStep({ try? await self.rigctld.getRawBool("MX") }) { self.rigState.moxEnabled = $0 },
             // "FR" (FUNCTION RX): 00 dual receive, 01 single — see

@@ -72,6 +72,16 @@ public struct RigState: Codable, Equatable, Sendable {
     /// `MenuPageView`, not part of this snapshot — see
     /// `RigCommand.selectCWMessageChannel`.
     public var cwMessageStatus: CWMessageStatus?
+    /// Front-panel statuses shown in the status strip (`RigStatusItem`),
+    /// read only by the Mac hub: speech processor on/off ("PR0"), MONI
+    /// on/off ("ML0"; the level is `moniLevel`), key lock ("LK"), FINE/FAST
+    /// tuning ("FN": 0 off, 1 fine, 2 fast) and whether the antenna tuner is
+    /// tuning right now ("RI0" P6).
+    public var procEnabled: Bool? = nil
+    public var moniEnabled: Bool? = nil
+    public var lockEnabled: Bool? = nil
+    public var fineTuningMode: Int? = nil
+    public var tunerTuning: Bool? = nil
     /// MOX (manual transmit, i.e. CAT-triggered TX independent of PTT/VOX)
     /// on/off (the FTX-1's raw "MX" CAT command).
     public var moxEnabled: Bool?

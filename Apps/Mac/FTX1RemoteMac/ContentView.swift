@@ -199,7 +199,7 @@ struct ContentView: View {
                     .strokeBorder(Color.secondary.opacity(0.3), lineWidth: 1)
             )
 
-            MenuPageView<HubService>()
+            MenuPageView<HubService>(showsStatusStrip: true)
         }
         .padding(40)
         // The window's minimum without measuring the content on every

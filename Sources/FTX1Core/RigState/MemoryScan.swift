@@ -37,6 +37,8 @@ public struct RadioInformation: Equatable, Sendable {
     public var cwMessageRaw: Int
     /// P4: 1 TX, 2 TX INHIBIT (both keyed), 0 RX.
     public var isTransmitting: Bool
+    /// P6: the antenna tuner is tuning.
+    public var isTuning: Bool
     /// P7.
     public var scan: MemoryScanState
     /// P8: squelch open (BUSY).
@@ -49,6 +51,7 @@ public struct RadioInformation: Equatable, Sendable {
         isHighSWR = digits[1] == 1
         cwMessageRaw = digits[2]
         isTransmitting = digits[3] != 0
+        isTuning = digits[5] == 1
         switch digits[6] {
         case 1: scan = .scanning
         case 2: scan = .paused
