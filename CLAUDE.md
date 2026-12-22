@@ -4723,8 +4723,13 @@ only. New slow-tier reads in `HubService`: "PR0" (PROC, skipped in C4FM),
 FM only, and ARS shows as "ARS" (CAT gives no direction). MSG/REC are
 "RI0" P3; REC standby can't be told apart. **Not readable**: S-DX (3,173
 reads, menu addresses included, were identical with it on and off), battery,
-satellite, Bluetooth link, the memory-group icons. Not on the iPad or
-Windows.
+satellite, Bluetooth link, the memory-group icons. Not on the iPad.
+
+**Windows (2026-12-22; unit-tested and built, then tested live by the
+user the same day, working)**: the same lamps under
+the scope (`Controls/RigStatusStrip.cs`, `Models/RigStatusItem.cs`, lamp
+styles in `App.xaml`). Its MENU grid only reads the page on screen, so
+`MenuGrid.RefreshStatusAsync` reads the strip's settings every slow poll.
 
 ## Structure
 

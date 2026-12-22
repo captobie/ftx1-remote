@@ -48,6 +48,11 @@ public sealed class RigStateWire
     [JsonPropertyName("moniLevel")] public int? MoniLevel { get; set; }
     /// 0 stopped, 1 recording, 2 playing.
     [JsonPropertyName("cwMessageStatus")] public int? CwMessageStatus { get; set; }
+    [JsonPropertyName("procEnabled")] public bool? ProcEnabled { get; set; }
+    [JsonPropertyName("moniEnabled")] public bool? MoniEnabled { get; set; }
+    [JsonPropertyName("lockEnabled")] public bool? LockEnabled { get; set; }
+    [JsonPropertyName("fineTuningMode")] public int? FineTuningMode { get; set; }
+    [JsonPropertyName("tunerTuning")] public bool? TunerTuning { get; set; }
     [JsonPropertyName("moxEnabled")] public bool? MoxEnabled { get; set; }
     [JsonPropertyName("attEnabled")] public bool? AttEnabled { get; set; }
     [JsonPropertyName("preampMode")] public int? PreampMode { get; set; }
@@ -281,6 +286,12 @@ public static class RigStateWireMapper
             MicGain = s.MicGain,
             AmcLevel = s.AmcLevel,
             VoxEnabled = s.VoxEnabled,
+            CwMessageStatus = s.CwMessageStatus,
+            ProcEnabled = s.ProcEnabled,
+            MoniEnabled = s.MoniEnabled,
+            LockEnabled = s.LockEnabled,
+            FineTuningMode = s.FineTuningMode,
+            TunerTuning = s.TunerTuning,
             VoxGain = s.VoxGain,
             VoxDelayMs = s.VoxDelayMs,
             SmeterDb = s.SmeterDb,

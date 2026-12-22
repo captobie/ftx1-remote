@@ -13,6 +13,14 @@ public sealed class RigState
     public double? Swr { get; set; }
     /// The rig's own Hi-SWR flag (raw "RI0" P2).
     public bool? HighSwr { get; set; }
+    // The status strip (RigStatusItem): "RI0" P6 and P3, "PR0", "ML0",
+    // "LK" and "FN" (0 off, 1 fine, 2 fast).
+    public bool? TunerTuning { get; set; }
+    public int? CwMessageStatus { get; set; }
+    public bool? ProcEnabled { get; set; }
+    public bool? MoniEnabled { get; set; }
+    public bool? LockEnabled { get; set; }
+    public int? FineTuningMode { get; set; }
     public bool Ptt { get; set; }
 
     /// Main's signal strength in dB relative to S9 (hamlib's STRENGTH).

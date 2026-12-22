@@ -18,6 +18,11 @@ public enum MemoryScanState
 /// paused on a busy channel). Only the fields the app uses are kept.
 public sealed record RadioInformation(bool IsHighSwr, bool IsTransmitting, MemoryScanState Scan, bool SquelchOpen)
 {
+    /// P3: the CW message memory, 0 stopped, 1 recording, 2 playing.
+    public int CwMessage { get; init; }
+    /// P6: the antenna tuner is tuning.
+    public bool IsTuning { get; init; }
+
     /// Null for an answer of the wrong shape.
     public static RadioInformation? Parse(string reply)
     {
@@ -37,6 +42,10 @@ public sealed record RadioInformation(bool IsHighSwr, bool IsTransmitting, Memor
             _ => MemoryScanState.Stopped,
         };
         // P4: 1 TX, 2 TX INHIBIT (both keyed), 0 RX.
-        return new RadioInformation(digits[1] == 1, digits[3] != 0, scan, digits[7] == 1);
+        return new RadioInformation(digits[1] == 1, digits[3] != 0, scan, digits[7] == 1)
+        {
+            CwMessage = digits[2],
+            IsTuning = digits[5] == 1,
+        };
     }
 }

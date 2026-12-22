@@ -333,7 +333,8 @@
 
                 <!-- Zoom arrows for whichever display is showing, then the scope
                      (Controls/ScopeDisplay.cs, added in code), as tall as the meters. -->
-                <Grid Grid.Row="1" Grid.Column="1" ColumnSpacing="8" Height="81" VerticalAlignment="Top">
+                <StackPanel Grid.Row="1" Grid.Column="1" Spacing="6" VerticalAlignment="Top">
+                <Grid ColumnSpacing="8" Height="81">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
@@ -351,6 +352,10 @@
                     </StackPanel>
                     <Border Grid.Column="1" x:Name="ScopeHost" />
                 </Grid>
+                <!-- The rig's status lamps (Controls/RigStatusStrip.cs, added in
+                     code), under the scope and lined up with it; shrinks to fit. -->
+                <Viewbox x:Name="StatusStripHost" Margin="48,0,0,0" StretchDirection="DownOnly" />
+                </StackPanel>
 
                 <!-- SUB's analog meter (Controls/SMeter.cs, added in code) with its
                      Mute / SQL / VOL to the right — the Mac's channelControls. SQL is inverted like the Mac's: further right

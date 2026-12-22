@@ -75,7 +75,10 @@ public sealed partial class MainWindow
         if (information is not null)
         {
             _lastState.HighSwr = information.IsHighSwr;
+            _lastState.TunerTuning = information.IsTuning;
+            _lastState.CwMessageStatus = information.CwMessage;
             UpdateTxRxIndicators();
+            UpdateStatusStrip();
         }
         if (_lastState.VfoMemoryRaw != 11 && _lastState.SubVfoMemoryRaw != 11 && !_lastState.MemoryScanActive)
         {

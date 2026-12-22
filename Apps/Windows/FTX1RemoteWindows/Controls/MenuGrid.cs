@@ -327,6 +327,12 @@ public sealed class MenuGrid : UserControl
         _state.VoxGain = null;
         _state.VoxDelayMs = null;
         _state.MoniLevel = null;
+        _state.MoniEnabled = null;
+        _state.ProcEnabled = null;
+        _state.LockEnabled = null;
+        _state.FineTuningMode = null;
+        _state.TunerTuning = null;
+        _state.CwMessageStatus = null;
         _state.KeyerEnabled = null;
         _state.BreakIn = null;
         _state.CwSpeedWpm = null;
@@ -348,7 +354,11 @@ public sealed class MenuGrid : UserControl
         {
             refresh();
         }
+        Refreshed?.Invoke();
     }
+
+    /// The labels were redrawn from the state — a read or a command landed.
+    public event Action? Refreshed;
 
     // SSB page (page 1/3). Item numbers are the rig's own, left to right,
     // top to bottom; see MenuPageView.menuButton(for:)'s doc comment for
@@ -999,6 +1009,42 @@ public sealed class MenuGrid : UserControl
         _state.BreakIn = breakIn ?? _state.BreakIn;
         _state.CwSpeedWpm = speed ?? _state.CwSpeedWpm;
         _state.CwPitchHz = pitchCode is { } p ? 300 + p * 10 : _state.CwPitchHz;
+        RefreshLabels();
+    }
+
+    /// The status strip's settings, whichever page is on screen. The pages
+    /// only read their own, so the ones they share are read again here.
+    /// Best-effort, dropped if a command landed meanwhile, like
+    /// RefreshFromRigAsync.
+    public async Task RefreshStatusAsync(RigctldClient client)
+    {
+        var generationAtStart = _commandGeneration;
+        var keyer = await ReadOrNull(() => client.GetRawBoolAsync("KR"));
+        var breakIn = await ReadOrNull(() => client.GetRawBoolAsync("BI"));
+        var vox = await ReadOrNull(() => client.GetRawBoolAsync("VX"));
+        var tuner = await ReadOrNull(() => client.GetTunerEnabledAsync());
+        var repeaterShift = await ReadOrNull(() => client.GetRawDigitAsync("OS0"));
+        // "ML0" answers three digits (000/001), so not GetRawBoolAsync.
+        var moni = await ReadOrNull(() => client.GetRawIntAsync("ML0"));
+        // Skipped in C4FM like "PR1" (see ReadSsbPageAsync).
+        var proc = _state.Mode is not null && _state.MainIsC4fm != true
+            ? await ReadOrNull(() => client.GetRawIntAsync("PR0"))
+            : null;
+        var locked = await ReadOrNull(() => client.GetRawBoolAsync("LK"));
+        var fineFast = await ReadOrNull(() => client.GetRawIntAsync("FN"));
+        if (generationAtStart != _commandGeneration || !ReferenceEquals(client, _client))
+        {
+            return;
+        }
+        _state.KeyerEnabled = keyer ?? _state.KeyerEnabled;
+        _state.BreakIn = breakIn ?? _state.BreakIn;
+        _state.VoxEnabled = vox ?? _state.VoxEnabled;
+        _state.TunerEnabled = tuner ?? _state.TunerEnabled;
+        _state.RepeaterShiftMode = repeaterShift ?? _state.RepeaterShiftMode;
+        _state.MoniEnabled = moni is { } m ? m != 0 : _state.MoniEnabled;
+        _state.ProcEnabled = proc is { } p ? p != 0 : _state.ProcEnabled;
+        _state.LockEnabled = locked ?? _state.LockEnabled;
+        _state.FineTuningMode = fineFast ?? _state.FineTuningMode;
         RefreshLabels();
     }
 

@@ -73,6 +73,7 @@ public sealed partial class MainWindow : Window
     /// The MENU grid; shares _lastState, and its settings are read in the
     /// slow poll tier.
     private readonly MenuGrid _menuGrid;
+    private readonly RigStatusStrip _statusStrip = new();
 
     /// The Filter rows (WIDTH, SHIFT, CONTOUR/APF, N/W, NOTCH, MAIN/SUB and
     /// the display); shares _lastState, read in the slow poll tier.
@@ -293,6 +294,9 @@ public sealed partial class MainWindow : Window
         _menuGrid.RecordingsRequested += ShowRecordings;
         _menuGrid.RecordToggleRequested += ToggleRecording;
         MenuGridHost.Child = _menuGrid;
+        _menuGrid.Refreshed += UpdateStatusStrip;
+        StatusStripHost.Child = _statusStrip;
+        UpdateStatusStrip();
         _filterPanel = new FilterPanel(_lastState);
         _filterPanel.StatusMessage += message => StatusText.Text = message;
         _filterPanel.IsTransmitting = () => _pttHeld || _digiSender.IsTransmitting || _aprsTransmitter.IsTransmitting
@@ -919,6 +923,7 @@ public sealed partial class MainWindow : Window
         _subMeter.Reset();
         ClearMemoryState();
         ClearSplitState();
+        UpdateStatusStrip();
         Volatile.Write(ref _aprsMainGateHz, 0);
         Volatile.Write(ref _aprsSubGateHz, 0);
         ClearC4fmState();
@@ -938,6 +943,10 @@ public sealed partial class MainWindow : Window
             StatusText.Text = reason;
         }
     }
+
+    /// The lamps under the scope: all unlit while disconnected.
+    private void UpdateStatusStrip() =>
+        _statusStrip.Show(RigStatusItem.Items(IsConnected ? _lastState : new RigState()));
 
     /// Polls each field independently, falling back to the last-known
     /// value on any individual failure rather than tearing down the whole
@@ -1206,6 +1215,7 @@ public sealed partial class MainWindow : Window
         if (slowTier)
         {
             await _menuGrid.RefreshFromRigAsync(client);
+            await _menuGrid.RefreshStatusAsync(client);
             await _filterPanel.RefreshFromRigAsync(client);
             // The CW window's speed/BK-IN/pitch, unless the CW page has
             // just read them.

@@ -55,6 +55,12 @@ final class HubWireFixtureTests: XCTestCase {
             transmitEnabled: false
         )
         // Not in the memberwise init.
+        state.highSWR = false
+        state.procEnabled = false
+        state.moniEnabled = true
+        state.lockEnabled = false
+        state.fineTuningMode = 1
+        state.tunerTuning = false
         state.subSmeterDb = 3.25
         state.singleReceive = false
         state.audioChannelsSwapped = true
