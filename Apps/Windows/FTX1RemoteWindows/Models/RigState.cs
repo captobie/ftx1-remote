@@ -175,6 +175,22 @@ public sealed class RigState
     public int? FmChannelStep { get; set; }
     /// "CT0": 0 OFF, 1 ENC, 2 TSQ, 3 DCS, 4 PR FREQ, 5 REV TONE.
     public int? SquelchType { get; set; }
+    /// SUB's ("CT1"), for its VFO box's tag only.
+    public int? SubSquelchType { get; set; }
+
+    /// The squelch type the rig's screen shows left of an FM side's mode:
+    /// its own wording, null when off, not FM, or not yet read. The Mac's
+    /// RigState.squelchTag.
+    public static string? SquelchTag(int? type, RigMode? mode, bool? isC4fm) =>
+        isC4fm == true || mode is not (RigMode.Fm or RigMode.DataFm) ? null : type switch
+        {
+            1 => "ENC",
+            2 => "TSQ",
+            3 => "DCS",
+            4 => "PR",
+            5 => "RTN",
+            _ => null,
+        };
     /// "CN00" index into RigCtcssTone.AllValuesHz (0-49).
     public int? CtcssToneIndex { get; set; }
     /// "CN01" index into RigDcsCode.AllValues (0-103).

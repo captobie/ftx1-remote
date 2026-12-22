@@ -295,6 +295,7 @@ public sealed partial class MainWindow : Window
         _menuGrid.RecordToggleRequested += ToggleRecording;
         MenuGridHost.Child = _menuGrid;
         _menuGrid.Refreshed += UpdateStatusStrip;
+        _menuGrid.Refreshed += UpdateSquelchTags;
         StatusStripHost.Child = _statusStrip;
         UpdateStatusStrip();
         _filterPanel = new FilterPanel(_lastState);
@@ -1501,6 +1502,23 @@ public sealed partial class MainWindow : Window
             : _lastState.SubIsC4fm == true ? "C4FM" : _lastState.SubMode?.DisplayName() ?? "";
         MainModeChevron.Visibility = CanChooseMode(sub: false) ? Visibility.Visible : Visibility.Collapsed;
         SubModeChevron.Visibility = CanChooseMode(sub: true) ? Visibility.Visible : Visibility.Collapsed;
+        UpdateSquelchTags();
+    }
+
+    /// Hidden while that side scans (its values are a random channel's) and
+    /// on the split TX box.
+    private void UpdateSquelchTags()
+    {
+        Show(MainSquelchTagText, _lastState.MemoryScanOn(false) == MemoryScanState.Scanning ? null
+            : RigState.SquelchTag(_lastState.SquelchType, _lastState.Mode, _lastState.MainIsC4fm));
+        Show(SubSquelchTagText, _splitOn == true || _lastState.MemoryScanOn(true) == MemoryScanState.Scanning ? null
+            : RigState.SquelchTag(_lastState.SubSquelchType, _lastState.SubMode, _lastState.SubIsC4fm));
+
+        static void Show(TextBlock text, string? tag)
+        {
+            text.Text = tag ?? "";
+            text.Visibility = tag is null ? Visibility.Collapsed : Visibility.Visible;
+        }
     }
 
     /// Whether a VFO box's mode tag offers the modes: connected, not

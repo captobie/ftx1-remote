@@ -1408,6 +1408,7 @@ public final class PiDirectViewModel: ObservableObject {
         { if let v = (try? await $0.getMenuItem(p1: 3, p2: 7, p3: 4)).flatMap(Int.init) { $1.antSelect = v } },
         { if let v = try? await $0.getRawBool("TS") { $1.txwEnabled = v } },
         { if let v = try? await $0.getRawDigit("CT0") { $1.squelchType = v } },
+        { if let v = try? await $0.getRawDigit("CT1") { $1.subSquelchType = v } },
         { if let v = try? await $0.getRawInt("CN00") { $1.ctcssToneIndex = v } },
         { if let v = try? await $0.getRawInt("CN01") { $1.dcsCodeIndex = v } },
         { if let v = try? await $0.getRawDigit("OS0") { $1.repeaterShiftMode = v } },

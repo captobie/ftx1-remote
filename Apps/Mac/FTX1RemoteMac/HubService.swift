@@ -3108,6 +3108,7 @@ final class HubService: ObservableObject {
             // "CT0" reads SQL TYPE with its fixed MAIN-side P1 baked in, same
             // shape as "GT0"/"BC0" above.
             slowStep({ try? await self.rigctld.getRawDigit("CT0") }) { self.rigState.squelchType = $0 },
+            slowStep({ try? await self.rigctld.getRawDigit("CT1") }) { self.rigState.subSquelchType = $0 },
             // "CN00"/"CN01" read the current CTCSS tone index / DCS code
             // index with their fixed MAIN-side P1 and CTCSS-vs-DCS P2 baked
             // in — these are indices into RigCTCSSTone/RigDCSCode's fixed

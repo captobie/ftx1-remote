@@ -84,6 +84,7 @@
     "subMemoryChannel" : 100,
     "subMemoryChannelTag" : "NOAA",
     "subSmeterDb" : 3.25,
+    "subSquelchType" : 2,
     "subVfoMemoryMode" : {
       "other" : {
         "rawP2" : 2

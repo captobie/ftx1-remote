@@ -312,6 +312,21 @@ public struct RigState: Codable, Equatable, Sendable {
     /// HI-SWR belongs to the transmitting side's box.
     public var mainShowsHighSWR: Bool { highSWR == true && !subTransmits }
     public var subShowsHighSWR: Bool { highSWR == true && subTransmits }
+    /// The squelch type the rig's screen shows left of an FM side's mode:
+    /// its own wording, `nil` when off, not FM, or not yet read.
+    public static func squelchTag(_ type: Int?, mode: RigMode?) -> String? {
+        guard mode == .fm || mode == .dataFM else { return nil }
+        switch type {
+        case 1: return "ENC"
+        case 2: return "TSQ"
+        case 3: return "DCS"
+        case 4: return "PR"
+        case 5: return "RTN"
+        default: return nil
+        }
+    }
+    public var mainSquelchTag: String? { Self.squelchTag(squelchType, mode: mode) }
+    public var subSquelchTag: String? { Self.squelchTag(subSquelchType, mode: secondaryMode) }
     /// The frequency the rig transmits on: SUB's with TX:SUB, the split TX
     /// VFO's ("FB") in split, else MAIN's. `nil`/0 while not yet read.
     public var transmitFrequencyHz: Int? {
@@ -444,6 +459,8 @@ public struct RigState: Codable, Equatable, Sendable {
     /// through its own dedicated mnemonic rather than the generic "EX"
     /// passthrough, same reasoning as `agcMode`/`dnfEnabled` above.
     public var squelchType: Int?
+    /// SUB's ("CT1"), for its VFO box's tag only.
+    public var subSquelchType: Int? = nil
     /// Index into `RigCTCSSTone.allValuesHz` (0-49) — the FTX-1's raw "CN"
     /// CAT command's P2=0 (CTCSS) sub-function, P1 fixed to "0" (MAIN-side).
     /// Independent of `squelchType`: this is which tone is currently dialed

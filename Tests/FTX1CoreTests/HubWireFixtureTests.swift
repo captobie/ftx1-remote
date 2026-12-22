@@ -61,6 +61,7 @@ final class HubWireFixtureTests: XCTestCase {
         state.lockEnabled = false
         state.fineTuningMode = 1
         state.tunerTuning = false
+        state.subSquelchType = 2
         state.subSmeterDb = 3.25
         state.singleReceive = false
         state.audioChannelsSwapped = true

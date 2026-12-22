@@ -343,6 +343,7 @@ public sealed class MenuGrid : UserControl
         _state.AprsBeaconType = null;
         _state.FmChannelStep = null;
         _state.SquelchType = null;
+        _state.SubSquelchType = null;
         _state.CtcssToneIndex = null;
         _state.DcsCodeIndex = null;
         RefreshLabels();
@@ -1032,6 +1033,9 @@ public sealed class MenuGrid : UserControl
             : null;
         var locked = await ReadOrNull(() => client.GetRawBoolAsync("LK"));
         var fineFast = await ReadOrNull(() => client.GetRawIntAsync("FN"));
+        // The VFO boxes' FM squelch tags.
+        var squelchType = await ReadOrNull(() => client.GetRawDigitAsync("CT0"));
+        var subSquelchType = await ReadOrNull(() => client.GetRawDigitAsync("CT1"));
         if (generationAtStart != _commandGeneration || !ReferenceEquals(client, _client))
         {
             return;
@@ -1045,6 +1049,8 @@ public sealed class MenuGrid : UserControl
         _state.ProcEnabled = proc is { } p ? p != 0 : _state.ProcEnabled;
         _state.LockEnabled = locked ?? _state.LockEnabled;
         _state.FineTuningMode = fineFast ?? _state.FineTuningMode;
+        _state.SquelchType = squelchType ?? _state.SquelchType;
+        _state.SubSquelchType = subSquelchType ?? _state.SubSquelchType;
         RefreshLabels();
     }
 

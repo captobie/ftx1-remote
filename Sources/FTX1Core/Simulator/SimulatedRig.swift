@@ -178,7 +178,7 @@ public final class SimulatedRig: @unchecked Sendable {
         "DA": "00101010", "SS01": "20000", "SS02": "10000", "SS03": "00000", "SS04": "+00.0",
         "MG": "050", "AO": "050", "VX": "0", "VG": "050", "VD": "05", "BC0": "0",
         "GT0": "2", "PR1": "0", "PL": "050", "NL0": "005", "RL0": "05",
-        "CT0": "0", "CN00": "008", "CN01": "000", "OS0": "0", "TS": "0",
+        "CT0": "0", "CT1": "0", "CN00": "008", "CN01": "000", "OS0": "0", "TS": "0",
         "ST": "0", "FR": "00", "MX": "0", "LM0": "1", "LM1": "0",
         // Filters, per side (the width is per mode, in `widths`).
         "IS0": "0+0000", "IS1": "0+0000",

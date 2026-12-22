@@ -4731,6 +4731,16 @@ the scope (`Controls/RigStatusStrip.cs`, `Models/RigStatusItem.cs`, lamp
 styles in `App.xaml`). Its MENU grid only reads the page on screen, so
 `MenuGrid.RefreshStatusAsync` reads the strip's settings every slow poll.
 
+## FM SQL type tag (Mac, iPad, Windows, 2026-12-22; Windows built and unit-tested, the Swift side not yet compiled; nothing seen on screen)
+
+The squelch type the rig's screen shows left of an FM side's mode, in the
+VFO boxes with the rig's wording: ENC, TSQ, DCS, PR (PR FREQ), RTN (REV
+TONE), nothing when off (`RigState.squelchTag`; wording from the user's
+photos). MAIN reads "CT0", SUB "CT1" (rig-probed read-only, same shape).
+FM and DATA-FM only; hidden while that side scans and on the split TX box.
+SUB's type is `RigState.subSquelchType`, display only (the SQL TYPE button
+still sets MAIN). Not on the iPhone (no VFO boxes).
+
 ## Structure
 
 - `Sources/FTX1Core/` — Swift Package Manager package (target `FTX1Core`,

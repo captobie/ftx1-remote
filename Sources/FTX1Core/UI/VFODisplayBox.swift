@@ -91,6 +91,8 @@ public struct VFODisplayBox: View {
     /// The rig reports high SWR and this box is the transmitting side: a
     /// red HI-SWR tag on the top line.
     let highSWR: Bool
+    /// The FM squelch type left of the mode (`RigState.mainSquelchTag`).
+    let squelchTag: String?
 
     @State private var isEditing = false
     /// Settings → Appearance's theme (`VFOTheme`); nil outside
@@ -121,7 +123,8 @@ public struct VFODisplayBox: View {
         currentBand: String? = nil,
         onSetBand: ((String) -> Void)? = nil,
         clarifier: ClarifierState? = nil,
-        highSWR: Bool = false
+        highSWR: Bool = false,
+        squelchTag: String? = nil
     ) {
         self.label = label
         self.frequencyHz = frequencyHz
@@ -147,6 +150,7 @@ public struct VFODisplayBox: View {
         self.onSetBand = onSetBand
         self.clarifier = clarifier
         self.highSWR = highSWR
+        self.squelchTag = squelchTag
     }
 
     /// Whether the memory popover shows the channel list.
@@ -228,6 +232,12 @@ public struct VFODisplayBox: View {
                         .tagBoxed(border: tagBorderColor)
                 }
                 Spacer(minLength: 8)
+                if let squelchTag, !isScanning {
+                    Text(verbatim: squelchTag)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(themed(vfo.mode))
+                        .fixedSize()
+                }
                 modeTag
             }
             // Reflector/APRS indicator sits directly under MAIN/SUB. Its

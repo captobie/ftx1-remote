@@ -31,6 +31,17 @@ public class RigStatusItemTests
     }
 
     [Fact]
+    public void SquelchTagsAreTheRigsAndFmOnly()
+    {
+        Assert.Equal(new[] { null, "ENC", "TSQ", "DCS", "PR", "RTN" },
+            Enumerable.Range(0, 6).Select(type => RigState.SquelchTag(type, RigMode.Fm, false)));
+        Assert.Equal("TSQ", RigState.SquelchTag(2, RigMode.DataFm, null));
+        Assert.Null(RigState.SquelchTag(2, RigMode.Usb, false));
+        Assert.Null(RigState.SquelchTag(2, RigMode.Fm, true));
+        Assert.Null(RigState.SquelchTag(null, RigMode.Fm, false));
+    }
+
+    [Fact]
     public void RadioInformationTuningDigit()
     {
         Assert.True(RadioInformation.Parse("RI00000100")?.IsTuning);

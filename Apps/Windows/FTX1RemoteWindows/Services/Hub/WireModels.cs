@@ -99,6 +99,7 @@ public sealed class RigStateWire
     /// 0 MAIN, 1 SUB.
     [JsonPropertyName("txSide")] public int? TxSide { get; set; }
     [JsonPropertyName("squelchType")] public int? SquelchType { get; set; }
+    [JsonPropertyName("subSquelchType")] public int? SubSquelchType { get; set; }
     [JsonPropertyName("ctcssToneIndex")] public int? CtcssToneIndex { get; set; }
     [JsonPropertyName("dcsCodeIndex")] public int? DcsCodeIndex { get; set; }
     [JsonPropertyName("repeaterShiftMode")] public int? RepeaterShiftMode { get; set; }
@@ -325,6 +326,7 @@ public static class RigStateWireMapper
             SplitEnabled = x.SplitEnabled,
             TxSide = x.TxSideSub is { } sub ? (sub ? 1 : 0) : null,
             SquelchType = s.SquelchType,
+            SubSquelchType = s.SubSquelchType,
             CtcssToneIndex = s.CtcssToneIndex,
             DcsCodeIndex = s.DcsCodeIndex,
             RepeaterShiftMode = s.RepeaterShiftMode,

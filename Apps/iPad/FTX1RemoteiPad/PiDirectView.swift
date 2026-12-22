@@ -220,7 +220,8 @@ struct PiDirectView: View {
                     memoryList: viewModel.memoryListSnapshot,
                     onRefreshMemoryList: { viewModel.send(.refreshMemoryList) },
                     clarifier: state.subClarifier,
-                    highSWR: state.subShowsHighSWR
+                    highSWR: state.subShowsHighSWR,
+                    squelchTag: state.subSquelchTag
                 )
             }
             VFODisplayBox(
@@ -246,7 +247,8 @@ struct PiDirectView: View {
                 currentBand: BandPicker.name(containing: state.frequencyHz),
                 onSetBand: editable ? { viewModel.send(.setBand($0)) } : nil,
                 clarifier: state.mainClarifier,
-                highSWR: state.mainShowsHighSWR
+                highSWR: state.mainShowsHighSWR,
+                squelchTag: state.mainSquelchTag
             )
         }
 
