@@ -1,6 +1,11 @@
 namespace FTX1RemoteWindows.Models;
 
-public enum RigStatusKind { Proc, Keyer, Moni, Tune, BreakIn, Vox, Msg, Rec, Shift, Lock, FineFast }
+public enum RigStatusKind
+{
+    Proc, Keyer, Moni, Tune, BreakIn, Vox, Msg, Rec, Shift,
+    // The strip's second row: LOCK and FINE, then MAIN's receive settings.
+    Lock, FineFast, Att, Preamp, Dnf, Nb, Dnr, Narrow, Agc,
+}
 
 /// One cell of the status strip: the indicators the rig shows on its scope
 /// screen (operating manual p. 25) that CAT can read — the Mac's
@@ -12,6 +17,8 @@ public sealed record RigStatusItem(RigStatusKind Kind, string Label, bool IsOn, 
     /// yet are unlit.
     public static IReadOnlyList<RigStatusItem> Items(RigState state) =>
         Enum.GetValues<RigStatusKind>().Select(kind => Item(kind, state)).ToArray();
+
+    public static bool IsSecondRow(RigStatusKind kind) => kind >= RigStatusKind.Lock;
 
     private static RigStatusItem Item(RigStatusKind kind, RigState state)
     {
@@ -43,12 +50,47 @@ public sealed record RigStatusItem(RigStatusKind Kind, string Label, bool IsOn, 
                 }
                 return Cell("+/−", false);
             case RigStatusKind.Lock: return Cell("LOCK", state.LockEnabled == true);
-            default:
+            case RigStatusKind.FineFast:
                 return state.FineTuningMode switch
                 {
                     1 => Cell("FINE", true),
                     2 => Cell("FAST", true),
                     _ => Cell("FINE", false),
+                };
+            case RigStatusKind.Att:
+                return Cell("ATT", state.MainPreampRange == PreampRange.Hf && state.AttEnabled == true);
+            case RigStatusKind.Preamp:
+                // The preamp of the range MAIN is on. Lit with an amp in.
+                return state.MainPreampRange switch
+                {
+                    PreampRange.Vhf => Cell("AMP", state.VhfPreampEnabled == true),
+                    PreampRange.Uhf => Cell("AMP", state.UhfPreampEnabled == true),
+                    PreampRange.Hf when state.PreampMode == 1 => Cell("AMP1", true),
+                    PreampRange.Hf when state.PreampMode == 2 => Cell("AMP2", true),
+                    _ => Cell("IPO", false),
+                };
+            case RigStatusKind.Dnf: return Cell("DNF", state.DnfEnabled == true);
+            case RigStatusKind.Nb: return Cell("NB", state.NbLevel > 0);
+            case RigStatusKind.Dnr: return Cell("DNR", state.DnrLevel > 0);
+            case RigStatusKind.Narrow:
+                // The filter's own field answers at once while it's on MAIN.
+                var narrow = state.FilterSide == FilterSide.Main
+                    ? state.NarrowEnabled ?? state.MainNarrowEnabled
+                    : state.MainNarrowEnabled;
+                return Cell("NAR", narrow == true);
+            default:
+                // Not read in C4FM, like PROC.
+                if (state.MainIsC4fm == true)
+                {
+                    return Cell("AGC", false);
+                }
+                return state.AgcMode switch
+                {
+                    1 => Cell("AGC-F", true),
+                    2 => Cell("AGC-M", true),
+                    3 => Cell("AGC-S", true),
+                    4 or 5 or 6 => Cell("AGC-A", true),
+                    _ => Cell("AGC", false),
                 };
         }
     }

@@ -1,11 +1,19 @@
 import SwiftUI
 
-/// The rig's on-screen status indicators as one row of lamps — lit when
-/// active, dim when not. Display only.
+/// The rig's on-screen status indicators as two rows of lamps — lit when
+/// active, dim when not: the receive settings under the rest. Display only.
 struct RigStatusStrip: View {
     let items: [RigStatusItem]
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            row(items.filter { !$0.kind.isReceive })
+            row(items.filter(\.kind.isReceive))
+        }
+        .fixedSize()
+    }
+
+    private func row(_ items: [RigStatusItem]) -> some View {
         HStack(spacing: 3) {
             ForEach(items) { item in
                 if item.isBlinking {
@@ -18,7 +26,6 @@ struct RigStatusStrip: View {
                 }
             }
         }
-        .fixedSize()
     }
 
     private func lamp(_ item: RigStatusItem) -> some View {

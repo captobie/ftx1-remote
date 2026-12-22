@@ -1,5 +1,7 @@
 namespace FTX1RemoteWindows.Models;
 
+public enum PreampRange { Hf, Vhf, Uhf }
+
 /// Subset of Sources/FTX1Core/RigState/RigState.swift's struct: core rig
 /// control (VFO A/B, mode, PTT, power, SWR, band) plus the MENU grid pages
 /// ported so far. Add fields here only as the corresponding feature
@@ -118,6 +120,21 @@ public sealed class RigState
     public bool? AttEnabled { get; set; }
     /// "PA0": 0 IPO, 1 AMP1, 2 AMP2.
     public int? PreampMode { get; set; }
+    /// The status strip's receive lamps: the VHF and UHF preamps ("PA1"/
+    /// "PA2", read while MAIN is on that range) and MAIN's NARROW ("NA0";
+    /// NarrowEnabled is the selected filter side's).
+    public bool? VhfPreampEnabled { get; set; }
+    public bool? UhfPreampEnabled { get; set; }
+    public bool? MainNarrowEnabled { get; set; }
+    /// Which of "PA"'s three preamps MAIN's frequency uses. The attenuator
+    /// exists on HF/50 only. Null before the first frequency read.
+    public PreampRange? MainPreampRange => FrequencyHz switch
+    {
+        < 1 => null,
+        < 60_000_000 => PreampRange.Hf,
+        < 300_000_000 => PreampRange.Vhf,
+        _ => PreampRange.Uhf,
+    };
     /// "BC0" auto notch.
     public bool? DnfEnabled { get; set; }
     /// "GT0" as read: 0 OFF, 1 FAST, 2 MID, 3 SLOW, 4-6 AUTO (the read side

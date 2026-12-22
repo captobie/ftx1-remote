@@ -4731,6 +4731,17 @@ the scope (`Controls/RigStatusStrip.cs`, `Models/RigStatusItem.cs`, lamp
 styles in `App.xaml`). Its MENU grid only reads the page on screen, so
 `MenuGrid.RefreshStatusAsync` reads the strip's settings every slow poll.
 
+**Receive lamps (2026-12-22; Windows built, unit-tested and seen working
+on the PC by the user, the Swift side not yet compiled)**: a second row
+for MAIN — ATT, IPO/AMP1/AMP2 or AMP, DNF, NB, DNR, NAR, AGC-F/M/S/A. ATT is
+lit on HF/50 only; the preamp lamp follows MAIN's range ("PA0" under 60 MHz,
+"PA1" under 300 MHz, else "PA2" — new reads, `RigState.vhfPreampEnabled`/
+`uhfPreampEnabled`; the MENU grid's IPO/AMP button still sets HF/50 only).
+NAR reads "NA0" (`mainNarrowEnabled`), as `narrowEnabled` follows the filter
+side. AGC is unlit in C4FM. Windows reads them all every slow poll, and
+starts its second row at LOCK and FINE (nine lamps of one width per row;
+the Mac's second row is the receive lamps alone).
+
 ## FM SQL type tag (Mac, iPad, Windows, 2026-12-22; Windows built and unit-tested, the Swift side not yet compiled; nothing seen on screen)
 
 The squelch type the rig's screen shows left of an FM side's mode, in the

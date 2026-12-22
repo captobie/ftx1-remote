@@ -5,6 +5,15 @@
 public struct RigStatusItem: Identifiable, Equatable, Sendable {
     public enum Kind: String, CaseIterable, Sendable {
         case proc, keyer, moni, tune, breakIn, vox, msg, rec, shift, lock, fineFast
+        case att, preamp, dnf, nb, dnr, narrow, agc
+
+        /// MAIN's receive settings, the strip's second row.
+        public var isReceive: Bool {
+            switch self {
+            case .att, .preamp, .dnf, .nb, .dnr, .narrow, .agc: true
+            default: false
+            }
+        }
     }
 
     public let kind: Kind
@@ -56,6 +65,39 @@ public struct RigStatusItem: Identifiable, Equatable, Sendable {
             case 1: return cell("FINE", true)
             case 2: return cell("FAST", true)
             default: return cell("FINE", false)
+            }
+        case .att: return cell("ATT", state.mainPreampRange == .hf && state.attEnabled == true)
+        case .preamp:
+            // The preamp of the range MAIN is on. Lit with an amp in.
+            switch state.mainPreampRange {
+            case .vhf: return cell("AMP", state.vhfPreampEnabled == true)
+            case .uhf: return cell("AMP", state.uhfPreampEnabled == true)
+            case .hf:
+                switch state.preampMode {
+                case 1: return cell("AMP1", true)
+                case 2: return cell("AMP2", true)
+                default: return cell("IPO", false)
+                }
+            case nil: return cell("IPO", false)
+            }
+        case .dnf: return cell("DNF", state.dnfEnabled == true)
+        case .nb: return cell("NB", (state.nbLevel ?? 0) > 0)
+        case .dnr: return cell("DNR", (state.dnrLevel ?? 0) > 0)
+        case .narrow:
+            // The filter's own field answers at once while it's on MAIN.
+            let isNarrow = state.activeFilterSide == .main
+                ? state.narrowEnabled ?? state.mainNarrowEnabled
+                : state.mainNarrowEnabled
+            return cell("NAR", isNarrow == true)
+        case .agc:
+            // Not read in C4FM, like PROC.
+            guard state.mode != .c4fm else { return cell("AGC", false) }
+            switch state.agcMode {
+            case 1: return cell("AGC-F", true)
+            case 2: return cell("AGC-M", true)
+            case 3: return cell("AGC-S", true)
+            case 4, 5, 6: return cell("AGC-A", true)
+            default: return cell("AGC", false)
             }
         }
     }

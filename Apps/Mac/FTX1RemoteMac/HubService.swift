@@ -3040,6 +3040,10 @@ final class HubService: ObservableObject {
             },
             slowStep({ try? await self.rigctld.getRawBool("RA0") }) { self.rigState.attEnabled = $0 },
             slowStep({ try? await self.rigctld.getRawInt("PA0") }) { self.rigState.preampMode = $0 },
+            // The VHF and UHF preamps, only the one for MAIN's range.
+            slowStep({ self.rigState.mainPreampRange == .vhf ? try? await self.rigctld.getRawBool("PA1") : nil }) { self.rigState.vhfPreampEnabled = $0 },
+            slowStep({ self.rigState.mainPreampRange == .uhf ? try? await self.rigctld.getRawBool("PA2") : nil }) { self.rigState.uhfPreampEnabled = $0 },
+            slowStep({ try? await self.rigctld.getRawBool("NA0") }) { self.rigState.mainNarrowEnabled = $0 },
             slowStep({ try? await self.rigctld.getTunerEnabled() }) { self.rigState.tunerEnabled = $0 },
             slowStep({ try? await self.rigctld.getDisplaySettings() }) {
                 self.rigState.displayContrast = $0.contrast

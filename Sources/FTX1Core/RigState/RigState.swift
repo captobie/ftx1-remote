@@ -82,6 +82,24 @@ public struct RigState: Codable, Equatable, Sendable {
     public var lockEnabled: Bool? = nil
     public var fineTuningMode: Int? = nil
     public var tunerTuning: Bool? = nil
+    /// The status strip's receive lamps, read only by the Mac hub: the VHF
+    /// and UHF preamps ("PA1"/"PA2", read while MAIN is on that range) and
+    /// MAIN's NARROW ("NA0"; `narrowEnabled` is the selected filter side's).
+    public var vhfPreampEnabled: Bool? = nil
+    public var uhfPreampEnabled: Bool? = nil
+    public var mainNarrowEnabled: Bool? = nil
+
+    /// Which of "PA"'s three preamps MAIN's frequency uses. The attenuator
+    /// exists on HF/50 only. nil before the first frequency read.
+    public enum PreampRange: Sendable { case hf, vhf, uhf }
+    public var mainPreampRange: PreampRange? {
+        switch frequencyHz {
+        case ..<1: nil
+        case ..<60_000_000: .hf
+        case ..<300_000_000: .vhf
+        default: .uhf
+        }
+    }
     /// MOX (manual transmit, i.e. CAT-triggered TX independent of PTT/VOX)
     /// on/off (the FTX-1's raw "MX" CAT command).
     public var moxEnabled: Bool?

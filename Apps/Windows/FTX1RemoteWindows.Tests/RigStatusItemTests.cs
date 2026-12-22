@@ -42,6 +42,33 @@ public class RigStatusItemTests
     }
 
     [Fact]
+    public void PreampFollowsMainsRange()
+    {
+        Assert.Equal("AMP2", Item(RigStatusKind.Preamp, new RigState { FrequencyHz = 14_074_000, PreampMode = 2 }).Label);
+        Assert.False(Item(RigStatusKind.Preamp, new RigState { FrequencyHz = 14_074_000, PreampMode = 0 }).IsOn);
+        Assert.True(Item(RigStatusKind.Preamp, new RigState { FrequencyHz = 146_520_000, VhfPreampEnabled = true }).IsOn);
+        Assert.False(Item(RigStatusKind.Preamp,
+            new RigState { FrequencyHz = 446_000_000, PreampMode = 1, VhfPreampEnabled = true }).IsOn);
+        Assert.False(Item(RigStatusKind.Att, new RigState { FrequencyHz = 146_520_000, AttEnabled = true }).IsOn);
+    }
+
+    [Fact]
+    public void NarrowIsMains()
+    {
+        Assert.True(Item(RigStatusKind.Narrow,
+            new RigState { FilterSide = FilterSide.Sub, NarrowEnabled = false, MainNarrowEnabled = true }).IsOn);
+        Assert.True(Item(RigStatusKind.Narrow, new RigState { NarrowEnabled = true, MainNarrowEnabled = false }).IsOn);
+    }
+
+    [Fact]
+    public void AgcLabels()
+    {
+        Assert.Equal("AGC-A", Item(RigStatusKind.Agc, new RigState { AgcMode = 5 }).Label);
+        Assert.False(Item(RigStatusKind.Agc, new RigState { AgcMode = 0 }).IsOn);
+        Assert.False(Item(RigStatusKind.Agc, new RigState { MainIsC4fm = true, AgcMode = 1 }).IsOn);
+    }
+
+    [Fact]
     public void RadioInformationTuningDigit()
     {
         Assert.True(RadioInformation.Parse("RI00000100")?.IsTuning);

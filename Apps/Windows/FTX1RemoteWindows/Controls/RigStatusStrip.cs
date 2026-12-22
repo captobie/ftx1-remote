@@ -5,8 +5,9 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace FTX1RemoteWindows.Controls;
 
-/// The rig's on-screen status indicators as one row of lamps — lit when
-/// active, dim when not. Display only; the Mac's RigStatusStrip. The lamp
+/// The rig's on-screen status indicators as two rows of lamps — lit when
+/// active, dim when not: LOCK, FINE and the receive settings under the rest.
+/// Display only; the Mac's RigStatusStrip. The lamp
 /// looks are App.xaml's RigLamp styles, so they follow the theme.
 public sealed class RigStatusStrip : UserControl
 {
@@ -16,8 +17,12 @@ public sealed class RigStatusStrip : UserControl
 
     public RigStatusStrip()
     {
-        var panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3 };
-        foreach (var _ in Enum.GetValues<RigStatusKind>())
+        var first = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3 };
+        var second = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3 };
+        var panel = new StackPanel { Spacing = 3 };
+        panel.Children.Add(first);
+        panel.Children.Add(second);
+        foreach (var kind in Enum.GetValues<RigStatusKind>())
         {
             var text = new TextBlock
             {
@@ -25,11 +30,11 @@ public sealed class RigStatusStrip : UserControl
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                 HorizontalAlignment = HorizontalAlignment.Center,
             };
-            // Wide enough for the longest label in a cell, so a lamp
-            // changing text ("+/−" to "ARS") doesn't move its neighbours.
-            var lamp = new Border { Child = text, MinWidth = 38, Padding = new Thickness(4, 2, 4, 3), CornerRadius = new CornerRadius(4) };
+            // One width, wide enough for the longest label ("AGC-A"), so the
+            // two rows line up and a changing label moves nothing.
+            var lamp = new Border { Child = text, Width = 48, Padding = new Thickness(4, 2, 4, 3), CornerRadius = new CornerRadius(4) };
             _lamps.Add((lamp, text));
-            panel.Children.Add(lamp);
+            (RigStatusItem.IsSecondRow(kind) ? second : first).Children.Add(lamp);
         }
         Content = panel;
 

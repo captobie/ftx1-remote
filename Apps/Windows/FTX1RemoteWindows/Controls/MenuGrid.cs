@@ -312,6 +312,9 @@ public sealed class MenuGrid : UserControl
         _state.MoxEnabled = null;
         _state.AttEnabled = null;
         _state.PreampMode = null;
+        _state.VhfPreampEnabled = null;
+        _state.UhfPreampEnabled = null;
+        _state.MainNarrowEnabled = null;
         _state.DnfEnabled = null;
         _state.AgcMode = null;
         _state.MicEqEnabled = null;
@@ -1036,10 +1039,33 @@ public sealed class MenuGrid : UserControl
         // The VFO boxes' FM squelch tags.
         var squelchType = await ReadOrNull(() => client.GetRawDigitAsync("CT0"));
         var subSquelchType = await ReadOrNull(() => client.GetRawDigitAsync("CT1"));
+        // The receive lamps.
+        var att = await ReadOrNull(() => client.GetRawBoolAsync("RA0"));
+        var range = _state.MainPreampRange;
+        var preamp = range == PreampRange.Hf ? await ReadOrNull(() => client.GetRawIntAsync("PA0")) : null;
+        var vhfPreamp = range == PreampRange.Vhf ? await ReadOrNull(() => client.GetRawBoolAsync("PA1")) : null;
+        var uhfPreamp = range == PreampRange.Uhf ? await ReadOrNull(() => client.GetRawBoolAsync("PA2")) : null;
+        var dnf = await ReadOrNull(() => client.GetRawBoolAsync("BC0"));
+        var nb = await ReadOrNull(() => client.GetRawIntAsync("NL0"));
+        var dnr = await ReadOrNull(() => client.GetRawIntAsync("RL0"));
+        var narrow = await ReadOrNull(() => client.GetRawBoolAsync("NA0"));
+        // Unanswered in C4FM (see ReadSsbPageAsync).
+        var agc = _state.Mode is not null && _state.MainIsC4fm != true
+            ? await ReadOrNull(() => client.GetRawIntAsync("GT0"))
+            : null;
         if (generationAtStart != _commandGeneration || !ReferenceEquals(client, _client))
         {
             return;
         }
+        _state.AttEnabled = att ?? _state.AttEnabled;
+        _state.PreampMode = preamp ?? _state.PreampMode;
+        _state.VhfPreampEnabled = vhfPreamp ?? _state.VhfPreampEnabled;
+        _state.UhfPreampEnabled = uhfPreamp ?? _state.UhfPreampEnabled;
+        _state.DnfEnabled = dnf ?? _state.DnfEnabled;
+        _state.NbLevel = nb ?? _state.NbLevel;
+        _state.DnrLevel = dnr ?? _state.DnrLevel;
+        _state.MainNarrowEnabled = narrow ?? _state.MainNarrowEnabled;
+        _state.AgcMode = agc ?? _state.AgcMode;
         _state.KeyerEnabled = keyer ?? _state.KeyerEnabled;
         _state.BreakIn = breakIn ?? _state.BreakIn;
         _state.VoxEnabled = vox ?? _state.VoxEnabled;
