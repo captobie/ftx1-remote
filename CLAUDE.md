@@ -4701,7 +4701,7 @@ native speaker — `docs/localization-review.md` has the it/fr term table.
   es`/`de` to try a language. See `Apps/Windows/README.md`'s
   "Localization".
 
-## HI-SWR alert (Mac, iPad, Windows, 2026-12-22; unit-tested, then seen working live by the user the same day; Windows not yet built or tested)
+## HI-SWR alert (Mac, iPad, Windows, 2026-12-22; unit-tested, then seen working live by the user the same day on the Mac and on Windows)
 
 A red "HI-SWR" tag on the top line of the transmitting side's VFO box
 (MAIN; the left box with TX:SUB or split). Source: the rig's own flag, raw
