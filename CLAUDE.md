@@ -4729,11 +4729,12 @@ was removed the same day (the meters still show SWR).
 
 ## Status strip (Mac, 2026-12-22; unit-tested, KEYER/MONI/BK-IN seen lit against the rig)
 
-The rig's scope-screen indicators (operating manual p. 25) as lamps beside
-the MENU grid's page picker (under it in a narrow window):
+The rig's scope-screen indicators (operating manual p. 25) as lamps in a
+box beside the PTT button (under it in a narrow window):
 `RigStatusItem.items(for:)` (`FTX1Core/RigState/`) + `RigStatusStrip`
-(`UI/`), shown only with `MenuPageView(showsStatusStrip: true)`. Display
-only. New slow-tier reads in `HubService`: "PR0" (PROC, skipped in C4FM),
+(`UI/`), placed by `ContentView` through `TrailingAccessoryLayout` (not
+`ViewThatFits`, which would recreate a held PTT button and lose its
+release). Display only. New slow-tier reads in `HubService`: "PR0" (PROC, skipped in C4FM),
 "ML0" (MONI on/off — three digits, so `getRawInt`), "LK", "FN" (1 FINE,
 2 FAST); TUNE blinks on "RI0" P6, read every poll. +/− is MAIN's "OS0" in
 FM only, and ARS shows as "ARS" (CAT gives no direction). MSG/REC are

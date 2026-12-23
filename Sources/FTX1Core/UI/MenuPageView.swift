@@ -115,32 +115,14 @@ public struct MenuPageView<Controller: RigController>: View {
     /// a handler that shows its list pane in place of this grid.
     private let onShowAPRSList: ((APRSListKind) -> Void)?
 
-    /// The rig's status lamps beside the page picker (Mac only: just its
-    /// hub reads all of them).
-    private let showsStatusStrip: Bool
-
-    public init(showsPagePicker: Bool = true, showsStatusStrip: Bool = false, onShowAPRSList: ((APRSListKind) -> Void)? = nil) {
+    public init(showsPagePicker: Bool = true, onShowAPRSList: ((APRSListKind) -> Void)? = nil) {
         self.showsPagePicker = showsPagePicker
-        self.showsStatusStrip = showsStatusStrip
         self.onShowAPRSList = onShowAPRSList
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            if showsPagePicker, showsStatusStrip {
-                // Beside the picker, or under it in a narrow window.
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 12) {
-                        pagePicker.fixedSize()
-                        Spacer(minLength: 0)
-                        RigStatusStrip(items: RigStatusItem.items(for: hub.rigState))
-                    }
-                    VStack(alignment: .leading, spacing: 8) {
-                        pagePicker
-                        RigStatusStrip(items: RigStatusItem.items(for: hub.rigState))
-                    }
-                }
-            } else if showsPagePicker {
+            if showsPagePicker {
                 pagePicker
             }
 
