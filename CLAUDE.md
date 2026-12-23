@@ -1541,6 +1541,22 @@ server), `Pi/tests/` (python3 -m unittest), and a scratch cross-check of
 the Swift driver against the real script showed element lengths within
 1–2 ms. **Stuck-key fix (2026-10-17)**: mid-transmission the CP2105 rejected an RTS set (`cp210x ttyUSB2: failed set request 0x7 status: -71`, EPROTO — likely RF on the USB cable), and the old error path just closed the port, trusting HUPCL; the line stayed keyed (user: a tap gave continuous keying). Now every key-up is read back (TIOCMGET) and any failure hands the keyer to a `Releaser` that retries (reopening every 5th try) until the line reads up, even after the session ends; keying stays off for that session, and a new `cw_hello` is refused while a release is pending. `FTX1_CW_LOG_KEYS=1` logs every line change. The Mac's Local path does the same since (`CWKeyer.release`/`reopen`, `CWKeyingDriver`'s releaser, arming refused while releasing); `TIOCMGET` unsupported by a driver (ENOTTY/EINVAL) falls back to unconfirmed key-ups with an error log — not yet checked against the Mac's CP210x driver on the real port. **RF feedback guard (2026-10-17)**: after that fix, one tap still keyed on and on: RF in the key lead made each transmitted element a "press" one loop later (marks ~190 ms every ~310 ms = 300 ms delay + transport), cured by a larger ferrite on the key lead. `CWFeedbackDetector` (Mac, both modes, operator events only) trips on 4 consecutive mark periods steady within 6 ms on both edges and inside [delay, delay + 250 ms]; the engine/remote driver then disarm (Remote: `cw_bye`) with "RF feedback detected". Tested on the real loop data and both real hand-keying captures (no trip at 0.15–0.4 s delays). Known limit: an electronic keyer's dit run is equally steady (matters if the paddle path returns). **Deployed on ftx1pi 2026-10-17** (`ftx1-cwkey.service` enabled, user `ftx1cw`, listening on 8534; the user ran the sudo steps — sudo there needs their password). Rig-tested by the user in Remote mode the same day: keying works and stops when the Mac app disconnects. The hub WebSocket relay from iPad/Windows is still schema only.
 
+## MIDI key interface (HaliKey MIDI, Mac, 2026-12-22; tested with a simulated MIDI device only — no HaliKey yet)
+
+Tools → CW Key → Type: Serial (Arduino) / MIDI (HaliKey). HaliKey has no
+keyer and no sidetone, so both are here. `CWMIDIKeySource`
+(`FTX1Core/CWKey/`) reads MoMIDI notes (github.com/NetKeyer/MoMIDI-Spec:
+20 tip, 21 ring, 30 straight, 31 PTT ignored; any channel; Note On is down
+at any velocity), runs `CWSoftKeyer` (the Arduino sketch's iambic keyer and
+10 ms contact filter, ported) and reports the Arduino's own lines and
+takes its commands, so the engine, safety, feedback guard and the Pi are
+unchanged. `CWSelectableKeySource` puts it and the serial source behind
+the one driver; changing type, device or key type disarms. `CWSidetone` is
+a gated oscillator on Settings → Audio's output at the rig's CW pitch.
+Settings `cw.straightKey.inputKind`/`midiDevice` (empty = first "HaliKey")/
+`keyType`/`sidetoneLevel`. Not yet: a real unit (note numbers, its own
+debounce, sidetone latency), the Serial version, Windows.
+
 ## Themes (Mac, 2026-10-26; unit-tested, then tested by the user the same day)
 
 Port of the Windows themes (user request): Settings → Appearance → Theme

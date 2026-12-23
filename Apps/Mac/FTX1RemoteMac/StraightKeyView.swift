@@ -7,6 +7,7 @@ import SwiftUI
 struct StraightKeyView: View {
     @EnvironmentObject private var key: StraightKeyController
     @State private var ports: [String] = []
+    @State private var midiDevices: [String] = []
 
     /// The key interface's `S` line, one whole sentence per combination.
     private static func deviceStatusText(wpm: Int, modeB: Bool, reversed: Bool, sidetoneOn: Bool) -> String {
@@ -22,7 +23,21 @@ struct StraightKeyView: View {
     var body: some View {
         Form {
             Section("straightKey.keyInterface") {
-                portPicker(String(localized: "common.port"), selection: $key.interfacePort)
+                Picker("straightKey.interfaceType", selection: $key.inputKind) {
+                    Text("straightKey.interfaceSerial").tag(CWKeyInputKind.serial)
+                    Text("straightKey.interfaceMidi").tag(CWKeyInputKind.midi)
+                }
+                .pickerStyle(.segmented)
+                if key.inputKind == .serial {
+                    portPicker(String(localized: "common.port"), selection: $key.interfacePort)
+                } else {
+                    midiPicker
+                    Picker("straightKey.keyType", selection: $key.keyType) {
+                        Text("straightKey.keyTypePaddle").tag(CWKeyType.paddle)
+                        Text("straightKey.keyTypeStraight").tag(CWKeyType.straight)
+                    }
+                    .pickerStyle(.segmented)
+                }
                 LabeledContent("straightKey.link") {
                     Text(linkText).foregroundStyle(key.snapshot.link.isConnected ? Color.primary : Color.orange)
                 }
@@ -53,11 +68,18 @@ struct StraightKeyView: View {
                 }
                 .pickerStyle(.segmented)
                 Toggle("straightKey.reversePaddleDitDah", isOn: $key.paddleReversed)
-                Toggle("straightKey.sidetoneOnTheInterface", isOn: $key.sidetoneOn)
+                Toggle(key.inputKind == .serial ? "straightKey.sidetoneOnTheInterface" : "straightKey.sidetoneOnThisMac",
+                       isOn: $key.sidetoneOn)
+                if key.inputKind == .midi, key.sidetoneOn {
+                    LabeledContent("straightKey.sidetoneVolume") {
+                        Slider(value: $key.sidetoneLevel, in: 0...1) { Text("straightKey.sidetoneVolume") }
+                            .labelsHidden()
+                    }
+                }
             } header: {
                 Text("straightKey.paddleKeyer")
             } footer: {
-                Text("straightKey.theKeyerRunsIn")
+                Text(key.inputKind == .serial ? "straightKey.theKeyerRunsIn" : "straightKey.theKeyerRunsOnThisMac")
                     .foregroundStyle(.secondary)
             }
 
@@ -120,15 +142,41 @@ struct StraightKeyView: View {
         .formStyle(.grouped)
         .frame(width: 460)
         .frame(minHeight: 900)
-        .onAppear { ports = key.availablePorts() }
+        .onAppear {
+            ports = key.availablePorts()
+            midiDevices = key.availableMIDIDevices()
+        }
     }
 
     private var linkText: String {
         switch key.snapshot.link {
-        case .closed: key.interfacePort.isEmpty ? String(localized: "straightKey.noPortSelected") : String(localized: "straightKey.closed")
+        case .closed: key.inputKind == .serial && key.interfacePort.isEmpty ? String(localized: "straightKey.noPortSelected") : String(localized: "straightKey.closed")
         case .opening: String(localized: "straightKey.waitingForTheKey")
-        case .connected(let id, let version): id == "?" ? String(localized: "common.connected") : String(localized: "straightKey.connectedV \(id) \(version)")
+        case .connected(let id, let version):
+            if key.inputKind == .midi { String(localized: "straightKey.connectedTo \(id)") }
+            else if id == "?" { String(localized: "common.connected") }
+            else { String(localized: "straightKey.connectedV \(id) \(version)") }
         case .failed(let message): message
+        }
+    }
+
+    private var midiPicker: some View {
+        HStack {
+            Picker("straightKey.midiDevice", selection: $key.midiDevice) {
+                Text("straightKey.midiAutomatic").tag("")
+                // Keep a saved device listed while it's unplugged.
+                ForEach(midiDevices.contains(key.midiDevice) || key.midiDevice.isEmpty
+                        ? midiDevices : midiDevices + [key.midiDevice], id: \.self) { name in
+                    Text(verbatim: name).tag(name)
+                }
+            }
+            Button {
+                midiDevices = key.availableMIDIDevices()
+            } label: {
+                Image(systemName: "arrow.clockwise")
+            }
+            .buttonStyle(.borderless)
+            .help("straightKey.refreshTheMidiList")
         }
     }
 
