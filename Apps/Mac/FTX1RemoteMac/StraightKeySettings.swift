@@ -19,6 +19,10 @@ nonisolated enum StraightKeySettings {
     static let iambicModeBKey = "cw.straightKey.iambicModeB"
     static let paddleReversedKey = "cw.straightKey.paddleReversed"
     static let sidetoneOnKey = "cw.straightKey.sidetoneOn"
+    static let inputKindKey = "cw.straightKey.inputKind"
+    static let midiDeviceKey = "cw.straightKey.midiDevice"
+    static let keyTypeKey = "cw.straightKey.keyType"
+    static let sidetoneLevelKey = "cw.straightKey.sidetoneLevel"
 
     static let playoutDelayRange = 20...1000
     static let maxKeyDownRange = 1...60
@@ -122,6 +126,29 @@ nonisolated enum StraightKeySettings {
         set { UserDefaults.standard.set(newValue, forKey: sidetoneOnKey) }
     }
 
+    static var inputKind: CWKeyInputKind {
+        get { UserDefaults.standard.string(forKey: inputKindKey).flatMap(CWKeyInputKind.init(rawValue:)) ?? .serial }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: inputKindKey) }
+    }
+
+    /// A MIDI source's name; empty = the first HaliKey found.
+    static var midiDevice: String {
+        get { UserDefaults.standard.string(forKey: midiDeviceKey) ?? "" }
+        set { UserDefaults.standard.set(newValue, forKey: midiDeviceKey) }
+    }
+
+    /// What's plugged into a MIDI interface (the Arduino has a jack each).
+    static var keyType: CWKeyType {
+        get { UserDefaults.standard.string(forKey: keyTypeKey).flatMap(CWKeyType.init(rawValue:)) ?? .paddle }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: keyTypeKey) }
+    }
+
+    /// The Mac's sidetone for a MIDI interface, 0…1.
+    static var sidetoneLevel: Double {
+        get { UserDefaults.standard.object(forKey: sidetoneLevelKey) as? Double ?? 0.25 }
+        set { UserDefaults.standard.set(newValue, forKey: sidetoneLevelKey) }
+    }
+
     static func clampedKeyerWPM(_ wpm: Int) -> Int { wpm.clampedTo(keyerWPMRange) }
 
     /// `/dev/tty.X` and `/dev/cu.X` are the same device; rigctld's saved
@@ -130,6 +157,14 @@ nonisolated enum StraightKeySettings {
         func normalized(_ path: String) -> String { path.replacingOccurrences(of: "/dev/tty.", with: "/dev/cu.") }
         return !a.isEmpty && !b.isEmpty && normalized(a) == normalized(b)
     }
+}
+
+/// Which kind of key interface feeds the CW Key window.
+nonisolated enum CWKeyInputKind: String, CaseIterable {
+    /// The Arduino interface, on a serial port, with its own keyer.
+    case serial
+    /// A contact-only MIDI interface (HaliKey MIDI); the keyer runs here.
+    case midi
 }
 
 private nonisolated extension Int {

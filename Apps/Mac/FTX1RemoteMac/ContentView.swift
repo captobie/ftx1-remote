@@ -124,7 +124,12 @@ struct ContentView: View {
                 }
             }
 
-            pttButton
+            // PTT and the rig's status lamps (Mac only: just its hub
+            // reads all of them).
+            TrailingAccessoryLayout(spacing: 12, minimumLeadingWidth: 160) {
+                pttButton
+                statusLampBox
+            }
 
             HStack(spacing: 16) {
                 Picker("common.band", selection: bandBinding) {
@@ -199,7 +204,7 @@ struct ContentView: View {
                     .strokeBorder(Color.secondary.opacity(0.3), lineWidth: 1)
             )
 
-            MenuPageView<HubService>(showsStatusStrip: true)
+            MenuPageView<HubService>()
         }
         .padding(40)
         // The window's minimum without measuring the content on every
@@ -380,6 +385,23 @@ struct ContentView: View {
                         isPTTPressed = false
                         hub.send(.setPTT(false))
                     }
+            )
+    }
+
+    /// The status lamps in a box like the filter block's, as tall as the
+    /// PTT button beside it.
+    private var statusLampBox: some View {
+        RigStatusStrip(items: RigStatusItem.items(for: hub.rigState))
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .frame(maxHeight: .infinity)
+            .background(
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(appTheme?.theme.panelBackground?.style ?? AnyShapeStyle(Color.clear))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 8)
+                    .strokeBorder(Color.secondary.opacity(0.3), lineWidth: 1)
             )
     }
 
@@ -830,5 +852,42 @@ private struct ConnectionProblemLabel: View {
     /// orange when it can and the fault is behind it.
     private var color: Color {
         problem.isHostProblem ? .red : .orange
+    }
+}
+
+/// Two views on one line: the first takes whatever width the second, at its
+/// own size, leaves over; under `minimumLeadingWidth` the second goes below.
+/// A `Layout` rather than `ViewThatFits`, which would recreate the first view
+/// on switching — PTT, held, would then never see its release.
+private struct TrailingAccessoryLayout: Layout {
+    let spacing: CGFloat
+    let minimumLeadingWidth: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let frames = frames(width: proposal.width, subviews: subviews)
+        return CGSize(width: max(frames.leading.maxX, frames.trailing.maxX),
+                      height: max(frames.leading.maxY, frames.trailing.maxY))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let frames = frames(width: bounds.width, subviews: subviews)
+        for (subview, frame) in zip(subviews, [frames.leading, frames.trailing]) {
+            subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+                          proposal: ProposedViewSize(frame.size))
+        }
+    }
+
+    private func frames(width: CGFloat?, subviews: Subviews) -> (leading: CGRect, trailing: CGRect) {
+        let trailing = subviews[1].sizeThatFits(.unspecified)
+        let available = width.flatMap { $0.isFinite ? $0 : nil } ?? minimumLeadingWidth + spacing + trailing.width
+        let beside = available - spacing - trailing.width
+        if beside >= minimumLeadingWidth {
+            let height = max(subviews[0].sizeThatFits(ProposedViewSize(width: beside, height: nil)).height, trailing.height)
+            return (CGRect(x: 0, y: 0, width: beside, height: height),
+                    CGRect(x: beside + spacing, y: 0, width: trailing.width, height: height))
+        }
+        let height = subviews[0].sizeThatFits(ProposedViewSize(width: available, height: nil)).height
+        return (CGRect(x: 0, y: 0, width: available, height: height),
+                CGRect(x: 0, y: height + 8, width: trailing.width, height: trailing.height))
     }
 }

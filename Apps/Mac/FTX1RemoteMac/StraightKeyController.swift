@@ -3,9 +3,9 @@ import FTX1Core
 import Foundation
 import os
 
-/// Tools → CW Key: the Arduino key interface (straight key and paddle —
-/// the paddle's iambic keyer runs in the interface, which reports its
-/// elements as the same key-down/up lines) keying the rig over
+/// Tools → CW Key: a key interface — the Arduino one (straight key and
+/// paddle, its iambic keyer in the interface) or a MIDI one like HaliKey
+/// (keyer and sidetone here, `CWMIDIKeySource`) — keying the rig over
 /// RTS/DTR on its second USB port — on this Mac in Local mode
 /// (`CWKeyingDriver`), on the Pi in Remote mode (`CWRemoteKeyingDriver`
 /// forwarding to `Pi/ftx1-cwkey.py`). Picked once at launch from
@@ -21,6 +21,7 @@ final class StraightKeyController: ObservableObject {
         didSet {
             if snapshot.link != oldValue.link || snapshot.deviceStatus != oldValue.deviceStatus {
                 syncKeyerSettings()
+                updateSidetone()
             }
         }
     }
@@ -37,6 +38,38 @@ final class StraightKeyController: ObservableObject {
             guard interfacePort != oldValue else { return }
             StraightKeySettings.interfacePort = interfacePort
             restartSource()
+        }
+    }
+    @Published var inputKind = StraightKeySettings.inputKind {
+        didSet {
+            guard inputKind != oldValue else { return }
+            StraightKeySettings.inputKind = inputKind
+            disarmForInputChange()
+            lastKeyerSync = nil
+            source.select(Self.sourceIndex(inputKind))
+            updateSidetone()
+        }
+    }
+    @Published var midiDevice = StraightKeySettings.midiDevice {
+        didSet {
+            guard midiDevice != oldValue else { return }
+            StraightKeySettings.midiDevice = midiDevice
+            disarmForInputChange()
+            midiSource.setDevice(midiDevice)
+        }
+    }
+    @Published var keyType = StraightKeySettings.keyType {
+        didSet {
+            guard keyType != oldValue else { return }
+            StraightKeySettings.keyType = keyType
+            disarmForInputChange()
+            midiSource.setKeyType(keyType)
+        }
+    }
+    @Published var sidetoneLevel = StraightKeySettings.sidetoneLevel {
+        didSet {
+            StraightKeySettings.sidetoneLevel = sidetoneLevel
+            sidetone.setLevel(sidetoneLevel)
         }
     }
     @Published var keyingPort = StraightKeySettings.keyingPort {
@@ -85,7 +118,10 @@ final class StraightKeyController: ObservableObject {
         didSet { keyerSettingChanged { StraightKeySettings.paddleReversed = paddleReversed } }
     }
     @Published var sidetoneOn = StraightKeySettings.sidetoneOn {
-        didSet { keyerSettingChanged { StraightKeySettings.sidetoneOn = sidetoneOn } }
+        didSet {
+            keyerSettingChanged { StraightKeySettings.sidetoneOn = sidetoneOn }
+            updateSidetone()
+        }
     }
     /// The rig's keyer speed ("KS"), for Follow rig.
     @Published private(set) var rigKeyerWPM: Int?
@@ -102,7 +138,11 @@ final class StraightKeyController: ObservableObject {
     /// Where the Pi keyer is, for the window.
     let piKeyerAddress = "\(RigctldSettings.activeRemoteHost):\(CWRemoteKeyingDriver.defaultPort)"
 
-    private let source: SerialCWKeySource
+    private let serialSource: SerialCWKeySource
+    private let midiSource: CWMIDIKeySource
+    /// Whichever of the two is picked; what the driver reads.
+    private let source: CWSelectableKeySource
+    private let sidetone: CWSidetone
     private let driver: CWKeyingDriving
     private let remoteDriver: CWRemoteKeyingDriver?
     private var cancellables: Set<AnyCancellable> = []
@@ -115,7 +155,19 @@ final class StraightKeyController: ObservableObject {
 
     init(rigState: some Publisher<RigState, Never>, connection: some Publisher<HubService.ConnectionState, Never>,
          privileges: some Publisher<PrivilegeProfile?, Never>) {
-        let source = SerialCWKeySource(path: StraightKeySettings.interfacePort, logSubsystem: "com.ftx1remote.mac")
+        let serialSource = SerialCWKeySource(path: StraightKeySettings.interfacePort, logSubsystem: "com.ftx1remote.mac")
+        let sidetone = CWSidetone(logSubsystem: "com.ftx1remote.mac",
+                                  deviceID: { AudioOutputDeviceLister.deviceID(forUID: AudioOutputSettings.deviceUID) })
+        sidetone.setLevel(StraightKeySettings.sidetoneLevel)
+        let midiSource = CWMIDIKeySource(deviceName: StraightKeySettings.midiDevice,
+                                         logSubsystem: "com.ftx1remote.mac",
+                                         onKey: { sidetone.setKey($0) })
+        midiSource.setKeyType(StraightKeySettings.keyType)
+        let source = CWSelectableKeySource(sources: [serialSource, midiSource],
+                                           selected: Self.sourceIndex(StraightKeySettings.inputKind))
+        self.serialSource = serialSource
+        self.midiSource = midiSource
+        self.sidetone = sidetone
         self.source = source
         let relay = SnapshotRelay()
         let onSnapshot: @Sendable (CWKeyingDriver.Snapshot) -> Void = { snapshot in
@@ -180,6 +232,10 @@ final class StraightKeyController: ObservableObject {
         driver.setArmed(armed)
     }
 
+    func availableMIDIDevices() -> [String] {
+        CWMIDIKeySource.availableDevices()
+    }
+
     func availablePorts() -> [String] {
         POSIXSerialPort.availablePorts()
     }
@@ -196,15 +252,36 @@ final class StraightKeyController: ObservableObject {
             maxKeyDown: Double(StraightKeySettings.maxKeyDownSeconds))
     }
 
+    private static func sourceIndex(_ kind: CWKeyInputKind) -> Int {
+        kind == .serial ? 0 : 1
+    }
+
+    /// The Mac's sidetone runs while a MIDI key is connected and wants it
+    /// (armed or not, for practice); the Arduino has its own.
+    private func updateSidetone() {
+        let wanted = inputKind == .midi && sidetoneOn && snapshot.link.isConnected
+        if !wanted { sidetone.setKey(false) }
+        sidetone.setRunning(wanted)
+    }
+
+    /// Never change what's keying under an armed line.
+    private func disarmForInputChange() {
+        sidetone.setKey(false)
+        if snapshot.armed {
+            driver.setArmed(false)
+            armRefusal = String(localized: "straightKeyController.disarmedKeyingSettingsChanged")
+        }
+    }
+
     private func armRefusalReason() -> String? {
-        if interfacePort.isEmpty { return String(localized: "straightKeyController.pickTheKeyInterfaces") }
+        if inputKind == .serial, interfacePort.isEmpty { return String(localized: "straightKeyController.pickTheKeyInterfaces") }
         if Self.isRemote { return nil }   // the keying port is the Pi's
         if keyingPort.isEmpty { return String(localized: "straightKeyController.pickTheRigsKeying") }
         if StraightKeySettings.sameDevice(keyingPort, RigctldSettings.devicePath)
             || StraightKeySettings.sameDevice(keyingPort, RigctldSettings.pttPort) {
             return String(localized: "straightKeyController.isRigctldsPortPick \(keyingPort)")
         }
-        if StraightKeySettings.sameDevice(keyingPort, interfacePort) {
+        if inputKind == .serial, StraightKeySettings.sameDevice(keyingPort, interfacePort) {
             return String(localized: "straightKeyController.theKeyingPortCant")
         }
         return nil
@@ -255,11 +332,16 @@ final class StraightKeyController: ObservableObject {
         }
         lastKeyerSync = Date()
         Self.logger.info("keyer settings: \(commands.joined(separator: " "), privacy: .public)")
-        for command in commands { source.send(command: command) }
+        for command in commands {
+            switch inputKind {
+            case .serial: serialSource.send(command: command)
+            case .midi: midiSource.send(command: command)
+            }
+        }
     }
 
     private func restartSource() {
-        source.setPath(interfacePort)   // reopens by itself once started
+        serialSource.setPath(interfacePort)   // reopens by itself once started
     }
 
     private func rigChanged(_ state: RigState, connection: HubService.ConnectionState, privileges: PrivilegeProfile?) {
@@ -282,6 +364,8 @@ final class StraightKeyController: ObservableObject {
             ? String(localized: "straightKeyController.transmittingIsInNot \(transmitsOnSub ? "SUB" : "MAIN") \(mode!.displayName)")
             : nil
         if warning != modeWarning { modeWarning = warning }
+
+        sidetone.setPitch(state.cwPitchHz ?? 700)
 
         if state.cwSpeedWpm != rigKeyerWPM {
             rigKeyerWPM = state.cwSpeedWpm

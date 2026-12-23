@@ -2,10 +2,14 @@ import SwiftUI
 
 /// The rig's on-screen status indicators as one row of lamps — lit when
 /// active, dim when not. Display only.
-struct RigStatusStrip: View {
-    let items: [RigStatusItem]
+public struct RigStatusStrip: View {
+    private let items: [RigStatusItem]
 
-    var body: some View {
+    public init(items: [RigStatusItem]) {
+        self.items = items
+    }
+
+    public var body: some View {
         HStack(spacing: 3) {
             ForEach(items) { item in
                 if item.isBlinking {
