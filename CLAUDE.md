@@ -4123,7 +4123,8 @@ off when it closes (explicit-connect rule).
   Then tested live by the user on the Mac, the iPad and Windows
   (2026-11-29), all working — so the Windows code builds and runs too.
 
-## KiwiSDR DX labels (all but iPhone, 2026-12-23; unit- and live-tested, checked in the built Mac and Windows apps — iPad not seen on screen)
+## KiwiSDR DX labels (all but iPhone, 2026-12-23; unit- and live-tested, checked in the built Mac and Windows apps,
+then verified on the iPad by the user 2026-12-24)
 
 User request: the Kiwi's own station labels (not the cluster's Spots) over
 the native waterfall, with a **DX Labels** switch (`localSDR.dxLabels`, on
@@ -4782,7 +4783,8 @@ side. AGC is unlit in C4FM. Windows reads them all every slow poll, and
 shows two rows of nine equal-width lamps, the second starting at LOCK; the
 Mac keeps one row.
 
-## FM SQL type tag (Mac, iPad, Windows, 2026-12-22; Windows built and unit-tested, the Swift side not yet compiled; nothing seen on screen)
+## FM SQL type tag (Mac, iPad, Windows, 2026-12-22; seen correct on the Mac,
+iPad and Windows by the user, 2026-12-24)
 
 The squelch type the rig's screen shows left of an FM side's mode, in the
 VFO boxes with the rig's wording: ENC, TSQ, DCS, PR (PR FREQ), RTN (REV
@@ -4792,7 +4794,8 @@ FM and DATA-FM only; hidden while that side scans and on the split TX box.
 SUB's type is `RigState.subSquelchType`, display only (the SQL TYPE button
 still sets MAIN). Not on the iPhone (no VFO boxes).
 
-## Waterfalls hold still on transmit (all apps, 2026-12-24; Mac and iPad built, not yet seen on screen or on the rig; Windows tested by the user the same day, working)
+## Waterfalls hold still on transmit (all apps, 2026-12-24; tested on the iPad and
+Windows by the user the same day, working; the Mac not yet seen)
 
 No new rows while `rigState.ptt`: the Mac's main scope (`AudioCaptureEngine.
 setWaterfallPaused`; the oscilloscope and Filter Function Display carry on),
