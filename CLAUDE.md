@@ -4792,7 +4792,7 @@ FM and DATA-FM only; hidden while that side scans and on the split TX box.
 SUB's type is `RigState.subSquelchType`, display only (the SQL TYPE button
 still sets MAIN). Not on the iPhone (no VFO boxes).
 
-## Waterfalls hold still on transmit (all apps, 2026-12-24; Mac and iPad built, not yet seen on screen or on the rig; Windows not built)
+## Waterfalls hold still on transmit (all apps, 2026-12-24; Mac and iPad built, not yet seen on screen or on the rig; Windows tested by the user the same day, working)
 
 No new rows while `rigState.ptt`: the Mac's main scope (`AudioCaptureEngine.
 setWaterfallPaused`; the oscilloscope and Filter Function Display carry on),
