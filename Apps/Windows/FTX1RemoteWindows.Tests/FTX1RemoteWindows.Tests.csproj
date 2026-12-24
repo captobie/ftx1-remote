@@ -121,6 +121,16 @@
     <Compile Include="..\FTX1RemoteWindows\Services\FreeDv\FreeDvReporter.cs" Link="Linked\FreeDvReporter.cs" />
     <Content Include="..\FTX1RemoteWindows\Vendor\rade\ftx1rade.dll" Link="rade\ftx1rade.dll" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\..\Tests\FreeDVKitTests\Resources\*.wav" Link="FreeDvFixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Tools → CW Key: the keying logic, drivers and key sources (not the controller, sidetone or window). -->
+    <Compile Include="..\FTX1RemoteWindows\Services\CwKey\CwKeyProtocol.cs" Link="Linked\CwKeyProtocol.cs" />
+    <Compile Include="..\FTX1RemoteWindows\Services\CwKey\CwKeyTiming.cs" Link="Linked\CwKeyTiming.cs" />
+    <Compile Include="..\FTX1RemoteWindows\Services\CwKey\CwKeyEngine.cs" Link="Linked\CwKeyEngine.cs" />
+    <Compile Include="..\FTX1RemoteWindows\Services\CwKey\CwSoftKeyer.cs" Link="Linked\CwSoftKeyer.cs" />
+    <Compile Include="..\FTX1RemoteWindows\Services\CwKey\CwKeyThread.cs" Link="Linked\CwKeyThread.cs" />
+    <Compile Include="..\FTX1RemoteWindows\Services\CwKey\CwKeyingDriver.cs" Link="Linked\CwKeyingDriver.cs" />
+    <Compile Include="..\FTX1RemoteWindows\Services\CwKey\CwRemoteKeyingDriver.cs" Link="Linked\CwRemoteKeyingDriver.cs" />
+    <Compile Include="..\FTX1RemoteWindows\Services\CwKey\CwSerialPort.cs" Link="Linked\CwSerialPort.cs" />
+    <Compile Include="..\FTX1RemoteWindows\Services\CwKey\CwMidiKeySource.cs" Link="Linked\CwMidiKeySource.cs" />
     <!-- The strings those files show (English only here; LocalizationTests reads all three .resx). -->
     <Compile Include="..\FTX1RemoteWindows\Services\UpdateChecker.cs" Link="Linked\UpdateChecker.cs" />
     <Compile Include="..\FTX1RemoteWindows\Localization\Loc.cs" Link="Linked\Loc.cs" />

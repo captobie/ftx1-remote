@@ -62,6 +62,14 @@
                     <TextBlock Text="CW" />
                 </StackPanel>
             </Button>
+            <!-- The Mac's Tools → CW Key: a straight key or paddle interface keys the rig. -->
+            <Button x:Name="CwKeyButton" Click="CwKeyButton_Click"
+                    AutomationProperties.Name="CW Key" ToolTipService.ToolTip="{l:Str Key=mainWindow.cwKeyHelp}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon Glyph="&#xE765;" FontSize="14" />
+                    <TextBlock Text="CW Key" />
+                </StackPanel>
+            </Button>
             <!-- The Mac's Tools → RTTY/PSK: decodes and sends RTTY, BPSK31 and BPSK63. -->
             <Button x:Name="DigiButton" Click="DigiButton_Click"
                     AutomationProperties.Name="RTTY/PSK" ToolTipService.ToolTip="{l:Str Key=mainWindow.decodeAndSendRTTY}">

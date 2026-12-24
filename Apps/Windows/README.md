@@ -2834,6 +2834,36 @@ Profiles/`) stay the source of truth; the rules are in `CLAUDE.md`'s
 "Profiles". Profile files are the same as the Mac's, so Export/Import works
 both ways. Tests: `ProfileTests`.
 
+## CW Key window (2026-12-24; unit-tested and built, then the straight key and paddle on the serial interface tested by the user the same day, both working; MIDI not tried)
+
+The **CW Key** button next to CW: the Mac's Tools → CW Key. A straight key or
+paddle on the Arduino interface (`cw_keyer/cw_keyer.ino`), or a HaliKey MIDI,
+keys the rig. In Local mode through RTS/DTR on the rig's second USB port (the
+CP2105 "Standard COM Port", not the CAT port rigctld uses); in Remote mode
+through the Pi's `ftx1-cwkey` service on TCP 8534. The sketch and the Pi script
+are unchanged. The Swift files (`Sources/FTX1Core/CWKey/`,
+`StraightKeyController`) stay the source of truth; the rig setup and safety
+rules are the Mac's (CLAUDE.md, "Straight-key CW").
+
+- `Services/CwKey/`: line protocol, clock sync, jitter buffer, safety, RF
+  feedback guard, software iambic keyer, the Local and Remote drivers, the
+  serial and MIDI sources. `Services/CwKeyController.cs`, `CwSidetone.cs`,
+  `Controls/CwKeyWindow.cs`, `MainWindow.CwKey.cs`.
+- Differences from the Mac:
+  - Timing runs on its own highest-priority thread with a high-resolution
+    waitable timer (ordinary Windows timers tick every ~15.6 ms).
+  - Serial ports are opened through Win32 (`CreateFile`/`EscapeCommFunction`),
+    and each key-up is read back with `IOCTL_SERIAL_GET_DTRRTS`.
+  - MIDI is winmm; the sidetone is NAudio on Settings → Audio's output.
+- Tests: `CwKeyTests.cs` ports the Swift cases (fake source and keyer for the
+  Local driver, a loopback stand-in for the Pi).
+- **Not verified on hardware**: whether the CP210x driver supports the
+  read-back (if not, key-ups are unconfirmed), whether closing the port drops
+  DTR/RTS, the measured timing, MIDI with a real HaliKey.
+- **"The semaphore timeout period has expired"** opening the interface port:
+  seen when Windows had given the Arduino and a Bluetooth serial link the same
+  COM number. Give the Arduino another one in Device Manager.
+
 ## Localization (Spanish and German, 2026-10-27; Italian and French, 2026-11-14)
 
 The Mac/iPad's es/de port (see CLAUDE.md's "Localization"). The app follows

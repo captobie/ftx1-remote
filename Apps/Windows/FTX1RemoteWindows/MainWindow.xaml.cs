@@ -341,6 +341,7 @@ public sealed partial class MainWindow : Window
         _cwSender.ActiveChanged += _cwReceiver.SetSenderActive;
         _cwMonitor = new CwMonitor(DispatcherQueue);
         _cwSender.Keying += _cwMonitor.Handle;
+        _cwKey = CreateCwKeyController();
         _digiReceiver = new DigiReceiver(DispatcherQueue, () => _webSdrWindow is { } webSdr
             ? new WebSdrState(webSdr.BrowserProcessId, webSdr.Model.IsConnected, webSdr.Model.IsMuted)
             : null);
@@ -523,6 +524,8 @@ public sealed partial class MainWindow : Window
             _aprsMapWindow?.Close();
             _webSdrWindow?.Close();
             _cwWindow?.Close();
+            _cwKeyWindow?.Close();
+            _cwKey.Shutdown();
             _digiSender.Stop();
             _digiWindow?.Close();
             _digiReceiver.Dispose();
@@ -691,6 +694,7 @@ public sealed partial class MainWindow : Window
         _aprsMapWindow?.ApplyTheme();
         _webSdrWindow?.ApplyTheme();
         _cwWindow?.ApplyTheme();
+        _cwKeyWindow?.ApplyTheme();
         _digiWindow?.ApplyTheme();
         ApplyThemeToFt8Windows();
         _freeDvWindow?.ApplyTheme();
@@ -2883,6 +2887,7 @@ public sealed partial class MainWindow : Window
         PushRigStateToFreeDv();
         // PSK Reporter skips slots the rig transmitted in.
         _pskReporter.NotePtt(IsConnected && (_lastState.Ptt || _pttHeld));
+        PushRigStateToCwKey();
     }
 
     /// Main's frequency is 0 while disconnected (the last session's would

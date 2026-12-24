@@ -192,6 +192,9 @@
   <data name="common.connect" xml:space="preserve">
     <value>Verbinden</value>
   </data>
+  <data name="common.connected" xml:space="preserve">
+    <value>Verbunden</value>
+  </data>
   <data name="common.copy" xml:space="preserve">
     <value>Kopieren</value>
   </data>
@@ -231,6 +234,9 @@
   <data name="common.new" xml:space="preserve">
     <value>Neu</value>
   </data>
+  <data name="common.none" xml:space="preserve">
+    <value>Keine</value>
+  </data>
   <data name="common.notConnected" xml:space="preserve">
     <value>Nicht verbunden</value>
   </data>
@@ -242,6 +248,9 @@
   </data>
   <data name="common.phone" xml:space="preserve">
     <value>Sprechfunk</value>
+  </data>
+  <data name="common.port" xml:space="preserve">
+    <value>Port</value>
   </data>
   <data name="common.recordings" xml:space="preserve">
     <value>Aufnahmen</value>
@@ -284,6 +293,42 @@
   </data>
   <data name="common.xMinAgo" xml:space="preserve">
     <value>vor {0} min</value>
+  </data>
+  <data name="cwKeyingDriver.keyingPortFailedReleasing" xml:space="preserve">
+    <value>Tastport ausgefallen ({0}) – Leitung wird freigegeben</value>
+  </data>
+  <data name="cwKeyingDriver.keyingPortFailedStill.one" xml:space="preserve">
+    <value>Tastport ausgefallen ({1}) – Leitung wird noch freigegeben, {0} Versuch</value>
+  </data>
+  <data name="cwKeyingDriver.keyingPortFailedStill.other" xml:space="preserve">
+    <value>Tastport ausgefallen ({1}) – Leitung wird noch freigegeben, {0} Versuche</value>
+  </data>
+  <data name="cwKeyingDriver.keyingPortFailedThe" xml:space="preserve">
+    <value>Tastport ausgefallen ({0}); die Leitung wurde freigegeben – zum Tasten neu scharf schalten</value>
+  </data>
+  <data name="cwKeyingDriver.noKeyingPortSelected" xml:space="preserve">
+    <value>Kein Tastport ausgewählt</value>
+  </data>
+  <data name="cwKeyingDriver.rfFeedbackDetectedThe" xml:space="preserve">
+    <value>HF-Rückkopplung erkannt: Der Tasteneingang folgte den eigenen Aussendungen des Geräts, daher wurde das Tasten gestoppt und die Taste entschärft. Ferrit an der Tastenleitung prüfen, dann neu scharf schalten.</value>
+  </data>
+  <data name="cwKeyingDriver.stillReleasingTheKeying" xml:space="preserve">
+    <value>Tastleitung wird nach einem Portfehler noch freigegeben – gleich erneut versuchen</value>
+  </data>
+  <data name="cwKeyingSafety.keyHeldTooLong" xml:space="preserve">
+    <value>Taste zu lange gedrückt – Taste loslassen</value>
+  </data>
+  <data name="cwKeyingSafety.keyInterfaceNotConnected" xml:space="preserve">
+    <value>Tasten-Interface nicht verbunden</value>
+  </data>
+  <data name="cwKeyingSafety.keyInterfaceStoppedResponding" xml:space="preserve">
+    <value>Tasten-Interface antwortet nicht mehr</value>
+  </data>
+  <data name="cwKeyingSafety.keyingPortNotOpen" xml:space="preserve">
+    <value>Tastport nicht geöffnet</value>
+  </data>
+  <data name="cwKeyingSafety.notArmed" xml:space="preserve">
+    <value>Nicht scharf</value>
   </data>
   <data name="cwLogPane.alreadyInWavelog" xml:space="preserve">
     <value>schon in Wavelog</value>
@@ -387,6 +432,12 @@
   <data name="cwLogPane.xWasAlreadyIn" xml:space="preserve">
     <value>{0} war schon in Wavelog</value>
   </data>
+  <data name="cwMidiKeySource.disconnected" xml:space="preserve">
+    <value>MIDI-Taste getrennt</value>
+  </data>
+  <data name="cwMidiKeySource.notFound" xml:space="preserve">
+    <value>MIDI-Taste nicht gefunden</value>
+  </data>
   <data name="cwNeuralDecoder.theNeuralDecodersModel" xml:space="preserve">
     <value>Das Modell des neuronalen Decoders passt nicht zu dieser App-Version (abweichende Merkmalseinstellungen).</value>
   </data>
@@ -398,6 +449,15 @@
   </data>
   <data name="cwReceiver.couldntReadXX" xml:space="preserve">
     <value>„{0}“ konnte nicht gelesen werden: {1}</value>
+  </data>
+  <data name="cwRemoteKeyingDriver.connectingToThePi" xml:space="preserve">
+    <value>Verbinden mit dem Pi-Keyer…</value>
+  </data>
+  <data name="cwRemoteKeyingDriver.piKeyer" xml:space="preserve">
+    <value>Pi-Keyer: {0}</value>
+  </data>
+  <data name="cwRemoteKeyingDriver.piKeyerClosedThe" xml:space="preserve">
+    <value>Der Pi-Keyer hat die Verbindung geschlossen</value>
   </data>
   <data name="cwSender.breakInIsOff" xml:space="preserve">
     <value>Break-in ist aus – das Gerät sendet seinen Speicher nur mit BK-IN ein</value>
@@ -1218,6 +1278,9 @@
   <data name="mainWindow.couldntReachRigctldOn" xml:space="preserve">
     <value>rigctld auf localhost:{0} nicht erreichbar ({1})</value>
   </data>
+  <data name="mainWindow.cwKeyHelp" xml:space="preserve">
+    <value>Das Gerät über eine Handtasten- oder Paddle-Schnittstelle tasten</value>
+  </data>
   <data name="mainWindow.decodeAndSendRTTY" xml:space="preserve">
     <value>RTTY, BPSK31 und BPSK63 dekodieren und senden</value>
   </data>
@@ -1635,6 +1698,27 @@
   <data name="meterScale.standingWaveRatio" xml:space="preserve">
     <value>Stehwellenverhältnis</value>
   </data>
+  <data name="modemLineCWKeyer.theLineStillReads" xml:space="preserve">
+    <value>{0}: die Leitung meldet nach dem Loslassen noch gedrückt</value>
+  </data>
+  <data name="posixSerialPort.cantConfigure" xml:space="preserve">
+    <value>{0} kann nicht konfiguriert werden: {1}</value>
+  </data>
+  <data name="posixSerialPort.cantOpen" xml:space="preserve">
+    <value>{0} kann nicht geöffnet werden: {1}</value>
+  </data>
+  <data name="posixSerialPort.cantSetRtsDtr" xml:space="preserve">
+    <value>RTS/DTR an {0} kann nicht gesetzt werden: {1}</value>
+  </data>
+  <data name="posixSerialPort.cantWriteTo" xml:space="preserve">
+    <value>In {0} kann nicht geschrieben werden: {1}</value>
+  </data>
+  <data name="posixSerialPort.isInUseBy" xml:space="preserve">
+    <value>{0} wird von einem anderen Programm verwendet</value>
+  </data>
+  <data name="posixSerialPort.portClosed" xml:space="preserve">
+    <value>Port geschlossen</value>
+  </data>
   <data name="privilegePresets.iTURegion1Allocation" xml:space="preserve">
     <value>Zuweisung ITU-Region 1</value>
   </data>
@@ -1985,6 +2069,12 @@
   </data>
   <data name="scopeDisplay.waterfallAndOscilloscopeDisplay" xml:space="preserve">
     <value>Wasserfall- und Oszilloskopanzeige</value>
+  </data>
+  <data name="serialCWKeySource.keyInterfaceDisconnected" xml:space="preserve">
+    <value>Tasten-Interface getrennt</value>
+  </data>
+  <data name="serialCWKeySource.noKeyInterfaceAnswering" xml:space="preserve">
+    <value>Kein Tasten-Interface antwortet an {0}</value>
   </data>
   <data name="settings.about" xml:space="preserve">
     <value>Über</value>
@@ -2751,6 +2841,180 @@
   </data>
   <data name="sMeterStyle.unlighted" xml:space="preserve">
     <value>Unbeleuchtet</value>
+  </data>
+  <data name="straightKey.armed" xml:space="preserve">
+    <value>Scharf</value>
+  </data>
+  <data name="straightKey.closed" xml:space="preserve">
+    <value>Geschlossen</value>
+  </data>
+  <data name="straightKey.connectedTo" xml:space="preserve">
+    <value>Verbunden: {0}</value>
+  </data>
+  <data name="straightKey.connectedV" xml:space="preserve">
+    <value>Verbunden ({0} v{1})</value>
+  </data>
+  <data name="straightKey.device" xml:space="preserve">
+    <value>Gerät</value>
+  </data>
+  <data name="straightKey.deviceStatusReversedSidetoneOff" xml:space="preserve">
+    <value>Keyer {0} WPM · Modus {1} · vertauscht · Mithörton aus</value>
+  </data>
+  <data name="straightKey.deviceStatusReversedSidetoneOn" xml:space="preserve">
+    <value>Keyer {0} WPM · Modus {1} · vertauscht · Mithörton ein</value>
+  </data>
+  <data name="straightKey.deviceStatusSidetoneOff" xml:space="preserve">
+    <value>Keyer {0} WPM · Modus {1} · Mithörton aus</value>
+  </data>
+  <data name="straightKey.deviceStatusSidetoneOn" xml:space="preserve">
+    <value>Keyer {0} WPM · Modus {1} · Mithörton ein</value>
+  </data>
+  <data name="straightKey.followTheRigsKeyer" xml:space="preserve">
+    <value>Keyer-Tempo des Geräts übernehmen</value>
+  </data>
+  <data name="straightKey.holdingTheLineUp" xml:space="preserve">
+    <value>Leitung wird offen gehalten: {0}</value>
+  </data>
+  <data name="straightKey.iambicMode" xml:space="preserve">
+    <value>Iambic-Modus</value>
+  </data>
+  <data name="straightKey.interfaceMidi" xml:space="preserve">
+    <value>MIDI (HaliKey)</value>
+  </data>
+  <data name="straightKey.interfaceSerial" xml:space="preserve">
+    <value>Seriell (Arduino)</value>
+  </data>
+  <data name="straightKey.interfaceType" xml:space="preserve">
+    <value>Typ</value>
+  </data>
+  <data name="straightKey.invertedPolarityLineCleared" xml:space="preserve">
+    <value>Umgekehrte Polarität (Leitung inaktiv = Taste gedrückt)</value>
+  </data>
+  <data name="straightKey.invertedUnpluggingOrThe" xml:space="preserve">
+    <value>Umgekehrt: Abstecken oder ein unerwartetes Beenden der App lässt die Leitung inaktiv, was das Gerät tastet.</value>
+  </data>
+  <data name="straightKey.key" xml:space="preserve">
+    <value>Taste</value>
+  </data>
+  <data name="straightKey.keyInterface" xml:space="preserve">
+    <value>Tasten-Interface</value>
+  </data>
+  <data name="straightKey.keyType" xml:space="preserve">
+    <value>Angeschlossene Taste</value>
+  </data>
+  <data name="straightKey.keyTypePaddle" xml:space="preserve">
+    <value>Paddle</value>
+  </data>
+  <data name="straightKey.keyTypeStraight" xml:space="preserve">
+    <value>Handtaste</value>
+  </data>
+  <data name="straightKey.keying" xml:space="preserve">
+    <value>Tastung</value>
+  </data>
+  <data name="straightKey.keyingPort" xml:space="preserve">
+    <value>Tastport</value>
+  </data>
+  <data name="straightKey.line" xml:space="preserve">
+    <value>Leitung</value>
+  </data>
+  <data name="straightKey.link" xml:space="preserve">
+    <value>Verbindung</value>
+  </data>
+  <data name="straightKey.maxKeyDown" xml:space="preserve">
+    <value>Max. Tastdauer</value>
+  </data>
+  <data name="straightKey.midiAutomatic" xml:space="preserve">
+    <value>Automatisch (HaliKey)</value>
+  </data>
+  <data name="straightKey.midiDevice" xml:space="preserve">
+    <value>MIDI-Gerät</value>
+  </data>
+  <data name="straightKey.noPortSelected" xml:space="preserve">
+    <value>Kein Port ausgewählt</value>
+  </data>
+  <data name="straightKey.paddleKeyer" xml:space="preserve">
+    <value>Paddle-Keyer</value>
+  </data>
+  <data name="straightKey.piKeyer" xml:space="preserve">
+    <value>Pi-Keyer</value>
+  </data>
+  <data name="straightKey.piKeysUpAfter" xml:space="preserve">
+    <value>Pi enttastet nach Stille von</value>
+  </data>
+  <data name="straightKey.playoutDelay" xml:space="preserve">
+    <value>Wiedergabeverzögerung</value>
+  </data>
+  <data name="straightKey.refreshTheMidiList" xml:space="preserve">
+    <value>MIDI-Liste aktualisieren</value>
+  </data>
+  <data name="straightKey.refreshThePortList" xml:space="preserve">
+    <value>Portliste aktualisieren</value>
+  </data>
+  <data name="straightKey.remoteModeThePis" xml:space="preserve">
+    <value>Fernmodus: Der Dienst ftx1-cwkey auf dem Pi tastet den zweiten USB-Port des Geräts und gibt das Timing dort wieder. Am Gerät CW SETTING → MODE CW → PC KEYING auf {0} stellen und RPTT SELECT dort auf OFF lassen. Eine Änderung entschärft.</value>
+  </data>
+  <data name="straightKey.reversePaddleDitDah" xml:space="preserve">
+    <value>Paddle vertauschen (Punkt ↔ Strich)</value>
+  </data>
+  <data name="straightKey.rigKeyingPort" xml:space="preserve">
+    <value>Tastport des Geräts</value>
+  </data>
+  <data name="straightKey.sidetoneOnTheInterface" xml:space="preserve">
+    <value>Mithörton am Interface</value>
+  </data>
+  <data name="straightKey.sidetoneOnThisPc" xml:space="preserve">
+    <value>Mithörton auf diesem PC</value>
+  </data>
+  <data name="straightKey.sidetoneVolume" xml:space="preserve">
+    <value>Lautstärke des Mithörtons</value>
+  </data>
+  <data name="straightKey.speed" xml:space="preserve">
+    <value>Tempo</value>
+  </data>
+  <data name="straightKey.theKeyerRunsIn" xml:space="preserve">
+    <value>Der Keyer läuft im Tasten-Interface; diese Werte werden bei jeder Verbindung an es gesendet. Die Handtaste funktioniert parallel zum Paddle.</value>
+  </data>
+  <data name="straightKey.theKeyerRunsOnThisPc" xml:space="preserve">
+    <value>Der Keyer läuft auf diesem PC, mit der Tonhöhe des Geräts.</value>
+  </data>
+  <data name="straightKey.theRigsSecondUsb" xml:space="preserve">
+    <value>Der zweite USB-Port des Geräts („Standard COM Port“), nicht der von rigctld. Am Gerät CW SETTING → MODE CW → PC KEYING auf {0} stellen und RPTT SELECT dort auf OFF lassen. Eine Änderung entschärft.</value>
+  </data>
+  <data name="straightKey.timing" xml:space="preserve">
+    <value>Timing</value>
+  </data>
+  <data name="straightKey.waitingForTheKey" xml:space="preserve">
+    <value>Warten auf das Tasten-Interface…</value>
+  </data>
+  <data name="straightKey.waitingForTheRigs" xml:space="preserve">
+    <value>Warten auf das Tempo des Geräts…</value>
+  </data>
+  <data name="straightKey.wontKey" xml:space="preserve">
+    <value>Tastet nicht: {0}</value>
+  </data>
+  <data name="straightKey.wpmRig" xml:space="preserve">
+    <value>{0} WPM (Gerät {1})</value>
+  </data>
+  <data name="straightKeyController.disarmedKeyingSettingsChanged" xml:space="preserve">
+    <value>Entschärft: Tasteinstellungen geändert</value>
+  </data>
+  <data name="straightKeyController.isRigctldsPortPick" xml:space="preserve">
+    <value>{0} ist der Port von rigctld – den anderen USB-Port des Geräts wählen</value>
+  </data>
+  <data name="straightKeyController.pickTheKeyInterfaces" xml:space="preserve">
+    <value>Zuerst den Port des Tasten-Interface wählen</value>
+  </data>
+  <data name="straightKeyController.pickTheRigsKeying" xml:space="preserve">
+    <value>Zuerst den Tastport des Geräts wählen</value>
+  </data>
+  <data name="straightKeyController.rigNotConnected" xml:space="preserve">
+    <value>Gerät nicht verbunden</value>
+  </data>
+  <data name="straightKeyController.theKeyingPortCant" xml:space="preserve">
+    <value>Der Tastport darf nicht der Port des Tasten-Interface sein</value>
+  </data>
+  <data name="straightKeyController.transmittingIsInNot" xml:space="preserve">
+    <value>{0} (Sendeseite) ist in {1}, nicht in CW – PC KEYING tastet nur CW</value>
   </data>
   <data name="themePresets.auto" xml:space="preserve">
     <value>Automatisch</value>

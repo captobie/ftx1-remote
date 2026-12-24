@@ -192,6 +192,9 @@
   <data name="common.connect" xml:space="preserve">
     <value>Connecter</value>
   </data>
+  <data name="common.connected" xml:space="preserve">
+    <value>Connecté</value>
+  </data>
   <data name="common.copy" xml:space="preserve">
     <value>Copier</value>
   </data>
@@ -231,6 +234,9 @@
   <data name="common.new" xml:space="preserve">
     <value>Nouvelle</value>
   </data>
+  <data name="common.none" xml:space="preserve">
+    <value>Aucun</value>
+  </data>
   <data name="common.notConnected" xml:space="preserve">
     <value>Non connecté</value>
   </data>
@@ -242,6 +248,9 @@
   </data>
   <data name="common.phone" xml:space="preserve">
     <value>Phonie</value>
+  </data>
+  <data name="common.port" xml:space="preserve">
+    <value>Port</value>
   </data>
   <data name="common.recordings" xml:space="preserve">
     <value>Enregistrements</value>
@@ -284,6 +293,42 @@
   </data>
   <data name="common.xMinAgo" xml:space="preserve">
     <value>il y a {0} min</value>
+  </data>
+  <data name="cwKeyingDriver.keyingPortFailedReleasing" xml:space="preserve">
+    <value>Erreur du port de manipulation ({0}) : libération de la ligne</value>
+  </data>
+  <data name="cwKeyingDriver.keyingPortFailedStill.one" xml:space="preserve">
+    <value>Erreur du port de manipulation ({1}) : libération de la ligne toujours en cours, {0} essai</value>
+  </data>
+  <data name="cwKeyingDriver.keyingPortFailedStill.other" xml:space="preserve">
+    <value>Erreur du port de manipulation ({1}) : libération de la ligne toujours en cours, {0} essais</value>
+  </data>
+  <data name="cwKeyingDriver.keyingPortFailedThe" xml:space="preserve">
+    <value>Erreur du port de manipulation ({0}) ; la ligne a été libérée : réarmer pour manipuler à nouveau</value>
+  </data>
+  <data name="cwKeyingDriver.noKeyingPortSelected" xml:space="preserve">
+    <value>Aucun port de manipulation choisi</value>
+  </data>
+  <data name="cwKeyingDriver.rfFeedbackDetectedThe" xml:space="preserve">
+    <value>Retour RF détecté : l'entrée du manipulateur suivait les émissions du poste lui-même, la manipulation a donc été arrêtée et le manipulateur désarmé. Vérifier la ferrite du câble du manipulateur, puis réarmer.</value>
+  </data>
+  <data name="cwKeyingDriver.stillReleasingTheKeying" xml:space="preserve">
+    <value>Libération de la ligne de manipulation toujours en cours après une erreur du port : réessayer sous peu</value>
+  </data>
+  <data name="cwKeyingSafety.keyHeldTooLong" xml:space="preserve">
+    <value>Manipulateur enfoncé trop longtemps : le relâcher</value>
+  </data>
+  <data name="cwKeyingSafety.keyInterfaceNotConnected" xml:space="preserve">
+    <value>Interface du manipulateur non connectée</value>
+  </data>
+  <data name="cwKeyingSafety.keyInterfaceStoppedResponding" xml:space="preserve">
+    <value>L'interface du manipulateur ne répond plus</value>
+  </data>
+  <data name="cwKeyingSafety.keyingPortNotOpen" xml:space="preserve">
+    <value>Port de manipulation non ouvert</value>
+  </data>
+  <data name="cwKeyingSafety.notArmed" xml:space="preserve">
+    <value>Non armé</value>
   </data>
   <data name="cwLogPane.alreadyInWavelog" xml:space="preserve">
     <value>déjà dans Wavelog</value>
@@ -387,6 +432,12 @@
   <data name="cwLogPane.xWasAlreadyIn" xml:space="preserve">
     <value>{0} était déjà dans Wavelog</value>
   </data>
+  <data name="cwMidiKeySource.disconnected" xml:space="preserve">
+    <value>Manipulateur MIDI déconnecté</value>
+  </data>
+  <data name="cwMidiKeySource.notFound" xml:space="preserve">
+    <value>Manipulateur MIDI introuvable</value>
+  </data>
   <data name="cwNeuralDecoder.theNeuralDecodersModel" xml:space="preserve">
     <value>Le modèle du décodeur neuronal ne correspond pas à cette version de l'app (paramètres de caractéristiques différents).</value>
   </data>
@@ -398,6 +449,15 @@
   </data>
   <data name="cwReceiver.couldntReadXX" xml:space="preserve">
     <value>Impossible de lire « {0} » : {1}</value>
+  </data>
+  <data name="cwRemoteKeyingDriver.connectingToThePi" xml:space="preserve">
+    <value>Connexion au keyer du Pi…</value>
+  </data>
+  <data name="cwRemoteKeyingDriver.piKeyer" xml:space="preserve">
+    <value>Keyer du Pi : {0}</value>
+  </data>
+  <data name="cwRemoteKeyingDriver.piKeyerClosedThe" xml:space="preserve">
+    <value>Le keyer du Pi a fermé la connexion</value>
   </data>
   <data name="cwSender.breakInIsOff" xml:space="preserve">
     <value>le break-in est désactivé : le poste n'émet sa mémoire qu'avec BK-IN activé</value>
@@ -1218,6 +1278,9 @@
   <data name="mainWindow.couldntReachRigctldOn" xml:space="preserve">
     <value>impossible d'atteindre rigctld sur localhost:{0} ({1})</value>
   </data>
+  <data name="mainWindow.cwKeyHelp" xml:space="preserve">
+    <value>Manipuler le poste avec une interface de pioche ou de manipulateur</value>
+  </data>
   <data name="mainWindow.decodeAndSendRTTY" xml:space="preserve">
     <value>Décoder et envoyer RTTY, BPSK31 et BPSK63</value>
   </data>
@@ -1635,6 +1698,27 @@
   <data name="meterScale.standingWaveRatio" xml:space="preserve">
     <value>Rapport d'ondes stationnaires</value>
   </data>
+  <data name="modemLineCWKeyer.theLineStillReads" xml:space="preserve">
+    <value>{0} : la ligne est toujours lue comme manipulée après le relâchement</value>
+  </data>
+  <data name="posixSerialPort.cantConfigure" xml:space="preserve">
+    <value>Impossible de configurer {0} : {1}</value>
+  </data>
+  <data name="posixSerialPort.cantOpen" xml:space="preserve">
+    <value>Impossible d'ouvrir {0} : {1}</value>
+  </data>
+  <data name="posixSerialPort.cantSetRtsDtr" xml:space="preserve">
+    <value>Impossible de régler RTS/DTR sur {0} : {1}</value>
+  </data>
+  <data name="posixSerialPort.cantWriteTo" xml:space="preserve">
+    <value>Impossible d'écrire sur {0} : {1}</value>
+  </data>
+  <data name="posixSerialPort.isInUseBy" xml:space="preserve">
+    <value>{0} est utilisé par un autre programme</value>
+  </data>
+  <data name="posixSerialPort.portClosed" xml:space="preserve">
+    <value>Port fermé</value>
+  </data>
   <data name="privilegePresets.iTURegion1Allocation" xml:space="preserve">
     <value>Attribution de la Région 1 de l'UIT</value>
   </data>
@@ -1985,6 +2069,12 @@
   </data>
   <data name="scopeDisplay.waterfallAndOscilloscopeDisplay" xml:space="preserve">
     <value>Affichage cascade et oscilloscope</value>
+  </data>
+  <data name="serialCWKeySource.keyInterfaceDisconnected" xml:space="preserve">
+    <value>Interface du manipulateur déconnectée</value>
+  </data>
+  <data name="serialCWKeySource.noKeyInterfaceAnswering" xml:space="preserve">
+    <value>Aucune interface de manipulateur ne répond sur {0}</value>
   </data>
   <data name="settings.about" xml:space="preserve">
     <value>À propos</value>
@@ -2751,6 +2841,180 @@
   </data>
   <data name="sMeterStyle.unlighted" xml:space="preserve">
     <value>Non éclairé</value>
+  </data>
+  <data name="straightKey.armed" xml:space="preserve">
+    <value>Armé</value>
+  </data>
+  <data name="straightKey.closed" xml:space="preserve">
+    <value>Fermée</value>
+  </data>
+  <data name="straightKey.connectedTo" xml:space="preserve">
+    <value>Connecté : {0}</value>
+  </data>
+  <data name="straightKey.connectedV" xml:space="preserve">
+    <value>Connecté ({0} v{1})</value>
+  </data>
+  <data name="straightKey.device" xml:space="preserve">
+    <value>Appareil</value>
+  </data>
+  <data name="straightKey.deviceStatusReversedSidetoneOff" xml:space="preserve">
+    <value>Keyer {0} WPM · mode {1} · inversé · tonalité locale désactivée</value>
+  </data>
+  <data name="straightKey.deviceStatusReversedSidetoneOn" xml:space="preserve">
+    <value>Keyer {0} WPM · mode {1} · inversé · tonalité locale activée</value>
+  </data>
+  <data name="straightKey.deviceStatusSidetoneOff" xml:space="preserve">
+    <value>Keyer {0} WPM · mode {1} · tonalité locale désactivée</value>
+  </data>
+  <data name="straightKey.deviceStatusSidetoneOn" xml:space="preserve">
+    <value>Keyer {0} WPM · mode {1} · tonalité locale activée</value>
+  </data>
+  <data name="straightKey.followTheRigsKeyer" xml:space="preserve">
+    <value>Suivre la vitesse du keyer du poste</value>
+  </data>
+  <data name="straightKey.holdingTheLineUp" xml:space="preserve">
+    <value>Ligne maintenue relâchée : {0}</value>
+  </data>
+  <data name="straightKey.iambicMode" xml:space="preserve">
+    <value>Mode iambique</value>
+  </data>
+  <data name="straightKey.interfaceMidi" xml:space="preserve">
+    <value>MIDI (HaliKey)</value>
+  </data>
+  <data name="straightKey.interfaceSerial" xml:space="preserve">
+    <value>Série (Arduino)</value>
+  </data>
+  <data name="straightKey.interfaceType" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="straightKey.invertedPolarityLineCleared" xml:space="preserve">
+    <value>Polarité inversée (ligne désactivée = manipulateur enfoncé)</value>
+  </data>
+  <data name="straightKey.invertedUnpluggingOrThe" xml:space="preserve">
+    <value>Inversée : débrancher ou un arrêt inattendu de l'app laisse la ligne désactivée, ce qui fait émettre le poste.</value>
+  </data>
+  <data name="straightKey.key" xml:space="preserve">
+    <value>Manipulateur</value>
+  </data>
+  <data name="straightKey.keyInterface" xml:space="preserve">
+    <value>Interface du manipulateur</value>
+  </data>
+  <data name="straightKey.keyType" xml:space="preserve">
+    <value>Manipulateur branché</value>
+  </data>
+  <data name="straightKey.keyTypePaddle" xml:space="preserve">
+    <value>Manipulateur iambique</value>
+  </data>
+  <data name="straightKey.keyTypeStraight" xml:space="preserve">
+    <value>Pioche</value>
+  </data>
+  <data name="straightKey.keying" xml:space="preserve">
+    <value>Manipulation</value>
+  </data>
+  <data name="straightKey.keyingPort" xml:space="preserve">
+    <value>Port de manipulation</value>
+  </data>
+  <data name="straightKey.line" xml:space="preserve">
+    <value>Ligne</value>
+  </data>
+  <data name="straightKey.link" xml:space="preserve">
+    <value>Liaison</value>
+  </data>
+  <data name="straightKey.maxKeyDown" xml:space="preserve">
+    <value>Appui maximal</value>
+  </data>
+  <data name="straightKey.midiAutomatic" xml:space="preserve">
+    <value>Automatique (HaliKey)</value>
+  </data>
+  <data name="straightKey.midiDevice" xml:space="preserve">
+    <value>Périphérique MIDI</value>
+  </data>
+  <data name="straightKey.noPortSelected" xml:space="preserve">
+    <value>Aucun port choisi</value>
+  </data>
+  <data name="straightKey.paddleKeyer" xml:space="preserve">
+    <value>Keyer à paddle</value>
+  </data>
+  <data name="straightKey.piKeyer" xml:space="preserve">
+    <value>Keyer du Pi</value>
+  </data>
+  <data name="straightKey.piKeysUpAfter" xml:space="preserve">
+    <value>Le Pi relâche après un silence de</value>
+  </data>
+  <data name="straightKey.playoutDelay" xml:space="preserve">
+    <value>Délai de restitution</value>
+  </data>
+  <data name="straightKey.refreshTheMidiList" xml:space="preserve">
+    <value>Actualiser la liste MIDI</value>
+  </data>
+  <data name="straightKey.refreshThePortList" xml:space="preserve">
+    <value>Actualiser la liste des ports</value>
+  </data>
+  <data name="straightKey.remoteModeThePis" xml:space="preserve">
+    <value>Mode distant : le service ftx1-cwkey du Pi manipule le second port USB du poste et y restitue la temporisation. Sur le poste, régler CW SETTING → MODE CW → PC KEYING sur {0} et y laisser RPTT SELECT sur OFF. Les modifier désarme.</value>
+  </data>
+  <data name="straightKey.reversePaddleDitDah" xml:space="preserve">
+    <value>Inverser le paddle (point ↔ trait)</value>
+  </data>
+  <data name="straightKey.rigKeyingPort" xml:space="preserve">
+    <value>Port de manipulation du poste</value>
+  </data>
+  <data name="straightKey.sidetoneOnTheInterface" xml:space="preserve">
+    <value>Tonalité locale sur l'interface</value>
+  </data>
+  <data name="straightKey.sidetoneOnThisPc" xml:space="preserve">
+    <value>Retour audio sur ce PC</value>
+  </data>
+  <data name="straightKey.sidetoneVolume" xml:space="preserve">
+    <value>Volume du retour audio</value>
+  </data>
+  <data name="straightKey.speed" xml:space="preserve">
+    <value>Vitesse</value>
+  </data>
+  <data name="straightKey.theKeyerRunsIn" xml:space="preserve">
+    <value>Le keyer tourne dans l'interface du manipulateur ; ces valeurs lui sont envoyées à chaque connexion. Le manipulateur droit fonctionne avec le paddle.</value>
+  </data>
+  <data name="straightKey.theKeyerRunsOnThisPc" xml:space="preserve">
+    <value>Le keyer tourne sur ce PC, à la tonalité CW du poste.</value>
+  </data>
+  <data name="straightKey.theRigsSecondUsb" xml:space="preserve">
+    <value>Le second port USB du poste (« Standard COM Port »), pas celui de rigctld. Sur le poste, régler CW SETTING → MODE CW → PC KEYING sur {0} et y laisser RPTT SELECT sur OFF. Les modifier désarme.</value>
+  </data>
+  <data name="straightKey.timing" xml:space="preserve">
+    <value>Temporisation</value>
+  </data>
+  <data name="straightKey.waitingForTheKey" xml:space="preserve">
+    <value>En attente de l'interface du manipulateur…</value>
+  </data>
+  <data name="straightKey.waitingForTheRigs" xml:space="preserve">
+    <value>En attente de la vitesse du poste…</value>
+  </data>
+  <data name="straightKey.wontKey" xml:space="preserve">
+    <value>Pas de manipulation : {0}</value>
+  </data>
+  <data name="straightKey.wpmRig" xml:space="preserve">
+    <value>{0} WPM (poste {1})</value>
+  </data>
+  <data name="straightKeyController.disarmedKeyingSettingsChanged" xml:space="preserve">
+    <value>Désarmé : réglages de manipulation modifiés</value>
+  </data>
+  <data name="straightKeyController.isRigctldsPortPick" xml:space="preserve">
+    <value>{0} est le port de rigctld : choisir l'autre port USB du poste</value>
+  </data>
+  <data name="straightKeyController.pickTheKeyInterfaces" xml:space="preserve">
+    <value>Choisir d'abord le port de l'interface du manipulateur</value>
+  </data>
+  <data name="straightKeyController.pickTheRigsKeying" xml:space="preserve">
+    <value>Choisir d'abord le port de manipulation du poste</value>
+  </data>
+  <data name="straightKeyController.rigNotConnected" xml:space="preserve">
+    <value>Poste non connecté</value>
+  </data>
+  <data name="straightKeyController.theKeyingPortCant" xml:space="preserve">
+    <value>Le port de manipulation ne peut pas être celui de l'interface du manipulateur</value>
+  </data>
+  <data name="straightKeyController.transmittingIsInNot" xml:space="preserve">
+    <value>{0} (en émission) est en {1}, pas en CW : PC KEYING ne manipule qu'en CW</value>
   </data>
   <data name="themePresets.auto" xml:space="preserve">
     <value>Automatique</value>

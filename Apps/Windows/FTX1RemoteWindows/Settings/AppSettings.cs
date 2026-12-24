@@ -60,6 +60,7 @@ public static class AppSettings
         public string ComPort { get; set; } = "";
         public int BaudRate { get; set; } = 38400;
         public bool AudioEnabled { get; set; } = true;
+        public CwKeyData CwKey { get; set; } = new();
         public int FrequencyStepHz { get; set; } = 1_000;
         public bool TransmitEnabled { get; set; } = true;
         /// PrivilegeChoice's stored form; off unless chosen.
@@ -1209,6 +1210,41 @@ public static class AppSettings
     public static DigiData Digi => _cache.Digi;
 
     public static void SaveDigi() => Save();
+
+    /// Tools → CW Key's settings (the Mac's cw.straightKey.* keys). Mutate
+    /// the returned object, then call <see cref="SaveCwKey"/>. Armed is
+    /// deliberately not stored — it's off at every launch.
+    public static CwKeyData CwKey => _cache.CwKey;
+
+    public static void SaveCwKey() => Save();
+
+    public sealed class CwKeyData
+    {
+        /// The Arduino key interface's COM port; empty = not set.
+        public string InterfacePort { get; set; } = "";
+        /// The rig's second USB port (the CP210x Standard COM port); never
+        /// the CAT port rigctld uses.
+        public string KeyingPort { get; set; } = "";
+        public Services.CwKey.CwKeyingLine KeyingLine { get; set; } = Services.CwKey.CwKeyingLine.Rts;
+        /// Line cleared = key down. Off by default (see ModemLineCwKeyer).
+        public bool InvertedPolarity { get; set; }
+        /// Local and Remote keep their own delay: Remote needs room for
+        /// Tailscale's jitter.
+        public int PlayoutDelayMs { get; set; } = 150;
+        public int RemotePlayoutDelayMs { get; set; } = 300;
+        public int RemoteHeartbeatTimeoutMs { get; set; } = 1000;
+        public int MaxKeyDownSeconds { get; set; } = 5;
+        public int KeyerWpm { get; set; } = 20;
+        public bool KeyerFollowsRig { get; set; }
+        public bool IambicModeB { get; set; } = true;
+        public bool PaddleReversed { get; set; }
+        public bool SidetoneOn { get; set; } = true;
+        public bool UseMidi { get; set; }
+        /// A MIDI input's name; empty = the first HaliKey found.
+        public string MidiDevice { get; set; } = "";
+        public Services.CwKey.CwKeyType KeyType { get; set; } = Services.CwKey.CwKeyType.Paddle;
+        public double SidetoneLevel { get; set; } = 0.25;
+    }
 
     /// The FT8/FT4 windows' settings. Mutate the returned object, then call
     /// <see cref="SaveFt8"/>.

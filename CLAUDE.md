@@ -1555,7 +1555,13 @@ the one driver; changing type, device or key type disarms. `CWSidetone` is
 a gated oscillator on Settings → Audio's output at the rig's CW pitch.
 Settings `cw.straightKey.inputKind`/`midiDevice` (empty = first "HaliKey")/
 `keyType`/`sidetoneLevel`. Not yet: a real unit (note numbers, its own
-debounce, sidetone latency), the Serial version, Windows.
+debounce, sidetone latency), the Serial version.
+
+**Windows port (2026-12-24; unit-tested and built, then straight key and
+paddle on the serial interface tested by the user the same day, working;
+MIDI not tried)**: both sections above, as the **CW Key**
+button; `Services/CwKey/` (Swift stays the source of truth). See
+`Apps/Windows/README.md`'s "CW Key window".
 
 ## Themes (Mac, 2026-10-26; unit-tested, then tested by the user the same day)
 
