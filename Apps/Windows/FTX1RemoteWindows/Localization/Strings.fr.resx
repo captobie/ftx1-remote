@@ -1194,6 +1194,15 @@
   <data name="localAudioCapture.xXHzMono" xml:space="preserve">
     <value>{0}, {1} Hz : mono, donc pas d'audio Sub (régler le périphérique sur 2 canaux dans les paramètres Son de Windows)</value>
   </data>
+  <data name="localSdr.display.label" xml:space="preserve">
+    <value>Affichage</value>
+  </data>
+  <data name="localSdr.display.scope" xml:space="preserve">
+    <value>Scope</value>
+  </data>
+  <data name="localSdr.display.scopeBoth" xml:space="preserve">
+    <value>Scope + Plat</value>
+  </data>
   <data name="localSdr.pauseWaterfallOnTx" xml:space="preserve">
     <value>Figer le waterfall en TX</value>
   </data>
@@ -3497,13 +3506,13 @@
     <value>{0} · {1}</value>
   </data>
   <data name="localSdr.display.both" xml:space="preserve">
-    <value>Les deux</value>
+    <value>3D + Plat</value>
   </data>
   <data name="localSdr.display.flat" xml:space="preserve">
     <value>Plat</value>
   </data>
   <data name="localSdr.display.help" xml:space="preserve">
-    <value>Cascade plate, panadapter 3D ou les deux (3D en haut ; faire glisser la barre entre les deux pour répartir la hauteur)</value>
+    <value>Cascade plate, scope de spectre ou panadapter 3D ; avec « + », au-dessus de la cascade (faire glisser la barre pour répartir la hauteur)</value>
   </data>
   <data name="localSdr.dxLabels.toggle" xml:space="preserve">
     <value>Étiquettes DX</value>

@@ -82,13 +82,24 @@ public enum Panadapter3DSettings {
     public static let fractionKey = "localSDR.panadapter.fraction"
 }
 
-/// Flat waterfall, 3D panadapter, or both (3D on top).
+/// What the SDR view shows: the flat waterfall, the 3D panadapter or the
+/// spectrum scope, or one of the last two above the waterfall.
 public enum LocalSDRDisplayMode: String, CaseIterable, Identifiable, Sendable {
-    case waterfall, panadapter, both
+    case waterfall, panadapter, both, scope, scopeBoth
     public var id: String { rawValue }
 
-    var showsPanadapter: Bool { self != .waterfall }
-    var showsWaterfall: Bool { self != .panadapter }
+    enum Top { case panadapter, scope }
+
+    /// The upper view, nil for the waterfall alone.
+    var top: Top? {
+        switch self {
+        case .waterfall: nil
+        case .panadapter, .both: .panadapter
+        case .scope, .scopeBoth: .scope
+        }
+    }
+
+    var showsWaterfall: Bool { self != .panadapter && self != .scope }
 }
 
 // MARK: - Metal
@@ -436,7 +447,7 @@ struct LocalSDRPanadapterPassband: View {
     }
 }
 
-/// The Flat / 3D / Both picker and the 3D view's shape (a popover).
+/// The display picker (a menu) and the 3D view's shape (a popover).
 struct LocalSDRDisplayControls: View {
     @AppStorage(Panadapter3DSettings.displayKey) private var display = LocalSDRDisplayMode.both.rawValue
     @AppStorage(Panadapter3DSettings.depthKey) private var depth = Double(Panadapter3DProjection.standard.depth)
@@ -449,18 +460,21 @@ struct LocalSDRDisplayControls: View {
         HStack(spacing: 6) {
             Picker(selection: $display) {
                 Text("localSDR.display.flat", bundle: .module).tag(LocalSDRDisplayMode.waterfall.rawValue)
+                Text("localSDR.display.scope", bundle: .module).tag(LocalSDRDisplayMode.scope.rawValue)
+                Text("localSDR.display.scopeBoth", bundle: .module).tag(LocalSDRDisplayMode.scopeBoth.rawValue)
                 Text(verbatim: "3D").tag(LocalSDRDisplayMode.panadapter.rawValue)
                 Text("localSDR.display.both", bundle: .module).tag(LocalSDRDisplayMode.both.rawValue)
             } label: {
                 Text("localSDR.display.label", bundle: .module)
             }
-            .pickerStyle(.segmented)
+            .pickerStyle(.menu)
             .labelsHidden()
             .fixedSize()
             .help(Text("localSDR.display.help", bundle: .module))
             Button { showsSettings.toggle() } label: { Image(systemName: "slider.horizontal.3") }
                 .buttonStyle(ThemedButtonStyle())
-                .disabled(display == LocalSDRDisplayMode.waterfall.rawValue)
+                .disabled(LocalSDRDisplayMode(rawValue: display)?.top == .scope
+                    || display == LocalSDRDisplayMode.waterfall.rawValue)
                 .help(Text("localSDR.panadapter.settings", bundle: .module))
                 .popover(isPresented: $showsSettings) { settings }
         }

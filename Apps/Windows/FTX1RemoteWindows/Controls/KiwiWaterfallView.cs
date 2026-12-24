@@ -18,7 +18,8 @@ namespace FTX1RemoteWindows.Controls;
 
 /// The SDR window's Kiwi waterfall — the Mac's LocalSDRWaterfallView: the
 /// KiwiSDR's rows as a flat waterfall (LocalSdrModel.Bitmap), a 3D panadapter
-/// (KiwiPanadapterView) or both with a draggable bar between, a frequency scale, the passband as a
+/// (KiwiPanadapterView) or a spectrum scope (KiwiScopeView), alone or above the
+/// waterfall with a draggable bar between, a frequency scale, the passband as a
 /// translucent band with the dial line, and the mouse — click to tune, drag to
 /// pan, scroll wheel to tune in the mode's steps; dragging the passband's
 /// edges sets its width, dragging its middle tunes.
@@ -77,6 +78,22 @@ public sealed class KiwiWaterfallView : UserControl
     // The 3D panadapter above the flat waterfall, and the bar between them.
     private readonly KiwiPanadapterView _panadapter;
     private readonly CursorGrid _panadapterSurface = new() { Background = new SolidColorBrush(Colors.Black) };
+    // The spectrum scope, in the 3D view's place, with its own layers.
+    private readonly CursorGrid _scopeSurface = new() { Background = new SolidColorBrush(Color.FromArgb(255, 5, 10, 23)) };
+    private readonly KiwiScopeView _scope;
+    private readonly Canvas _scopeSpotTicks = new() { IsHitTestVisible = false };
+    private readonly Canvas _scopePassbandLayer = new() { IsHitTestVisible = false };
+    private readonly Canvas _scopeTransmitLayer = new() { IsHitTestVisible = false };
+    private readonly TextBlock _scopePlaceholder = new()
+    {
+        TextWrapping = TextWrapping.Wrap,
+        TextAlignment = TextAlignment.Center,
+        HorizontalAlignment = HorizontalAlignment.Center,
+        VerticalAlignment = VerticalAlignment.Center,
+        Foreground = new SolidColorBrush(Color.FromArgb(180, 255, 255, 255)),
+        Margin = new Thickness(16),
+        IsHitTestVisible = false,
+    };
     private readonly CursorGrid _divider = new() { Background = new SolidColorBrush(Colors.Black) };
     private readonly Grid _pictures = new();
     private readonly RowDefinition _panadapterRow = new();
@@ -100,6 +117,7 @@ public sealed class KiwiWaterfallView : UserControl
         _model = model;
         _image.RenderTransform = _imageShift;
         _panadapter = new KiwiPanadapterView(model);
+        _scope = new KiwiScopeView(model);
         _surface.Children.Add(_image);
         _surface.Children.Add(_spotTicks);
         _surface.Children.Add(_passbandLayer);
@@ -129,6 +147,9 @@ public sealed class KiwiWaterfallView : UserControl
 
         _surface.SizeChanged += (_, _) => Redraw();
         _panadapterSurface.SizeChanged += (_, _) => Redraw();
+        _scopeSurface.SizeChanged += (_, _) => Redraw();
+        AttachPointer(_scopeSurface);
+        ToolTipService.SetToolTip(_scopeSurface, Loc.S("localSdr.waterfall.help"));
         AttachPointer(_surface);
         AttachPointer(_panadapterSurface);
         ToolTipService.SetToolTip(_surface, Loc.S("localSdr.waterfall.help"));
@@ -153,6 +174,13 @@ public sealed class KiwiWaterfallView : UserControl
         _panadapterSurface.Children.Add(_panadapter);
         ClipTo(_panadapterSurface);
         _pictures.Children.Add(_panadapterSurface);
+        _scopeSurface.Children.Add(_scope);
+        _scopeSurface.Children.Add(_scopeSpotTicks);
+        _scopeSurface.Children.Add(_scopePassbandLayer);
+        _scopeSurface.Children.Add(_scopeTransmitLayer);
+        _scopeSurface.Children.Add(_scopePlaceholder);
+        ClipTo(_scopeSurface);
+        _pictures.Children.Add(_scopeSurface);
         _divider.Children.Add(new Rectangle
         {
             Width = 40,
@@ -180,19 +208,22 @@ public sealed class KiwiWaterfallView : UserControl
         _pictures.Children.Add(_surface);
     }
 
-    /// Flat / 3D / Both, the split or the 3D view's shape changed.
+    /// The display mode, the split or the 3D view's shape changed.
     public void ApplyDisplaySettings()
     {
         var settings = AppSettings.LocalSdr;
         var mode = settings.Display;
-        var panadapter = mode != KiwiDisplayMode.Waterfall;
-        var waterfall = mode != KiwiDisplayMode.Panadapter;
-        var both = panadapter && waterfall;
+        var panadapter = mode is KiwiDisplayMode.Panadapter or KiwiDisplayMode.Both;
+        var scope = mode is KiwiDisplayMode.Scope or KiwiDisplayMode.ScopeBoth;
+        var waterfall = mode is not (KiwiDisplayMode.Panadapter or KiwiDisplayMode.Scope);
+        var top = panadapter || scope;
+        var both = top && waterfall;
         var share = Math.Clamp(settings.PanadapterFraction, 0.15, 0.85);
-        _panadapterRow.Height = panadapter ? new GridLength(both ? share : 1, GridUnitType.Star) : new GridLength(0);
+        _panadapterRow.Height = top ? new GridLength(both ? share : 1, GridUnitType.Star) : new GridLength(0);
         _dividerRow.Height = new GridLength(both ? DividerHeight : 0);
         _waterfallRow.Height = waterfall ? new GridLength(both ? 1 - share : 1, GridUnitType.Star) : new GridLength(0);
         _panadapterSurface.Visibility = panadapter ? Visibility.Visible : Visibility.Collapsed;
+        _scopeSurface.Visibility = scope ? Visibility.Visible : Visibility.Collapsed;
         _divider.Visibility = both ? Visibility.Visible : Visibility.Collapsed;
         _surface.Visibility = waterfall ? Visibility.Visible : Visibility.Collapsed;
         _panadapter.Shape = new KiwiPanadapterProjection(
@@ -280,6 +311,7 @@ public sealed class KiwiWaterfallView : UserControl
         _writeable.Invalidate();
         PlaceImage();
         DrawPanadapter();
+        DrawScope();
         // The newest row's position can differ from the requested view.
         if (_drawn is null || DisplayFrame() is not { } frame || frame.Start != _drawn.Value.Start || frame.Zoom != _drawn.Value.Zoom)
         {
@@ -327,6 +359,14 @@ public sealed class KiwiWaterfallView : UserControl
         }
     }
 
+    private void DrawScope()
+    {
+        if (_scopeSurface.Visibility == Visibility.Visible)
+        {
+            _scope.Draw(DisplayFrame(), _scopeSurface.ActualWidth, _scopeSurface.ActualHeight);
+        }
+    }
+
     // MARK: Layers
 
     private void Redraw()
@@ -335,17 +375,22 @@ public sealed class KiwiWaterfallView : UserControl
         var hasPicture = _model.PicturePosition is not null && _model.Bitmap is not null;
         _image.Visibility = hasPicture ? Visibility.Visible : Visibility.Collapsed;
         _placeholder.Visibility = hasPicture ? Visibility.Collapsed : Visibility.Visible;
+        _scopePlaceholder.Visibility = _placeholder.Visibility;
         if (!hasPicture)
         {
             _placeholder.Text = PlaceholderText();
+            _scopePlaceholder.Text = _placeholder.Text;
         }
         PlaceImage();
         DrawPanadapter();
+        DrawScope();
         if (width <= 0 || !hasPicture || DisplayFrame() is not { } frame)
         {
             _panadapter.ShowPlaceholder(PlaceholderText());
             _passbandLayer.Children.Clear();
+            _scopePassbandLayer.Children.Clear();
             _transmitLayer.Children.Clear();
+            _scopeTransmitLayer.Children.Clear();
             _transmitDrawn = null;
             _scale.Children.Clear();
             _bandBar.Clear();
@@ -363,14 +408,15 @@ public sealed class KiwiWaterfallView : UserControl
         _panadapter.ShowPlaceholder(null);
         // The 3D view's own passband, whose height can change without ours.
         _panadapter.DrawPassband(Fraction(band.Low, frame), Fraction(band.High, frame), Fraction(_model.FrequencyHz, frame));
-        var key = (frame.Start, frame.Zoom, width, _surface.ActualHeight, _model.FrequencyHz, _model.Passband.Low, _model.Passband.High);
+        var key = (frame.Start, frame.Zoom, width, _surface.ActualHeight + _scopeSurface.ActualHeight * 10_000, _model.FrequencyHz, _model.Passband.Low, _model.Passband.High);
         var shown = _drawn;
         if (shown is { } previous && previous == key)
         {
             return;
         }
         _drawn = key;
-        DrawPassband(frame, band, width);
+        DrawPassband(_passbandLayer, _surface.ActualHeight, frame, band, width);
+        DrawPassband(_scopePassbandLayer, _scopeSurface.ActualHeight, frame, band, width);
         DrawScale(frame, width);
     }
 
@@ -499,6 +545,7 @@ public sealed class KiwiWaterfallView : UserControl
         _spotRow.Height = new GridLength(on ? DxSpotLayout.Height : 0);
         _spotStrip.Children.Clear();
         _spotTicks.Children.Clear();
+        _scopeSpotTicks.Children.Clear();
         if (!on || frame is not { } f || width <= 0)
         {
             return;
@@ -512,6 +559,7 @@ public sealed class KiwiWaterfallView : UserControl
         var stemBrush = new SolidColorBrush(Color.FromArgb(180, 0, 200, 230));
         var tickBrush = new SolidColorBrush(Color.FromArgb(75, 0, 200, 230));
         var height = _surface.ActualHeight;
+        var scopeHeight = _scopeSurface.ActualHeight;
         var now = DateTime.UtcNow;
         foreach (var tag in tags)
         {
@@ -522,6 +570,13 @@ public sealed class KiwiWaterfallView : UserControl
                 Canvas.SetLeft(dash, tag.X);
                 Canvas.SetTop(dash, y);
                 _spotTicks.Children.Add(dash);
+            }
+            for (var y = 0.0; y < scopeHeight; y += 7)
+            {
+                var dash = new Rectangle { Width = 1, Height = 3, Fill = tickBrush };
+                Canvas.SetLeft(dash, tag.X);
+                Canvas.SetTop(dash, y);
+                _scopeSpotTicks.Children.Add(dash);
             }
             var top = tag.Box is { } b ? b.Y + b.Height : DxSpotLayout.Height - 6;
             var stem = new Rectangle { Width = 1, Height = Math.Max(DxSpotLayout.Height - top, 1), Fill = stemBrush };
@@ -623,10 +678,10 @@ public sealed class KiwiWaterfallView : UserControl
     private double HzAt(double x, LocalSdrModel.WaterfallView frame, double width) =>
         _model.Geometry.HzAtColumn(x / width * _model.Geometry.FftSize, frame.Start, frame.Zoom);
 
-    private void DrawPassband(LocalSdrModel.WaterfallView frame, (double Low, double High) band, double width)
+    private void DrawPassband(Canvas layer, double height, LocalSdrModel.WaterfallView frame,
+                              (double Low, double High) band, double width)
     {
-        _passbandLayer.Children.Clear();
-        var height = _surface.ActualHeight;
+        layer.Children.Clear();
         var a = X(band.Low, frame, width);
         var b = X(band.High, frame, width);
         var left = Math.Min(a, b);
@@ -639,21 +694,21 @@ public sealed class KiwiWaterfallView : UserControl
             Fill = new SolidColorBrush(Color.FromArgb(46, 255, 214, 10)),
         };
         Canvas.SetLeft(fill, left);
-        _passbandLayer.Children.Add(fill);
+        layer.Children.Add(fill);
         foreach (var edge in new[] { left, right })
         {
             var line = new Rectangle { Width = 1, Height = height, Fill = new SolidColorBrush(Color.FromArgb(140, 255, 214, 10)) };
             Canvas.SetLeft(line, edge);
-            _passbandLayer.Children.Add(line);
+            layer.Children.Add(line);
             // A tab at the top to show the edge can be held.
             var tab = new Rectangle { Width = 3, Height = 12, Fill = new SolidColorBrush(Color.FromArgb(230, 255, 214, 10)) };
             Canvas.SetLeft(tab, edge - 1.5);
-            _passbandLayer.Children.Add(tab);
+            layer.Children.Add(tab);
         }
         var dial = X(_model.FrequencyHz, frame, width);
         var dialLine = new Rectangle { Width = 1.5, Height = height, Fill = new SolidColorBrush(yellow) };
         Canvas.SetLeft(dialLine, dial - 0.75);
-        _passbandLayer.Children.Add(dialLine);
+        layer.Children.Add(dialLine);
     }
 
     /// The Integrated View's transmit frequency and whether the rig is keyed;
@@ -674,21 +729,27 @@ public sealed class KiwiWaterfallView : UserControl
 
     private void DrawTransmitMarker(LocalSdrModel.WaterfallView frame, double width)
     {
-        var height = _surface.ActualHeight;
         if (_transmitHz is not { } hz || hz <= 0)
         {
             _transmitLayer.Children.Clear();
+            _scopeTransmitLayer.Children.Clear();
             _transmitDrawn = null;
             return;
         }
-        var key = (frame.Start, frame.Zoom, width, height, hz, _transmitting);
+        var key = (frame.Start, frame.Zoom, width, _surface.ActualHeight + _scopeSurface.ActualHeight * 10_000, hz, _transmitting);
         if (_transmitDrawn == key)
         {
             return;
         }
         _transmitDrawn = key;
-        _transmitLayer.Children.Clear();
         var x = X(hz, frame, width);
+        DrawTransmitLine(_transmitLayer, _surface.ActualHeight, x, width);
+        DrawTransmitLine(_scopeTransmitLayer, _scopeSurface.ActualHeight, x, width);
+    }
+
+    private void DrawTransmitLine(Canvas layer, double height, double x, double width)
+    {
+        layer.Children.Clear();
         if (x < -20 || x > width + 20)
         {
             return;
@@ -699,7 +760,7 @@ public sealed class KiwiWaterfallView : UserControl
         {
             line.StrokeDashArray = [4, 3];
         }
-        _transmitLayer.Children.Add(line);
+        layer.Children.Add(line);
         var tab = new Border
         {
             Background = red,
@@ -709,7 +770,7 @@ public sealed class KiwiWaterfallView : UserControl
         };
         Canvas.SetLeft(tab, x - 10);
         Canvas.SetTop(tab, 14);
-        _transmitLayer.Children.Add(tab);
+        layer.Children.Add(tab);
     }
 
     private void DrawScale(LocalSdrModel.WaterfallView frame, double width)

@@ -4,7 +4,7 @@ namespace FTX1RemoteWindows.Services;
 
 /// Flat waterfall, 3D panadapter, or both (3D on top). Port of
 /// LocalSDRDisplayMode.
-public enum KiwiDisplayMode { Waterfall, Panadapter, Both }
+public enum KiwiDisplayMode { Waterfall, Panadapter, Both, Scope, ScopeBoth }
 
 /// How the 3D panadapter is laid out — the Mac's Panadapter3DProjection
 /// (Sources/FTX1Core/UI/LocalSDRPanadapter3D.swift, the source of truth): the

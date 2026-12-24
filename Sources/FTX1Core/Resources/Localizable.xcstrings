@@ -5921,31 +5921,31 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Beides"
+            "value" : "3D + Flach"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Both"
+            "value" : "3D + Flat"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ambas"
+            "value" : "3D + Plana"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les deux"
+            "value" : "3D + Plat"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entrambe"
+            "value" : "3D + Piatta"
           }
         }
       }
@@ -5991,31 +5991,31 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flacher Wasserfall, 3D-Panadapter oder beides (3D oben; den Balken dazwischen ziehen, um die Höhe aufzuteilen)"
+            "value" : "Flacher Wasserfall, Spektrum-Scope oder 3D-Panadapter; mit „+“ über dem Wasserfall (den Balken dazwischen ziehen, um die Höhe aufzuteilen)"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flat waterfall, 3D panadapter, or both (3D on top; drag the bar between them to share the height)"
+            "value" : "Flat waterfall, spectrum scope or 3D panadapter; with “+”, shown above the waterfall (drag the bar between to share the height)"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cascada plana, panadaptador 3D o ambos (3D arriba; arrastrar la barra entre ellos para repartir la altura)"
+            "value" : "Cascada plana, scope de espectro o panadaptador 3D; con «+», encima de la cascada (arrastrar la barra intermedia para repartir la altura)"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cascade plate, panadapter 3D ou les deux (3D en haut ; faire glisser la barre entre les deux pour répartir la hauteur)"
+            "value" : "Cascade plate, scope de spectre ou panadapter 3D ; avec « + », au-dessus de la cascade (faire glisser la barre pour répartir la hauteur)"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cascata piatta, panadapter 3D o entrambi (3D sopra; trascinare la barra tra i due per ripartire l'altezza)"
+            "value" : "Cascata piatta, scope di spettro o panadattatore 3D; con «+», sopra la cascata (trascinare la barra per ripartire l’altezza)"
           }
         }
       }
@@ -6051,6 +6051,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Visualizzazione"
+          }
+        }
+      }
+    },
+    "localSDR.display.scope" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scope"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scope"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scope"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scope"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scope"
+          }
+        }
+      }
+    },
+    "localSDR.display.scopeBoth" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scope + Flach"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scope + Flat"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scope + Plana"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scope + Plat"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scope + Piatta"
           }
         }
       }

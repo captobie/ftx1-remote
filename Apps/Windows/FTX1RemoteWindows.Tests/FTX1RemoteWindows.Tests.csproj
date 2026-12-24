@@ -83,6 +83,7 @@
     <Compile Include="..\FTX1RemoteWindows\Services\RtlSdr\RtlSdrSession.cs" Link="Linked\RtlSdrSession.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiWaterfall.cs" Link="Linked\KiwiWaterfall.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiPanadapter.cs" Link="Linked\KiwiPanadapter.cs" />
+    <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiScope.cs" Link="Linked\KiwiScope.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiClients.cs" Link="Linked\KiwiClients.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiDxLabels.cs" Link="Linked\KiwiDxLabels.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiRecordingSplit.cs" Link="Linked\KiwiRecordingSplit.cs" />

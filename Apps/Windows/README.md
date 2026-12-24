@@ -3167,3 +3167,15 @@ all 764 tests pass. Checked in the running app against the user's Kiwi, rig disc
 Not tried (they need real mouse input, which the test couldn't send): the hover detail,
 covered labels in the tooltip and right-click menu, clicking a label to tune, and panning
 by dragging.
+
+## Spectrum scope in the SDR window (2026-12-24; written on the Mac, not yet built or run)
+
+The Mac's scope (CLAUDE.md, "Spectrum scope in the SDR view"):
+`Services/Kiwi/KiwiScope.cs` (scale and trace, `KiwiScopeTests`),
+`Controls/KiwiScopeView.cs`, and `KiwiDisplayControls` is now a drop-down
+(Flat / Scope / Scope + Flat / 3D / 3D + Flat). The trace stays live while
+the waterfall pauses on transmit.
+
+To check on the PC: build and tests; each of the five modes; the divider;
+click, drag and wheel on the scope; TX marker in the Integrated View;
+transmit with Pause waterfall on TX on.

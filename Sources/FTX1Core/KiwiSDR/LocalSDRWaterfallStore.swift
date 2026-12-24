@@ -34,6 +34,8 @@ public final class LocalSDRWaterfallStore: ObservableObject {
     /// row. nil without a picture.
     public let position = LocalSDRWaterfallPosition()
     public private(set) var geometry = KiwiWaterfallGeometry()
+    /// The newest row as a spectrum scope trace.
+    public let scope = LocalSDRScopeStore()
 
     public static let historyRows = 300
 
@@ -62,6 +64,7 @@ public final class LocalSDRWaterfallStore: ObservableObject {
         autoRange.reset()
         picture = nil
         position.set(nil)
+        scope.reset()
     }
 
     public func reset() {
@@ -73,9 +76,12 @@ public final class LocalSDRWaterfallStore: ObservableObject {
         autoRange.reset()
         picture = nil
         position.set(nil)
+        scope.reset()
     }
 
-    public func add(_ row: KiwiWaterfallFrame) {
+    /// `holdsHistory`: the waterfall (and the 3D view) take no new row —
+    /// they still follow a pan or zoom — while the scope stays live.
+    public func add(_ row: KiwiWaterfallFrame, holdsHistory: Bool = false) {
         guard let bitmap, row.bins.count == geometry.fftSize, row.zoom <= geometry.zoomMax else { return }
         let rowPosition = (xBin: row.xBin, zoom: row.zoom)
         switch KiwiWaterfallPlacement.place(row: rowPosition, anchor: anchor, geometry: geometry) {
@@ -92,13 +98,23 @@ public final class LocalSDRWaterfallStore: ObservableObject {
             }
         }
         anchor = rowPosition
-        if autoRange.add(row.bins, cal: cal) {
+        // Not while held: our own transmission would rescale everything.
+        if !holdsHistory || !autoRange.isSettled, autoRange.add(row.bins, cal: cal) {
             let steps = autoRange.paletteSteps(cal: cal)
             paletteSteps = steps
             colors = steps.map { WaterfallPalette.lut[Int($0)] }
         }
-        bitmap.append(row.bins, colors: colors)
-        levels?.append(row.bins)
+        if autoRange.isSettled {
+            scope.scale.set(LocalSDRScopeRange(floorDBm: autoRange.floorDBm, ceilingDBm: autoRange.ceilingDBm))
+        }
+        // Before the position, which lays the scope out.
+        scope.add(row.bins, start: row.xBin, zoom: row.zoom, cal: cal)
+        if !holdsHistory {
+            bitmap.append(row.bins, colors: colors)
+            levels?.append(row.bins)
+        } else if let picture, picture.start == row.xBin, picture.zoom == row.zoom {
+            return
+        }
         if let image = bitmap.makeImage() {
             picture = Picture(image: image, start: row.xBin, zoom: row.zoom)
             position.set(LocalSDRModel.WaterfallView(start: row.xBin, zoom: row.zoom))

@@ -4149,6 +4149,19 @@ Windows: `Services/Kiwi/KiwiDxLabels.cs`; on screen there the tooltip,
 right-click menu, click-to-tune and drag-panning weren't tried (see
 `Apps/Windows/README.md`'s "KiwiSDR DX labels").
 
+## Spectrum scope in the SDR view (all apps but iPhone, 2026-12-24; unit-tested, Mac/iPad/iPhone built, seen in the Debug Mac app against the user's Kiwi — transmit not tried, iPad not seen on screen, Windows not built)
+
+User request (the trace at the top of AetherSDR's panadapter). The display
+picker under the native SDR waterfall is now a drop-down: Flat / Scope /
+Scope + Flat / 3D / 3D + Flat (`localSDR.display`; default still 3D + Flat,
+`both`). `UI/LocalSDRScope.swift`: a smoothed line with a gradient fill over
+a dB grid, on the waterfall's colour range in 5 dB steps; passband, TX
+marker, spot ticks and pointer handling as the flat view's. **It stays live
+during transmit**: `LocalSDRWaterfallStore.add(holdsHistory:)` keeps the
+waterfall and 3D rows (still following a pan or zoom) while the trace
+updates; the colour range is frozen so our own signal doesn't rescale it.
+Windows: `Services/Kiwi/KiwiScope.cs`, `Controls/KiwiScopeView.cs`.
+
 ## TXW (MENU grid SSB 21, 2026-11-27; enabled — "TS" was wired and rig-confirmed 2026-08-29 but shown disabled; now a toggle on Mac/iPad (both routes, Pi direct reads it with the menu settings) and Windows (grid toggle, SSB-page read, hub push + dispatch through MenuGrid). Not re-tested on the rig; Windows not built.)
 
 ## Clarifier (CLAR, all apps, 2026-11-28; unit-tested, MAIN's CAT behavior probed on the rig, then tested by the user on the Mac and on Windows the same day, receive and keyed, working)

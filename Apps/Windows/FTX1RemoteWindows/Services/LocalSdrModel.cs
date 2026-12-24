@@ -331,6 +331,10 @@ public sealed class LocalSdrModel
         _autoRange.IsSettled ? (_autoRange.FloorDbm, _autoRange.CeilingDbm) : null;
 
     private readonly KiwiWaterfallAutoRange _autoRange = new();
+    /// The newest row for the spectrum scope, and its scale.
+    public KiwiScopeTrace Scope { get; } = new();
+    public KiwiScopeRange? ScopeRange =>
+        _autoRange.IsSettled ? KiwiScopeRange.Around(_autoRange.FloorDbm, _autoRange.CeilingDbm) : null;
     private (int XBin, int Zoom)? _anchor;
     private int _cal = -13;
     private uint[] _colors = BuildColors(null, 0);
@@ -1512,11 +1516,9 @@ public sealed class LocalSdrModel
                         Changed?.Invoke();
                         break;
                     case KiwiWaterfallEvent.Row row:
-                        // The picture holds still while the rig transmits.
-                        if (!(_rig.Connected() && _isTransmitting && AppSettings.PauseWaterfallOnTransmit))
-                        {
-                            AddRow(row.Frame);
-                        }
+                        // The waterfall holds still while the rig transmits;
+                        // the spectrum scope carries on.
+                        AddRow(row.Frame, _rig.Connected() && _isTransmitting && AppSettings.PauseWaterfallOnTransmit);
                         break;
                     case KiwiWaterfallEvent.DxLabels dx:
                         DxLabels.Receive(dx.Payload);
@@ -1553,6 +1555,7 @@ public sealed class LocalSdrModel
         Levels = new KiwiWaterfallLevels(geometry.FftSize, HistoryRows);
         _anchor = null;
         _autoRange.Reset();
+        Scope.Reset();
         PicturePosition = null;
     }
 
@@ -1564,13 +1567,14 @@ public sealed class LocalSdrModel
         Levels = null;
         _anchor = null;
         _autoRange.Reset();
+        Scope.Reset();
         PicturePosition = null;
         PictureChanged?.Invoke();
     }
 
     private static uint BlankColor => WaterfallPalette.Packed(0);
 
-    private void AddRow(KiwiWaterfallFrame row)
+    private void AddRow(KiwiWaterfallFrame row, bool holdsHistory)
     {
         if (Bitmap is not { } bitmap || row.Bins.Length != Geometry.FftSize || row.Zoom > Geometry.ZoomMax)
         {
@@ -1593,13 +1597,20 @@ public sealed class LocalSdrModel
                 break;
         }
         _anchor = position;
-        if (_autoRange.Add(row.Bins, _cal))
+        // Not while held: our own transmission would rescale everything.
+        if ((!holdsHistory || !_autoRange.IsSettled) && _autoRange.Add(row.Bins, _cal))
         {
             _colors = BuildColors(_autoRange, _cal);
             PaletteSteps = _autoRange.PaletteSteps(_cal);
         }
-        bitmap.Append(row.Bins, _colors);
-        Levels?.Append(row.Bins);
+        Scope.Add(row.Bins, row.XBin, row.Zoom, _cal);
+        // Held, the waterfall and 3D view take no new row, but they still
+        // follow a pan or zoom.
+        if (!holdsHistory)
+        {
+            bitmap.Append(row.Bins, _colors);
+            Levels?.Append(row.Bins);
+        }
         PicturePosition = new WaterfallView(row.XBin, row.Zoom);
         PictureChanged?.Invoke();
     }

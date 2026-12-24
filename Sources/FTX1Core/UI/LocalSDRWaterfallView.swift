@@ -130,15 +130,17 @@ public struct LocalSDRWaterfallView: View {
                     let available = max(size.height - Self.scaleHeight - LocalSDRBandBar.height
                                         - labelStripHeight - spotStripHeight, 0)
                     let mode = displayMode
-                    let split = mode == .both
-                    let panadapterHeight = switch mode {
-                    case .waterfall: CGFloat(0)
-                    case .panadapter: available
-                    case .both: ((available - Self.dividerHeight) * CGFloat(panadapterFraction)).rounded()
+                    let split = mode.top != nil && mode.showsWaterfall
+                    let topHeight = if split {
+                        ((available - Self.dividerHeight) * CGFloat(panadapterFraction)).rounded()
+                    } else {
+                        mode.top == nil ? CGFloat(0) : available
                     }
-                    let waterfallHeight = max(available - panadapterHeight - (split ? Self.dividerHeight : 0), 0)
-                    if mode.showsPanadapter {
-                        panadapterArea(frame: frame, width: size.width, height: panadapterHeight)
+                    let waterfallHeight = max(available - topHeight - (split ? Self.dividerHeight : 0), 0)
+                    switch mode.top {
+                    case .panadapter: panadapterArea(frame: frame, width: size.width, height: topHeight)
+                    case .scope: scopeArea(frame: frame, width: size.width, height: topHeight)
+                    case nil: EmptyView()
                     }
                     if split {
                         divider(available: available)
@@ -167,6 +169,30 @@ public struct LocalSDRWaterfallView: View {
             Color.black
             if position.current != nil, let frame {
                 LocalSDRWaterfallPicture(store: store, frame: frame)
+                if showsSpots, let spots {
+                    LocalSDRSpotTicks(store: spots, lowHz: lowHz(frame), spanHz: spanHz(frame))
+                }
+                passbandLayer(frame: frame, width: width)
+                if let transmit {
+                    LocalSDRTransmitMarkerLayer(marker: transmit, x: { x(hz: $0, frame: frame, width: width) })
+                }
+            } else {
+                placeholder
+            }
+            pointerLayer(width: width) { $0.x }
+        }
+        .frame(width: width, height: height)
+        .clipped()
+    }
+
+    /// The spectrum scope (`LocalSDRScope.swift`): the newest row as a
+    /// line over its dB grid, with the waterfall's layers and pointer.
+    private func scopeArea(frame: LocalSDRModel.WaterfallView?, width: CGFloat, height: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
+            Color(red: 0.02, green: 0.04, blue: 0.09)
+            if position.current != nil, let frame {
+                LocalSDRScopeGrid(scale: store.scope.scale)
+                LocalSDRScopePicture(store: store, frame: frame)
                 if showsSpots, let spots {
                     LocalSDRSpotTicks(store: spots, lowHz: lowHz(frame), spanHz: spanHz(frame))
                 }

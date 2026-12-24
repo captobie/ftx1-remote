@@ -3,17 +3,16 @@ using FTX1RemoteWindows.Settings;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
 
 namespace FTX1RemoteWindows.Controls;
 
-/// The Flat / 3D / Both buttons and the 3D view's shape (a flyout) — the Mac's
+/// The display drop-down and the 3D view's shape (a flyout) — the Mac's
 /// LocalSDRDisplayControls.
 public sealed class KiwiDisplayControls : UserControl
 {
     private readonly KiwiWaterfallView _view;
-    private readonly List<(KiwiDisplayMode Mode, ToggleButton Button)> _modes = [];
+    private readonly ComboBox _modes = new();
     private readonly Button _settingsButton = new();
     private readonly List<Action> _refreshers = [];
     private bool _suppress;
@@ -25,21 +24,26 @@ public sealed class KiwiDisplayControls : UserControl
         foreach (var (mode, label) in new[]
         {
             (KiwiDisplayMode.Waterfall, Loc.S("localSdr.display.flat")),
+            (KiwiDisplayMode.Scope, Loc.S("localSdr.display.scope")),
+            (KiwiDisplayMode.ScopeBoth, Loc.S("localSdr.display.scopeBoth")),
             (KiwiDisplayMode.Panadapter, "3D"),
             (KiwiDisplayMode.Both, Loc.S("localSdr.display.both")),
         })
         {
-            var button = new ToggleButton { Content = label, MinWidth = 52 };
-            ToolTipService.SetToolTip(button, Loc.S("localSdr.display.help"));
-            button.Click += (_, _) =>
+            _modes.Items.Add(new ComboBoxItem { Content = label, Tag = mode });
+        }
+        ToolTipService.SetToolTip(_modes, Loc.S("localSdr.display.help"));
+        AutomationProperties.SetName(_modes, Loc.S("localSdr.display.label"));
+        _modes.SelectionChanged += (_, _) =>
+        {
+            if (!_suppress && _modes.SelectedItem is ComboBoxItem { Tag: KiwiDisplayMode mode })
             {
                 AppSettings.LocalSdr.Display = mode;
                 Save();
                 Refresh();
-            };
-            _modes.Add((mode, button));
-            row.Children.Add(button);
-        }
+            }
+        };
+        row.Children.Add(_modes);
         _settingsButton.Content = new FontIcon { Glyph = "", FontSize = 14 };
         _settingsButton.Margin = new Thickness(4, 0, 0, 0);
         ToolTipService.SetToolTip(_settingsButton, Loc.S("localSdr.panadapter.settings"));
@@ -125,11 +129,9 @@ public sealed class KiwiDisplayControls : UserControl
         try
         {
             var display = AppSettings.LocalSdr.Display;
-            foreach (var (mode, button) in _modes)
-            {
-                button.IsChecked = mode == display;
-            }
-            _settingsButton.IsEnabled = display != KiwiDisplayMode.Waterfall;
+            _modes.SelectedItem = _modes.Items.OfType<ComboBoxItem>().FirstOrDefault(i => i.Tag is KiwiDisplayMode m && m == display);
+            // The settings are the 3D view's.
+            _settingsButton.IsEnabled = display is KiwiDisplayMode.Panadapter or KiwiDisplayMode.Both;
             foreach (var refresh in _refreshers)
             {
                 refresh();
