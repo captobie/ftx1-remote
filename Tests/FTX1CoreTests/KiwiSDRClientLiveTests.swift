@@ -66,6 +66,8 @@ final class KiwiSDRClientLiveTests: XCTestCase {
                     _ = try await statusDuring?.value
                     await client.stop()
                 }
+            case .dxDatabase, .dxColors:
+                break
             case .closed(let error):
                 XCTAssertNil(error)
             }

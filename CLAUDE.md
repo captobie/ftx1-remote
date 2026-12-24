@@ -4117,6 +4117,20 @@ off when it closes (explicit-connect rule).
   Then tested live by the user on the Mac, the iPad and Windows
   (2026-11-29), all working — so the Windows code builds and runs too.
 
+## KiwiSDR DX labels (Mac + iPad, 2026-12-23; unit- and live-tested, checked in the built Mac app — iPad not seen on screen, Windows not built)
+
+User request: the Kiwi's own station labels (not the cluster's Spots) over
+the native waterfall, with a **DX Labels** switch (`localSDR.dxLabels`, on
+by default) in the SDR window, Integrated View and iPad SDR pane; greyed
+for an RTL-SDR. "SET MARKER db= min= max= …" on the W/F socket →
+"MSG mkr=[header, label…]" (strings percent-encoded one by one, so the
+frame is parsed before `parseMessage` would decode it); "load_cfg"
+(`dx_default_db`) and "load_dxcfg" (type colours) arrive on the **sound**
+socket. Only the owner's default database is shown (stored/EiBi/community
+can't be picked). `KiwiDXLabels.swift`, `UI/LocalSDRDXLabels.swift`: three
+rows of tags, the rest a tick named in the covering tag's tooltip/menu; a
+click tunes with the label's mode (its custom passband isn't applied).
+
 ## TXW (MENU grid SSB 21, 2026-11-27; enabled — "TS" was wired and rig-confirmed 2026-08-29 but shown disabled; now a toggle on Mac/iPad (both routes, Pi direct reads it with the menu settings) and Windows (grid toggle, SSB-page read, hub push + dispatch through MenuGrid). Not re-tested on the rig; Windows not built.)
 
 ## Clarifier (CLAR, all apps, 2026-11-28; unit-tested, MAIN's CAT behavior probed on the rig, then tested by the user on the Mac and on Windows the same day, receive and keyed, working)

@@ -34,6 +34,8 @@ public struct LocalSDRWaterfallView: View {
     /// puts it there and it can be dragged, while it's movable.
     let transmit: LocalSDRTransmitMarker?
     @State private var showsSpots = false
+    /// The Kiwi has DX labels to show and their switch is on.
+    @State private var showsDXLabels = false
 
     public init(model: LocalSDRModel, store: LocalSDRWaterfallStore, spots: DXSpotStore? = nil,
                 transmit: LocalSDRTransmitMarker? = nil) {
@@ -48,6 +50,13 @@ public struct LocalSDRWaterfallView: View {
 
     private var spotsEnabled: AnyPublisher<Bool, Never> {
         spots?.$isEnabled.eraseToAnyPublisher() ?? Just(false).eraseToAnyPublisher()
+    }
+
+    private var labelStripHeight: CGFloat { showsDXLabels ? KiwiDXLabelLayout.height : 0 }
+
+    private var dxLabelsShown: AnyPublisher<Bool, Never> {
+        model.dxLabels.$isEnabled.combineLatest(model.dxLabels.$isAvailable)
+            .map { $0 && $1 }.removeDuplicates().eraseToAnyPublisher()
     }
 
     private static let scaleHeight: CGFloat = 20
@@ -101,6 +110,15 @@ public struct LocalSDRWaterfallView: View {
                     } else {
                         Color.clear.frame(height: LocalSDRBandBar.height)
                     }
+                    if showsDXLabels {
+                        if let frame {
+                            LocalSDRDXLabelStrip(store: model.dxLabels, lowHz: lowHz(frame), spanHz: spanHz(frame),
+                                                 zoom: frame.zoom, width: size.width,
+                                                 request: model.requestDXLabels, onTune: tune(to:))
+                        } else {
+                            Color.black.frame(height: KiwiDXLabelLayout.height)
+                        }
+                    }
                     if showsSpots, let spots {
                         if let frame {
                             LocalSDRSpotStrip(store: spots, lowHz: lowHz(frame), spanHz: spanHz(frame),
@@ -109,7 +127,8 @@ public struct LocalSDRWaterfallView: View {
                             Color.black.frame(height: DXSpotLayout.height)
                         }
                     }
-                    let available = max(size.height - Self.scaleHeight - LocalSDRBandBar.height - spotStripHeight, 0)
+                    let available = max(size.height - Self.scaleHeight - LocalSDRBandBar.height
+                                        - labelStripHeight - spotStripHeight, 0)
                     let mode = displayMode
                     let split = mode == .both
                     let panadapterHeight = switch mode {
@@ -140,6 +159,7 @@ public struct LocalSDRWaterfallView: View {
             zoomRow
         }
         .onReceive(spotsEnabled) { showsSpots = $0 }
+        .onReceive(dxLabelsShown) { showsDXLabels = $0 }
     }
 
     private func waterfallArea(frame: LocalSDRModel.WaterfallView?, width: CGFloat, height: CGFloat) -> some View {
@@ -255,6 +275,10 @@ public struct LocalSDRWaterfallView: View {
 
     private func spanHz(_ frame: LocalSDRModel.WaterfallView) -> Double {
         store.geometry.spanHz(zoom: frame.zoom)
+    }
+
+    private func tune(to label: KiwiDXLabel) {
+        model.tune(toSpotHz: label.frequencyHz, mode: label.mode)
     }
 
     private func tune(to spot: DXSpot) {

@@ -61,6 +61,10 @@ public actor KiwiSDRClient {
         /// (e.g. 11998.902088 Hz, not 12000 — resample from this).
         case ready(sampleRate: Double)
         case audio(KiwiAudioChunk)
+        /// The DX label database the Kiwi's owner made the default.
+        case dxDatabase(KiwiDXProtocol.Database)
+        /// Its label types' colours, by type index.
+        case dxColors([String], community: Bool)
         /// The session ended: nil after `stop()`, else why.
         case closed(KiwiSDRError?)
     }
@@ -208,8 +212,14 @@ public actor KiwiSDRClient {
     private func handle(_ item: KiwiMessageItem) async {
         guard !finished else { return }
         switch item.name {
-        case "load_cfg", "load_dxcfg", "load_dxcomm_cfg":
-            return   // large, unused
+        case "load_cfg":
+            if let json = item.value, let database = KiwiDXProtocol.defaultDatabase(configJSON: json) {
+                continuation.yield(.dxDatabase(database))
+            }
+        case "load_dxcfg", "load_dxcomm_cfg":
+            if let json = item.value, let colors = KiwiDXProtocol.typeColors(configJSON: json) {
+                continuation.yield(.dxColors(colors, community: item.name == "load_dxcomm_cfg"))
+            }
         case "badp":
             let code = Int(item.value ?? "") ?? -1
             logger.notice("badp=\(code)")

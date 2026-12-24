@@ -40,7 +40,10 @@ struct KiwiSDRPaneContent: View {
                 tuningRow
                 meterAndAudioRow
                 rigLinkRow
-                DXSpotsControl(store: sdrModels.spots)
+                HStack(spacing: 16) {
+                    DXLabelsControl(model: model)
+                    DXSpotsControl(store: sdrModels.spots)
+                }
                 Text(verbatim: statusText)
                     .font(.caption)
                     .foregroundStyle(isFailed ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))

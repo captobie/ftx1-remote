@@ -66,8 +66,11 @@ struct LocalSDRPanel<Header: View>: View {
                 audioControls
             }
             rigLinkRow
-            DXSpotsControl(store: spots)
-                .toggleStyle(.switch)
+            HStack(spacing: 16) {
+                DXLabelsControl(model: model)
+                DXSpotsControl(store: spots)
+            }
+            .toggleStyle(.switch)
             DisclosureGroup("common.receiver", isExpanded: $receiverExpanded) {
                 LocalSDRReceiverControls(model: model)
                     .padding(.top, 6)

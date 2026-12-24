@@ -17,6 +17,10 @@ public actor KiwiWaterfallClient {
         /// Accepted and set up: the geometry and calibration to read rows by.
         case ready(geometry: KiwiWaterfallGeometry, cal: Int)
         case row(KiwiWaterfallFrame)
+        /// The JSON answering `requestDXLabels`.
+        case dxLabels(Data)
+        /// The Kiwi's label list changed: ask again.
+        case dxStale
         /// nil after `stop()`, else why.
         case closed(KiwiSDRError?)
     }
@@ -97,6 +101,13 @@ public actor KiwiWaterfallClient {
         if setUp { send(KiwiProtocol.waterfallView(zoom: zoom, start: start)) }
     }
 
+    /// The DX labels between two frequencies, answered with `.dxLabels`.
+    public func requestDXLabels(database: KiwiDXProtocol.Database, lowHz: Double, highHz: Double,
+                                zoom: Int, width: Int) {
+        guard setUp else { return }
+        send(KiwiDXProtocol.request(database: database, lowHz: lowHz, highHz: highHz, zoom: zoom, width: width))
+    }
+
     // MARK: - Receiving
 
     private func receiveLoop(_ socket: URLSessionWebSocketTask) async {
@@ -120,6 +131,11 @@ public actor KiwiWaterfallClient {
     }
 
     private func handle(_ data: Data) {
+        // Taken before `parseFrame`, which would percent-decode the JSON.
+        if let payload = KiwiDXProtocol.markerPayload(frame: data) {
+            continuation.yield(.dxLabels(payload))
+            return
+        }
         switch KiwiProtocol.parseFrame(data) {
         case .message(let items):
             for item in items { handle(item) }
@@ -137,6 +153,8 @@ public actor KiwiWaterfallClient {
         switch item.name {
         case "load_cfg", "load_dxcfg", "load_dxcomm_cfg":
             return
+        case "request_dx_update":
+            continuation.yield(.dxStale)
         case "badp":
             let code = Int(item.value ?? "") ?? -1
             logger.notice("waterfall: badp=\(code)")

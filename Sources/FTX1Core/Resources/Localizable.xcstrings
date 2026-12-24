@@ -1,6 +1,76 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "localSDR.dxLabels.toggle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DX-Labels"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DX Labels"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etiquetas DX"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Étiquettes DX"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etichette DX"
+          }
+        }
+      }
+    },
+    "localSDR.dxLabels.toggleHelp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Senderbeschriftungen des KiwiSDR über dem Wasserfall anzeigen. Ein Klick stimmt darauf ab."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show the KiwiSDR’s own station labels over the waterfall. Click one to tune to it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar sobre la cascada las etiquetas de emisoras del propio KiwiSDR. Un clic sintoniza."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher sur la cascade les étiquettes de stations du KiwiSDR. Un clic s’accorde dessus."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra sopra il waterfall le etichette delle stazioni del KiwiSDR. Un clic sintonizza."
+          }
+        }
+      }
+    },
     "localSDR.receiver.rtlPPM" : {
       "extractionState" : "manual",
       "localizations" : {

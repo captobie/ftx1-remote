@@ -281,6 +281,8 @@ public final class LocalSDRModel: ObservableObject {
 
     public let meter = LocalSDRMeterStore()
     public let waterfall = LocalSDRWaterfallStore()
+    /// The Kiwi's own DX labels and their switch.
+    public let dxLabels = KiwiDXLabelStore()
 
     @Published public private(set) var waterfallState: WaterfallState = .off
     /// nil until the waterfall stream is set up.
@@ -623,6 +625,10 @@ public final class LocalSDRModel: ObservableObject {
         case .audio(let chunk):
             // Only without `onAudio`; the playout plays it and hands it back.
             playout?.push(chunk)
+        case .dxDatabase(let database):
+            dxLabels.setDatabase(database)
+        case .dxColors(let colors, let community):
+            dxLabels.setColors(colors, community: community)
         case .closed(let error):
             client = nil
             rtlSession = nil
@@ -1299,7 +1305,16 @@ public final class LocalSDRModel: ObservableObject {
         }
     }
 
+    /// Asks the Kiwi for the DX labels in a range (nothing for an RTL-SDR).
+    func requestDXLabels(lowHz: Double, highHz: Double, zoom: Int, width: Int) {
+        guard let client = waterfallClient as? KiwiWaterfallClient, dxLabels.isEnabled else { return }
+        let database = dxLabels.database
+        Task { await client.requestDXLabels(database: database, lowHz: lowHz, highHz: highHz,
+                                            zoom: zoom, width: width) }
+    }
+
     private func stopWaterfall() {
+        dxLabels.setAvailable(false)
         if let waterfallClient {
             Task { await waterfallClient.stop() }
         }
@@ -1319,14 +1334,20 @@ public final class LocalSDRModel: ObservableObject {
             logger.notice("waterfall running")
             waterfall.configure(geometry: geometry, cal: cal)
             waterfallState = .running
+            dxLabels.setAvailable(!isRTL)
             let zoom = geometry.clampZoom(preferredZoom)
             requestView(WaterfallView(start: geometry.start(centredOn: passbandCentreHz, zoom: zoom), zoom: zoom))
         case .row(let row):
             waterfall.add(row)
+        case .dxLabels(let payload):
+            dxLabels.receive(payload)
+        case .dxStale:
+            dxLabels.markStale()
         case .closed(let error):
             // The audio carries on: only the waterfall stopped.
             waterfallClient = nil
             waterfallView = nil
+            dxLabels.setAvailable(false)
             trailingViewSend?.cancel()
             trailingViewSend = nil
             waterfallState = error.map(WaterfallState.failed) ?? .off

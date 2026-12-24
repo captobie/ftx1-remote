@@ -398,6 +398,7 @@ private struct IntegratedReceiveColumn: View {
                         .help("localSDR.muteOnTxHelp")
                     Toggle("localSDR.followRigWidth", isOn: Binding(get: { sdr.followRigWidth }, set: sdr.setFollowRigWidth))
                         .help("localSDR.followRigWidthHelp")
+                    DXLabelsControl(model: sdr)
                     DXSpotsControl(store: spots)
                 }
                 .toggleStyle(.switch)

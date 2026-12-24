@@ -50,7 +50,15 @@ final class KiwiWaterfallLiveTests: XCTestCase {
         }
         XCTAssertTrue(soundReady)
         // Keep the sound stream drained.
-        let drain = Task { for await _ in sound.events {} }
+        // The label database and colours come in on the sound stream.
+        let drain = Task { () -> (KiwiDXProtocol.Database, Int) in
+            var database = KiwiDXProtocol.Database.stored, colours = 0
+            for await event in sound.events {
+                if case .dxDatabase(let value) = event { database = value }
+                if case .dxColors(let list, false) = event { colours = list.count }
+            }
+            return (database, colours)
+        }
 
         let waterfall = KiwiWaterfallClient(hostPort: host, password: password, timestamp: timestamp,
                                             logSubsystem: "com.ftx1remote.tests")
@@ -65,6 +73,8 @@ final class KiwiWaterfallLiveTests: XCTestCase {
         var rowsBeforePanSeen = 0
         var usersDuring: Int?
         let began = Date()
+        let database = KiwiDXProtocol.Database.stored
+        var dxLabelCount = 0
         for await event in waterfall.events {
             switch event {
             case .ready(let g, let c):
@@ -72,6 +82,8 @@ final class KiwiWaterfallLiveTests: XCTestCase {
                 cal = c
                 start8 = g.start(centredOn: 7_074_000 + 1_500, zoom: 8)
                 await waterfall.setView(zoom: 8, start: start8)
+                await waterfall.requestDXLabels(database: database, lowHz: 0, highHz: 30_000_000,
+                                                zoom: 0, width: 1024)
             case .row(let row):
                 rows.append((row, Date()))
                 let atZoom8 = rows.filter { $0.row.zoom == 8 && $0.row.xBin == start8 }.count
@@ -91,13 +103,20 @@ final class KiwiWaterfallLiveTests: XCTestCase {
                 } else if panSeenAt != nil, rows.count > 10 + rows.firstIndex(where: { $0.row.xBin == panStart })! {
                     await waterfall.stop()
                 }
+            case .dxLabels(let payload):
+                dxLabelCount = KiwiDXProtocol.parse(payload, database: database)?.count ?? 0
+            case .dxStale:
+                break
             case .closed(let error):
                 XCTAssertNil(error)
             }
             if Date().timeIntervalSince(began) > 40 { await waterfall.stop() }
         }
         await sound.stop()
-        drain.cancel()
+        let (kiwiDatabase, dxColorCount) = await drain.value
+        print("DX labels: database \(kiwiDatabase), \(dxColorCount) colours, \(dxLabelCount) labels")
+        XCTAssertGreaterThan(dxLabelCount, 0)
+        XCTAssertGreaterThan(dxColorCount, 0)
 
         let g = try XCTUnwrap(geometry)
         print("LIVE WF: bandwidth \(g.bandwidthHz) fft \(g.fftSize) zoom_max \(g.zoomMax) cal \(cal), \(rows.count) rows")
