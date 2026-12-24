@@ -358,6 +358,7 @@ private struct IntegratedTopBar: View {
 // MARK: - Receive column (the Kiwi)
 
 private struct IntegratedReceiveColumn: View {
+    @AppStorage(TransmitHold.pauseWaterfallKey) private var pauseWaterfall = true
     /// Not observed here: the filter section's controls observe it.
     let hub: HubService
     @ObservedObject var sdr: LocalSDRModel
@@ -396,6 +397,8 @@ private struct IntegratedReceiveColumn: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Toggle("localSDR.muteOnTx", isOn: $sdr.muteOnTransmit)
                         .help("localSDR.muteOnTxHelp")
+                    Toggle("localSDR.pauseWaterfallOnTx", isOn: $pauseWaterfall)
+                        .help("localSDR.pauseWaterfallOnTxHelp")
                     Toggle("localSDR.followRigWidth", isOn: Binding(get: { sdr.followRigWidth }, set: sdr.setFollowRigWidth))
                         .help("localSDR.followRigWidthHelp")
                     DXLabelsControl(model: sdr)

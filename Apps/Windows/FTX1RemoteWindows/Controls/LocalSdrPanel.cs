@@ -65,6 +65,7 @@ public sealed class LocalSdrPanel : UserControl
     private readonly ToggleSwitch _followWidthSwitch = new() { OnContent = Loc.S("localSdr.followRigWidth"), OffContent = Loc.S("localSdr.followRigWidth"), MinWidth = 0 };
     private readonly ToggleSwitch _tuneSwitch = new() { OnContent = Loc.S("localSdr.tuneRig"), OffContent = Loc.S("localSdr.tuneRig"), MinWidth = 0 };
     private readonly ToggleSwitch _muteTxSwitch = new() { OnContent = Loc.S("localSdr.muteOnTx"), OffContent = Loc.S("localSdr.muteOnTx"), MinWidth = 0 };
+    private readonly ToggleSwitch _pauseWaterfallSwitch = new() { OnContent = Loc.S("localSdr.pauseWaterfallOnTx"), OffContent = Loc.S("localSdr.pauseWaterfallOnTx"), MinWidth = 0 };
     private readonly TextBlock _rigLinkText = new() { FontSize = 12, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
     private readonly ComboBox _followSideBox = new() { MinWidth = 90, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock _followedSideText = new() { FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
@@ -357,9 +358,9 @@ public sealed class LocalSdrPanel : UserControl
     private FrameworkElement BuildRigLinkRow()
     {
         var row = new Grid { ColumnSpacing = 14 };
-        for (var i = 0; i < 6; i++)
+        for (var i = 0; i < 7; i++)
         {
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = i == 5 ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = i == 6 ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
         }
         // Which receiver Follow/Tune rig use: Auto / MAIN / SUB.
         var sideRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
@@ -378,7 +379,7 @@ public sealed class LocalSdrPanel : UserControl
         sideRow.Children.Add(_followSideBox);
         sideRow.Children.Add(_followedSideText);
         sideRow.Visibility = Model.LockedRigLink ? Visibility.Collapsed : Visibility.Visible;
-        Grid.SetColumn(sideRow, 4);
+        Grid.SetColumn(sideRow, 5);
         row.Children.Add(sideRow);
         ToolTipService.SetToolTip(_followWidthSwitch, Loc.S("localSdr.followRigWidthHelp"));
         _followWidthSwitch.Toggled += (_, _) => { if (!_suppress) { Model.SetFollowRigWidth(_followWidthSwitch.IsOn); } };
@@ -401,7 +402,11 @@ public sealed class LocalSdrPanel : UserControl
         row.Children.Add(_tuneSwitch);
         Grid.SetColumn(_muteTxSwitch, 3);
         row.Children.Add(_muteTxSwitch);
-        Grid.SetColumn(_rigLinkText, 5);
+        ToolTipService.SetToolTip(_pauseWaterfallSwitch, Loc.S("localSdr.pauseWaterfallOnTxHelp"));
+        _pauseWaterfallSwitch.Toggled += (_, _) => { if (!_suppress) { AppSettings.PauseWaterfallOnTransmit = _pauseWaterfallSwitch.IsOn; } };
+        Grid.SetColumn(_pauseWaterfallSwitch, 4);
+        row.Children.Add(_pauseWaterfallSwitch);
+        Grid.SetColumn(_rigLinkText, 6);
         row.Children.Add(_rigLinkText);
         return row;
     }
@@ -703,6 +708,7 @@ public sealed class LocalSdrPanel : UserControl
             _followWidthSwitch.IsEnabled = Model.FollowRig;
             _tuneSwitch.IsOn = Model.TuneRig;
             _muteTxSwitch.IsOn = Model.MuteOnTransmit;
+            _pauseWaterfallSwitch.IsOn = AppSettings.PauseWaterfallOnTransmit;
             foreach (var item in _followSideBox.Items.OfType<ComboBoxItem>().Where(i => (SdrFollowSide)i.Tag == Model.FollowSide))
             {
                 _followSideBox.SelectedItem = item;

@@ -4786,6 +4786,27 @@ FM and DATA-FM only; hidden while that side scans and on the split TX box.
 SUB's type is `RigState.subSquelchType`, display only (the SQL TYPE button
 still sets MAIN). Not on the iPhone (no VFO boxes).
 
+## Waterfalls hold still on transmit (all apps, 2026-12-24; Mac and iPad built, not yet seen on screen or on the rig; Windows not built)
+
+No new rows while `rigState.ptt`: the Mac's main scope (`AudioCaptureEngine.
+setWaterfallPaused`; the oscilloscope and Filter Function Display carry on),
+the SDR waterfalls and 3D panadapter (`LocalSDRModel`, Mac and iPad,
+Integrated View included) and Windows' `ScopeDisplay`/`LocalSdrModel`. The
+RTTY/PSK tuning strip already paused. PTT is seen at the poll rate, so a
+front-panel key-down can let a few rows through.
+
+**Transmit hold (same day)**: PTT drops between CW words with semi
+break-in, so Mute on TX (native SDR and WebSDR page) and the paused
+waterfalls release only after PTT has stayed off: 1.5 s when transmitting
+in CW, 0.5 s otherwise (`TransmitHold`, `FTX1Core/RigState/` and Windows
+`Services/`). Key-down is still seen at the poll rate.
+
+**Settings (same day)**: the CW hold is a slider (0.3–5 s, default 1.5,
+`tx.cwHoldSeconds`) in Mac/Windows Settings → Audio and the iPad SDR pane's
+Receiver sheet; **Pause waterfall on TX** (`tx.pauseWaterfall`, on) sits
+beside Mute on TX and covers every waterfall, the main scope included. The
+"Rig link: …" status text is gone; only refusal notes show.
+
 ## Structure
 
 - `Sources/FTX1Core/` — Swift Package Manager package (target `FTX1Core`,

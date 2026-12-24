@@ -75,6 +75,8 @@ public static class AppSettings
         public ChannelAudio MainAudio { get; set; } = new();
         public ChannelAudio SubAudio { get; set; } = new();
         public double SquelchHangSeconds { get; set; } = DefaultSquelchHangSeconds;
+        public double TransmitHoldSeconds { get; set; } = DefaultTransmitHoldSeconds;
+        public bool PauseWaterfallOnTransmit { get; set; } = true;
         public MeterSelection MainMeterSelection { get; set; } = MeterSelection.Po;
         public MeterSelection SubMeterSelection { get; set; } = MeterSelection.Po;
         public bool WpsdEnabled { get; set; }
@@ -1283,6 +1285,34 @@ public static class AppSettings
     public const double DefaultSquelchHangSeconds = 1.5;
     public const double MinSquelchHangSeconds = 0.3;
     public const double MaxSquelchHangSeconds = 5.0;
+
+    /// How long Mute on TX and the paused waterfalls wait after PTT drops in
+    /// CW (TransmitHold).
+    public const double DefaultTransmitHoldSeconds = 1.5;
+    public const double MinTransmitHoldSeconds = 0.3;
+    public const double MaxTransmitHoldSeconds = 5.0;
+
+    public static double TransmitHoldSeconds
+    {
+        get => double.IsFinite(_cache.TransmitHoldSeconds)
+            ? Math.Clamp(_cache.TransmitHoldSeconds, MinTransmitHoldSeconds, MaxTransmitHoldSeconds)
+            : DefaultTransmitHoldSeconds;
+        set
+        {
+            _cache.TransmitHoldSeconds = value;
+            Save();
+        }
+    }
+
+    public static bool PauseWaterfallOnTransmit
+    {
+        get => _cache.PauseWaterfallOnTransmit;
+        set
+        {
+            _cache.PauseWaterfallOnTransmit = value;
+            Save();
+        }
+    }
 
     public static double SquelchHangSeconds
     {

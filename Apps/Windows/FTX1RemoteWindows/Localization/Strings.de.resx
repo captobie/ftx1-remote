@@ -1134,6 +1134,12 @@
   <data name="localAudioCapture.xXHzMono" xml:space="preserve">
     <value>{0}, {1} Hz – mono, daher kein Sub-Audio (das Gerät in den Soundeinstellungen von Windows auf 2 Kanäle stellen)</value>
   </data>
+  <data name="localSdr.pauseWaterfallOnTx" xml:space="preserve">
+    <value>Wasserfall bei TX anhalten</value>
+  </data>
+  <data name="localSdr.pauseWaterfallOnTxHelp" xml:space="preserve">
+    <value>Wasserfälle anhalten, während das Gerät sendet</value>
+  </data>
   <data name="localTxAudioPlayer.noTransmitAudioOutput" xml:space="preserve">
     <value>keine Sendeaudio-Ausgabe festgelegt (Einstellungen → Audio)</value>
   </data>
@@ -2624,6 +2630,12 @@
   </data>
   <data name="settings.tuneTheRigFrom" xml:space="preserve">
     <value>Gerät aus Wavelog abstimmen (DX-Cluster, Bandmap)</value>
+  </data>
+  <data name="settings.txHold" xml:space="preserve">
+    <value>CW-Haltezeit nach TX</value>
+  </data>
+  <data name="settings.txHoldHelp" xml:space="preserve">
+    <value>Wie lange Stummschaltung bei TX und angehaltene Wasserfälle nach dem Abfallen der PTT in CW warten. Andere Modi warten 0,5 s.</value>
   </data>
   <data name="settings.uDPPort" xml:space="preserve">
     <value>UDP-Port</value>

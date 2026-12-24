@@ -1091,8 +1091,7 @@ public final class LocalSDRModel: ObservableObject {
         // Not debounced: the playback should go quiet as soon as the rig is
         // seen transmitting.
         rigState
-            .map(\.ptt)
-            .removeDuplicates()
+            .transmitHeld()
             .sink { [weak self] ptt in
                 guard let self, isTransmitting != ptt else { return }
                 isTransmitting = ptt
@@ -1338,6 +1337,8 @@ public final class LocalSDRModel: ObservableObject {
             let zoom = geometry.clampZoom(preferredZoom)
             requestView(WaterfallView(start: geometry.start(centredOn: passbandCentreHz, zoom: zoom), zoom: zoom))
         case .row(let row):
+            // The picture holds still while the rig transmits.
+            if isTransmitting, TransmitHold.pausesWaterfall, rigHost?.sdrRigConnected == true { return }
             waterfall.add(row)
         case .dxLabels(let payload):
             dxLabels.receive(payload)

@@ -427,8 +427,7 @@ public final class WebSDRFollowModel: ObservableObject {
         // Not debounced like the follow subscription above: the page should
         // go quiet as soon as the rig is seen transmitting.
         pttCancellable = rigHost.sdrRigStatePublisher
-            .map(\.ptt)
-            .removeDuplicates()
+            .transmitHeld()
             .sink { [weak self] ptt in
                 guard let self else { return }
                 let wasMuted = pageShouldBeMuted

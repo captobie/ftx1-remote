@@ -243,8 +243,9 @@ public sealed class WebSdrFollowModel
         }
     }
 
-    private bool _isTransmitting;
-    private bool? _lastPtt;
+    /// PTT, held through the gaps after it drops; made on the first use.
+    private TransmitHold? _txHold;
+    private bool _isTransmitting => _txHold?.IsHeld == true;
 
     /// What the page's own mute should be: the user's Mute, or TX while
     /// Mute on TX is on.
@@ -519,16 +520,20 @@ public sealed class WebSdrFollowModel
         }
         // Not debounced: the page should go quiet as soon as the rig is
         // seen transmitting.
-        if (rig.Ptt != _lastPtt)
+        if (_txHold is null)
         {
-            _lastPtt = rig.Ptt;
-            var wasMuted = PageShouldBeMuted;
-            _isTransmitting = rig.Ptt;
-            if (PageShouldBeMuted != wasMuted)
+            _txHold = new TransmitHold();
+            // Only called when the hold changes, so the page's mute does too
+            // unless Mute already has it muted.
+            _txHold.Changed += () =>
             {
-                ApplyPageMute();
-            }
+                if (!_isMuted && _muteOnTransmit)
+                {
+                    ApplyPageMute();
+                }
+            };
         }
+        _txHold.Update(rig.Ptt, rig.TransmitsCw);
     }
 
     /// Opens (or, if already connected, reloads) the receiver session.

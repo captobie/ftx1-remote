@@ -99,7 +99,9 @@ public sealed class LocalSdrModel
     private KiwiRecordingSplit? _recordingSplit;
     private DispatcherQueueTimer? _splitCheck;
     private double? _audioSampleRate;
-    private bool _isTransmitting;
+    /// PTT, held through the gaps after it drops; made on the first use.
+    private TransmitHold? _txHold;
+    private bool _isTransmitting => _txHold?.IsHeld == true;
     private DateTime _lastMeterPublish = DateTime.MinValue;
     private int _session;
 
@@ -597,7 +599,7 @@ public sealed class LocalSdrModel
             }
             ApplyRigWidth(target);
         }
-        _isTransmitting = _rig.Current().Ptt;
+        UpdateTransmitting(_rig.Current());
     }
 
     public void Disconnect()
@@ -1195,11 +1197,7 @@ public sealed class LocalSdrModel
             return;
         }
         var snapshot = _rig.Current();
-        if (_isTransmitting != snapshot.Ptt)
-        {
-            _isTransmitting = snapshot.Ptt;
-            ApplyVolume();
-        }
+        UpdateTransmitting(snapshot);
         var pushed = snapshot;
         if (_lastPushed == pushed)
         {
@@ -1214,10 +1212,20 @@ public sealed class LocalSdrModel
         });
     }
 
+    private void UpdateTransmitting(RigSnapshot snapshot)
+    {
+        if (_txHold is null)
+        {
+            _txHold = new TransmitHold();
+            _txHold.Changed += ApplyVolume;
+        }
+        _txHold.Update(snapshot.Ptt, snapshot.TransmitsCw);
+    }
+
     private void SubscribeToRig()
     {
         var snapshot = _rig.Current();
-        _isTransmitting = snapshot.Ptt;
+        UpdateTransmitting(snapshot);
         _lastPushed = snapshot;
         _rigTarget = TargetFor(snapshot);
         ApplyVolume();
@@ -1233,7 +1241,7 @@ public sealed class LocalSdrModel
         _followTimer = null;
         _lastPushed = null;
         _rigTarget = null;
-        _isTransmitting = false;
+        _txHold?.Reset();
         CancelRigSend();
         CancelTimer(ref _pendingExpiry);
         _link.Reset();
@@ -1504,7 +1512,11 @@ public sealed class LocalSdrModel
                         Changed?.Invoke();
                         break;
                     case KiwiWaterfallEvent.Row row:
-                        AddRow(row.Frame);
+                        // The picture holds still while the rig transmits.
+                        if (!(_rig.Connected() && _isTransmitting && AppSettings.PauseWaterfallOnTransmit))
+                        {
+                            AddRow(row.Frame);
+                        }
                         break;
                     case KiwiWaterfallEvent.DxLabels dx:
                         DxLabels.Receive(dx.Payload);

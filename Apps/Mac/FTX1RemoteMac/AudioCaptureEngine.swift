@@ -141,6 +141,8 @@ final class AudioCaptureEngine {
     /// Mac playback, and the iPad relay must keep flowing with the display
     /// off. Same lock/lifetime reasoning as the zooms above.
     private let displayEnabled = Locked<Bool>(true)
+    /// See `setWaterfallPaused`.
+    private let waterfallPaused = Locked<Bool>(false)
 
     /// Whether to compute the Sub channel's filter-display spectrum (see
     /// `onSubSpectrum`). Off by default and whenever SUB isn't the selected
@@ -412,6 +414,13 @@ final class AudioCaptureEngine {
         displayEnabled.set(enabled)
     }
 
+    /// Holds the waterfall still (no new rows) while the rig transmits; the
+    /// oscilloscope and filter spectrum carry on. Takes effect on the next
+    /// buffer.
+    func setWaterfallPaused(_ paused: Bool) {
+        waterfallPaused.set(paused)
+    }
+
     /// See `subSpectrumEnabled`. Takes effect on the next buffer.
     func setSubSpectrumEnabled(_ enabled: Bool) {
         subSpectrumEnabled.set(enabled)
@@ -585,7 +594,7 @@ final class AudioCaptureEngine {
         vDSP_maxmgv(samples, 1, &maxAbsSample, vDSP_Length(fftSize))
         gain.peakAmplitude = max(oscilloscopeMinimumPeakAmplitude, max(maxAbsSample, gain.peakAmplitude - oscilloscopePeakDecayPerFrame))
 
-        guard let waterfallImage = bitmap.appendRow(row),
+        guard let waterfallImage = waterfallPaused.get() ? bitmap.makeImage() : bitmap.appendRow(row),
               let oscilloscopeImage = OscilloscopeRenderer.makeImage(
                   samples: samples, width: binCount, height: historyRows,
                   peakAmplitude: gain.peakAmplitude, zoom: oscilloscopeZoom.get()
@@ -687,6 +696,11 @@ final class WaterfallBitmap {
             }
         }
 
+        return makeImage()
+    }
+
+    /// The picture as it stands.
+    nonisolated func makeImage() -> CGImage? {
         // Copied, not wrapped — `pixels` is mutated again next frame, while
         // the CGImage handed out may still be on screen.
         let data = pixels.withUnsafeBufferPointer { Data(buffer: $0) } as CFData

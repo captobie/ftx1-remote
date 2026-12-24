@@ -1134,6 +1134,12 @@
   <data name="localAudioCapture.xXHzMono" xml:space="preserve">
     <value>{0}, {1} Hz : mono, donc pas d'audio Sub (régler le périphérique sur 2 canaux dans les paramètres Son de Windows)</value>
   </data>
+  <data name="localSdr.pauseWaterfallOnTx" xml:space="preserve">
+    <value>Figer le waterfall en TX</value>
+  </data>
+  <data name="localSdr.pauseWaterfallOnTxHelp" xml:space="preserve">
+    <value>Figer les waterfalls pendant que l’appareil émet</value>
+  </data>
   <data name="localTxAudioPlayer.noTransmitAudioOutput" xml:space="preserve">
     <value>aucune sortie audio d'émission définie (Paramètres → Audio)</value>
   </data>
@@ -2624,6 +2630,12 @@
   </data>
   <data name="settings.tuneTheRigFrom" xml:space="preserve">
     <value>Accorder le poste depuis Wavelog (cluster DX, bandmap)</value>
+  </data>
+  <data name="settings.txHold" xml:space="preserve">
+    <value>Maintien CW après TX</value>
+  </data>
+  <data name="settings.txHoldHelp" xml:space="preserve">
+    <value>Durée pendant laquelle la coupure en TX et les waterfalls figés attendent après le relâchement du PTT en CW. Les autres modes attendent 0,5 s.</value>
   </data>
   <data name="settings.uDPPort" xml:space="preserve">
     <value>Port UDP</value>

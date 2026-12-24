@@ -41,6 +41,7 @@ struct LocalSDRRecordButton: View {
 /// view of any Kiwi. The owner connects/disconnects `model` and turns
 /// `spots` off when it goes away.
 struct LocalSDRPanel<Header: View>: View {
+    @AppStorage(TransmitHold.pauseWaterfallKey) private var pauseWaterfall = true
     @ObservedObject var model: LocalSDRModel
     @ObservedObject var spots: DXSpotStore
     @ViewBuilder var header: Header
@@ -136,43 +137,64 @@ struct LocalSDRPanel<Header: View>: View {
         }
     }
 
+    /// One line where it fits, else the TX and rig switches on a second.
     private var rigLinkRow: some View {
-        HStack(spacing: 14) {
-            Toggle("localSDR.followRig", isOn: $model.followRig)
-                .help("localSDR.followRigHelp")
-            if !model.lockedRigLink {
-                SDRFollowSidePicker(model: model)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 14) {
+                followControls
+                rigControls
+                rigLinkNote
             }
-            Toggle("localSDR.followRigWidth", isOn: Binding(get: { model.followRigWidth }, set: model.setFollowRigWidth))
-                .help("localSDR.followRigWidthHelp")
-                .disabled(!model.followRig)
-            Toggle("localSDR.tuneRig", isOn: $model.tuneRig)
-                .help("localSDR.tuneRigHelp")
-            Toggle("localSDR.muteOnTx", isOn: $model.muteOnTransmit)
-                .help("localSDR.muteOnTxHelp")
-            Text(rigLinkText)
-                .font(.caption)
-                .foregroundStyle(model.rigLinkNote == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.orange))
-                .lineLimit(2)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 14) {
+                    followControls
+                    rigLinkNote
+                }
+                HStack(spacing: 14) { rigControls }
+            }
         }
         .toggleStyle(.switch)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// Which direction is active, then the last refusal, if any.
-    private var rigLinkText: String {
-        let active: String
-        switch (model.followRig, model.tuneRig) {
-        case (true, true): active = String(localized: "localSDR.rigLink.both")
-        case (true, false): active = String(localized: "localSDR.rigLink.followOnly")
-        case (false, true): active = String(localized: "localSDR.rigLink.tuneOnly")
-        case (false, false): active = String(localized: "localSDR.rigLink.off")
+    @ViewBuilder
+    private var followControls: some View {
+        Toggle("localSDR.followRig", isOn: $model.followRig)
+            .help("localSDR.followRigHelp")
+            .fixedSize()
+        if !model.lockedRigLink {
+            SDRFollowSidePicker(model: model)
+                .fixedSize()
         }
-        if !model.isConnected, model.followRig || model.tuneRig {
-            return String(localized: "localSDR.rigLink.whenConnected \(active)")
+        Toggle("localSDR.followRigWidth", isOn: Binding(get: { model.followRigWidth }, set: model.setFollowRigWidth))
+            .help("localSDR.followRigWidthHelp")
+            .disabled(!model.followRig)
+            .fixedSize()
+    }
+
+    @ViewBuilder
+    private var rigControls: some View {
+        Toggle("localSDR.tuneRig", isOn: $model.tuneRig)
+            .help("localSDR.tuneRigHelp")
+            .fixedSize()
+        Toggle("localSDR.muteOnTx", isOn: $model.muteOnTransmit)
+            .help("localSDR.muteOnTxHelp")
+            .fixedSize()
+        Toggle("localSDR.pauseWaterfallOnTx", isOn: $pauseWaterfall)
+            .help("localSDR.pauseWaterfallOnTxHelp")
+            .fixedSize()
+    }
+
+    /// Why Follow or Tune rig isn't acting, if it isn't.
+    @ViewBuilder
+    private var rigLinkNote: some View {
+        if let note = model.rigLinkNote {
+            Text(verbatim: note)
+                .font(.caption)
+                .foregroundStyle(.orange)
+                .lineLimit(2)
+                .frame(minWidth: 120, maxWidth: 260, alignment: .leading)
         }
-        guard let note = model.rigLinkNote else { return active }
-        return String(localized: "localSDR.rigLink.withNote \(active) \(note)")
     }
 
     private var audioControls: some View {

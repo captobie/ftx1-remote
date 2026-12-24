@@ -1134,6 +1134,12 @@
   <data name="localAudioCapture.xXHzMono" xml:space="preserve">
     <value>{0}, {1} Hz: mono, quindi niente audio Sub (impostare il dispositivo su 2 canali nelle impostazioni audio di Windows)</value>
   </data>
+  <data name="localSdr.pauseWaterfallOnTx" xml:space="preserve">
+    <value>Ferma waterfall in TX</value>
+  </data>
+  <data name="localSdr.pauseWaterfallOnTxHelp" xml:space="preserve">
+    <value>Ferma i waterfall mentre l’apparato trasmette</value>
+  </data>
   <data name="localTxAudioPlayer.noTransmitAudioOutput" xml:space="preserve">
     <value>nessun dispositivo di uscita audio di trasmissione impostato (Impostazioni → Audio)</value>
   </data>
@@ -2624,6 +2630,12 @@
   </data>
   <data name="settings.tuneTheRigFrom" xml:space="preserve">
     <value>Sintonizza l'apparato da Wavelog (DX cluster, bandmap)</value>
+  </data>
+  <data name="settings.txHold" xml:space="preserve">
+    <value>Tenuta CW dopo TX</value>
+  </data>
+  <data name="settings.txHoldHelp" xml:space="preserve">
+    <value>Per quanto il muto in TX e i waterfall fermi attendono dopo il rilascio del PTT in CW. Gli altri modi attendono 0,5 s.</value>
   </data>
   <data name="settings.uDPPort" xml:space="preserve">
     <value>Porta UDP</value>

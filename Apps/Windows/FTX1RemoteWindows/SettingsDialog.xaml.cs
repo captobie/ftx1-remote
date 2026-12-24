@@ -156,6 +156,8 @@ public sealed partial class SettingsDialog : Window
         RefreshFreeDvMicrophones();
         SquelchHangSlider.Value = AppSettings.SquelchHangSeconds;
         UpdateSquelchHangText();
+        TxHoldSlider.Value = AppSettings.TransmitHoldSeconds;
+        UpdateTxHoldText();
 
         // C4FM
         WpsdEnabledCheckBox.IsChecked = AppSettings.WpsdEnabled;
@@ -486,6 +488,7 @@ public sealed partial class SettingsDialog : Window
             AppSettings.SaveFreeDv();
         }
         AppSettings.SquelchHangSeconds = Math.Round(SquelchHangSlider.Value, 1);
+        AppSettings.TransmitHoldSeconds = Math.Round(TxHoldSlider.Value, 1);
 
         // MyKiwiSDR: read again at each Connect, so no restart.
         AppSettings.LocalSdr.Host = KiwiHostBox.Text.Trim();
@@ -1824,6 +1827,17 @@ public sealed partial class SettingsDialog : Window
 
     // Not localized: a unit-only format, like the Mac's "%.1f s"; invariant,
     // so it reads "1.5 s" in every language.
+    private void TxHoldSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e) =>
+        UpdateTxHoldText();
+
+    private void UpdateTxHoldText()
+    {
+        if (TxHoldText is not null)
+        {
+            TxHoldText.Text = TxHoldSlider.Value.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s";
+        }
+    }
+
     private void UpdateSquelchHangText()
     {
         if (SquelchHangText is not null)

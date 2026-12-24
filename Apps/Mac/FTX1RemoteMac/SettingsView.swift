@@ -437,6 +437,7 @@ private struct RigctldVersionBox: View {
 /// list has no invalid-input failure mode, unlike the rigctld tab's free-
 /// text fields.
 private struct AudioSettingsTab: View {
+    @AppStorage(TransmitHold.cwHangKey) private var txHold = TransmitHold.defaultCWHang
     @EnvironmentObject private var hub: HubService
     @AppStorage(AudioInputSettings.deviceUIDKey) private var inputDeviceUID = ""
     @AppStorage(AudioOutputSettings.deviceUIDKey) private var outputDeviceUID = ""
@@ -489,6 +490,17 @@ private struct AudioSettingsTab: View {
                 }
             }
             Text("settings.audioSettings.squelchHangTimeHelp")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            LabeledContent("localSDR.txHold") {
+                HStack {
+                    Slider(value: $txHold, in: TransmitHold.cwHangRange, step: 0.1)
+                    Text(String(format: "%.1f s", txHold))
+                        .monospacedDigit()
+                        .frame(width: 44, alignment: .trailing)
+                }
+            }
+            Text("localSDR.txHoldHelp")
                 .font(.caption)
                 .foregroundStyle(.secondary)
             LabeledContent("settings.audioSettings.outputBoost") {

@@ -82,6 +82,8 @@ public sealed partial class MainWindow : Window
     /// The waterfall/oscilloscope between the meters (Controls/
     /// ScopeDisplay.cs), fed by _scopeProcessor from the audio thread.
     private readonly ScopeDisplay _scope = new();
+    /// Holds the waterfall still through the gaps after PTT drops.
+    private readonly TransmitHold _scopeTxHold = new();
     private readonly ScopeProcessor _scopeProcessor;
     /// Frames from the audio thread, drained on the UI thread. One drain is
     /// queued at a time (_scopeDrainPending), so a busy UI thread gets a
@@ -2565,7 +2567,8 @@ public sealed partial class MainWindow : Window
             latest = frame;
             if (_audioSource is not null && _scopeMode != ScopeDisplayMode.Off)
             {
-                _scope.Show(frame);
+                _scopeTxHold.Update(IsConnected && (_pttHeld || _lastState.Ptt), TransmitterNow().Mode == RigMode.Cw);
+                _scope.Show(frame, _scopeTxHold.IsHeld && AppSettings.PauseWaterfallOnTransmit);
             }
         }
         var sub = _lastState.FilterSide == FilterSide.Sub;
@@ -2891,7 +2894,8 @@ public sealed partial class MainWindow : Window
                           SubFrequencyHz: _lastState.SecondaryFrequencyHz ?? 0,
                           SubMode: _lastState.SubIsC4fm == true ? null : _lastState.SubMode,
                           SubInMemoryMode: _lastState.SubVfoMemoryRaw == 11,
-                          SingleReceive: _singleReceive, SplitEnabled: _splitOn)
+                          SingleReceive: _singleReceive, SplitEnabled: _splitOn,
+                          TransmitsCw: TransmitterNow().Mode == RigMode.Cw)
         : new RigSnapshot(0, null, false, false);
 
     /// After every poll and on disconnect — the Mac's WebSDR window

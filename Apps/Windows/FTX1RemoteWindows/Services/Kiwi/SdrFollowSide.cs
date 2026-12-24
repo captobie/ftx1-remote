@@ -7,7 +7,8 @@ namespace FTX1RemoteWindows.Services;
 /// rejects a VFO frequency set there).
 public readonly record struct RigSnapshot(long FrequencyHz, RigMode? Mode, bool Ptt, bool InMemoryMode,
                                           long SubFrequencyHz = 0, RigMode? SubMode = null, bool SubInMemoryMode = false,
-                                          bool? SingleReceive = null, bool? SplitEnabled = null)
+                                          bool? SingleReceive = null, bool? SplitEnabled = null,
+                                          bool TransmitsCw = false)
 {
     /// The receiver's frequency (0 if unknown), mode and Memory mode.
     public long ReceiverFrequencyHz(FilterSide side) => side == FilterSide.Main ? FrequencyHz : SubFrequencyHz;

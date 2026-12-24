@@ -1134,6 +1134,12 @@
   <data name="localAudioCapture.xXHzMono" xml:space="preserve">
     <value>{0}, {1} Hz — mono, so no Sub audio (set the device to 2 channels in Windows Sound settings)</value>
   </data>
+  <data name="localSdr.pauseWaterfallOnTx" xml:space="preserve">
+    <value>Pause waterfall on TX</value>
+  </data>
+  <data name="localSdr.pauseWaterfallOnTxHelp" xml:space="preserve">
+    <value>Hold the waterfalls still while the rig transmits</value>
+  </data>
   <data name="localTxAudioPlayer.noTransmitAudioOutput" xml:space="preserve">
     <value>no Transmit audio output device set (Settings → Audio)</value>
   </data>
@@ -2624,6 +2630,12 @@
   </data>
   <data name="settings.tuneTheRigFrom" xml:space="preserve">
     <value>Tune the rig from Wavelog (DX cluster, bandmap)</value>
+  </data>
+  <data name="settings.txHold" xml:space="preserve">
+    <value>CW hold after TX</value>
+  </data>
+  <data name="settings.txHoldHelp" xml:space="preserve">
+    <value>How long Mute on TX and the paused waterfalls wait after PTT drops in CW. Other modes wait 0.5 s.</value>
   </data>
   <data name="settings.uDPPort" xml:space="preserve">
     <value>UDP port</value>

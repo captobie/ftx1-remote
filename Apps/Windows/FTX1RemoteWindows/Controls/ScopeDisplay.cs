@@ -82,10 +82,14 @@ public sealed class ScopeDisplay : UserControl
 
     public void SetActive(bool active) => Opacity = active ? 1 : 0.4;
 
-    /// Adds one waterfall row and replaces the trace.
-    public void Show(ScopeFrame frame)
+    /// Adds one waterfall row and replaces the trace. A paused waterfall
+    /// (the rig is transmitting) takes no row.
+    public void Show(ScopeFrame frame, bool pauseWaterfall)
     {
-        AppendRow(frame.WaterfallRow);
+        if (!pauseWaterfall)
+        {
+            AppendRow(frame.WaterfallRow);
+        }
         _lastTrace = frame.Oscilloscope;
         if (_mode == ScopeDisplayMode.Oscilloscope)
         {

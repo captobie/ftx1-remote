@@ -1134,6 +1134,12 @@
   <data name="localAudioCapture.xXHzMono" xml:space="preserve">
     <value>{0}, {1} Hz: mono, así que sin audio Sub (poner el dispositivo en 2 canales en la configuración de sonido de Windows)</value>
   </data>
+  <data name="localSdr.pauseWaterfallOnTx" xml:space="preserve">
+    <value>Pausar cascada en TX</value>
+  </data>
+  <data name="localSdr.pauseWaterfallOnTxHelp" xml:space="preserve">
+    <value>Detener las cascadas mientras el equipo transmite</value>
+  </data>
   <data name="localTxAudioPlayer.noTransmitAudioOutput" xml:space="preserve">
     <value>no hay salida de audio de transmisión (Configuración → Audio)</value>
   </data>
@@ -2624,6 +2630,12 @@
   </data>
   <data name="settings.tuneTheRigFrom" xml:space="preserve">
     <value>Sintonizar el equipo desde Wavelog (DX cluster, mapa de banda)</value>
+  </data>
+  <data name="settings.txHold" xml:space="preserve">
+    <value>Retención CW tras TX</value>
+  </data>
+  <data name="settings.txHoldHelp" xml:space="preserve">
+    <value>Cuánto esperan el silenciado en TX y las cascadas detenidas tras soltarse el PTT en CW. Los demás modos esperan 0,5 s.</value>
   </data>
   <data name="settings.uDPPort" xml:space="preserve">
     <value>Puerto UDP</value>

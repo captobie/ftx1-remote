@@ -52,6 +52,7 @@ final class HubService: ObservableObject {
             enforcePrivilegesWhileKeyed()
         }
     }
+    private var waterfallPauseCancellable: AnyCancellable?
     /// Only changed values reach it (see `rigState`).
     @Published private var rigStateStorage = RigState(transmitEnabled: RigctldSettings.transmitEnabled)
     /// `rigState`'s changes, current value first (what `$rigState` was).
@@ -771,6 +772,10 @@ final class HubService: ObservableObject {
             self?.scopeFrames.updateSub(spectrum: spectrum)
         }
         audioCapture.setDisplayEnabled(ScopeDisplayMode.persisted != .off)
+        waterfallPauseCancellable = rigStatePublisher.transmitHeld()
+            .sink { [weak self] held in
+                MainActor.assumeIsolated { self?.audioCapture.setWaterfallPaused(held && TransmitHold.pausesWaterfall) }
+            }
         audioCapture.setChannelsSwapped(audioChannelsSwapped)
         rigState.audioChannelsSwapped = audioChannelsSwapped
         audioCapture.onAudioSamples = { [weak self] samples, sampleRate in

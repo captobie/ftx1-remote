@@ -16,6 +16,8 @@ import SwiftUI
 /// decoder feed here (both Mac-only). Until 2026-12 this was the pane's
 /// separate MyKiwiSDR side.
 struct KiwiSDRPaneContent: View {
+    @AppStorage(TransmitHold.pauseWaterfallKey) private var pauseWaterfall = true
+    @AppStorage(TransmitHold.cwHangKey) private var txHold = TransmitHold.defaultCWHang
     @ObservedObject var model: LocalSDRModel
     /// What the station row shows (`WebSDRFollowModel.stationName`).
     let stationName: String
@@ -180,10 +182,12 @@ struct KiwiSDRPaneContent: View {
             }
             .toggleStyle(.switch)
             .font(.callout)
-            Text(verbatim: rigLinkText)
-                .font(.caption)
-                .foregroundStyle(model.rigLinkNote == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.orange))
-                .lineLimit(2)
+            if let note = model.rigLinkNote {
+                Text(verbatim: note)
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                    .lineLimit(2)
+            }
         }
     }
 
@@ -203,13 +207,27 @@ struct KiwiSDRPaneContent: View {
             .fixedSize()
         Toggle("localSDR.muteOnTx", isOn: $model.muteOnTransmit)
             .fixedSize()
+        Toggle("localSDR.pauseWaterfallOnTx", isOn: $pauseWaterfall)
+            .fixedSize()
     }
 
     private var receiverSheet: some View {
         NavigationStack {
             ScrollView {
-                LocalSDRReceiverControls(model: model)
-                    .padding()
+                VStack(alignment: .leading, spacing: 16) {
+                    LocalSDRReceiverControls(model: model)
+                    LabeledContent("localSDR.txHold") {
+                        HStack {
+                            Slider(value: $txHold, in: TransmitHold.cwHangRange, step: 0.1)
+                            Text(verbatim: String(format: "%.1f s", txHold))
+                                .monospacedDigit()
+                        }
+                    }
+                    Text("localSDR.txHoldHelp")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .padding()
             }
             .navigationTitle("common.receiver")
             .navigationBarTitleDisplayMode(.inline)
@@ -246,21 +264,6 @@ struct KiwiSDRPaneContent: View {
 
     /// Which direction is active, then the last refusal, if any (the Mac
     /// window's line).
-    private var rigLinkText: String {
-        let active: String
-        switch (model.followRig, model.tuneRig) {
-        case (true, true): active = String(localized: "localSDR.rigLink.both")
-        case (true, false): active = String(localized: "localSDR.rigLink.followOnly")
-        case (false, true): active = String(localized: "localSDR.rigLink.tuneOnly")
-        case (false, false): active = String(localized: "localSDR.rigLink.off")
-        }
-        if !model.isConnected, model.followRig || model.tuneRig {
-            return String(localized: "localSDR.rigLink.whenConnected \(active)")
-        }
-        guard let note = model.rigLinkNote else { return active }
-        return String(localized: "localSDR.rigLink.withNote \(active) \(note)")
-    }
-
     private static func stepLabel(_ hz: Int) -> String {
         hz >= 1000 ? "\(hz / 1000) kHz" : "\(hz) Hz"
     }
