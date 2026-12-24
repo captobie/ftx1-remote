@@ -3116,4 +3116,17 @@ for the same Hamlib version.
 The Mac's DX Labels (see the root CLAUDE.md): the Kiwi's own station labels over the
 waterfall with a **DX Labels** switch beside Spots, in the SDR window and Integrated View.
 `Services/Kiwi/KiwiDxLabels.cs`, drawn by `KiwiWaterfallView`; `KiwiDxLabelTests`.
-Written on the Mac: not yet built or run on a PC.
+
+Written on the Mac, then built on the PC (2026-12-23) with no errors and no code changes;
+all 764 tests pass. Checked in the running app against the user's Kiwi, rig disconnected:
+
+- Labels in several colours, matching the Kiwi's own web page at a glance, in a strip
+  under the band bar and above the Spots strip (no spots in view at the time).
+- They re-lay out on zoom and follow the view when tuning moves it.
+- The switch removes the strip and stays off after a restart; turned on again, it returns.
+- Integrated View: labels shown and removed by its switch (its restore not seen).
+- RTL-SDR: the switch is greyed and there's no strip.
+
+Not tried (they need real mouse input, which the test couldn't send): the hover detail,
+covered labels in the tooltip and right-click menu, clicking a label to tune, and panning
+by dragging.
