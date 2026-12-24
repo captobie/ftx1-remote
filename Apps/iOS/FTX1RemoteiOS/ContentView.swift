@@ -14,6 +14,21 @@ enum DisplaySide: String, CaseIterable {
         case .sub: "SUB"
         }
     }
+
+    private var receiver: FilterSide { self == .main ? .main : .sub }
+
+    func transmits(in state: RigState) -> Bool {
+        state.pttSide == receiver
+    }
+
+    /// Why PTT is blocked with this side on screen, nil if it's the one
+    /// that transmits. Only the receiver being viewed may be keyed.
+    func pttBlockReason(in state: RigState) -> String? {
+        guard let pttSide = state.pttSide else { return String(localized: "pttButton.txSideUnknown") }
+        guard pttSide != receiver else { return nil }
+        let other = pttSide == .main ? DisplaySide.main.label : DisplaySide.sub.label
+        return String(localized: "pttButton.txOnOtherSide \(other)")
+    }
 }
 
 /// Top level: picks between the normal Mac-hub connection and the
@@ -46,13 +61,21 @@ struct ContentView: View {
         }
     }
 
+    private var rigState: RigState {
+        switch route {
+        case .macHub: hubViewModel.rigState
+        case .piDirect: piViewModel.rigState
+        }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             Group {
                 if isConnected {
                     Picker("common.receiver", selection: $side) {
                         ForEach(DisplaySide.allCases, id: \.self) { side in
-                            Text(side.label).tag(side)
+                            // The side that transmits is marked.
+                            Text(verbatim: side.transmits(in: rigState) ? "\(side.label) · TX" : side.label).tag(side)
                         }
                     }
                 } else {
@@ -105,6 +128,7 @@ struct HubControlView: View {
                 connectButton
                 if viewModel.connectionState == .connected {
                     transmitLockButton
+                    TXSideButton(state: viewModel.rigState, send: viewModel.send)
                 }
             }
 
@@ -115,7 +139,7 @@ struct HubControlView: View {
             Spacer(minLength: 0)
 
             if viewModel.connectionState == .connected {
-                if let problem = viewModel.transmitProblem {
+                if let problem = side.pttBlockReason(in: viewModel.rigState) ?? viewModel.transmitProblem {
                     Text(problem)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -155,8 +179,9 @@ struct HubControlView: View {
     /// a press won't do anything — the real enforcement happens on the hub
     /// regardless, but a silent no-op with no visual cue would be confusing.
     private var transmitBlockReason: String? {
+        if let reason = side.pttBlockReason(in: viewModel.rigState) { return reason }
         guard viewModel.rigState.transmitEnabled else { return String(localized: "content.transmitDisabledOnTheMac") }
-        guard BandPlan.band(containing: viewModel.rigState.frequencyHz) != nil else {
+        guard BandPlan.band(containing: viewModel.rigState.transmitFrequencyHz ?? 0) != nil else {
             return String(localized: "common.transmitDisabledOutsideAn")
         }
         return nil

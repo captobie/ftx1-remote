@@ -218,6 +218,10 @@ public final class PiDirectViewModel: ObservableObject {
     /// ("RI0"/"SC") — see `refreshVFODetails` — plus the C4FM callsign and
     /// reflector from a WPSD hotspot (`connect(toHost:wpsdHost:)`).
     private let readsVFODetails: Bool
+    /// "ST"/"FT" every tick, for a screen that shows one receiver and must
+    /// know whether it's the one that transmits (the iPhone). Implied by
+    /// `readsVFODetails`.
+    private let readsTXSide: Bool
     /// Adds the MENU grid's fields (the iPad), `menuReadsPerTick` of
     /// `menuSettingReads` per tick, round-robin.
     private let readsMenuSettings: Bool
@@ -279,6 +283,7 @@ public final class PiDirectViewModel: ObservableObject {
         playsSubAudio: Bool = false,
         readsSMeter: Bool = false,
         readsVFODetails: Bool = false,
+        readsTXSide: Bool = false,
         readsMenuSettings: Bool = false,
         readsPower: Bool = false,
         readsFilters: Bool = false,
@@ -289,6 +294,7 @@ public final class PiDirectViewModel: ObservableObject {
         self.playsSubAudio = playsSubAudio
         self.readsSMeter = readsSMeter
         self.readsVFODetails = readsVFODetails
+        self.readsTXSide = readsTXSide
         self.readsMenuSettings = readsMenuSettings
         self.readsPower = readsPower
         self.readsFilters = readsFilters
@@ -645,6 +651,16 @@ public final class PiDirectViewModel: ObservableObject {
                 await queue.enqueue(command)
                 await self.refreshAfterSplit()
             }
+            return
+        case .setTXSide where readsTXSide:
+            // The iPhone's "Move TX". Doesn't transmit, but not while keyed
+            // or scanning. Applied once the rig has taken it
+            // (`commandApplied`).
+            guard rigState.canChangeSplit else {
+                logger.notice("ignoring TX side change: transmitting or scanning")
+                return
+            }
+            Task { await queue.enqueue(command) }
             return
         case .refreshMemoryList:
             memoryList.refresh()
@@ -1230,6 +1246,8 @@ public final class PiDirectViewModel: ObservableObject {
         }
         if readsVFODetails {
             await refreshVFODetails(rigctld, into: &state)
+        } else if readsTXSide {
+            await refreshTXSide(rigctld, into: &state)
         }
         if readsMenuSettings {
             let reads = Self.menuSettingReads
@@ -1283,6 +1301,16 @@ public final class PiDirectViewModel: ObservableObject {
         }
     }
 
+    /// SPLIT ("ST") and the TX side ("FT": 0 MAIN, 1 SUB), both bare digits.
+    private func refreshTXSide(_ rigctld: RigctldClient, into state: inout RigState) async {
+        if let split = try? await rigctld.getRawBool("ST") {
+            state.splitEnabled = split
+        }
+        if let side = (try? await rigctld.getRawDigit("FT")).flatMap({ $0 }).flatMap(FilterSide.init(rawValue:)) {
+            state.txSide = side
+        }
+    }
+
     /// The rest of the Mac's VFO-box fields, read the way `HubService`
     /// reads them (its fast tier for MAIN's memory mode and the scan, its
     /// slow tier for the others). Display only — nothing here is writable
@@ -1294,13 +1322,7 @@ public final class PiDirectViewModel: ObservableObject {
             if let receiveMode = try? await rigctld.getRawInt("FR") {
                 state.singleReceive = receiveMode == 1
             }
-            if let split = try? await rigctld.getRawBool("ST") {
-                state.splitEnabled = split
-            }
-            // "FT": the TX side (0 MAIN, 1 SUB), a bare digit like "ST".
-            if let side = (try? await rigctld.getRawDigit("FT")).flatMap({ $0 }).flatMap(FilterSide.init(rawValue:)) {
-                state.txSide = side
-            }
+            await refreshTXSide(rigctld, into: &state)
             let subModeRaw = try? await rigctld.getRawInt("VM1")
             let subChannel = subModeRaw == 11 ? (try? await rigctld.getRawInt("MC1")) : nil
             state.subVfoMemoryMode = subModeRaw.flatMap { $0 }.map(VFOMemoryMode.init(rawP2:)) ?? state.subVfoMemoryMode

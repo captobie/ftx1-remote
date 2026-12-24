@@ -1,3 +1,4 @@
+import FTX1Core
 import SwiftUI
 
 /// Hold-to-talk PTT along the bottom of both iPhone screens, full width
@@ -70,6 +71,37 @@ struct TransmitLockButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(isEnabled ? enabledLabel : disabledLabel)
+    }
+}
+
+/// "TX:MAIN"/"TX:SUB" right of the lock, as on the desktop apps: the side
+/// that transmits; tapping moves the transmitter to the other one, keying
+/// nothing. Dimmed in split (which transmits from MAIN until split is
+/// off), while keyed or scanning, and until the TX side has been read.
+struct TXSideButton: View {
+    let state: RigState
+    let send: (RigCommand) -> Void
+
+    private var isEnabled: Bool {
+        state.pttSide != nil && state.splitEnabled != true && state.canChangeSplit
+    }
+
+    var body: some View {
+        Button {
+            send(.setTXSide(state.pttSide == .sub ? .main : .sub))
+        } label: {
+            Text(verbatim: state.pttSide == .sub ? "TX:SUB" : "TX:MAIN")
+                .font(.headline)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(Color.gray.opacity(0.25))
+                .foregroundStyle(Color.primary)
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .opacity(isEnabled ? 1 : 0.4)
+        }
+        .buttonStyle(.plain)
+        .disabled(!isEnabled)
+        .accessibilityHint("pttButton.switchTXSide")
     }
 }
 

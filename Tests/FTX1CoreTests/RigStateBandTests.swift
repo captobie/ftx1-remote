@@ -26,3 +26,14 @@ final class RigStateBandTests: XCTestCase {
         XCTAssertEqual(decoded.band, "custom")
     }
 }
+
+final class RigStatePTTSideTests: XCTestCase {
+    func testFollowsTheTXSideAndSplit() {
+        var state = RigState()
+        XCTAssertNil(state.pttSide)
+        state.txSide = .sub
+        XCTAssertEqual(state.pttSide, .sub)
+        state.splitEnabled = true
+        XCTAssertEqual(state.pttSide, .main)
+    }
+}

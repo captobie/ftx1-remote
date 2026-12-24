@@ -45,6 +45,7 @@ struct PiDirectView: View {
                     ) {
                         viewModel.transmitEnabled.toggle()
                     }
+                    TXSideButton(state: viewModel.rigState, send: viewModel.send)
                 }
             }
 
@@ -65,7 +66,8 @@ struct PiDirectView: View {
             Spacer(minLength: 0)
 
             if viewModel.connectionState == .connected {
-                if let problem = viewModel.transmitProblem {
+                let sideBlock = side.pttBlockReason(in: viewModel.rigState)
+                if let problem = sideBlock ?? viewModel.transmitProblem {
                     Text(problem)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -73,7 +75,7 @@ struct PiDirectView: View {
                 }
                 PTTButton(
                     isTransmitting: viewModel.isTransmitting || viewModel.rigState.ptt,
-                    blockReason: viewModel.transmitBlockReason,
+                    blockReason: sideBlock ?? viewModel.transmitBlockReason,
                     onPress: viewModel.startTransmit,
                     onRelease: viewModel.stopTransmit
                 )

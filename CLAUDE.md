@@ -1238,6 +1238,14 @@ keys the rig and sends the iPad's microphone to the rig's USB audio input.
   `.setPTT` and sent no audio; it now goes through `startTransmit`.
   `NSMicrophoneUsageDescription` added to the iOS target. Release on
   leaving `.active`, as on the iPad.
+- **iPhone PTT only for the side on screen (2026-12-24, checked in the
+  Simulator against the real Pi, nothing keyed)**: user report — viewing
+  SUB, PTT keyed MAIN. `RigState.pttSide` (the "FT" side; MAIN in split;
+  nil until read) must match the MAIN/SUB selector, else PTT is dimmed with
+  the reason above it, on both routes; the selector marks that side "· TX".
+  Pi direct reads "ST"/"FT" every tick (`readsTXSide`). A
+  "TX:MAIN"/"TX:SUB" button right of the lock toggles it (`.setTXSide`;
+  dimmed in split, while keyed or scanning).
 
 ## iPad CW decoder (phase 1 decode, 2026-10-14, confirmed on a real iPad; phase 2 sending on Pi direct, transmit-tested by the user; phase 3 sending on the hub route, transmit-tested by the user; CW sent on the air from the iPad, user-confirmed by 2026-10-18)
 

@@ -327,6 +327,12 @@ public struct RigState: Codable, Equatable, Sendable {
     public var subTransmits: Bool {
         splitEnabled == true || txSide == .sub
     }
+    /// The only receiver a one-receiver screen (the iPhone) may key from,
+    /// so PTT never transmits on a side that isn't on screen: the TX side,
+    /// MAIN in split (whose TX VFO is MAIN's). nil until "FT" has been read.
+    public var pttSide: FilterSide? {
+        splitEnabled == true ? .main : txSide
+    }
     /// HI-SWR belongs to the transmitting side's box.
     public var mainShowsHighSWR: Bool { highSWR == true && !subTransmits }
     public var subShowsHighSWR: Bool { highSWR == true && subTransmits }
