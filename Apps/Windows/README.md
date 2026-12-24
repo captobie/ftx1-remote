@@ -3110,3 +3110,10 @@ for the same Hamlib version.
    "## Windows". Keep the Windows install/SmartScreen/rigctld lines in the
    Windows section; the update dialog shows only the sections whose heading
    names Windows.
+
+## KiwiSDR DX labels
+
+The Mac's DX Labels (see the root CLAUDE.md): the Kiwi's own station labels over the
+waterfall with a **DX Labels** switch beside Spots, in the SDR window and Integrated View.
+`Services/Kiwi/KiwiDxLabels.cs`, drawn by `KiwiWaterfallView`; `KiwiDxLabelTests`.
+Written on the Mac: not yet built or run on a PC.

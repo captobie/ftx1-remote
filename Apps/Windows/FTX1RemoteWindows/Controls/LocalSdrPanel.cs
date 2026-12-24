@@ -80,6 +80,7 @@ public sealed class LocalSdrPanel : UserControl
 
     // DX cluster spots on the waterfall: off whenever the window opens.
     private readonly DxSpotStore _spots;
+    private readonly ToggleSwitch _dxLabelsSwitch = new() { OnContent = Loc.S("localSdr.dxLabels.toggle"), OffContent = Loc.S("localSdr.dxLabels.toggle"), MinWidth = 0 };
     private readonly ToggleSwitch _spotsSwitch = new() { OnContent = Loc.S("localSdr.spots.toggle"), OffContent = Loc.S("localSdr.spots.toggle"), MinWidth = 0 };
     private readonly TextBlock _spotsText = new() { VerticalAlignment = VerticalAlignment.Center, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly DispatcherQueueTimer _spotsTimer;
@@ -306,6 +307,10 @@ public sealed class LocalSdrPanel : UserControl
     private FrameworkElement BuildSpotsRow()
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+        ToolTipService.SetToolTip(_dxLabelsSwitch, Loc.S("localSdr.dxLabels.toggleHelp"));
+        _dxLabelsSwitch.IsOn = Model.DxLabels.Enabled;
+        _dxLabelsSwitch.Toggled += (_, _) => Model.DxLabels.SetEnabled(_dxLabelsSwitch.IsOn);
+        row.Children.Add(_dxLabelsSwitch);
         ToolTipService.SetToolTip(_spotsSwitch, Loc.S("localSdr.spots.toggleHelp"));
         _spotsSwitch.Toggled += (_, _) =>
         {
@@ -667,6 +672,7 @@ public sealed class LocalSdrPanel : UserControl
         _suppress = true;
         try
         {
+            _dxLabelsSwitch.IsEnabled = !Model.IsRtl;
             RefreshNames();
 
             _frequencyText.Text = DottedHz(Model.FrequencyHz);

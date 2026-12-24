@@ -3226,6 +3226,12 @@
   <data name="localSdr.display.help" xml:space="preserve">
     <value>Cascade plate, panadapter 3D ou les deux (3D en haut ; faire glisser la barre entre les deux pour répartir la hauteur)</value>
   </data>
+  <data name="localSdr.dxLabels.toggle" xml:space="preserve">
+    <value>Étiquettes DX</value>
+  </data>
+  <data name="localSdr.dxLabels.toggleHelp" xml:space="preserve">
+    <value>Afficher sur la cascade les étiquettes de stations du KiwiSDR. Un clic s’accorde dessus.</value>
+  </data>
   <data name="localSdr.error.badPassword" xml:space="preserve">
     <value>Mot de passe incorrect : le KiwiSDR l'a refusé. Le vérifier dans Paramètres → Appareils.</value>
   </data>

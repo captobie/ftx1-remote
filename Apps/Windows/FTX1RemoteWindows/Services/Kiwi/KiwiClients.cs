@@ -37,6 +37,10 @@ public abstract record KiwiSdrEvent
     /// 11998.902088 Hz, not 12000 — resample from this).
     public sealed record Ready(double SampleRate) : KiwiSdrEvent;
     public sealed record Audio(KiwiAudioChunk Chunk) : KiwiSdrEvent;
+    /// The DX label database the Kiwi's owner made the default.
+    public sealed record DxDatabase(KiwiDxDatabase Database) : KiwiSdrEvent;
+    /// Its label types' colours, by type index.
+    public sealed record DxColors(List<string> Colors, bool Community) : KiwiSdrEvent;
     /// The session ended: null after Stop(), else why.
     public sealed record Closed(KiwiSdrError? Error) : KiwiSdrEvent;
 }
@@ -392,8 +396,18 @@ public sealed class KiwiSdrClient : KiwiStreamClient, ISdrSoundStream
         }
         switch (item.Name)
         {
-            case "load_cfg" or "load_dxcfg" or "load_dxcomm_cfg":
-                return; // large, unused
+            case "load_cfg":
+                if (item.Value is { } config && KiwiDxProtocol.DefaultDatabase(config) is { } database)
+                {
+                    _events.Writer.TryWrite(new KiwiSdrEvent.DxDatabase(database));
+                }
+                break;
+            case "load_dxcfg" or "load_dxcomm_cfg":
+                if (item.Value is { } types && KiwiDxProtocol.TypeColors(types) is { } colors)
+                {
+                    _events.Writer.TryWrite(new KiwiSdrEvent.DxColors(colors, item.Name == "load_dxcomm_cfg"));
+                }
+                break;
             case "badp":
                 var code = ParseBadp(item.Value);
                 Log($"badp={code}");
@@ -502,6 +516,10 @@ public abstract record KiwiWaterfallEvent
     /// Accepted and set up: the geometry and calibration to read rows by.
     public sealed record Ready(KiwiWaterfallGeometry Geometry, int Cal) : KiwiWaterfallEvent;
     public sealed record Row(KiwiWaterfallFrame Frame) : KiwiWaterfallEvent;
+    /// The JSON answering RequestDxLabels.
+    public sealed record DxLabels(string Payload) : KiwiWaterfallEvent;
+    /// The Kiwi's label list changed: ask again.
+    public sealed record DxStale : KiwiWaterfallEvent;
     public sealed record Closed(KiwiSdrError? Error) : KiwiWaterfallEvent;
 }
 
@@ -563,8 +581,28 @@ public sealed class KiwiWaterfallClient : KiwiStreamClient, ISdrWaterfallStream
         }
     }
 
+    /// The DX labels between two frequencies, answered with DxLabels.
+    public void RequestDxLabels(KiwiDxDatabase database, double lowHz, double highHz, int zoom, int width)
+    {
+        bool setUp;
+        lock (_stateLock)
+        {
+            setUp = _setUp;
+        }
+        if (setUp)
+        {
+            Send(KiwiDxProtocol.Request(database, lowHz, highHz, zoom, width));
+        }
+    }
+
     protected override Task HandleAsync(ReadOnlyMemory<byte> data)
     {
+        // Taken before ParseFrame, which would percent-decode the JSON.
+        if (KiwiDxProtocol.MarkerPayload(data.Span) is { } payload)
+        {
+            _events.Writer.TryWrite(new KiwiWaterfallEvent.DxLabels(payload));
+            return Task.CompletedTask;
+        }
         switch (KiwiProtocol.ParseFrame(data.Span))
         {
             case KiwiFrame.Message message:
@@ -595,6 +633,9 @@ public sealed class KiwiWaterfallClient : KiwiStreamClient, ISdrWaterfallStream
         {
             case "load_cfg" or "load_dxcfg" or "load_dxcomm_cfg":
                 return;
+            case "request_dx_update":
+                _events.Writer.TryWrite(new KiwiWaterfallEvent.DxStale());
+                break;
             case "badp":
                 var code = ParseBadp(item.Value);
                 Log($"badp={code}");

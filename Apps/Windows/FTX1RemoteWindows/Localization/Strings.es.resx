@@ -3226,6 +3226,12 @@
   <data name="localSdr.display.help" xml:space="preserve">
     <value>Cascada plana, panadaptador 3D o ambos (3D arriba; arrastrar la barra entre ellos para repartir la altura)</value>
   </data>
+  <data name="localSdr.dxLabels.toggle" xml:space="preserve">
+    <value>Etiquetas DX</value>
+  </data>
+  <data name="localSdr.dxLabels.toggleHelp" xml:space="preserve">
+    <value>Mostrar sobre la cascada las etiquetas de emisoras del propio KiwiSDR. Un clic sintoniza.</value>
+  </data>
   <data name="localSdr.error.badPassword" xml:space="preserve">
     <value>Contraseña incorrecta: el KiwiSDR la ha rechazado. Revisarla en Ajustes → Dispositivos.</value>
   </data>

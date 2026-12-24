@@ -51,6 +51,12 @@ public sealed class KiwiWaterfallView : UserControl
     public Action<long>? TransmitMoved { get; set; }
     private readonly Canvas _scale = new();
     private readonly KiwiBandBar _bandBar = new();
+    // The Kiwi's own DX labels (KiwiDxLabels.cs): a strip above the spots'.
+    private readonly RowDefinition _labelRow = new() { Height = new GridLength(0) };
+    private readonly Canvas _labelStrip = new() { Background = new SolidColorBrush(Colors.Black) };
+    private (double Low, double Span, double Width, int Version)? _labelsDrawn;
+    private (double Low, double Span, int Zoom, int Width, int Generation)? _labelsAsked;
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _labelTimer;
     // DX spots (AttachSpots): callsign tags between the band bar and the
     // picture, faint dashed lines down the picture.
     private DxSpotStore? _spots;
@@ -103,16 +109,20 @@ public sealed class KiwiWaterfallView : UserControl
 
         var root = new Grid();
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(KiwiBandBar.BarHeight) });
+        root.RowDefinitions.Add(_labelRow);
         root.RowDefinitions.Add(_spotRow);
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(ScaleHeight) });
         root.Children.Add(_bandBar);
-        Grid.SetRow(_spotStrip, 1);
+        Grid.SetRow(_labelStrip, 1);
+        ClipTo(_labelStrip);
+        root.Children.Add(_labelStrip);
+        Grid.SetRow(_spotStrip, 2);
         ClipTo(_spotStrip);
         root.Children.Add(_spotStrip);
-        Grid.SetRow(_pictures, 2);
+        Grid.SetRow(_pictures, 3);
         root.Children.Add(_pictures);
-        Grid.SetRow(_scale, 3);
+        Grid.SetRow(_scale, 4);
         ClipTo(_scale);
         root.Children.Add(_scale);
         Content = root;
@@ -125,7 +135,13 @@ public sealed class KiwiWaterfallView : UserControl
         ToolTipService.SetToolTip(_panadapterSurface, Loc.S("localSdr.panadapter.help"));
 
         _model.PictureChanged += OnPicture;
-        Unloaded += (_, _) => _model.PictureChanged -= OnPicture;
+        _model.DxLabels.Changed += Redraw;
+        Unloaded += (_, _) =>
+        {
+            _model.PictureChanged -= OnPicture;
+            _model.DxLabels.Changed -= Redraw;
+            _labelTimer?.Stop();
+        };
         ApplyDisplaySettings();
     }
 
@@ -333,11 +349,13 @@ public sealed class KiwiWaterfallView : UserControl
             _transmitDrawn = null;
             _scale.Children.Clear();
             _bandBar.Clear();
+            DrawDxLabels(null, width);
             DrawSpots(null, width);
             _drawn = null;
             return;
         }
         DrawTransmitMarker(frame, width);
+        DrawDxLabels(frame, width);
         DrawSpots(frame, width);
         // Own change check (view, width, license choice).
         _bandBar.Update(_model.Geometry, frame.Start, frame.Zoom, width, KiwiBandBar.ShowsTechnician);
@@ -355,6 +373,125 @@ public sealed class KiwiWaterfallView : UserControl
         DrawPassband(frame, band, width);
         DrawScale(frame, width);
     }
+
+    /// The Kiwi's DX labels. It also asks for the list: on every pan or zoom
+    /// once it settles, when the Kiwi says its list changed, and every 5
+    /// minutes for the schedules.
+    private void DrawDxLabels(LocalSdrModel.WaterfallView? frame, double width)
+    {
+        var store = _model.DxLabels;
+        var on = store.Enabled && !_model.IsRtl && _model.Waterfall == LocalSdrModel.WaterfallState.Running;
+        _labelRow.Height = new GridLength(on ? KiwiDxLabelLayout.Height : 0);
+        if (!on || frame is not { } f || width <= 0)
+        {
+            _labelStrip.Children.Clear();
+            _labelsDrawn = null;
+            _labelsAsked = null;
+            _labelTimer?.Stop();
+            return;
+        }
+        var geometry = _model.Geometry;
+        var span = geometry.SpanHz(f.Zoom);
+        var low = geometry.HzAtColumn(0, f.Start, f.Zoom);
+        AskForDxLabels((low, span, f.Zoom, (int)width, store.Generation));
+        var key = (low, span, width, store.Version);
+        if (_labelsDrawn == key)
+        {
+            return;
+        }
+        _labelsDrawn = key;
+        _labelStrip.Children.Clear();
+        var tags = KiwiDxLabelLayout.Place(store.Labels, hz => (hz - low) / span * width, width);
+        SolidColorBrush TagBrush(KiwiDxLabel label, byte alpha)
+        {
+            var c = store.ColorFor(label);
+            return new SolidColorBrush(Color.FromArgb(alpha, c.R, c.G, c.B));
+        }
+        foreach (var tag in tags)
+        {
+            var top = tag.Box is { } b ? b.Y + b.Height : KiwiDxLabelLayout.Height - 5;
+            var stem = new Rectangle
+            {
+                Width = 1,
+                Height = Math.Max(KiwiDxLabelLayout.Height - top, 1),
+                Fill = TagBrush(tag.Label, 180),
+            };
+            Canvas.SetLeft(stem, tag.X);
+            Canvas.SetTop(stem, top);
+            _labelStrip.Children.Add(stem);
+        }
+        foreach (var tag in tags)
+        {
+            if (tag.Box is not { } box)
+            {
+                continue;
+            }
+            var label = tag.Label;
+            var border = new Border
+            {
+                Width = box.Width,
+                Height = box.Height,
+                CornerRadius = new CornerRadius(3),
+                Background = TagBrush(label, 255),
+                Opacity = label.IsOffSchedule ? 0.5 : 1,
+                Child = new TextBlock
+                {
+                    Text = KiwiDxLabelLayout.Title(label),
+                    FontFamily = new FontFamily("Consolas"),
+                    FontSize = 10,
+                    Foreground = new SolidColorBrush(Colors.Black),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                },
+            };
+            ToolTipService.SetToolTip(border, KiwiDxLabelLayout.Detail(tag.Covered));
+            border.Tapped += (_, e) =>
+            {
+                e.Handled = true;
+                TuneTo(label);
+            };
+            var menu = new MenuFlyout();
+            foreach (var covered in tag.Covered)
+            {
+                var item = new MenuFlyoutItem { Text = KiwiDxLabelLayout.Detail([covered]) };
+                item.Click += (_, _) => TuneTo(covered);
+                menu.Items.Add(item);
+            }
+            border.ContextFlyout = menu;
+            Canvas.SetLeft(border, box.X);
+            Canvas.SetTop(border, box.Y);
+            _labelStrip.Children.Add(border);
+        }
+    }
+
+    private void AskForDxLabels((double Low, double Span, int Zoom, int Width, int Generation) wanted)
+    {
+        if (_labelsAsked == wanted)
+        {
+            return;
+        }
+        _labelsAsked = wanted;
+        if (_labelTimer is null)
+        {
+            _labelTimer = DispatcherQueue.CreateTimer();
+            _labelTimer.Tick += (timer, _) =>
+            {
+                if (_labelsAsked is { } ask)
+                {
+                    _model.RequestDxLabels(ask.Low, ask.Low + ask.Span, ask.Zoom, ask.Width);
+                }
+                // Again every 5 minutes, unless something changes first.
+                timer.Stop();
+                timer.Interval = TimeSpan.FromMinutes(5);
+                timer.Start();
+            };
+        }
+        _labelTimer.Stop();
+        _labelTimer.Interval = TimeSpan.FromMilliseconds(350);
+        _labelTimer.Start();
+    }
+
+    private void TuneTo(KiwiDxLabel label) => _model.TuneToSpot(label.FrequencyHz, label.Mode);
 
     private void DrawSpots(LocalSdrModel.WaterfallView? frame, double width)
     {

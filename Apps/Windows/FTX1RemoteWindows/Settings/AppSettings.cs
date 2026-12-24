@@ -182,6 +182,8 @@ public static class AppSettings
         /// Each mode's last passband, keyed by KiwiSdrMode.RawValue: [low, high].
         public Dictionary<string, int[]> Passbands { get; set; } = [];
         public KiwiReceiverSettings Receiver { get; set; } = new();
+        /// The Kiwi's own DX labels over the waterfall (localSDR.dxLabels).
+        public bool DxLabels { get; set; } = true;
         /// The DX cluster node for the window's Spots switch ("host" or
         /// "host:port", 23 when absent; empty = DxSpotStore.DefaultHost).
         public string DxClusterHost { get; set; } = "";

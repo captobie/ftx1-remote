@@ -276,6 +276,22 @@ public sealed class LocalSdrModel
     /// A new waterfall row is in <see cref="Bitmap"/> (~19 a second).
     public event Action? PictureChanged;
 
+    /// The Kiwi's own DX labels and their switch.
+    public KiwiDxLabelStore DxLabels { get; } = new(AppSettings.LocalSdr.DxLabels, enabled =>
+    {
+        AppSettings.LocalSdr.DxLabels = enabled;
+        AppSettings.SaveLocalSdr();
+    });
+
+    /// Asks the Kiwi for the DX labels in a range (nothing for an RTL-SDR).
+    public void RequestDxLabels(double lowHz, double highHz, int zoom, int width)
+    {
+        if (_waterfallClient is KiwiWaterfallClient client && DxLabels.Enabled)
+        {
+            client.RequestDxLabels(DxLabels.Database, lowHz, highHz, zoom, width);
+        }
+    }
+
     public ConnectionState State { get; private set; } = ConnectionState.Disconnected;
     public KiwiSdrError? Error { get; private set; }
     public double SampleRate { get; private set; }
@@ -681,6 +697,12 @@ public sealed class LocalSdrModel
                     MeterOverload = audio.Chunk.Flags.HasFlag(KiwiSoundFlags.AdcOverflow);
                     MeterChanged?.Invoke();
                 }
+                break;
+            case KiwiSdrEvent.DxDatabase dx:
+                DxLabels.SetDatabase(dx.Database);
+                break;
+            case KiwiSdrEvent.DxColors dx:
+                DxLabels.SetColors(dx.Colors, dx.Community);
                 break;
             case KiwiSdrEvent.Closed closed:
                 _client = null;
@@ -1452,6 +1474,7 @@ public sealed class LocalSdrModel
 
     private void StopWaterfall()
     {
+        DxLabels.Clear();
         _waterfallClient?.Stop();
         _waterfallClient = null;
         CancelTimer(ref _viewTimer);
@@ -1483,7 +1506,14 @@ public sealed class LocalSdrModel
                     case KiwiWaterfallEvent.Row row:
                         AddRow(row.Frame);
                         break;
+                    case KiwiWaterfallEvent.DxLabels dx:
+                        DxLabels.Receive(dx.Payload);
+                        break;
+                    case KiwiWaterfallEvent.DxStale:
+                        DxLabels.MarkStale();
+                        break;
                     case KiwiWaterfallEvent.Closed closed:
+                        DxLabels.Clear();
                         // The audio carries on: only the waterfall stopped.
                         _waterfallClient = null;
                         View = null;
