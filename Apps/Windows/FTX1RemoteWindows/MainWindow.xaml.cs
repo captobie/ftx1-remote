@@ -230,6 +230,8 @@ public sealed partial class MainWindow : Window
     /// Last logged (Main, Sub) poll result — the poll log line is
     /// written only when it changes, so a 500 ms poll doesn't flood app.log.
     private (long?, long?) _lastLoggedPoll;
+    private bool _linkLost;
+    private string _linkUpText = "";
     private bool _pollInFlight;
 
     /// Main's frequency/mode as last polled in plain VFO mode — frozen once
@@ -808,6 +810,7 @@ public sealed partial class MainWindow : Window
                 await client.ConnectAsync();
             }
             _client = client;
+            _linkLost = false;
             _menuGrid.ClearState();
             _menuGrid.Client = client;
             _filterPanel.ClearState();
@@ -987,7 +990,16 @@ public sealed partial class MainWindow : Window
         _pollStartedAt = DateTime.UtcNow;
         try
         {
+            // A dropped rigctld link (the Pi's service restarted, network
+            // gone): nothing to read until it's back.
+            if (!await client.EnsureLinkAsync())
+            {
+                ShowLinkLost(client, true);
+                return;
+            }
+            ShowLinkLost(client, false);
             await PollFieldsAsync(client);
+            ShowLinkLost(client, !client.HasLink);
             // The hub pushes every poll: this stamp alone changes its JSON.
             _lastState.LastUpdated = DateTimeOffset.UtcNow;
         }
@@ -1001,6 +1013,28 @@ public sealed partial class MainWindow : Window
             _pollInFlight = false;
             _pollStartedAt = null;
         }
+    }
+
+    /// The status line while the rigctld link is down and being reopened.
+    private void ShowLinkLost(RigctldClient client, bool lost)
+    {
+        if (lost == _linkLost || !ReferenceEquals(client, _client))
+        {
+            return;
+        }
+        _linkLost = lost;
+        AppLog.Write(lost ? "connection: lost, reconnecting" : "connection: restored");
+        if (lost)
+        {
+            _linkUpText = ConnectionStateText.Text;
+        }
+        else
+        {
+            _slowPollRequested = true;
+        }
+        ConnectionStateText.Text = lost ? Loc.S("mainWindow.connectionLostReconnecting") : _linkUpText;
+        ConnectionStateText.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(
+            lost ? Microsoft.UI.Colors.Orange : Microsoft.UI.Colors.Green);
     }
 
     private async Task PollFieldsAsync(RigctldClient client)

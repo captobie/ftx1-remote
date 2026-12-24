@@ -1275,6 +1275,9 @@
   <data name="mainWindow.connectingTo8532" xml:space="preserve">
     <value>Connessione a :8532…</value>
   </data>
+  <data name="mainWindow.connectionLostReconnecting" xml:space="preserve">
+    <value>Connessione persa: riconnessione…</value>
+  </data>
   <data name="mainWindow.couldntReachRigctldOn" xml:space="preserve">
     <value>impossibile raggiungere rigctld su localhost:{0} ({1})</value>
   </data>

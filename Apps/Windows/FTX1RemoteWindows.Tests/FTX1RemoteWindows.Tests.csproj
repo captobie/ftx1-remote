@@ -131,6 +131,7 @@
     <Compile Include="..\FTX1RemoteWindows\Services\CwKey\CwRemoteKeyingDriver.cs" Link="Linked\CwRemoteKeyingDriver.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\CwKey\CwSerialPort.cs" Link="Linked\CwSerialPort.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\CwKey\CwMidiKeySource.cs" Link="Linked\CwMidiKeySource.cs" />
+    <Compile Include="..\FTX1RemoteWindows\Services\RigctldClient.cs" Link="Linked\RigctldClient.cs" />
     <!-- The strings those files show (English only here; LocalizationTests reads all three .resx). -->
     <Compile Include="..\FTX1RemoteWindows\Services\UpdateChecker.cs" Link="Linked\UpdateChecker.cs" />
     <Compile Include="..\FTX1RemoteWindows\Localization\Loc.cs" Link="Linked\Loc.cs" />

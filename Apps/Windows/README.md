@@ -205,6 +205,13 @@ type with that split from the start — a TCP-connect-level failure is a
 different case from a TCP-connected-but-malformed-or-absent-CAT-reply
 failure.
 
+**A dropped link is reopened (2026-12-24; unit-tested, then tested by the
+user the same day against a restarted rigctld on the Pi, working)**: after the Pi's `rigctld.service` was
+restarted, the app kept writing to the dead socket until Disconnect/Connect.
+`RigctldClient` now drops a failed link and opens it again (at most every
+2 s) until Disconnect is pressed; the window shows "Connection lost —
+reconnecting…" meanwhile (`RigctldReconnectTests`).
+
 ## Local mode
 
 `Services/RigctldProcessController.cs` is a port of the Mac's

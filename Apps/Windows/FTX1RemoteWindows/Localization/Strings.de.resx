@@ -1275,6 +1275,9 @@
   <data name="mainWindow.connectingTo8532" xml:space="preserve">
     <value>Verbinden mit :8532…</value>
   </data>
+  <data name="mainWindow.connectionLostReconnecting" xml:space="preserve">
+    <value>Verbindung verloren – wird neu aufgebaut…</value>
+  </data>
   <data name="mainWindow.couldntReachRigctldOn" xml:space="preserve">
     <value>rigctld auf localhost:{0} nicht erreichbar ({1})</value>
   </data>

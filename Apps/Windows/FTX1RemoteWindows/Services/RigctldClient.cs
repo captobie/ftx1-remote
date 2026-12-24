@@ -34,6 +34,12 @@ public sealed class RigctldClient : IAsyncDisposable
     private NetworkStream? _stream;
     private readonly StringBuilder _readBuffer = new();
 
+    /// True from a successful ConnectAsync until Disconnect: a link that
+    /// drops in between (rigctld restarted, network gone) is opened again.
+    private volatile bool _linkWanted;
+    private DateTime _lastReconnectAttempt = DateTime.MinValue;
+    private static readonly TimeSpan ReconnectInterval = TimeSpan.FromSeconds(2);
+
     /// Guards each write+read round trip so two callers (the poll loop and
     /// a user-triggered set) can never interleave on the wire — same
     /// reasoning as RigctldClient.swift's roundTripBusy/roundTripWaiters.
@@ -51,6 +57,12 @@ public sealed class RigctldClient : IAsyncDisposable
     }
 
     public async Task ConnectAsync(TimeSpan? timeout = null, CancellationToken cancellationToken = default)
+    {
+        await OpenAsync(timeout, cancellationToken).ConfigureAwait(false);
+        _linkWanted = true;
+    }
+
+    private async Task OpenAsync(TimeSpan? timeout, CancellationToken cancellationToken)
     {
         var effectiveTimeout = timeout ?? TimeSpan.FromSeconds(5);
         var client = new TcpClient { NoDelay = true };
@@ -81,10 +93,73 @@ public sealed class RigctldClient : IAsyncDisposable
 
     public void Disconnect()
     {
+        _linkWanted = false;
+        DropLink();
+    }
+
+    private void DropLink()
+    {
         _stream?.Dispose();
         _tcpClient?.Dispose();
         _stream = null;
         _tcpClient = null;
+    }
+
+    /// Opens a dropped link again, at most every ReconnectInterval. False
+    /// while there is still no link. For the poll loop, so it can skip a
+    /// whole poll instead of failing read by read.
+    public async Task<bool> EnsureLinkAsync(CancellationToken cancellationToken = default)
+    {
+        await _roundTripLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await ReconnectIfDroppedAsync(cancellationToken).ConfigureAwait(false);
+            return HasLink;
+        }
+        finally
+        {
+            _roundTripLock.Release();
+        }
+    }
+
+    /// Caller holds the round-trip lock.
+    private async Task ReconnectIfDroppedAsync(CancellationToken cancellationToken)
+    {
+        if (_stream is not null || !_linkWanted || DateTime.UtcNow - _lastReconnectAttempt < ReconnectInterval)
+        {
+            return;
+        }
+        await ReconnectAsync(TimeSpan.FromSeconds(2), cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task ReconnectAsync(TimeSpan? timeout, CancellationToken cancellationToken)
+    {
+        _lastReconnectAttempt = DateTime.UtcNow;
+        try
+        {
+            await OpenAsync(timeout, cancellationToken).ConfigureAwait(false);
+            if (!_linkWanted)
+            {
+                DropLink();   // Disconnect was called while connecting
+                return;
+            }
+            AppLog.Write("rigctld: reconnected");
+        }
+        catch (RigctldError ex)
+        {
+            AppLog.Write($"rigctld: reconnect failed: {ex.Message}");
+        }
+    }
+
+    /// Drops a link whose replies can no longer be trusted and opens a new
+    /// one at once. Caller holds the round-trip lock.
+    private async Task ResetLinkAsync(CancellationToken cancellationToken)
+    {
+        DropLink();
+        if (_linkWanted)
+        {
+            await ReconnectAsync(null, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     public ValueTask DisposeAsync()
@@ -159,15 +234,7 @@ public sealed class RigctldClient : IAsyncDisposable
         catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
             AppLog.Write($"rigctld: no reply to '{command}' within {ReplyTimeout.TotalSeconds:F0} s, reconnecting");
-            Disconnect();
-            try
-            {
-                await ConnectAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-            }
-            catch (RigctldError ex)
-            {
-                AppLog.Write($"rigctld: reconnect failed: {ex.Message}");
-            }
+            await ResetLinkAsync(cancellationToken).ConfigureAwait(false);
             throw new RigctldError($"No reply to '{command}'");
         }
     }
@@ -344,15 +411,7 @@ public sealed class RigctldClient : IAsyncDisposable
             catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
             {
                 AppLog.Write($"rigctld: no reply to raw {cmd} within {(timeout ?? TimeSpan.FromSeconds(1)).TotalSeconds:F1} s, reconnecting");
-                Disconnect();
-                try
-                {
-                    await ConnectAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-                }
-                catch (RigctldError ex)
-                {
-                    AppLog.Write($"rigctld: reconnect failed: {ex.Message}");
-                }
+                await ResetLinkAsync(cancellationToken).ConfigureAwait(false);
                 throw new RigctldError($"No reply to raw command {cmd}");
             }
         }
@@ -401,15 +460,7 @@ public sealed class RigctldClient : IAsyncDisposable
         catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
             AppLog.Write($"rigctld: no reply to raw set {cmd} within 1.0 s, reconnecting");
-            Disconnect();
-            try
-            {
-                await ConnectAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-            }
-            catch (RigctldError ex)
-            {
-                AppLog.Write($"rigctld: reconnect failed: {ex.Message}");
-            }
+            await ResetLinkAsync(cancellationToken).ConfigureAwait(false);
             throw new RigctldError($"No reply to raw set {cmd}");
         }
         if (reply.StartsWith("RPRT", StringComparison.Ordinal))
@@ -895,15 +946,7 @@ public sealed class RigctldClient : IAsyncDisposable
             catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
             {
                 AppLog.Write($"rigctld: no reply to keyer memory write {read} within {KeyerMemoryWriteTimeout.TotalSeconds:F0} s, reconnecting");
-                Disconnect();
-                try
-                {
-                    await ConnectAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-                }
-                catch (RigctldError ex)
-                {
-                    AppLog.Write($"rigctld: reconnect failed: {ex.Message}");
-                }
+                await ResetLinkAsync(cancellationToken).ConfigureAwait(false);
                 throw new RigctldError(Loc.S("rigctldClient.rigctldDidntAnswerThe"));
             }
             if (rejected)
@@ -954,15 +997,7 @@ public sealed class RigctldClient : IAsyncDisposable
             catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
             {
                 AppLog.Write($"rigctld: no reply to text write {command} within 6 s, reconnecting");
-                Disconnect();
-                try
-                {
-                    await ConnectAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-                }
-                catch (RigctldError ex)
-                {
-                    AppLog.Write($"rigctld: reconnect failed: {ex.Message}");
-                }
+                await ResetLinkAsync(cancellationToken).ConfigureAwait(false);
                 throw new RigctldError($"No reply to text write {command}");
             }
         }
@@ -1060,6 +1095,7 @@ public sealed class RigctldClient : IAsyncDisposable
 
     private async Task WriteAsync(string command, CancellationToken cancellationToken)
     {
+        await ReconnectIfDroppedAsync(cancellationToken).ConfigureAwait(false);
         if (_stream is null)
         {
             throw new RigctldError(Loc.S("common.notConnected"));
@@ -1071,7 +1107,15 @@ public sealed class RigctldClient : IAsyncDisposable
         LastCommand = command;
         LastCommandAt = DateTime.UtcNow;
         var bytes = Encoding.UTF8.GetBytes(command + "\n");
-        await _stream.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await _stream.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or ObjectDisposedException)
+        {
+            DropLink();
+            throw new RigctldError(ex.Message);
+        }
     }
 
     private readonly byte[] _recvBuffer = new byte[4096];
@@ -1093,9 +1137,19 @@ public sealed class RigctldClient : IAsyncDisposable
             {
                 throw new RigctldError(Loc.S("common.notConnected"));
             }
-            var read = await _stream.ReadAsync(_recvBuffer, cancellationToken).ConfigureAwait(false);
+            int read;
+            try
+            {
+                read = await _stream.ReadAsync(_recvBuffer, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is IOException or ObjectDisposedException)
+            {
+                DropLink();
+                throw new RigctldError(ex.Message);
+            }
             if (read == 0)
             {
+                DropLink();
                 throw new RigctldError(Loc.S("rigctldClient.connectionClosedByRemote"));
             }
             _readBuffer.Append(Encoding.UTF8.GetString(_recvBuffer, 0, read));
