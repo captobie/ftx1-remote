@@ -192,6 +192,12 @@ opening it briefly raises DTR/RTS before the script clears them. The
 script's tests run anywhere: `python3 -m unittest discover -s Pi/tests`.
 This works with BK-IN on or off.
 
+To update an installed copy of the script, copy it over as above, then:
+
+```bash
+sudo cp ~/ftx1-cwkey.py /opt/ftx1remote/ && sudo systemctl restart ftx1-cwkey
+```
+
 ## 5. Check that everything runs
 
 ```bash

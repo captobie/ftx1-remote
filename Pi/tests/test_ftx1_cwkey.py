@@ -342,6 +342,34 @@ class ServerTests(unittest.TestCase):
         self.assertFalse(keyer.keyed)
         client.close()
 
+    def test_single_glitch_is_retried_without_disarming(self):
+        client = self.connect()
+        self.heartbeat(client)
+        self.key(client, False)
+        self.assertTrue(self.wait(lambda: FakeKeyer.instances and FakeKeyer.instances[0].opened))
+        keyer = FakeKeyer.instances[0]
+        keyer.fail_sets = 2                 # the key-down fails twice
+        self.key(client, True)
+        self.assertTrue(self.wait(lambda: keyer.keyed))
+        keyer.fail_sets = 2                 # and so does the key-up
+        self.key(client, False)
+        self.assertTrue(self.wait(lambda: not keyer.keyed))
+        self.assertFalse(keyer.closed)      # not handed to the releaser
+        self.assertFalse(any(s["error"] for s in self.read_status(client)))
+        client.close()
+
+    def test_key_down_that_keeps_failing_ends_keying(self):
+        client = self.connect()
+        self.heartbeat(client)
+        self.assertTrue(self.wait(lambda: FakeKeyer.instances and FakeKeyer.instances[0].opened))
+        keyer = FakeKeyer.instances[0]
+        keyer.fail_sets = cwkey.LINE_ATTEMPTS
+        self.key(client, True)
+        self.assertTrue(self.wait(lambda: keyer.closed))
+        self.assertFalse(keyer.keyed)
+        self.assertTrue(any(s["error"] and "failed" in s["error"] for s in self.read_status(client)))
+        client.close()
+
     def test_release_continues_after_the_client_leaves(self):
         client = self.connect()
         self.heartbeat(client)

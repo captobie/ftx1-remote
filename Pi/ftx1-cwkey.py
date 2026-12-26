@@ -32,9 +32,10 @@ t + offset + playout delay. The same rules as the Mac's local path
     maximum, or when the port fails; each cutoff holds the line up until
     the operator's next key-up
 
-Every key-up is read back from the adapter (TIOCMGET). If setting or
-confirming the line fails — a USB control transfer to the CP2105 can fail
-mid-transmission — the session stops keying and the Releaser keeps
+Every key-up is read back from the adapter (TIOCMGET). Setting or
+confirming the line can fail — a USB control transfer to the CP2105 can fail
+mid-transmission — so it is tried up to three times; if all fail, the
+session stops keying and the Releaser keeps
 retrying the key-up (reopening the port as needed) until the line reads
 back as up, even after the session ends. Set FTX1_CW_LOG_KEYS=1 to log
 every line change.
@@ -76,6 +77,12 @@ DEFAULT_PLAYOUT = 0.3
 DEFAULT_HEARTBEAT = 1.0
 DEFAULT_MAX_KEY_DOWN = 5.0
 MAX_LINE_BYTES = 512
+# A failed line change is tried this many times in all before keying stops:
+# a single USB glitch (EPROTO from RF) usually clears at once. No further try
+# once RETRY_BUDGET has passed, so a hanging transfer isn't repeated.
+LINE_ATTEMPTS = 3
+RETRY_PAUSE = 0.005
+RETRY_BUDGET = 0.1
 # FTX1_CW_LOG_KEYS=1 logs every line change (diagnostics; ~10 lines/s while sending).
 LOG_KEYS = os.environ.get("FTX1_CW_LOG_KEYS") == "1"
 
@@ -381,10 +388,7 @@ class Session:
         if want == self.line_keyed or self.keyer is None:
             return
         try:
-            if want:
-                self.keyer.set_keyed(True)
-            else:
-                self.keyer.release()       # key-up is read back
+            self.change_line(want)
             self.line_keyed = want
             if LOG_KEYS:
                 log(f"line {'down' if want else 'up'}")
@@ -398,6 +402,25 @@ class Session:
             self.releaser.add(keyer, self.clock(), str(exc))
             self.playout.keyer_ok = False
             self.playout.tick(self.clock())
+
+    def change_line(self, keyed):
+        """Sets the line, retrying a failure; raises the last error."""
+        start = time.monotonic()
+        for attempt in range(1, LINE_ATTEMPTS + 1):
+            try:
+                if keyed:
+                    self.keyer.set_keyed(True)
+                else:
+                    self.keyer.release()       # key-up is read back
+            except OSError as exc:
+                if attempt == LINE_ATTEMPTS or time.monotonic() - start >= RETRY_BUDGET:
+                    raise
+                failure = exc
+                time.sleep(RETRY_PAUSE)
+                continue
+            if attempt > 1:
+                log(f"line {'down' if keyed else 'up'} took {attempt} tries ({failure})")
+            return
 
     def close_keyer(self):
         """Closes the keyer with its line confirmed up, else hands it to
