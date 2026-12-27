@@ -150,11 +150,6 @@ As of 2026-12-27 (version 0.17). The iPad's own list is under "iPad app at a gla
 - **Updates:** checked in Settings → About, since there's no Sparkle on
   Windows.
 
-### Not yet tested on the air
-- **Windows:** the RTTY/PSK and FT8/FT4 windows. The hub hasn't been used
-  from an iPad in Local mode, and HaliKey MIDI.
-- **Mac:** RTTY/PSK on the air, and a full live CW decode test on the rig.
-
 ## Architecture
 
 - **rigctld (hamlib) is the single source of truth for the hardware.** No
