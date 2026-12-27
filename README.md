@@ -136,7 +136,7 @@ As of 2026-12-27 (version 0.17). The iPad's own list is under "iPad app at a gla
 **General**
 - Themes (Glossy Black, Dusty Rose, Icy Mint and more), a 7-segment VFO
   font and digit colours.
-- Spanish, German, Italian and French.
+- Spanish, German, Italian and French language localizations.
 
 ### Mac only
 - **Output boost:** extra gain for the MAIN and SUB receive audio.
