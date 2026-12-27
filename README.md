@@ -422,7 +422,7 @@ not just a server.
 | ![APRS station list](Design/Screenshots/mac-aprs.jpg) | ![CW decoder and sender](Design/Screenshots/mac-cw.jpg) | ![RTTY/PSK window with the PSK browser](Design/Screenshots/mac-rtty-psk.jpg) |
 
 The SDR window on a KiwiSDR in the native view: the 3D panadapter above
-the waterfall, the band bar with the 20 m plan and DX spots, and the
+the waterfall, the band bar with the 20 m plan, DX labels, DX spots, and the
 rig link following the FTX-1:
 
 ![SDR window with the 3D panadapter and waterfall on 20 m](Design/Screenshots/mac-sdr.jpg)
