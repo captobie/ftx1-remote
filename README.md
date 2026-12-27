@@ -17,6 +17,9 @@ and iPad only) and `FT8Kit` (FT8 decoding, Mac only). The Windows app shares
 no code with them (Swift/SwiftUI isn't viable there) but mirrors their shape
 in C#.
 
+iPad app is now available for public beta testing in TestFlight. Join the beta here:
+https://testflight.apple.com/join/7F5xY8rr
+
 ## Features (Mac and Windows)
 
 As of 2026-12-27 (version 0.17). The iPad's own list is under "iPad app at a glance".
@@ -149,6 +152,11 @@ As of 2026-12-27 (version 0.17). The iPad's own list is under "iPad app at a gla
 - **Logbooks:** HRD Logbook and Log4OM, with Lookup through Log4OM.
 - **Updates:** checked in Settings → About, since there's no Sparkle on
   Windows.
+
+### Not yet tested on the air
+- **Windows:** the RTTY/PSK and FT8/FT4 windows. The hub hasn't been used
+  from an iPad in Local mode, and HaliKey MIDI.
+- **Mac:** RTTY/PSK on the air, and a full live CW decode test on the rig.
 
 ## Architecture
 
@@ -422,7 +430,7 @@ not just a server.
 | ![APRS station list](Design/Screenshots/mac-aprs.jpg) | ![CW decoder and sender](Design/Screenshots/mac-cw.jpg) | ![RTTY/PSK window with the PSK browser](Design/Screenshots/mac-rtty-psk.jpg) |
 
 The SDR window on a KiwiSDR in the native view: the 3D panadapter above
-the waterfall, the band bar with the 20 m plan, DX labels, DX spots, and the
+the waterfall, the band bar with the 20 m plan and DX spots, and the
 rig link following the FTX-1:
 
 ![SDR window with the 3D panadapter and waterfall on 20 m](Design/Screenshots/mac-sdr.jpg)
