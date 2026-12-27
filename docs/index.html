@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FTX-1 Remote</title>
+<meta name="claude:search" content="Landing page for FTX-1 Remote, open-source apps that control a Yaesu FTX-1 amateur radio from Mac, iPad and Windows. Shows features, connection options, screenshots and downloads, styled like a radio front panel.">
+<meta name="description" content="Control and monitor your Yaesu FTX-1 from a Mac, iPad or Windows PC, at the desk or away over Tailscale. Free and open source.">
+<link rel="icon" href="img/icon.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
+<style>
+/* layout: radio front panel as hero, then plain manual-like sections */
+@font-face{font-family:DSEG7;src:url(fonts/DSEG7Classic-Bold.ttf);font-display:swap}
+:root{--bg:#eceef1;--card:#fff;--ink:#181b20;--muted:#565d69;--line:#cdd2d9;--blue:#1c5fc4;--amber:#a85300;color-scheme:light;
+--head:'Barlow Semi Condensed','Arial Narrow',sans-serif;--body:Barlow,system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17191d;--card:#202328;--ink:#e9ebee;--muted:#a2a9b5;--line:#353a43;--blue:#6ea8ff;--amber:#ffa033;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17191d;--card:#202328;--ink:#e9ebee;--muted:#a2a9b5;--line:#353a43;--blue:#6ea8ff;--amber:#ffa033;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--body)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+h1,h2,h3{font-family:var(--head);line-height:1.1;text-wrap:balance;margin:0}
+h2{font-size:2rem;margin-bottom:14px}h3{font-size:1.3rem;margin-bottom:6px}
+p{margin:0 0 12px;max-width:65ch}a{color:var(--blue)}
+section{padding:52px 0;border-top:1px solid var(--line)}
+img{max-width:100%;height:auto;display:block}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding-top:16px;padding-bottom:16px}
+header img{width:36px}header b{font:700 1.25rem var(--head);margin-right:auto}
+header a{text-decoration:none;font-weight:500}
+.hero{padding-top:28px;padding-bottom:48px}
+h1{font-size:clamp(2.4rem,6vw,4.2rem);max-width:15ch;margin-bottom:16px}
+.lede{font-size:1.2rem;color:var(--muted)}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0 10px}
+.btn{display:inline-block;padding:11px 20px;border-radius:6px;border:1px solid var(--blue);text-decoration:none;font-weight:600}
+.btn.main{background:var(--blue);color:var(--bg)}
+.small{font-size:.92rem;color:var(--muted)}
+.panel{margin-top:30px;background:#24262b;border:1px solid #3b3f47;border-radius:12px;padding:14px;color:#e9ebee}
+.vfos{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.vfo{background:#08090b;border:2px solid #5d7fa8;border-radius:8px;padding:10px 14px;container-type:inline-size}
+.tags{display:flex;gap:8px;font:600 .85rem var(--head)}
+.tags span{border:1px solid #666c76;border-radius:4px;padding:0 7px}
+.tags .rx{background:#1e8a3c;border-color:#1e8a3c}.tags .tx{background:#c72c33;border-color:#c72c33}
+.tags .mode{margin-left:auto}
+.freq{font:700 clamp(1.5rem,10cqw,3rem)/1.2 DSEG7,monospace;color:#ff9a26;text-align:right;margin-top:10px;white-space:nowrap}
+.bands{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;align-items:center}
+.bands button{font:600 .95rem var(--head);background:#3a3e46;color:#fff;border:0;border-radius:5px;padding:7px 14px;cursor:pointer}
+.bands button[aria-pressed="true"]{background:#2f74d8}
+.bands small{color:#a2a9b5;margin-left:auto}
+</style>
+<header class="wrap">
+  <img src="img/icon.png" alt="" width="36" height="36"><b>FTX-1 Remote</b>
+  <a href="#features">Features</a><a href="#sdr">SDR</a><a href="#connect">Setup</a><a href="#download">Download</a><a href="https://github.com/captobie/ftx1-remote">GitHub</a>
+</header>
+<main>
+<div class="wrap hero">
+  <h1>Your FTX-1, from the desk or from anywhere</h1>
+  <p class="lede">Native Mac, iPad and Windows apps to control and monitor the Yaesu FTX-1, with SDR waterfalls that follow your VFO. Plug the radio into your computer, or leave it at home on a Raspberry Pi and reach it over <a href="https://tailscale.com">Tailscale</a>.</p>
+  <div class="cta">
+    <a class="btn main" href="https://github.com/captobie/ftx1-remote/releases/latest">Download for Mac or Windows</a>
+    <a class="btn" href="https://testflight.apple.com/join/7F5xY8rr">Join the iPad beta</a>
+  </div>
+  <p class="small">Free and open source under the MIT license.</p>
+  <div class="panel">
+    <div class="vfos">
+      <div class="vfo"><div class="tags"><span>SUB</span><span class="rx">RX</span><span class="mode">FM</span></div><div class="freq">440.400.000</div></div>
+      <div class="vfo"><div class="tags"><span>MAIN</span><span class="tx">TXRX</span><span class="mode" id="mode">CW</span></div><div class="freq" id="freq">7.033.000</div></div>
+    </div>
+    <div class="bands" role="group" aria-label="Demo band buttons">
+      <button type="button" data-f="3.573.000" data-m="DATA-U" aria-pressed="false">80m</button>
+      <button type="button" data-f="7.033.000" data-m="CW" aria-pressed="true">40m</button>
+      <button type="button" data-f="14.250.000" data-m="USB" aria-pressed="false">20m</button>
+      <button type="button" data-f="28.400.000" data-m="USB" aria-pressed="false">10m</button>
+      <button type="button" data-f="146.520.000" data-m="FM" aria-pressed="false">2m</button>
+      <small>Demo only. No radio is connected.</small>
+    </div>
+  </div>
+</div>
+
+<style>
+figure{margin:0}figcaption{font-size:.95rem;color:var(--muted);margin-top:8px}
+.shot{border:1px solid var(--line);border-radius:8px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:28px}
+ul{margin:0;padding-left:18px}li{margin-bottom:6px}
+</style>
+<section id="features"><div class="wrap">
+  <h2>The whole front panel on one screen</h2>
+  <p>MAIN and SUB side by side, with meters, filters, status lamps and the menu grid visible at once.</p>
+  <figure><a class="zoom" href="img/mac-app.jpg"><img class="shot" src="img/mac-app.jpg" width="1273" height="820" alt="Mac app main window showing both VFOs, meters, oscilloscope, filter controls and menu grid"></a><figcaption>The Mac app</figcaption></figure>
+  <div class="cols" style="margin-top:36px">
+    <div><h3>Rig control</h3><ul>
+      <li>Band, mode, power, PTT, split and clarifier</li>
+      <li>WIDTH, SHIFT, NOTCH and CONTOUR with a live filter display</li>
+      <li>MENU grid and Deep Settings</li>
+      <li>Memory list and scan</li>
+      <li>Profiles that show differences before you apply them, with undo</li>
+    </ul></div>
+    <div><h3>Digital modes</h3><ul>
+      <li>CW decoding (neural or classic) and keyer-memory sending</li>
+      <li>Straight key, iambic paddle or <a href="https://electronics.halibut.com/product/halikey">HaliKey</a> MIDI keying</li>
+      <li>RTTY, BPSK31 and BPSK63</li>
+      <li>FT8 and FT4 decoding, with optional PSK Reporter upload</li>
+      <li>FreeDV RADE V1 and APRS with a map</li>
+    </ul></div>
+    <div><h3>Audio and logging</h3><ul>
+      <li>Separate volume, mute and squelch for MAIN and SUB</li>
+      <li>Recording and playback</li>
+      <li>Wavelog on both; MacLoggerDX on Mac; HRD Logbook and Log4OM on Windows</li>
+    </ul></div>
+  </div>
+  <p class="small" style="margin-top:22px">The lists above describe the Mac and Windows apps. The iPad app covers a smaller set. FreeDV transmit, RTTY/PSK on air and iPad transmit audio are still being tested.</p>
+</div></section>
+
+<style>
+.sdr{background:#0b1020;color:#e9ebee;--muted:#a9b2c3;--blue:#7db4ff}
+.sdr h2{font-size:clamp(2rem,5vw,3rem);max-width:20ch}
+.sdr .shot{border-color:#34405c;margin:24px 0 8px}
+.sdr .cols{margin-top:30px}
+.sdr h3{color:#ffa033}
+.intro{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px 28px}
+</style>
+<section id="sdr" class="sdr"><div class="wrap">
+  <h2>An SDR window that follows your FTX-1</h2>
+  <div class="intro">
+    <p>KiwiSDR, RTL-SDR, classic WebSDR and OpenWebRX receivers in one window. It tracks the MAIN VFO, and tuning in the SDR window can tune the rig.</p>
+    <p><strong>Works with any publicly accessible KiwiSDR.</strong> On Mac and Windows, pick one from a map of stations.</p>
+  </div>
+  <figure><a class="zoom" href="img/mac-sdr.jpg"><img class="shot" src="img/mac-sdr.jpg" width="1389" height="883" alt="SDR window with 3D panadapter and waterfall on 40 meters"></a><figcaption>A KiwiSDR on 40 m in the Mac app, with 3D panadapter, band plan and DX spots</figcaption></figure>
+  <div class="cols">
+    <div><h3>See the band</h3><p>Native KiwiSDR view with waterfall, spectrum scope and 3D stacked-trace panadapter. The band bar shows the US band plan, ARRL markers and digital-mode frequencies.</p></div>
+    <div><h3>Click to tune</h3><p>DX cluster spots appear as callsign tags you can click. Drag the passband, or let it follow the rig's filter width.</p></div>
+    <div><h3>Stays out of the way</h3><p>The SDR mutes when you transmit. Save favorites and record what you hear.</p></div>
+    <div><h3>Bring your own receiver</h3><p>Pin your KiwiSDR first, or use an RTL-SDR dongle running <code>rtl_tcp</code> on your network.</p></div>
+    <div><h3>Integrated View (experimental)</h3><p>Your KiwiSDR or RTL-SDR receives and the FTX-1 transmits, in one window.</p></div>
+    <div><h3>On iPad too</h3><p>Open your own KiwiSDR natively, or a WebSDR page, beside the VFOs.</p></div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>A closer look</h2>
+  <div class="cols">
+    <figure><a class="zoom" href="img/mac-cw.jpg"><img class="shot" src="img/mac-cw.jpg" width="1400" height="1158" loading="lazy" alt="CW decoder and sender window"></a><figcaption>CW decode and send</figcaption></figure>
+    <figure><a class="zoom" href="img/mac-rtty-psk.jpg"><img class="shot" src="img/mac-rtty-psk.jpg" width="1400" height="1267" loading="lazy" alt="RTTY and PSK window with PSK signal browser"></a><figcaption>RTTY/PSK with the PSK browser</figcaption></figure>
+    <figure><a class="zoom" href="img/mac-aprs.jpg"><img class="shot" src="img/mac-aprs.jpg" width="1600" height="800" loading="lazy" alt="APRS station list"></a><figcaption>APRS station list</figcaption></figure>
+    <figure><a class="zoom" href="img/windows-app.jpg"><img class="shot" src="img/windows-app.jpg" width="1541" height="943" loading="lazy" alt="Windows app main window"></a><figcaption>The Windows app</figcaption></figure>
+    <figure><a class="zoom" href="img/ipad-app.jpg"><img class="shot" src="img/ipad-app.jpg" width="1600" height="1200" loading="lazy" alt="iPad app showing both VFOs, meters, filters and menu grid"></a><figcaption>The iPad app</figcaption></figure>
+  </div>
+</div></section>
+
+<style>
+.route{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px}
+.path{font:600 1.05rem var(--head);color:var(--amber);margin-bottom:10px}
+</style>
+<section id="connect"><div class="wrap">
+  <h2>Put the radio where it suits you</h2>
+  <div class="cols">
+    <div class="route"><h3>Local</h3><div class="path">FTX-1 → USB → Mac or PC</div><p>Hamlib 4.7.2 is built into the app, so there is nothing else to install for rig control.</p></div>
+    <div class="route"><h3>Remote</h3><div class="path">FTX-1 → Raspberry Pi → Tailscale → you</div><p>The Pi runs rigctld and streams the audio. The <a href="https://github.com/captobie/ftx1-remote/tree/main/Pi">Pi setup guide</a> has the scripts.</p></div>
+    <div class="route"><h3>iPad</h3><div class="path">iPad → Mac, PC or Pi</div><p>Connect through the desktop app as a hub, or go straight to the Pi. Demo Mode lets you try it without a radio.</p></div>
+  </div>
+  <h3 style="margin-top:36px">Transmit safeguards</h3>
+  <p>An Enable Transmit lock and an amateur-band check gate everything that can key the rig. A license guardrail covers US license classes, ITU regions or your own table.</p>
+  <p class="small">This is a single-user tool without accounts or passwords. Keep it on your own network or Tailscale.</p>
+</div></section>
+
+<style>
+.scroll{overflow-x:auto;margin-bottom:20px}
+table{border-collapse:collapse;width:100%;min-width:460px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-family:var(--head)}
+footer{border-top:1px solid var(--line);padding-top:24px;padding-bottom:40px}
+</style>
+<section id="download"><div class="wrap">
+  <h2>Download</h2>
+  <div class="scroll"><table>
+    <tr><th>Platform</th><th>Needs</th><th>Get it</th><th>Updates</th></tr>
+    <tr><td>Mac</td><td>macOS 26.5 or later</td><td><a href="https://github.com/captobie/ftx1-remote/releases/latest">Latest release</a></td><td>Automatic</td></tr>
+    <tr><td>Windows</td><td>Windows 10 1809 or later (x64 download)</td><td><a href="https://github.com/captobie/ftx1-remote/releases/latest">Latest release</a></td><td>Settings → About</td></tr>
+    <tr><td>iPad (beta)</td><td>iPadOS 26.5 or later</td><td><a href="https://testflight.apple.com/join/7F5xY8rr">TestFlight</a></td><td>Through TestFlight</td></tr>
+  </table></div>
+  <p>Found a problem or have a request? <a href="https://github.com/captobie/ftx1-remote/issues">Open an issue on GitHub</a>.</p>
+</div></section>
+</main>
+<footer class="wrap small">
+  <p>73 de K7CMA</p>
+  <p>An independent project, not affiliated with or endorsed by Yaesu. Uses <a href="https://hamlib.github.io/">Hamlib</a> and the <a href="https://github.com/keshikan/DSEG">DSEG</a> font.</p>
+</footer>
+<style>
+.zoom{display:block;cursor:zoom-in}
+#lightbox{padding:0;border:0;background:transparent;max-width:96vw;max-height:96vh;overflow:visible;cursor:zoom-out}
+#lightbox::backdrop{background:rgba(0,0,0,.88)}
+#lightbox img{max-width:96vw;max-height:88vh;width:auto;height:auto;border-radius:6px}
+#lightbox button{display:block;margin:0 0 8px auto;font:600 1rem var(--head);background:#3a3e46;color:#fff;border:0;border-radius:5px;padding:6px 16px;cursor:pointer}
+</style>
+<dialog id="lightbox" aria-label="Enlarged screenshot"><button type="button">Close</button><img alt=""></dialog>
+<script>
+const box=document.getElementById('lightbox'),big=box.querySelector('img');
+document.querySelectorAll('.zoom').forEach(a=>a.addEventListener('click',e=>{
+  if(!box.showModal||e.metaKey||e.ctrlKey||e.shiftKey)return;
+  e.preventDefault();
+  big.src=a.getAttribute('href');big.alt=a.querySelector('img').alt;
+  box.showModal();
+}));
+box.addEventListener('click',()=>box.close());
+const buttons=[...document.querySelectorAll('.bands button')];
+buttons.forEach(b=>b.addEventListener('click',()=>{
+  document.getElementById('freq').textContent=b.dataset.f;
+  document.getElementById('mode').textContent=b.dataset.m;
+  buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+}));
+</script>
+</body>
+</html>
