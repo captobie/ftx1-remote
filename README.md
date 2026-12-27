@@ -19,7 +19,7 @@ in C#.
 
 ## Features (Mac and Windows)
 
-As of 2026-11-26. The iPad's own list is under "iPad app at a glance".
+As of 2026-12-27 (version 0.17). The iPad's own list is under "iPad app at a glance".
 
 ### Both Mac and Windows
 
@@ -42,9 +42,15 @@ As of 2026-11-26. The iPad's own list is under "iPad app at a glance".
 
 **Rig control**
 - **VFO boxes:** MAIN and SUB side by side, with the memory channel and
-  tag, the TX/RX tags, and the C4FM callsign and reflector from a WPSD
-  hotspot.
-- **Basic controls:** band, mode, power, PTT, swap, V/M and the TX side.
+  tag, the TX/RX tags, a mode drop-down for each, the FM squelch type, a
+  HI-SWR tag, and the C4FM callsign and reflector from a WPSD hotspot.
+- **Basic controls:** band, mode, power, PTT, swap, V/M (MAIN or SUB) and
+  the TX side.
+- **Status lamps:** like the indicators on the rig's screen: PROC, KEYER,
+  MONI, TUNE, BK-IN, VOX, MSG, REC, repeater shift, LOCK, FINE/FAST, and
+  MAIN's ATT, IPO/AMP, DNF, NB, DNR, NAR and AGC.
+- **Clarifier:** RX CLAR and TX CLAR with offset, on MAIN (the only side the
+  rig applies it to). The transmit gate checks the shifted frequency.
 - **Split:** SPLIT button plus quick split (+1/2/3/5/10 kHz, −1/5 kHz),
   with a TX VFO box.
 - **Meters:** MAIN and SUB S-meters, plus PO, SWR, ALC, COMP and other TX
@@ -56,8 +62,13 @@ As of 2026-11-26. The iPad's own list is under "iPad app at a glance".
 - **Memory list:** search and recall on MAIN or SUB.
 - **Memory scan:** the rig's own scan on MAIN or SUB, with Skip. The TX
   side is put back when you stop.
-- **TUNE button:** sends a CW carrier for an auto-tuner, with a 20 s
-  limit, then restores the mode.
+- **TUNE button:** sends a 15 W CW carrier for an auto-tuner, with a 20 s
+  limit, then restores the mode and power.
+- **Profiles:** named snapshots of the radio's settings and operating
+  state. You see the differences before applying one, and can undo. The
+  files work on both Mac and Windows.
+- **WPSD Control Panel:** link or unlink a YSF/FCS reflector on a C4FM
+  hotspot, see who was last heard, and restart, update or shut it down.
 - **Waterfall and oscilloscope:** drawn from the rig's audio.
 
 **Audio**
@@ -69,29 +80,40 @@ As of 2026-11-26. The iPad's own list is under "iPad app at a glance".
 
 **Digital modes and decoders**
 - **CW window:** decodes with the neural or classic decoder from MAIN,
-  SUB, a WebSDR, the MyKiwiSDR window or a file. Sends through the rig's
+  SUB, the SDR window or a file. Sends through the rig's
   keyer memory, with macros, a Monitor sidetone, and callsigns you can
   click to fill Their call.
 - **RTTY/PSK window:** RTTY, BPSK31 and BPSK63. Receive has a tuning strip
   and a PSK browser that shows several signals at once. Transmit is AFSK
   typeahead with macros and a 3-minute limit.
-- **FT8 and FT4 windows:** the source can be MAIN, SUB or MyKiwiSDR, with
-  optional PSK Reporter upload.
+- **FT8 and FT4 windows:** the source can be MAIN, SUB or the SDR window,
+  with optional PSK Reporter upload.
+- **FreeDV window:** RADE V1 digital voice, receive and transmit, with the
+  callsigns heard and FreeDV Reporter.
+- **CW Key window:** an Arduino straight key or iambic paddle, or a HaliKey
+  MIDI interface, keys the rig, with the rig's USB on the computer or on
+  the Pi. Includes a stuck-key releaser and an RF feedback guard.
 - **APRS:** decodes on MAIN and SUB; station and message lists with search
   and filters, plus a map; transmits beacons, messages and automatic acks.
 
 **SDR window**
-- **One window for KiwiSDR, classic WebSDR and OpenWebRX.** It follows the
+- **One window for KiwiSDR, RTL-SDR, classic WebSDR and OpenWebRX.** It follows the
   rig's MAIN VFO, and tuning in it can tune the rig. Station directory,
   favorites (your own KiwiSDR pinned first as MyKiwiSDR), recording, and
   it mutes itself or the rig's MAIN audio as needed.
 - **KiwiSDRs open in a native view** (or the Kiwi's own web page, if you
-  prefer): native audio, a flat waterfall, a 3D stacked-trace panadapter
-  or both, a passband you can drag, the rig's filter width followed, and
+  prefer): native audio, a flat waterfall, a spectrum scope, a 3D
+  stacked-trace panadapter, a passband you can drag, the rig's filter width followed, and
   AGC, noise blanker and noise filter controls. A band bar shows band
   names, the US band plan, ARRL plan markers and digital-mode
   frequencies, and DX cluster spots appear as callsign tags you can click
-  to tune.
+  to tune. The KiwiSDR's own DX labels can be shown too.
+- **RTL-SDR:** a dongle running `rtl_tcp` on your network opens in the same
+  native view, with wide FM, FM squelch, tuner gain and frequency
+  correction.
+- **Integrated View (experimental):** your own KiwiSDR or RTL-SDR receives
+  and the FTX-1 transmits, in one window, with the transmit frequency
+  locked, offset or free and marked on the waterfall.
 
 **Logging**
 - QSOs are logged from the CW window, and from the RTTY/PSK window on the
@@ -105,6 +127,8 @@ As of 2026-11-26. The iPad's own list is under "iPad app at a glance".
 - **License guardrail:** US license classes, ITU regions or a custom
   table. It also unkeys if you tune out of your privileges while
   transmitting.
+- **On transmit:** the SDR mutes and the waterfalls hold still, staying
+  that way through the gaps between CW words.
 
 **General**
 - Themes (Glossy Black, Dusty Rose, Icy Mint and more), a 7-segment VFO
@@ -112,13 +136,11 @@ As of 2026-11-26. The iPad's own list is under "iPad app at a glance".
 - Spanish, German, Italian and French.
 
 ### Mac only
-- **CW Key window:** an Arduino straight key or iambic paddle keys the
-  rig, in Local mode or remotely through the Pi. Includes a stuck-key
-  releaser and a guard that stops keying if RF gets into the key lead.
+- **Output boost:** extra gain for the MAIN and SUB receive audio.
 - **Logbook:** MacLoggerDX (QSOs sent over UDP the way WSJT-X sends them,
   worked-before from its log file, and Lookup).
-- **WebSDR decoding while muted:** the CW and RTTY/PSK windows can decode
-  the WebSDR window while it's muted.
+- **Web SDR decoding while muted:** the decoders can listen to a web SDR
+  page in the SDR window while it's muted.
 - **Connection problem label:** says where a fault is (host not found,
   unreachable, rigctld not running, radio not answering).
 - **Updates:** automatic updates through Sparkle.
@@ -130,7 +152,7 @@ As of 2026-11-26. The iPad's own list is under "iPad app at a glance".
 
 ### Not yet tested on the air
 - **Windows:** the RTTY/PSK and FT8/FT4 windows. The hub hasn't been used
-  from an iPad in Local mode.
+  from an iPad in Local mode, and HaliKey MIDI.
 - **Mac:** RTTY/PSK on the air, and a full live CW decode test on the rig.
 
 ## Architecture
@@ -188,7 +210,8 @@ As of 2026-11-26. The iPad's own list is under "iPad app at a glance".
 - **Commands are serialized** through `CommandQueue`, since rigctld handles
   one request/response cycle at a time.
 - **A transmit-safety interlock gates everything that can key the radio**
-  (PTT, MOX, ANT TUNE, the TUNE button, CW keyer plays, CW key/paddle keying): an **Enable
+  (PTT, MOX, ANT TUNE, the TUNE button, CW keyer plays, CW key/paddle keying,
+  APRS, RTTY/PSK and FreeDV transmit): an **Enable
   Transmit** lock plus an amateur-band check on the transmitting side
   (`TransmitGate`). On the Mac it sits in `HubService.send(...)` and covers
   hub clients too (the iPad's hub screen can toggle it); Pi direct has its
@@ -245,15 +268,15 @@ As of 2026-11-26. The iPad's own list is under "iPad app at a glance".
   receiver, gated to when APRS is on and that VFO is on the configured
   frequency. History is kept in `APRSStore` (`aprs-history.json`). Mac:
   S.LIST/M.LIST windows and a map; iPad: the same lists in a pane (Pi direct
-  decodes on the iPad itself, the hub route shows the Mac's); Windows: lists,
-  no map.
+  decodes on the iPad itself, the hub route shows the Mac's); Windows: lists
+  and a map.
 - **Memory channels.** A memory list (read channel by channel over CAT,
   cached in `memory-channels.json`) with MAIN/SUB recall, and the rig's own
   memory scan on MAIN or SUB (one side at a time) — Mac, iPad and Windows.
-- **Optional WPSD hotspot integration** (`WPSDCallsignMonitor`): polls a
-  Pi-Star-family hotspot dashboard (no API exists) for the callsign
-  transmitting and the linked YSF reflector during C4FM, since no CAT
-  command exposes either. Mac, iPad and Windows.
+- **Optional WPSD hotspot integration** (`WPSDCallsignMonitor`): polls the
+  hotspot's JSON last-heard API for the callsign transmitting, and its
+  dashboard for the linked YSF reflector, since no CAT command exposes
+  either. Mac, iPad and Windows.
 - **Digital modes and tools (Mac Tools menu):**
   - **FT8** decoding via vendored `ft8_lib` (`FT8Kit`), with optional
     upload of decodes to PSK Reporter.
@@ -264,9 +287,11 @@ As of 2026-11-26. The iPad's own list is under "iPad app at a glance".
     and sender in a pane (no logging); Windows has its own port, logging to
     HRD Logbook.
   - **CW Key** (straight key or iambic paddle) — see below.
-  - **WebSDR**: embeds a KiwiSDR, classic WebSDR or OpenWebRX receiver,
-    follows the rig's frequency, can tune the rig from the page, and
-    records audio.
+  - **FreeDV** (RADE V1, `FreeDVKit`) receive, transmit and Reporter.
+  - **SDR**: native KiwiSDR and RTL-SDR views, or a KiwiSDR, classic WebSDR
+    or OpenWebRX web page; follows the rig's frequency, can tune the rig,
+    and records audio.
+  - **Integrated View**, **Profiles** and the **WPSD Control Panel**.
   - **APRS** list, messages and map.
 - **Demo Mode (iPad).** The Pi direct tab can run against an in-process
   simulated Pi (`Sources/FTX1Core/Simulator/`: a simulated rigctld, audio
@@ -285,7 +310,8 @@ Sources/FTX1Core/
 │                  value spaces (FilterWidthTable, IFShift, IFNotch,
 │                  IFContour, FilterPassbandModel, FilterSide,
 │                  FilterStateReads), memory channels (MemoryChannelEntry,
-│                  MemoryListStore, MemoryScan)
+│                  MemoryListStore, MemoryScan), Clarifier, RigStatusItem,
+│                  TransmitHold, the band bar tables
 ├── Networking/    WireMessage (the JSON protocol), RigctldClient (TCP to
 │                  rigctld, incl. raw CAT passthrough), RigWebSocketClient +
 │                  RigClientViewModel (hub route), PiDirectViewModel (Pi
@@ -306,7 +332,14 @@ Sources/FTX1Core/
 ├── Logbook/       LoggedQSO, ADIFRecord, ADIFMode, WSJTXMessage,
 │                  WorkedStations
 ├── PSKReporter/   PSKReporterPacket (IPFIX encoder)
-├── WPSD/          WPSDCallsignMonitor, WPSDSettings
+├── WPSD/          WPSDCallsignMonitor, WPSDSettings, WPSDControl
+├── KiwiSDR/       the native SDR view's clients, audio playout, waterfall,
+│                  rig link, DX labels
+├── RTLSDR/        rtl_tcp session and demodulators
+├── WebSDR/        the web-page SDR model, page bridge, directory, favorites
+├── DXCluster/     telnet client and spot store
+├── Profiles/      radio settings snapshots
+├── Licensing/     license-class transmit privileges
 ├── Simulator/     Demo Mode's simulated Pi (DemoPi, SimulatedRig, servers,
 │                  audio synth, APRS encoder)
 ├── Settings/      SettingsStore (where persisted settings and files live)
@@ -323,11 +356,12 @@ Sources/FTX1CW/    CWReceiver, CWSender (on CWKit), the shared receive
 Sources/FTX1Digi/  RTTY and BPSK31/63 receive and transmit: our own
                    demodulators and modulators (Baudot, Varicode),
                    DigiDecoder, DigiReceiver, DigiSender
+Sources/FreeDVKit/ FreeDV RADE V1 receive, transmit and Reporter (Mac only)
 Sources/CFT8Lib/   vendored decode-only ft8_lib + kissfft (C)
 Sources/FT8Kit/    its Swift wrapper
 ```
 
-`FTX1CW`, `FTX1Digi` and `FT8Kit` are separate products so the iPhone
+`FTX1CW`, `FTX1Digi`, `FreeDVKit` and `FT8Kit` are separate products so the iPhone
 doesn't carry CWKit's Core ML model and neither mobile app carries the FT8
 C library or the RTTY/PSK decoders.
 
@@ -342,9 +376,9 @@ map, the FT8 files (`FT8DecodeCoordinator`, `FT8Store`, `FT8ListView`,
 `DigiSendPane`),
 the decoders' shared WebSDR source (`WebSDRAudioSource`, `WebSDRAudioTap`),
 the logbook
-(`MacLoggerDX`, `QSOLogger`, `WorkedStationsStore`), the WebSDR window
-(`WebSDRFollowModel`, `KiwiWebView`, `SDRPageBridge`, directories and
-favorites), `MemoryListView`, the CW key window (`StraightKey*`),
+(`MacLoggerDX`, `QSOLogger`, `WorkedStationsStore`), the SDR window and its
+`LocalSDRPanel`, `IntegratedView`, the FreeDV, Profiles and WPSD windows,
+`MemoryListView`, the CW key window (`StraightKey*`),
 `ContentView` and `SettingsView`.
 
 **iPad app** (`Apps/iPad/FTX1RemoteiPad/`): `ContentView` (the Desktop hub /
@@ -354,7 +388,8 @@ Pi direct switch), `HubControlView` and `PiDirectView`, plus `ChannelStrip`,
 separate target from the iPhone's, deliberately not a universal app.
 
 **iPhone app** (`Apps/iOS/FTX1RemoteiOS/`): a focused single-rig-control
-view (frequency, SWR, PTT, mode grid) on either route — no MENU grid.
+view on either route: MAIN or SUB with its frequency, S-meter, power, band
+and mode, and hold-to-talk PTT. No MENU grid.
 
 **Windows app** (`Apps/Windows/FTX1RemoteWindows/`, C# + WinUI 3): see
 `Apps/Windows/README.md`.
@@ -373,15 +408,18 @@ tracked here.
 
 Single dense window: VFO A/B, S/SWR meters, waterfall/oscilloscope with
 per-channel (Main/Sub) mute and volume/squelch sliders, band/mode selectors,
+status lamps,
 filter controls and display, the clarifier (RX/TX CLAR, ±10/±100 Hz,
 CLEAR — an orange TX CLAR tag on the VFO box whenever it moves the
 transmit frequency, and the transmit gate checks the shifted frequency),
 memory list and scan buttons, and the numbered MENU grid, all visible at
-once. The **Tools** menu opens FT8, FT4, CW,
-RTTY/PSK, CW Key, SDR and the APRS list/messages/map windows. Settings has tabs for
+once. The **Tools** menu opens FT8, FT4, FreeDV, CW,
+RTTY/PSK, CW Key, SDR, Integrated View, Profiles, the WPSD Control Panel and
+the APRS list/messages/map windows. Settings has tabs for
 rigctld (Local/Remote mode, which rigctld), Audio (input/output devices,
-transmit audio output), C4FM (WPSD hotspot), APRS, Station, Logbook, Home
-Freq, Polling, Appearance and Updates. The Mac is a full control surface,
+transmit audio output), Devices (WPSD hotspot, KiwiSDR, RTL-SDR, DX
+cluster), APRS, Station, License, Logbook, Mobile, Home Freq, Polling,
+Appearance and Updates. The Mac is a full control surface,
 not just a server.
 
 | APRS stations | CW | RTTY/PSK |
@@ -399,7 +437,7 @@ rig link following the FTX-1:
 A switch at the top picks the route — **Desktop hub** (a Mac or Windows app)
 or **Pi direct** — and both screens offer much the same: SUB/MAIN VFO boxes
 (tap for frequency entry, mode buttons, band picker or the memory channel
-list), a meter + mute/SQL/VOL strip per receiver, swap, V/M, memory scan,
+list), a meter + mute/SQL/VOL strip per receiver, split, swap, V/M, memory scan,
 hold-to-talk PTT with its transmit lock, the filter block (with the
 clarifier) and the MENU grid with Deep Settings. The FM page's S.LIST/M.LIST and the **CW** button open
 the APRS lists and the CW decoder/sender in place of the filter block and
@@ -409,7 +447,7 @@ in the same place, following the rig and optionally tuning it; its split
 button puts the SDR beside the VFO boxes, strips and filters (above them
 in portrait) without the MENU grid. Demo Mode is on the Pi direct tab.
 
-## CW key and paddle (Mac; Local or Remote mode)
+## CW key and paddle (Mac and Windows; Local or Remote mode)
 
 Tools → **CW Key** keys the FTX-1 from a straight key or an iambic paddle on
 the Arduino interface (`cw_keyer/cw_keyer.ino`, USB serial, 115200: paddle
@@ -419,8 +457,12 @@ reports its elements as the same key-down/up events as the straight key,
 so everything after it is shared. The Mac plays each
 key-down/up out at the operator's original spacing (a playout delay, 150 ms
 by default) by toggling **RTS or DTR on the rig's second USB serial port**.
-The CAT port stays rigctld's. The Arduino plays its own sidetone; the Mac
-makes none.
+The CAT port stays rigctld's. The Arduino plays its own sidetone.
+
+A **HaliKey MIDI** interface works too (set **Type** in the window). It only
+reports its contacts, so the app runs the iambic keyer and plays the
+sidetone itself. Windows has the same window (**CW Key** button); the rest
+of this section describes the Mac's.
 
 - **Local mode** (the rig's USB on the Mac): the Mac plays the timing out
   and toggles the line itself.
@@ -471,7 +513,8 @@ window refuses to arm on rigctld's own ports.
 Keying is refused or cut off (and stays up until you release the key) when:
 disarmed; the Arduino isn't connected or has sent nothing for 500 ms
 (Remote: the Pi heard nothing for its timeout, or the connection to the
-Pi dropped); the keying port fails; the rig isn't connected; Mac's **Enable Transmit** is
+Pi dropped); the keying port fails (the Pi first retries a failed line
+change); the rig isn't connected; Mac's **Enable Transmit** is
 off; the transmitting VFO is outside an amateur band; the key is held past
 the maximum. A non-CW transmitting mode shows a warning but isn't blocked.
 
@@ -522,8 +565,10 @@ category `cw-key`.
 ## Not yet built / open
 
 - For 1.0 (Mac, Windows, iPad; the iPhone app isn't in 1.0): the CW key's
-  hub relay so the iPad/Windows can key remotely (the wire messages exist, nothing uses them
-  yet).
+  hub relay so the iPad can key remotely (the wire messages exist, nothing
+  uses them yet).
+- HaliKey MIDI on Windows hasn't been tried, and the Windows SDR window's
+  spectrum scope hasn't been built or run yet.
 - iPad transmit audio (PTT + microphone) hasn't been on the air yet, and
   the newest PTT fixes haven't been re-tried on a real iPad.
 - iPad Pi-direct CW sending isn't coordinated with a Mac in Remote mode on
@@ -541,7 +586,7 @@ category `cw-key`.
   synthesized signals and files only, not yet on the air; whether the
   rig's RTTY mode puts the space tone above the mark (what Rig Tones
   assumes) isn't confirmed.
-- iPhone: no MENU grid; Pi direct there is receive-only.
+- iPhone: no MENU grid.
 - The hub route has no automatic reconnect-and-resync in
   `RigWebSocketClient`.
 - The numbered MENU grid is still growing outside the completed FM/C4FM
