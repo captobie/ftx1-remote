@@ -194,11 +194,14 @@ public sealed class AprsTransmitTests : IDisposable
     private sealed class FakeClock : IDigiSenderClock
     {
         public double Time;
+        /// Every sleep also waits for this: holds a packet in progress.
+        public Task Gate = Task.CompletedTask;
         public double Now() => Time;
 
         public async Task SleepAsync(double seconds, CancellationToken cancellationToken)
         {
             Time += seconds;
+            await Gate;
             await Task.Yield();
         }
     }
@@ -360,14 +363,18 @@ public sealed class AprsTransmitTests : IDisposable
     [Fact]
     public async Task AcksJumpTheQueue()
     {
+        // The beacon stays in progress until both others are queued: the
+        // transmitter runs on the thread pool here, not on one UI thread.
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var link = new FakeLink();
-        var transmitter = MakeTransmitter(link, new FakeClock());
+        var transmitter = MakeTransmitter(link, new FakeClock { Gate = gate.Task });
         var order = new List<AprsPacketKind>();
         transmitter.Outcome += (packet, _) => order.Add(packet.Kind);
         transmitter.Enqueue(new AprsOutgoingPacket(AprsPacketKind.Beacon, "=a"));
         await WaitUntil(() => transmitter.QueueCount == 0);
         transmitter.Enqueue(new AprsOutgoingPacket(AprsPacketKind.Message("m"), ":X        :b{1"));
         transmitter.Enqueue(new AprsOutgoingPacket(AprsPacketKind.Ack("X", "9"), ":X        :ack9"));
+        gate.SetResult();
         await WaitUntil(() => order.Count == 3);
         // The beacon was already on its way when the others came in.
         Assert.Equal([AprsPacketKind.Beacon, AprsPacketKind.Ack("X", "9"), AprsPacketKind.Message("m")], order);

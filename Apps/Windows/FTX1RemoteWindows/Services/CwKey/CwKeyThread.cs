@@ -7,7 +7,8 @@ namespace FTX1RemoteWindows.Services.CwKey;
 /// One high-priority thread that runs posted actions in order and fires a
 /// timer at a deadline — the Mac's user-interactive serial queue plus strict
 /// dispatch timer. Windows' ordinary timers tick every ~15.6 ms, far too
-/// coarse for CW, so this waits on a high-resolution waitable timer.
+/// coarse for CW, so this waits on a high-resolution waitable timer. Linux's
+/// ordinary waits are fine enough, so there it just waits.
 public sealed class CwKeyThread : IDisposable
 {
     private const uint HighResolution = 0x00000002;
@@ -38,12 +39,15 @@ public sealed class CwKeyThread : IDisposable
     public CwKeyThread(string name, Action onTimer)
     {
         _onTimer = onTimer;
-        var handle = CreateWaitableTimerExW(IntPtr.Zero, null, HighResolution, TimerAllAccess);
-        if (handle.IsInvalid)
+        if (OperatingSystem.IsWindows())
         {
-            handle = CreateWaitableTimerExW(IntPtr.Zero, null, 0, TimerAllAccess);
+            var handle = CreateWaitableTimerExW(IntPtr.Zero, null, HighResolution, TimerAllAccess);
+            if (handle.IsInvalid)
+            {
+                handle = CreateWaitableTimerExW(IntPtr.Zero, null, 0, TimerAllAccess);
+            }
+            _timer = handle.IsInvalid ? null : new TimerHandle(handle);
         }
-        _timer = handle.IsInvalid ? null : new TimerHandle(handle);
         _thread = new Thread(Run) { Name = name, IsBackground = true, Priority = ThreadPriority.Highest };
         _thread.Start();
     }

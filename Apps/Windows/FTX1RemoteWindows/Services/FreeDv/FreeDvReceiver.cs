@@ -63,6 +63,9 @@ public sealed class FreeDvReceiver : IDisposable
     private readonly Action<string> _log;
 
     private readonly BlockingCollection<Action> _queue = new(boundedCapacity: 256);
+
+    /// Work waiting for the decoder, so a test can feed audio without overflowing it.
+    internal int QueuedWork => _queue.Count;
     private readonly Thread _worker;
     // Worker thread only.
     private RadeDecoder? _decoder;

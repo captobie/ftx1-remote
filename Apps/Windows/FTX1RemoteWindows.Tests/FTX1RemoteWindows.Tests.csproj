@@ -11,6 +11,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>false</IsPackable>
+    <!-- Lets the tests run where only a newer .NET is installed (Linux). -->
+    <RollForward>Major</RollForward>
     <RootNamespace>FTX1RemoteWindows.Tests</RootNamespace>
     <!-- RadeModem.cs hands buffers to ftx1rade.dll in place. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -137,6 +139,16 @@
     <Compile Include="..\FTX1RemoteWindows\Services\UpdateChecker.cs" Link="Linked\UpdateChecker.cs" />
     <Compile Include="..\FTX1RemoteWindows\Localization\Loc.cs" Link="Linked\Loc.cs" />
     <EmbeddedResource Include="..\FTX1RemoteWindows\Localization\Strings.resx" Link="Linked\Strings.resx" LogicalName="FTX1RemoteWindows.Localization.Strings.resources" />
+  </ItemGroup>
+
+  <!-- On Linux the native libraries come from Scripts/build-native-linux.sh. -->
+  <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('Linux'))">
+    <LinuxNativeArch>x86_64</LinuxNativeArch>
+    <LinuxNativeArch Condition="'$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'Arm64'">aarch64</LinuxNativeArch>
+  </PropertyGroup>
+  <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Linux'))">
+    <Content Include="..\..\..\Vendor\linux\$(LinuxNativeArch)\ft8lib.so" Link="ft8\ft8lib.so" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\..\Vendor\linux\$(LinuxNativeArch)\ftx1rade.so" Link="rade\ftx1rade.so" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

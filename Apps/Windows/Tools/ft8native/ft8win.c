@@ -12,6 +12,7 @@
 #include <ft8/message.h>
 #include <common/monitor.h>
 
+#ifdef _WIN32
 // POSIX stpcpy, which message.c uses and MSVC's CRT lacks.
 char* stpcpy(char* dest, const char* src)
 {
@@ -21,6 +22,9 @@ char* stpcpy(char* dest, const char* src)
 }
 
 #define FT8W_EXPORT __declspec(dllexport)
+#else
+#define FT8W_EXPORT __attribute__((visibility("default")))
+#endif
 
 typedef struct
 {
