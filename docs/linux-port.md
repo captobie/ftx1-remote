@@ -124,7 +124,9 @@ That Pi also runs `rtl-tcp` and the Docker containers `dxcluster` and
 - The user ran that Windows build (Debug, 2026-12-28), in English and with the
   German strings: working as expected.
 - After the log, APRS and RTTY/PSK (2026-12-28): 802 of 802 on WSL, Windows and
-  the Pi; the Windows app builds and publishes, not yet run since.
+  the Pi; the Windows app builds and publishes. The user ran it against the radio
+  (Remote mode): `app.log` written as before, live APRS decoded on SUB, the
+  RTTY/PSK window opens (no RTTY/PSK signal decoded or sent).
 - **Not tested**: CW Key on Windows since `7e0c474`; the neural CW decoder on
   Linux; audio devices, serial ports, real CW keying timing, or
   the radio.
