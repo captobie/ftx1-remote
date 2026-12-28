@@ -1,0 +1,123 @@
+# Linux and Raspberry Pi port
+
+Working notes for the `linux-port` branch, written 2026-12-28 so a new
+session can pick up the work. Update this file as phases finish.
+
+## Decisions (user)
+
+1. **Share the core** with the Windows C# app; don't copy it.
+2. Build both a **headless hub** and a **desktop app**, the headless hub first.
+3. Target a **64-bit Pi 4 or higher**. Test on `raspberrypi` (Pi 4B, 4 GB,
+   Debian 13 arm64), not on `ftx1pi` (a 32-bit Pi 2B, unsuitable as a hub).
+
+## Roadmap
+
+| Phase | What | Status |
+|---|---|---|
+| 0 | Prove the Windows app's non-UI code runs on Linux x64 and arm64 | done, `7e0c474` |
+| 1 | Shared `FTX1Remote.Core` project + a UI-free `RigSession`; audio, serial, passwords and UI timers behind interfaces; move to .NET 10 | next, not started |
+| 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | |
+| 3 | Linux desktop v1 (Avalonia 12) | |
+| 4 | Rig-control parity | |
+| 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | |
+| 6 | SDR | |
+| 7 | Release: `.deb` for x64 and arm64, bundled rigctld 4.7 or later, updates, docs | |
+
+### Next step: phase 1, first part
+
+Proposed, **not yet approved by the user**; ask before starting.
+
+1. Create `FTX1Remote.Core` with no Windows dependencies.
+2. Move the portable files into it in small commits, running all the tests
+   on x64 and on the Pi after each. The Windows app then references the
+   project instead of its own copies. Build the Windows app after the first
+   small move, before moving the rest.
+3. Check the neural CW decoder (ONNX Runtime) on the Pi, including its CPU
+   use.
+
+## What we know about the code
+
+- `Models`, `Services` and `Settings` are about 43,400 lines; about 30,700
+  are in files with no Windows API use (found by text search, not by
+  compiling). About 27,800 lines are UI.
+- The Windows dependencies in the rest: `DispatcherQueue`, NAudio.Wasapi,
+  advapi32 (Credential Manager), kernel32/winmm, WebView2.
+- **Main obstacle**: the poll loop (`PollOnceAsync`/`PollFieldsAsync`) and the
+  rig commands live in `MainWindow.xaml.cs`, `MenuGrid.cs` and
+  `FilterPanel.cs`, and `MainWindow` implements the hub's `IHubRigHost`.
+- **The hub needs its own single command thread.** Classes such as
+  `AprsTransmitter` assume one thread (the UI thread in the Windows app).
+- ONNX Runtime 1.30.0 has linux-x64 and linux-arm64 builds, no 32-bit ARM.
+- The Pi's audio stream (:8532) serves one client. A hub on the radio's own
+  Pi could read the shared ALSA dsnoop device instead.
+- Distributions' own Hamlib is too old for the FTX-1 (needs 4.7).
+- HRD Logbook and Log4OM are Windows-only, so Wavelog comes first.
+
+## Building and testing on Linux
+
+Needs `gcc g++ make curl patch autoconf automake libtool` and the .NET 10
+SDK (Microsoft's `dotnet-install.sh --channel 10.0` puts it in `~/.dotnet`).
+
+```
+export DOTNET_ROOT=~/.dotnet PATH=~/.dotnet:$PATH
+Scripts/build-native-linux.sh          # ft8lib.so and ftx1rade.so
+cd Apps/Windows/FTX1RemoteWindows.Tests
+dotnet test
+```
+
+`build-native-linux.sh` writes to the gitignored `Vendor/linux/<arch>/`, so
+run it once on each machine. It takes `ft8` or `rade` to build only one, and
+downloads its sources to `releases/rade-sources/` the first time.
+
+Run the suite as **one process per machine**. Splitting it into parallel
+halves starved the FT4 timing test (`CoordinatorDecodesAFeedAt44100`), which
+then timed out. Two different machines at once is fine.
+
+### On the Pi
+
+Everything is in `~/ftx1-linux-test` on `raspberrypi`; nothing was installed
+system-wide. `repo/` is an rsynced partial copy, not a git clone:
+`Apps/Windows`, `Sources/CFT8Lib`, `Sources/FTX1CW`, `Scripts`, `Tests`. Leave
+out `bin/`, `obj/` and `releases/` when syncing; the tests compare against
+the Swift sources in `Sources/FTX1CW`, so that folder is needed.
+
+```
+B=~/ftx1-linux-test
+cd $B/repo/Apps/Windows/FTX1RemoteWindows.Tests
+export DOTNET_ROOT=$B/dotnet DOTNET_CLI_HOME=$B/home NUGET_PACKAGES=$B/nuget
+export DOTNET_CLI_TELEMETRY_OPTOUT=1
+nice -n 5 $B/dotnet/dotnet build
+nice -n 5 $B/dotnet/dotnet test --no-build
+```
+
+That Pi also runs `rtl-tcp` and the Docker containers `dxcluster` and
+`filebrowser`. Leave them alone.
+
+## Results so far
+
+- x64 laptop: 765 of 795 tests passed unmodified; 795 of 795 after `7e0c474`
+  (1m03s). The failures were missing native libraries (21) and a Windows
+  timer (9).
+- Pi 4B: 795 of 795, twice in a row (1m51s, 1m38s), no throttling. The native
+  build takes about 4 minutes. Decoding a 50 s FreeDV clip took 8.4 s.
+- **Not tested**: the Windows app and its tests on Windows with `7e0c474`; the
+  neural CW decoder on Linux; audio devices, serial ports, real CW keying
+  timing, or the radio.
+
+`7e0c474` changed code the Windows app uses (`NativeDlls.cs`,
+`CwKeyThread.cs`, `FreeDvReceiver.cs`). On Windows the behaviour should be the
+same; confirm it with a build, the tests, and a CW Key check into a dummy
+load.
+
+## Development machine
+
+Work is moving from a small Linux laptop to Ubuntu 24.04 in WSL 2 on the
+Windows PC, which can also build the Windows app.
+
+- Clone into the WSL home folder, not `/mnt/c` or OneDrive.
+- The Windows SDK can be called from WSL as
+  `"/mnt/c/Program Files/dotnet/dotnet.exe"`. Build the Windows app from the
+  PC's own clone, moving changes between the two clones with git. Calling it
+  from WSL hasn't been tried yet.
+- WSL can't stand in for real Linux on USB serial (needs `usbipd-win`), audio
+  devices or keying timing, nor for arm64. Test those on the Pi or the laptop.
