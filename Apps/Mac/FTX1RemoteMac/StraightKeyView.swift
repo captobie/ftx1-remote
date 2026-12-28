@@ -79,8 +79,11 @@ struct StraightKeyView: View {
             } header: {
                 Text("straightKey.paddleKeyer")
             } footer: {
-                Text(key.inputKind == .serial ? "straightKey.theKeyerRunsIn" : "straightKey.theKeyerRunsOnThisMac")
-                    .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(key.inputKind == .serial ? "straightKey.theKeyerRunsIn" : "straightKey.theKeyerRunsOnThisMac")
+                    Text("straightKey.radioMonitorLags")
+                }
+                .foregroundStyle(.secondary)
             }
 
             Section("straightKey.keying") {
