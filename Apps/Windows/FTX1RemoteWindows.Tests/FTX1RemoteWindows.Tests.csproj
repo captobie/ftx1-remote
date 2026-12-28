@@ -96,7 +96,6 @@
     <Compile Include="..\FTX1RemoteWindows\Services\CwKey\CwRemoteKeyingDriver.cs" Link="Linked\CwRemoteKeyingDriver.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\CwKey\CwSerialPort.cs" Link="Linked\CwSerialPort.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\CwKey\CwMidiKeySource.cs" Link="Linked\CwMidiKeySource.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\RigctldClient.cs" Link="Linked\RigctldClient.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\UpdateChecker.cs" Link="Linked\UpdateChecker.cs" />
   </ItemGroup>
 
