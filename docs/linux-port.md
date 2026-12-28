@@ -66,6 +66,52 @@ test project drops its `<Compile Include>` link for each one.
 - Still to do: check the neural CW decoder (ONNX Runtime) on the Pi, including
   its CPU use.
 
+## `RigSession` design (proposed 2026-12-28, not yet approved)
+
+**What it is.** A class in Core that owns the connection, the `RigState`, the
+poll loop and every rig command, with no UI. The Windows window, menu grid and
+filter panel become views: they call its methods and redraw when it says the
+state changed. The Pi hub runs the same class with no window.
+
+**Today** that logic is spread over `MainWindow*.cs`, `MenuGrid` and
+`FilterPanel`, mixed with drawing: one poll step reads a value, stores it and
+sets a text box. Some rig state isn't in `RigState` at all but in window fields
+(split, TX side, single receive, the audio swap, the last VFO).
+
+**Threading.** All of today's logic assumes one thread. `RigSession` keeps that:
+it runs on the `SynchronizationContext` it was created on, and never locks.
+- Windows app: the UI thread, exactly as now.
+- Hub: a small single-thread context in Core that runs everything in order.
+
+The alternative, a thread of its own in every program, would make the Windows
+app copy state between threads for no gain, and risk new timing bugs there.
+
+**Parts**
+- `RigSession`: connect, link recovery, poll tiers, VFO, mode, band, memory,
+  split, swap, scan, transmit. Raises `Changed` after a poll or a command and
+  `Message` for the status line.
+- `RigMenuControls`, `RigFilterControls`: the reads and setters now in
+  `MenuGrid` and `FilterPanel`.
+- `RigSessionOptions`: what it needs from settings (poll intervals, Enable
+  Transmit, license privileges, WPSD), supplied by each program. Core never
+  sees `AppSettings`.
+- `HubHost`: what `MainWindow.Hub.cs` does (state and list pushes, transmit
+  audio, watchdogs). `RigCommandDispatcher` then moves and talks to the session.
+
+**Steps**, each its own commits, with all tests, a Windows build and a run on the
+radio before the next:
+1. Tests first: a fake rigctld that records what the app sends, to pin down
+   today's order of reads and commands.
+2. Menu and filter controls.
+3. Connect and poll, receive-side commands (VFO, mode, band, memory, scan).
+4. **Transmit**: PTT, the gate and lock, unkeying on a disconnect or outside the
+   license privileges, TUNE, split and TX side. On its own, and checked into a
+   dummy load before anything builds on it.
+5. `HubHost` and the dispatcher.
+
+After step 5 phase 2 can start: the headless hub is a small program around
+`RigSession` and `HubHost`.
+
 ## What we know about the code
 
 - `Models`, `Services` and `Settings` are about 43,400 lines; about 30,700
@@ -149,6 +195,8 @@ That Pi also runs `rtl-tcp` and the Docker containers `dxcluster` and
   it against the radio (Remote mode): frequency, mode and filter, a memory list
   refresh (278 channels), and an iPad/iPhone on the hub (band and mode changes,
   audio). Nothing was keyed.
+- After the remaining portable services (2026-12-28): 802 of 802 on WSL, Windows
+  and the Pi; the Windows app builds and publishes, not yet run since.
 - **Not tested**: transmitting (PTT, hub transmit audio, the CW keyer, APRS,
   RTTY/PSK) since the code moved to Core; CW Key on Windows since `7e0c474`; the neural CW decoder on
   Linux; audio devices, serial ports, real CW keying timing, or
