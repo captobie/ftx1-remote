@@ -137,9 +137,12 @@ That Pi also runs `rtl-tcp` and the Docker containers `dxcluster` and
   (Remote mode): `app.log` written as before, live APRS decoded on SUB, the
   RTTY/PSK window opens (no RTTY/PSK signal decoded or sent).
 - After the rigctld client and the hub's network code (2026-12-28): 802 of 802
-  on WSL, Windows and the Pi; the Windows app builds and publishes, not yet run
-  since.
-- **Not tested**: CW Key on Windows since `7e0c474`; the neural CW decoder on
+  on WSL, Windows and the Pi; the Windows app builds and publishes. The user ran
+  it against the radio (Remote mode): frequency, mode and filter, a memory list
+  refresh (278 channels), and an iPad/iPhone on the hub (band and mode changes,
+  audio). Nothing was keyed.
+- **Not tested**: transmitting (PTT, hub transmit audio, the CW keyer, APRS,
+  RTTY/PSK) since the code moved to Core; CW Key on Windows since `7e0c474`; the neural CW decoder on
   Linux; audio devices, serial ports, real CW keying timing, or
   the radio.
 
