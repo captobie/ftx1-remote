@@ -24,15 +24,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Profiles: catalog, engine and store (not the rig adapter or the window). -->
-    <Compile Include="..\FTX1RemoteWindows\Services\ProfileEngine.cs" Link="Linked\ProfileEngine.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\ProfileStore.cs" Link="Linked\ProfileStore.cs" />
-    <!-- Wavelog: the API client, the tune request parsing and the tune listener. -->
-    <Compile Include="..\FTX1RemoteWindows\Services\Wavelog.cs" Link="Linked\Wavelog.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\WpsdPages.cs" Link="Linked\WpsdPages.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\WpsdControl.cs" Link="Linked\WpsdControl.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\WavelogTuneRequest.cs" Link="Linked\WavelogTuneRequest.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\WavelogTuneListener.cs" Link="Linked\WavelogTuneListener.cs" />
     <!-- Tools → FT8/FT4: the native decoder wrapper and its reference vectors (the Mac's FT8KitTests fixtures). -->
     <Compile Include="..\FTX1RemoteWindows\Services\Ft8\Ft8Mode.cs" Link="Linked\Ft8Mode.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\Ft8\Ft8Decoder.cs" Link="Linked\Ft8Decoder.cs" />
