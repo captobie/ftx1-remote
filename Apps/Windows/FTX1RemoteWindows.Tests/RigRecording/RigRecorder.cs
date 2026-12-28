@@ -22,8 +22,11 @@ public class RigRecorder
 {
     private const int RigctldPort = 4532;
     private const int AtOnce = 10;
-    private static readonly TimeSpan PollQuiet = TimeSpan.FromMilliseconds(400);
-    /// Longer than the app's own delayed reads after a command (300-400 ms).
+    /// Longer than the app's own delayed reads (300-400 ms after a command,
+    /// or a swap a poll noticed), which belong to the poll before them.
+    private static readonly TimeSpan PollQuiet = TimeSpan.FromMilliseconds(550);
+    /// The first poll stalls while ten copies of the app are starting up.
+    private static readonly TimeSpan FirstPollQuiet = TimeSpan.FromMilliseconds(950);
     private static readonly TimeSpan CommandQuiet = TimeSpan.FromMilliseconds(700);
     /// And than the 1 s between a keyer stop and its check.
     private static readonly TimeSpan KeyerQuiet = TimeSpan.FromMilliseconds(1300);
@@ -109,7 +112,7 @@ public class RigRecorder
                 output.Line($"at start: {string.Join(", ", scenario.AtStart)}");
             }
             await UntilAsync(() => rigctld.Count > 0, TimeSpan.FromSeconds(40), "the app to connect");
-            await UntilAsync(() => rigctld.Quiet > PollQuiet, TimeSpan.FromSeconds(20), "the first poll to end");
+            await UntilAsync(() => rigctld.Quiet > FirstPollQuiet, TimeSpan.FromSeconds(20), "the first poll to end");
             output.Block("connect", rigctld.Since(0));
 
             var mark = rigctld.Count;
@@ -119,8 +122,15 @@ public class RigRecorder
             var state = new PushedState();
             _ = ReceiveAsync(hub, state, stop.Token);
             await UntilAsync(() => rigctld.Quiet > PollQuiet && rigctld.Count > mark, TimeSpan.FromSeconds(6), "the hub client's reads");
-            output.Block("hub client connects", rigctld.Since(mark));
-            for (var i = 0; i < 3; i++)
+            // The next poll may follow close behind; every poll starts with "RI0".
+            var reads = rigctld.Since(mark);
+            var poll = reads.IndexOf(RecordingText.PollStart);
+            output.Block("hub client connects", poll < 0 ? reads : reads.GetRange(0, poll));
+            if (poll >= 0)
+            {
+                output.Poll(reads.GetRange(poll, reads.Count - poll));
+            }
+            for (var i = poll < 0 ? 0 : 1; i < 3; i++)
             {
                 await NextPollAsync(rigctld, output);
             }
@@ -338,7 +348,7 @@ internal sealed class PushedState
 /// that ("poll A"), so a changed poll stands out.
 internal sealed class RecordingText(string name)
 {
-    private const string ScanRead = "W RI0; ;";
+    public const string PollStart = "W RI0; ;";
 
     private readonly StringBuilder _text = new($"# {name} — written by RigRecorder, don't edit\n");
     private readonly List<string> _polls = [];
@@ -350,10 +360,10 @@ internal sealed class RecordingText(string name)
     /// part of one at either end is left out.
     public void Scanning(List<string> lines)
     {
-        var whole = lines.SkipWhile(l => l != ScanRead).ToList();
-        var last = whole.LastIndexOf(ScanRead);
+        var whole = lines.SkipWhile(l => l != PollStart).ToList();
+        var last = whole.LastIndexOf(PollStart);
         whole = last > 0 ? whole.GetRange(0, last) : whole;
-        ScanTick = whole.Count > 0 ? whole.GetRange(Math.Max(whole.LastIndexOf(ScanRead), 0), whole.Count - Math.Max(whole.LastIndexOf(ScanRead), 0)) : [];
+        ScanTick = whole.Count > 0 ? whole.GetRange(Math.Max(whole.LastIndexOf(PollStart), 0), whole.Count - Math.Max(whole.LastIndexOf(PollStart), 0)) : [];
         Block("while scanning", whole);
     }
 
@@ -395,10 +405,10 @@ internal sealed class RecordingText(string name)
         List<string>? last = null;
         for (var i = 0; i < lines.Count;)
         {
-            var end = lines.FindIndex(i + 1 < lines.Count ? i + 1 : i, l => l == ScanRead);
+            var end = lines.FindIndex(i + 1 < lines.Count ? i + 1 : i, l => l == PollStart);
             end = end <= i ? lines.Count : end;
             var group = lines.GetRange(i, end - i);
-            if (last is null || !(group[0] == ScanRead && group.SequenceEqual(last)))
+            if (last is null || !(group[0] == PollStart && group.SequenceEqual(last)))
             {
                 result.AddRange(group);
             }
