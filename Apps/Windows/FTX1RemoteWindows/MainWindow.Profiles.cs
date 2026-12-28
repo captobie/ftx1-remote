@@ -10,13 +10,6 @@ namespace FTX1RemoteWindows;
 public sealed partial class MainWindow
 {
     private ProfilesWindow? _profilesWindow;
-    /// While a profile reads or writes the rig, the slow tier stands aside,
-    /// or each of its ~400 reads would wait behind the slow tier's. The fast
-    /// tier goes on, so PTT and the meters stay live.
-    private bool _profileBusy;
-    /// Run the slow tier on the next poll, not on its own count.
-    private bool _slowPollRequested;
-
     private void ProfilesButton_Click(object sender, RoutedEventArgs e)
     {
         if (_profilesWindow is null)
@@ -24,8 +17,8 @@ public sealed partial class MainWindow
             _profilesWindow = new ProfilesWindow(new ProfileRigHost(
                 ProfileBlockReason,
                 () => _client is { } client ? new RigctldProfileRig(client) : null,
-                busy => _profileBusy = busy,
-                ProfileDidApply));
+                busy => _session.ProfileBusy = busy,
+                _session.ProfileDidApply));
             _profilesWindow.Closed += (_, _) => _profilesWindow = null;
         }
         _profilesWindow.Activate();
@@ -49,18 +42,5 @@ public sealed partial class MainWindow
             return Loc.S("profiles.stopTheScanFirst");
         }
         return null;
-    }
-
-    /// After a profile was written: everything remembered from before may be
-    /// wrong, and most of what changed is only read by the slow tier.
-    private void ProfileDidApply()
-    {
-        _commandGeneration++;
-        // Frequencies changing places here isn't a front-panel swap, and the
-        // remembered VFO and pre-scan TX side are the old setup's.
-        _swapTracker.ResetBaseline();
-        _lastVfoState = null;
-        _txSideBeforeScanSub = null;
-        _slowPollRequested = true;
     }
 }

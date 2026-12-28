@@ -56,9 +56,7 @@ test project drops its `<Compile Include>` link for each one.
   `DispatcherQueue`, audio devices, Credential Manager, the serial port or
   MIDI; the CW decoders (`CwClassicDecoder`, `CwNeuralDecoder`) wait for the
   ONNX check below.
-- **Next**: design `RigSession` (the user approves it before it's written):
-  the poll loop and rig commands out of `MainWindow`, `MenuGrid` and
-  `FilterPanel`, on one thread of its own.
+- **Next**: `RigSession`, step by step (below).
 - **Watch for**: `UpdateChecker` and `KiwiSdrDirectory` read the app's version
   with `GetExecutingAssembly()`, which would be Core's version if they moved.
   Files such as `memory-channels.json` go to a folder named
@@ -117,6 +115,25 @@ radio before the next:
    word for word, and the app still matches the recordings. The Integrated View
    has its own pair on the same state, as before.
 3. Connect and poll, receive-side commands (VFO, mode, band, memory, scan).
+   **Done 2026-12-28, not yet run on the radio**: `RigSession` (Core, four
+   files: connection and state, `.Poll`, `.Commands`, `.MemoryScan`), with the
+   audio swap tracker. The code moved as it was; where it set a control it now
+   raises `Changed(RigChange)`, which `MainWindow.OnRigChanged` turns into the
+   same redraw. The app still matches the recordings.
+   - `RigSessionTests` run it with no window, on `SingleThreadContext` (Core:
+     the hub's own thread) against the fake radio, disconnecting included.
+   - A changed poll interval counts from the next tick, as WinUI's timer did
+     (`RigPollTimer`): the recordings showed the first version polling sooner.
+   - Still in the window: starting or adopting `rigctld.exe` and opening the
+     first connection (`ConnectButton_Click`), which then calls `Attach`; the
+     WPSD lookup; and all of step 4. Until then the window tells the session
+     about its own commands (`CommandStarts`, `ApplySplitReads`, `ApplyTxSide`,
+     `ForgetScanTxSide`).
+   - Found on the way, not from this step and not fixed: when rigctld becomes
+     unreachable halfway through a poll, each read left in it tries to
+     reconnect (up to 2 s each) before the window says the link is lost.
+     Measured on Windows against a closed loopback port: 24 s for a normal
+     poll, 134 s for a slow one. The poll should stop once the link is gone.
 4. **Transmit**: PTT, the gate and lock, unkeying on a disconnect or outside the
    license privileges, TUNE, split and TX side. On its own, and checked into a
    dummy load before anything builds on it.

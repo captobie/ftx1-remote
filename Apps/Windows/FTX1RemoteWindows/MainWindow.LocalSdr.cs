@@ -43,11 +43,11 @@ public sealed partial class MainWindow
         }
         if (hz is { } frequency)
         {
-            await SetSubFrequencyAsync(frequency);
+            await _session.SetSubFrequencyAsync(frequency);
         }
         if (mode is { } newMode)
         {
-            await SetSubModeAsync(newMode, false);
+            await _session.SetSubModeAsync(newMode, false);
         }
     }
 

@@ -490,26 +490,26 @@ public sealed partial class MainWindow : IHubRigHost
     RigFilterControls IHubRigHost.Filter => _filter;
 
     Task IHubRigHost.StopMemoryScanAsync(HubScanStop stop) => _client is { } client
-        ? StopMemoryScanForAsync(client, null, stop == HubScanStop.Keep ? ScanStopTxSide.Keep : ScanStopTxSide.Restore)
+        ? _session.StopMemoryScanForAsync(client, null, stop == HubScanStop.Keep ? ScanStopTxSide.Keep : ScanStopTxSide.Restore)
         : Task.CompletedTask;
 
-    Task IHubRigHost.SetMainFrequencyAsync(long hz) => SetMainFrequencyAsync(hz);
-    Task IHubRigHost.SetSubFrequencyAsync(long hz) => SetSubFrequencyAsync(hz);
-    Task IHubRigHost.SwapVfoAsync() => SwapVfoAsync();
-    Task IHubRigHost.SetMainModeAsync(RigMode mode) => SetMainModeAsync(mode);
-    Task IHubRigHost.SetMainModeC4fmAsync() => SetMainModeC4fmAsync();
-    Task IHubRigHost.SetSubModeAsync(RigMode? mode, bool c4fm) => SetSubModeAsync(mode, c4fm);
-    Task IHubRigHost.SetBandAsync(Band band) => SetBandAsync(band);
+    Task IHubRigHost.SetMainFrequencyAsync(long hz) => _session.SetMainFrequencyAsync(hz);
+    Task IHubRigHost.SetSubFrequencyAsync(long hz) => _session.SetSubFrequencyAsync(hz);
+    Task IHubRigHost.SwapVfoAsync() => _session.SwapVfoAsync();
+    Task IHubRigHost.SetMainModeAsync(RigMode mode) => _session.SetMainModeAsync(mode);
+    Task IHubRigHost.SetMainModeC4fmAsync() => _session.SetMainModeC4fmAsync();
+    Task IHubRigHost.SetSubModeAsync(RigMode? mode, bool c4fm) => _session.SetSubModeAsync(mode, c4fm);
+    Task IHubRigHost.SetBandAsync(Band band) => _session.SetBandAsync(band);
     Task IHubRigHost.SetPowerLevelAsync(double level) => SetPowerLevelAsync(level);
     Task IHubRigHost.SetTxSideAsync(bool sub) => SetTxSideAsync(sub);
     Task IHubRigHost.SetSplitAsync(bool on) => SetSplitAsync(on);
-    Task IHubRigHost.SetVfoMemoryModeAsync(bool memory) => SetVfoMemoryModeAsync(memory);
-    Task IHubRigHost.SetSubVfoMemoryModeAsync(bool memory) => SetSubVfoMemoryModeAsync(memory);
-    Task IHubRigHost.SetMemoryChannelAsync(bool sub, int channel) => SetMemoryChannelAsync(sub, channel);
-    Task IHubRigHost.StepMemoryChannelAsync(bool sub, bool up) => StepMemoryChannelAsync(sub, up);
-    Task IHubRigHost.RecallMemoryChannelAsync(int channel, bool sub) => RecallMemoryChannelAsync(channel, sub);
-    Task IHubRigHost.StartMemoryScanAsync(bool sub, bool up) => StartMemoryScanAsync(sub, up);
-    Task IHubRigHost.StopMemoryScanFromButtonAsync() => StopMemoryScanFromButtonAsync();
+    Task IHubRigHost.SetVfoMemoryModeAsync(bool memory) => _session.SetVfoMemoryModeAsync(memory);
+    Task IHubRigHost.SetSubVfoMemoryModeAsync(bool memory) => _session.SetSubVfoMemoryModeAsync(memory);
+    Task IHubRigHost.SetMemoryChannelAsync(bool sub, int channel) => _session.SetMemoryChannelAsync(sub, channel);
+    Task IHubRigHost.StepMemoryChannelAsync(bool sub, bool up) => _session.StepMemoryChannelAsync(sub, up);
+    Task IHubRigHost.RecallMemoryChannelAsync(int channel, bool sub) => _session.RecallMemoryChannelAsync(channel, sub);
+    Task IHubRigHost.StartMemoryScanAsync(bool sub, bool up) => _session.StartMemoryScanAsync(sub, up);
+    Task IHubRigHost.StopMemoryScanFromButtonAsync() => _session.StopMemoryScanFromButtonAsync();
     Task IHubRigHost.SetTransmitEnabledAsync(bool enabled) => SetTransmitEnabledAsync(enabled);
 
     /// The speaker override, from the iPad: the tracker's Changed handler

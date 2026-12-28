@@ -2015,7 +2015,7 @@ meters and status colours are deliberately not themeable. Phase 2
 (custom themes: edit, save by name, JSON import/export) is planned. See
 the README's "Themes".
 The memory scan (MAIN and SUB, Scan/Skip next to Mem List) was ported
-2026-10-06 (`MainWindow.MemoryScan.cs`, `Models/MemoryScan.cs`), with the
+2026-10-06 (Core's `RigSession.MemoryScan.cs`, `Models/MemoryScan.cs`), with the
 same read-by-side poll fix as the Mac (the boxes traded places with TX on
 SUB); built and rig-tested by the user on Windows the same day, working.
 See the README's "Memory scan".
@@ -3265,7 +3265,7 @@ User decisions: a profile holds **settings + operating state**, and applying
   mic gain in CW) and are left out.
 - **Speed**: ~400 reads, ~21 s over the Pi on their own, ~70 s with the
   app's polling in between, so while a profile reads or writes the slow tier
-  (and the Mac's frequency lane) stand aside (`isProfileBusy`/`_profileBusy`;
+  (and the Mac's frequency lane) stand aside (`isProfileBusy`/`ProfileBusy`;
   the in-app time with that wasn't measured). `profileDidApply` re-primes
   the slow tier and forgets the remembered VFO/TX side/swap baseline.
 - **Files**: one JSON per profile (`format` 1, `id`, `name`, `created`
@@ -5004,7 +5004,9 @@ beside Mute on TX and covers every waterfall, the main scope included. The
   routes (see Architecture).
 - `Apps/FTX1Remote.Core/` — .NET code shared by the Windows app and the coming
   Linux/Raspberry Pi hub: no Windows APIs or UI. The Windows app's
-  `Models/*.cs` and its strings (`Localization/`) are here. See `docs/linux-port.md`.
+  `Models/*.cs`, its strings (`Localization/`) and `RigSession` (connection,
+  poll loop, receive-side commands; `MainWindow` draws from its `Changed`
+  event) are here. See `docs/linux-port.md`.
 - `Apps/Windows/` — Windows app (C# + WinUI 3, Remote direct to the
   Pi, or Local via a spawned `rigctld.exe`). `FTX1RemoteWindows/` has a
   build-verified v1 skeleton (core rig control only; Local mode added

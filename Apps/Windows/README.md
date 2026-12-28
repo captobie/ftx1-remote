@@ -715,7 +715,7 @@ downstream (squelch, swap routing, playback, levels) is shared.
 
 **Swap tracking (2026-09-27)**: after a Main/Sub swap, the rig's L/R audio
 stays with the physical receiver (see root `CLAUDE.md`'s "Swap tracking").
-`Services/AudioChannelSwapTracker.cs` ports the Mac's logic. The flag flips
+`AudioChannelSwapTracker` (Core) ports the Mac's logic. The flag flips
 on the app's ⇄ (except in single-receive display, read from raw "FR" every
 5th poll), when the polled Main/Sub frequencies exchange (a front-panel
 swap; only in VFO mode, from raw "VM0" each poll), or with the speaker
@@ -1879,7 +1879,7 @@ row. The button for the channel a receiver is on uses the accent style.
 - **Recall** (`RigctldClient.RecallMemoryChannelAsync`): "MC<side>", then
   "VM<side>11" unless that side already reads 11. Both writes go under
   one lock hold, like `SetVfoMemoryModeAsync`'s MC-before-VM
-  precondition. `MainWindow.RecallMemoryChannelAsync` shows the channel at
+  precondition. `RigSession.RecallMemoryChannelAsync` shows the channel at
   once and leaves `_lastVfoState` alone, so V/M still returns MAIN to its
   VFO. Leaving Memory mode isn't offered from the list.
 
@@ -2021,7 +2021,7 @@ the rig's A/B swap in split, a front-panel split change, Local mode.
 The Mac's memory scan (repo root CLAUDE.md, "Memory scan"), ported. Written
 on the Mac, then built and tested on the rig by the user on Windows,
 2026-10-06: working. Everything about the rig's behavior was probed on the real rig for the
-Mac and is the same here; `MainWindow.MemoryScan.cs`'s header comment
+Mac and is the same here; `RigSession.MemoryScan.cs`'s header comment (Core)
 lists it.
 
 - **Controls**: Scan and Skip next to Mem List under Waterfall. Scan opens
@@ -2667,7 +2667,7 @@ the command path.
    click handlers where needed, so the UI and the hub share one
    implementation. Gates: `TransmitGate.BlockReason` for anything that
    transmits (PTT, MOX, ANT TUNE, `playCWTextMemory`), and the memory-scan
-   stop-before rules from `MainWindow.MemoryScan.cs`. Unknown commands are
+   stop-before rules from `RigSession.MemoryScan.cs`. Unknown commands are
    logged and ignored, which is how an older Mac hub behaves.
    `setTransmitEnabled` sets this app's Enable Transmit switch (unkey + CW
    stop when turned off), and `setAudioChannelsSwapped` sets
@@ -2953,8 +2953,8 @@ Apps/Windows/FTX1RemoteWindows/
   FTX1RemoteWindows.csproj   unpackaged WinUI 3, net8.0-windows10.0.19041.0
   app.manifest               DPI-awareness manifest (unpackaged apps need this)
   App.xaml(.cs)               standard WinUI 3 application entry point
-  MainWindow.xaml(.cs)        v1 core-rig-control UI + poll loop + audio controls
-  MainWindow.MemoryScan.cs    the rig's memory scan, MAIN/SUB (HubService.swift's scan parts)
+  MainWindow.xaml(.cs)        main window: draws from Core's RigSession (connection, poll loop, commands); audio, transmit
+  MainWindow.MemoryScan.cs    the memory scan's buttons and display (the scan: Core's RigSession.MemoryScan.cs)
   MainWindow.Split.cs         SPLIT and quick split (HubService.swift's split parts)
   MainWindow.Hub.cs           starts/stops the hub, pushes state (coalesced, ≤10/s), hub PTT and CW keyer
   Services/Hub/               the hub: HubServer, RigCommandWire/Dispatcher, HubCommandPolicy, wire models,

@@ -86,7 +86,7 @@ public sealed partial class MainWindow : IIntegratedRigHost
     bool IIntegratedRigHost.IsConnected => IsConnected;
     RigctldClient? IIntegratedRigHost.Client => _client;
     MenuGrid IIntegratedRigHost.MainGrid => _menuGrid;
-    MeterReadings IIntegratedRigHost.MeterReadings => _lastMeterReadings;
+    MeterReadings IIntegratedRigHost.MeterReadings => _session.MeterReadings;
     bool IIntegratedRigHost.SplitOn => _splitOn == true;
     bool IIntegratedRigHost.TransmitsOnSub => _splitOn != true && _txSideSub == true;
     bool IIntegratedRigHost.TransmitEnabled => AppSettings.TransmitEnabled;
@@ -115,19 +115,19 @@ public sealed partial class MainWindow : IIntegratedRigHost
         }
     }
 
-    Task IIntegratedRigHost.SetBandAsync(Band band) => SetBandAsync(band);
+    Task IIntegratedRigHost.SetBandAsync(Band band) => _session.SetBandAsync(band);
 
-    Task IIntegratedRigHost.SetMainModeAsync(RigMode mode) => SetMainModeAsync(mode);
+    Task IIntegratedRigHost.SetMainModeAsync(RigMode mode) => _session.SetMainModeAsync(mode);
 
     async Task IIntegratedRigHost.SetTransmitFrequencyAsync(long hz)
     {
         if (_splitOn == true || _txSideSub == true)
         {
-            await SetSubFrequencyAsync(hz);
+            await _session.SetSubFrequencyAsync(hz);
         }
         else
         {
-            await SetMainFrequencyAsync(hz);
+            await _session.SetMainFrequencyAsync(hz);
         }
     }
 
@@ -155,7 +155,7 @@ public sealed partial class MainWindow : IIntegratedRigHost
         _integratedKeying = true;
         _pttHeld = true;
         UpdateTransmitControls();
-        await StopMemoryScanBeforeTransmitAsync();
+        await _session.StopMemoryScanBeforeTransmitAsync();
         if (!_pttHeld)
         {
             return;

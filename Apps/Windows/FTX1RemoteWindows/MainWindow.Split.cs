@@ -56,8 +56,8 @@ public sealed partial class MainWindow
             return;
         }
         // Chosen by the operator: not undone when a memory scan stops.
-        _txSideBeforeScanSub = null;
-        _commandGeneration++;
+        _session.ForgetScanTxSide();
+        _session.CommandStarts();
         _swapTracker.ResetBaseline();
         try
         {
@@ -90,8 +90,8 @@ public sealed partial class MainWindow
             return;
         }
         AppLog.Write($"split: quick split, TX VFO to {target} Hz");
-        _txSideBeforeScanSub = null;
-        _commandGeneration++;
+        _session.ForgetScanTxSide();
+        _session.CommandStarts();
         _swapTracker.ResetBaseline();
         try
         {
@@ -129,28 +129,7 @@ public sealed partial class MainWindow
         {
             return;
         }
-        // A poll that straddled the write has the old values.
-        _commandGeneration++;
-        if (split is { } on)
-        {
-            _splitOn = on;
-        }
-        if (txSide is { } side)
-        {
-            _txSideSub = side == 1;
-        }
-        if (fr is { } value)
-        {
-            ApplySingleReceive(value);
-        }
-        if (fb is { } hz and > 0)
-        {
-            _lastState.SecondaryFrequencyHz = hz;
-            Volatile.Write(ref _aprsSubGateHz, hz);
-            FrequencyBText.Text = FormatHz(hz);
-            _swapTracker.ResetBaseline();
-        }
-        UpdateSplitDisplay();
+        _session.ApplySplitReads(split, txSide is { } side ? side == 1 : null, fr, fb);
         // The gate checks the transmitting frequency, which just moved.
         UpdateTransmitControls();
 
@@ -168,27 +147,6 @@ public sealed partial class MainWindow
                 return null;
             }
         }
-    }
-
-    /// An "FR" reply (0 dual, 1 single), from the slow tier or a split write.
-    private void ApplySingleReceive(int fr)
-    {
-        var single = fr == 1;
-        if (single != _singleReceive)
-        {
-            AppLog.Write($"audio-routing: FR reply {fr} — {(single ? "single" : "dual")} receive");
-        }
-        _singleReceive = single;
-        _filter.SingleReceive = single;
-        // The Mac's VFODisplayBox: SUB's border goes gray while it isn't shown.
-        ApplySubVfoBorder();
-    }
-
-    /// A session starts from unread; the slow tier reads "ST" on its first poll.
-    private void ClearSplitState()
-    {
-        _splitOn = null;
-        UpdateSplitDisplay();
     }
 
     /// Everything on screen that depends on "ST".

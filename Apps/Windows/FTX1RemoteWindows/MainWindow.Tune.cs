@@ -118,7 +118,7 @@ public sealed partial class MainWindow
         AppLog.Write($"tune: started (was {_tunePreviousMode?.DisplayName() ?? "?"}, {powerNote})");
         try
         {
-            await StopMemoryScanBeforeTransmitAsync();
+            await _session.StopMemoryScanBeforeTransmitAsync();
             if (!_tuning)
             {
                 return;
@@ -126,7 +126,7 @@ public sealed partial class MainWindow
             // In order: mode, power, then key.
             if (_tunePreviousMode != RigMode.Cw)
             {
-                _commandGeneration++;
+                _session.CommandStarts();
                 await client.SetModeAsync(RigMode.Cw);
                 _lastState.Mode = RigMode.Cw;
             }
@@ -213,7 +213,7 @@ public sealed partial class MainWindow
         {
             try
             {
-                _commandGeneration++;
+                _session.CommandStarts();
                 await client.SetModeAsync(mode);
                 _lastState.Mode = mode;
             }

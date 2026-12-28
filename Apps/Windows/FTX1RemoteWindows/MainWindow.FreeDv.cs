@@ -282,7 +282,7 @@ public sealed partial class MainWindow
         _freeDvSink = null;
         _lastState.Ptt = true;
         UpdateTransmitControls();
-        await StopMemoryScanBeforeTransmitAsync();
+        await _session.StopMemoryScanBeforeTransmitAsync();
         if (generation != _freeDvKeyGeneration || _client is not { } client)
         {
             return;

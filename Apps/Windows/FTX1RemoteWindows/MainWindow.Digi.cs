@@ -106,7 +106,7 @@ public sealed partial class MainWindow
         _digiSink = null;
         _lastState.Ptt = true;
         UpdateTransmitControls();
-        await StopMemoryScanBeforeTransmitAsync();
+        await _session.StopMemoryScanBeforeTransmitAsync();
         if (generation != _digiKeyGeneration || _client is not { } client)
         {
             return;
