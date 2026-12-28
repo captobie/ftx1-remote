@@ -25,7 +25,7 @@ public static class SdrWebViewEnvironment
     public static Task<CoreWebView2Environment> GetAsync() =>
         _environment ??= CoreWebView2Environment.CreateWithOptionsAsync(
             null,
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FTX1RemoteWindows", "WebView2"),
+            AppFolder.File("WebView2"),
             new CoreWebView2EnvironmentOptions { AdditionalBrowserArguments = "--autoplay-policy=no-user-gesture-required" }).AsTask();
 }
 

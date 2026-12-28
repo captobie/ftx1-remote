@@ -53,7 +53,7 @@ public sealed class KiwiSdrDirectory
     {
         get
         {
-            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FTX1RemoteWindows");
+            var dir = AppFolder.Path;
             Directory.CreateDirectory(dir);
             return Path.Combine(dir, "kiwisdr_com.js");
         }

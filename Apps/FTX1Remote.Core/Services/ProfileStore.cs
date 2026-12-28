@@ -70,10 +70,7 @@ public sealed class ProfileStore
 
     public ProfileStore(string? directory = null)
     {
-        _directory = directory ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "FTX1RemoteWindows",
-            "profiles");
+        _directory = directory ?? AppFolder.File("profiles");
         Reload();
     }
 

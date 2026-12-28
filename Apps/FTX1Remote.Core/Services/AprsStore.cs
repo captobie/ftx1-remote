@@ -18,10 +18,7 @@ public sealed class AprsStore
     }
 
     /// %LOCALAPPDATA%\\FTX1RemoteWindows\\aprs-history.json.
-    public static readonly string DefaultFilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "FTX1RemoteWindows",
-        "aprs-history.json");
+    public static readonly string DefaultFilePath = AppFolder.File("aprs-history.json");
 
     private readonly string _filePath;
     private readonly Func<int> _maxStations;

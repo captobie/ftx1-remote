@@ -295,10 +295,7 @@ public static class AppSettings
         public bool Muted { get; set; }
     }
 
-    private static readonly string SettingsPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "FTX1RemoteWindows",
-        "settings.json");
+    private static readonly string SettingsPath = AppFolder.File("settings.json");
 
     private static Data _cache = Load();
 

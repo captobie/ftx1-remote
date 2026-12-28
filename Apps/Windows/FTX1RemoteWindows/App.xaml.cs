@@ -11,10 +11,7 @@ public partial class App : Application
     public App()
     {
         // First, so nothing that logs runs before it.
-        AppLog.SetDestination(new FileLog(Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "FTX1RemoteWindows",
-            "app.log")).Write);
+        AppLog.SetDestination(new FileLog(AppFolder.File("app.log")).Write);
         Loc.ApplyNumberFormat();
         Loc.ApplyDebugLanguageOverride();
         InitializeComponent();

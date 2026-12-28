@@ -500,6 +500,7 @@ public sealed partial class MainWindow : Window
 
         InitHub();
         InitWavelog();
+        ConnectOnLaunchForTests();
 
         // Don't leave a rigctld we spawned running after the window closes
         // (an adopted one is left alone — see RigctldProcessController).
@@ -542,6 +543,18 @@ public sealed partial class MainWindow : Window
             _cwReceiver.Dispose();
             _audioRecorder.Stop();
         };
+    }
+
+    /// Debug builds: FTX1REMOTE_CONNECT_ON_LAUNCH=1 presses Connect once the
+    /// window is up, for RigRecorder (the test project), which runs this app
+    /// against a fake rigctld with nobody at the window.
+    [System.Diagnostics.Conditional("DEBUG")]
+    private void ConnectOnLaunchForTests()
+    {
+        if (Environment.GetEnvironmentVariable("FTX1REMOTE_CONNECT_ON_LAUNCH") == "1")
+        {
+            DispatcherQueue.TryEnqueue(() => ConnectButton_Click(this, new RoutedEventArgs()));
+        }
     }
 
     private bool IsConnected => _client is not null;

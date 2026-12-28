@@ -20,10 +20,7 @@ public sealed class MemoryListStore
         public DateTimeOffset Scanned { get; set; }
     }
 
-    private static readonly string FilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "FTX1RemoteWindows",
-        "memory-channels.json");
+    private static readonly string FilePath = AppFolder.File("memory-channels.json");
 
     /// A scan stops after this many blank channels in a row. Blank channels
     /// are cheap (one "MR" answered "?;" at once), but channels are
