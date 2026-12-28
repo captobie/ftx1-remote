@@ -38,7 +38,6 @@
     <Compile Include="..\FTX1RemoteWindows\Services\RemoteTxAudioClient.cs" Link="Linked\RemoteTxAudioClient.cs" />
     <!-- Phase 6: the CW keyer pair, write checks, keyer tracker and confirmed stop. -->
     <Compile Include="..\FTX1RemoteWindows\Services\Hub\HubKeyer.cs" Link="Linked\HubKeyer.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\TransmitGate.cs" Link="Linked\TransmitGate.cs" />
     <!-- Profiles: catalog, engine and store (not the rig adapter or the window). -->
     <Compile Include="..\FTX1RemoteWindows\Services\ProfileEngine.cs" Link="Linked\ProfileEngine.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\ProfileStore.cs" Link="Linked\ProfileStore.cs" />
@@ -48,15 +47,6 @@
     <Compile Include="..\FTX1RemoteWindows\Services\WpsdControl.cs" Link="Linked\WpsdControl.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\WavelogTuneRequest.cs" Link="Linked\WavelogTuneRequest.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\WavelogTuneListener.cs" Link="Linked\WavelogTuneListener.cs" />
-    <!-- Tools → RTTY/PSK: code tables, demodulators, modulators, decoder and sender (not the receiver/window). -->
-    <Compile Include="..\FTX1RemoteWindows\Services\Digi\DigiDsp.cs" Link="Linked\DigiDsp.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\Digi\Baudot.cs" Link="Linked\Baudot.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\Digi\Varicode.cs" Link="Linked\Varicode.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\Digi\RttyDemodulator.cs" Link="Linked\RttyDemodulator.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\Digi\PskDemodulator.cs" Link="Linked\PskDemodulator.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\Digi\DigiModulators.cs" Link="Linked\DigiModulators.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\Digi\DigiDecoder.cs" Link="Linked\DigiDecoder.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\Digi\DigiSender.cs" Link="Linked\DigiSender.cs" />
     <!-- MyKiwiSDR: protocol, clients, rig link, waterfall maths (WinUI-free). -->
     <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiProtocol.cs" Link="Linked\KiwiProtocol.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiReceiverSettings.cs" Link="Linked\KiwiReceiverSettings.cs" />
@@ -79,20 +69,10 @@
     <Compile Include="..\FTX1RemoteWindows\Services\DxCluster\DxClusterClient.cs" Link="Linked\DxClusterClient.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\DxCluster\DxSpotStore.cs" Link="Linked\DxSpotStore.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\DxCluster\DxSpotLayout.cs" Link="Linked\DxSpotLayout.cs" />
-    <!-- APRS transmit: encoder, info fields, transmitter, messaging, store, and the decoder it round-trips through. -->
-    <Compile Include="..\FTX1RemoteWindows\Services\Ax25.cs" Link="Linked\Ax25.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\Ax25Encoder.cs" Link="Linked\Ax25Encoder.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\AfskDemodulator.cs" Link="Linked\AfskDemodulator.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\AprsOutgoing.cs" Link="Linked\AprsOutgoing.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\AprsTransmitSettings.cs" Link="Linked\AprsTransmitSettings.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\AprsTransmitter.cs" Link="Linked\AprsTransmitter.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\AprsMessaging.cs" Link="Linked\AprsMessaging.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\AprsStore.cs" Link="Linked\AprsStore.cs" />
     <!-- Tools → FT8/FT4: the native decoder wrapper and its reference vectors (the Mac's FT8KitTests fixtures). -->
     <Compile Include="..\FTX1RemoteWindows\Services\Ft8\Ft8Mode.cs" Link="Linked\Ft8Mode.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\Ft8\Ft8Decoder.cs" Link="Linked\Ft8Decoder.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\Ft8\PskReporterPacket.cs" Link="Linked\PskReporterPacket.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\CwAudioChannel.cs" Link="Linked\CwAudioChannel.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\Ft8\Ft8DecodeCoordinator.cs" Link="Linked\Ft8DecodeCoordinator.cs" />
     <Content Include="..\FTX1RemoteWindows\Vendor\ft8\ft8lib.dll" Link="ft8\ft8lib.dll" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\..\Tests\FT8KitTests\Resources\*.wav" Link="Ft8Fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
@@ -138,8 +118,6 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />
     <PackageReference Include="xunit" Version="2.9.3" />
-    <!-- HubAudioEncoder uses its WdlResampler; same version as the app. -->
-    <PackageReference Include="NAudio.Core" Version="2.2.1" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.0" />
   </ItemGroup>
 

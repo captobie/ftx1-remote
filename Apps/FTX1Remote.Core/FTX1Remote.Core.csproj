@@ -14,4 +14,19 @@
     <RootNamespace>FTX1RemoteWindows</RootNamespace>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- These were internal to one app before they moved here. -->
+    <InternalsVisibleTo Include="FTX1RemoteWindows" />
+    <InternalsVisibleTo Include="FTX1RemoteWindows.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      WdlResampler (DigiDecoder.cs) only: NAudio.Core is plain .NET. Its audio
+      devices are Windows-only and stay in the app. Same version as the app's
+      NAudio.Wasapi. MIT-licensed.
+    -->
+    <PackageReference Include="NAudio.Core" Version="2.2.1" />
+  </ItemGroup>
+
 </Project>

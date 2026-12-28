@@ -34,9 +34,18 @@ test project drops its `<Compile Include>` link for each one.
   files; `Str.cs`, the XAML markup extension, stays in the Windows app).
   `LocalizationTests` scans the Windows app and Core for keys, and checks that
   every language's satellite assembly loads.
-- **Next**: the portable `Services`, in small commits. After each: tests on x64
-  and the Pi, and a Windows build. `AppLog` needs a decision first: many
-  services call it, and the tests replace it with a stub (`TestAppLog.cs`).
+- `AppLog` is in Core with a destination each program sets at startup
+  (`AppLog.SetDestination`): the Windows app a `FileLog` on its usual
+  `app.log`, the tests memory (`TestAppLog`), the hub standard output, which
+  systemd puts in the journal.
+- **Services moved**: APRS (decode, encode, transmit, messaging, store),
+  RTTY/PSK (all but `DigiReceiver`, which uses `DispatcherQueue` and
+  `AppSettings`) and `TransmitGate`. Core shares its internals with the app
+  and the tests, so `internal` types move unchanged.
+- **Next**: the rest of the portable `Services`, in small commits: the Hub wire
+  code and server, `RigctldClient`, Kiwi, RTL-SDR, DX cluster, FT8, FreeDV, CW
+  Key, Wavelog, WPSD, profiles. After each: tests on x64 and the Pi, and a
+  Windows build.
 - Still to do: check the neural CW decoder (ONNX Runtime) on the Pi, including
   its CPU use.
 
