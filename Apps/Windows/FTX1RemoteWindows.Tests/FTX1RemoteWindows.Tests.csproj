@@ -19,6 +19,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Code shared with the Linux port (docs/linux-port.md). -->
+    <ProjectReference Include="..\..\FTX1Remote.Core\FTX1Remote.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Compile Include="..\FTX1RemoteWindows\Services\Hub\WireModels.cs" Link="Linked\WireModels.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\Hub\HubAddressFilter.cs" Link="Linked\HubAddressFilter.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\Hub\HubConnectionInfo.cs" Link="Linked\HubConnectionInfo.cs" />
@@ -33,28 +38,17 @@
     <Compile Include="..\FTX1RemoteWindows\Services\RemoteTxAudioClient.cs" Link="Linked\RemoteTxAudioClient.cs" />
     <!-- Phase 6: the CW keyer pair, write checks, keyer tracker and confirmed stop. -->
     <Compile Include="..\FTX1RemoteWindows\Services\Hub\HubKeyer.cs" Link="Linked\HubKeyer.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Models\MemoryChannelEntry.cs" Link="Linked\MemoryChannelEntry.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Models\AprsModels.cs" Link="Linked\AprsModels.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\TransmitGate.cs" Link="Linked\TransmitGate.cs" />
     <!-- Settings → License: the privilege model and presets behind the gate. -->
     <Compile Include="..\FTX1RemoteWindows\Models\TransmitPrivileges.cs" Link="Linked\TransmitPrivileges.cs" />
     <Compile Include="..\FTX1RemoteWindows\Models\PrivilegePresets.cs" Link="Linked\PrivilegePresets.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Models\RigDelayCode.cs" Link="Linked\RigDelayCode.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Models\SpectrumScopeColor.cs" Link="Linked\SpectrumScopeColor.cs" />
     <Compile Include="..\FTX1RemoteWindows\Models\RigState.cs" Link="Linked\RigState.cs" />
     <Compile Include="..\FTX1RemoteWindows\Models\Clarifier.cs" Link="Linked\Clarifier.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Models\RigMode.cs" Link="Linked\RigMode.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Models\BandPlan.cs" Link="Linked\BandPlan.cs" />
     <Compile Include="..\FTX1RemoteWindows\Models\BandHints.cs" Link="Linked\BandHints.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Models\MemoryScan.cs" Link="Linked\MemoryScan.cs" />
     <Compile Include="..\FTX1RemoteWindows\Models\RigStatusItem.cs" Link="Linked\RigStatusItem.cs" />
     <Compile Include="..\FTX1RemoteWindows\Models\FilterModels.cs" Link="Linked\FilterModels.cs" />
     <Compile Include="..\FTX1RemoteWindows\Models\MeterScale.cs" Link="Linked\MeterScale.cs" />
-    <!-- FilterModels.cs's NarrowWidthPreset refers to the catalog, which needs the tone tables. -->
-    <Compile Include="..\FTX1RemoteWindows\Models\DeepSettingsCatalog.cs" Link="Linked\DeepSettingsCatalog.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Models\RigToneTables.cs" Link="Linked\RigToneTables.cs" />
     <!-- Profiles: catalog, engine and store (not the rig adapter or the window). -->
-    <Compile Include="..\FTX1RemoteWindows\Models\ProfileCatalog.cs" Link="Linked\ProfileCatalog.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\ProfileEngine.cs" Link="Linked\ProfileEngine.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\ProfileStore.cs" Link="Linked\ProfileStore.cs" />
     <!-- Wavelog: the API client, the tune request parsing and the tune listener. -->
@@ -63,7 +57,6 @@
     <Compile Include="..\FTX1RemoteWindows\Services\WpsdControl.cs" Link="Linked\WpsdControl.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\WavelogTuneRequest.cs" Link="Linked\WavelogTuneRequest.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\WavelogTuneListener.cs" Link="Linked\WavelogTuneListener.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Models\LoggedQso.cs" Link="Linked\LoggedQso.cs" />
     <Compile Include="..\FTX1RemoteWindows\Models\ThemeDefinition.cs" Link="Linked\ThemeDefinition.cs" />
     <!-- Tools → RTTY/PSK: code tables, demodulators, modulators, decoder and sender (not the receiver/window). -->
     <Compile Include="..\FTX1RemoteWindows\Services\Digi\DigiDsp.cs" Link="Linked\DigiDsp.cs" />
@@ -100,7 +93,6 @@
     <Compile Include="..\FTX1RemoteWindows\Services\Ax25.cs" Link="Linked\Ax25.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\Ax25Encoder.cs" Link="Linked\Ax25Encoder.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\AfskDemodulator.cs" Link="Linked\AfskDemodulator.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Models\AprsPacket.cs" Link="Linked\AprsPacket.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\AprsOutgoing.cs" Link="Linked\AprsOutgoing.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\AprsTransmitSettings.cs" Link="Linked\AprsTransmitSettings.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\AprsTransmitter.cs" Link="Linked\AprsTransmitter.cs" />

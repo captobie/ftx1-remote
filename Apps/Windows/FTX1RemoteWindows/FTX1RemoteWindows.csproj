@@ -45,6 +45,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Code shared with the Linux port (docs/linux-port.md). -->
+    <ProjectReference Include="..\..\FTX1Remote.Core\FTX1Remote.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Manifest Include="$(ApplicationManifest)" />
   </ItemGroup>
 

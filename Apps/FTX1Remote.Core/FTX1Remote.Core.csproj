@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The code the Windows app shares with the Linux/Raspberry Pi hub and
+    desktop app (docs/linux-port.md). Nothing here may use a Windows API or a
+    UI framework: it has to build and run on Linux x64 and arm64 too.
+    The files keep the Windows app's namespaces, so moving one here changes
+    no other code.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>FTX1RemoteWindows</RootNamespace>
+  </PropertyGroup>
+
+</Project>
