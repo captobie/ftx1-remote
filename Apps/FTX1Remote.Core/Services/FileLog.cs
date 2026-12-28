@@ -23,7 +23,15 @@ public sealed class FileLog(string path, long maxBytes = 2 * 1024 * 1024)
                 var info = new FileInfo(path);
                 if (info.Exists && info.Length > maxBytes)
                 {
-                    File.Move(path, path + ".1", overwrite: true);
+                    try
+                    {
+                        File.Move(path, path + ".1", overwrite: true);
+                    }
+                    catch
+                    {
+                        // Held open by something else (a virus scanner):
+                        // keep writing here, and move it at the next line.
+                    }
                 }
                 File.AppendAllText(path, line);
             }

@@ -36,8 +36,29 @@ public sealed class FileLogTests : IDisposable
         log.Write("first");
         log.Write("second");
         log.Write("third");
+        // On Windows something else (a virus scanner) can hold a new file for
+        // a moment; the move then waits for a later line, and none is lost.
+        for (var i = 0; i < 100 && File.ReadAllLines(LogPath).Length > 1; i++)
+        {
+            Thread.Sleep(20);
+            log.Write("third");
+        }
         Assert.EndsWith("third", Assert.Single(File.ReadAllLines(LogPath)));
-        Assert.EndsWith("second", Assert.Single(File.ReadAllLines(LogPath + ".1")));
+        Assert.Contains("second", string.Concat(File.ReadAllLines(LogPath + ".1")));
+    }
+
+    [Fact]
+    public void KeepsWritingWhenTheFullFileCantBeMoved()
+    {
+        // A folder in the way, as a virus scanner holding the file would be.
+        Directory.CreateDirectory(LogPath + ".1");
+        var log = new FileLog(LogPath, maxBytes: 10);
+        log.Write("first");
+        log.Write("second");
+        Assert.Equal(["first", "second"], File.ReadAllLines(LogPath).Select(l => l.Split(' ')[^1]));
+        Directory.Delete(LogPath + ".1");
+        log.Write("third");
+        Assert.EndsWith("third", Assert.Single(File.ReadAllLines(LogPath)));
     }
 
     [Fact]
