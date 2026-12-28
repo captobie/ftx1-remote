@@ -42,10 +42,19 @@ test project drops its `<Compile Include>` link for each one.
   RTTY/PSK (all but `DigiReceiver`, which uses `DispatcherQueue` and
   `AppSettings`) and `TransmitGate`. Core shares its internals with the app
   and the tests, so `internal` types move unchanged.
-- **Next**: the rest of the portable `Services`, in small commits: the Hub wire
-  code and server, `RigctldClient`, Kiwi, RTL-SDR, DX cluster, FT8, FreeDV, CW
-  Key, Wavelog, WPSD, profiles. After each: tests on x64 and the Pi, and a
-  Windows build.
+- **Also moved**: `RigctldClient`, `MemoryListStore`, and the hub's network code
+  (`Services/Hub/`: server, wire types, command policy, keyer, audio, lists;
+  plus `RemoteTxAudioClient`). Core therefore references ASP.NET Core.
+- **Still in the Windows app**: `RigCommandDispatcher` and its `IHubRigHost`,
+  which hand out the `MenuGrid` and `FilterPanel` controls: they move once
+  `RigSession` replaces those. `HubNetworkProbe` is Windows-only (firewall).
+- **Next**: Kiwi, RTL-SDR, DX cluster, FT8, FreeDV, CW Key, Wavelog, WPSD and
+  profiles, in small commits; then `RigSession`. After each: tests on x64 and
+  the Pi, and a Windows build.
+- **Watch for**: `UpdateChecker` and `KiwiSdrDirectory` read the app's version
+  with `GetExecutingAssembly()`, which would be Core's version if they moved.
+  Files such as `memory-channels.json` go to a folder named
+  `FTX1RemoteWindows` under local application data; the hub needs its own.
 - Still to do: check the neural CW decoder (ONNX Runtime) on the Pi, including
   its CPU use.
 

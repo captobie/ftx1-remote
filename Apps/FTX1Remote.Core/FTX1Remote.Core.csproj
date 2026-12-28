@@ -22,11 +22,16 @@
 
   <ItemGroup>
     <!--
-      WdlResampler (DigiDecoder.cs) only: NAudio.Core is plain .NET. Its audio
+      WdlResampler (DigiDecoder.cs, HubAudioEncoder.cs) only: NAudio.Core is plain .NET. Its audio
       devices are Windows-only and stay in the app. Same version as the app's
       NAudio.Wasapi. MIT-licensed.
     -->
     <PackageReference Include="NAudio.Core" Version="2.2.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Kestrel + WebSockets for the iPad/iPhone hub (Services/Hub/HubServer.cs). -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
 </Project>
