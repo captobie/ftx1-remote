@@ -3294,7 +3294,7 @@ per-second update doesn't re-render `ContentView`.
 
 **Windows (2026-11-11; built, localization tests pass, then tested on the
 rig by the user the same day, working)**: the same button right of the mode
-picker (`MainWindow.Tune.cs`, a DispatcherQueueTimer at 100 ms for the
+picker (Core's `RigSession.Tune.cs`, a timer at 100 ms for the
 countdown and the stop rules), same rules and the same `tune.*` strings,
 through `TransmitGate` judged as CW; disconnect/close unkeys and restores
 the mode. A greyed button is usually the License guardrail (US General
@@ -3361,7 +3361,7 @@ order as one task. Both refused while PTT/MOX is on or a memory scan runs
 - **Windows (2026-11-01; unit-tested, checked in the built app against a
   stand-in rigctld, then on the rig over the Pi; keyed and tested on the
   rig by the user the same day, working)**: the same button, quick split
-  and left box (`MainWindow.Split.cs`); the hub's `set_split` runs the
+  and left box (Core's `RigSession.Transmit.cs`); the hub's `set_split` runs the
   button's method, so it's refused while transmitting or scanning too.
   `TransmitGate.Transmitter` is the `transmitFrequencyHz`/`transmitMode`
   rule there. See `Apps/Windows/README.md`'s "Split".
@@ -5005,7 +5005,7 @@ beside Mute on TX and covers every waterfall, the main scope included. The
 - `Apps/FTX1Remote.Core/` — .NET code shared by the Windows app and the coming
   Linux/Raspberry Pi hub: no Windows APIs or UI. The Windows app's
   `Models/*.cs`, its strings (`Localization/`) and `RigSession` (connection,
-  poll loop, receive-side commands; `MainWindow` draws from its `Changed`
+  poll loop, commands, PTT and the transmit gate; `MainWindow` draws from its `Changed`
   event) are here. See `docs/linux-port.md`.
 - `Apps/Windows/` — Windows app (C# + WinUI 3, Remote direct to the
   Pi, or Local via a spawned `rigctld.exe`). `FTX1RemoteWindows/` has a

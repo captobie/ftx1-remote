@@ -128,9 +128,7 @@ radio before the next:
      (`RigPollTimer`): the recordings showed the first version polling sooner.
    - Still in the window: starting or adopting `rigctld.exe` and opening the
      first connection (`ConnectButton_Click`), which then calls `Attach`; the
-     WPSD lookup; and all of step 4. Until then the window tells the session
-     about its own commands (`CommandStarts`, `ApplySplitReads`, `ApplyTxSide`,
-     `ForgetScanTxSide`).
+     WPSD lookup.
    - Found on the way and fixed on its own: when rigctld became unreachable
      halfway through a poll, each read left in it tried to reconnect (up to 2 s
      each) before the window said the link was lost: 24 s to over 2 minutes on
@@ -139,6 +137,16 @@ radio before the next:
 4. **Transmit**: PTT, the gate and lock, unkeying on a disconnect or outside the
    license privileges, TUNE, split and TX side. On its own, and checked into a
    dummy load before anything builds on it.
+   **Done 2026-12-28, not yet keyed on the radio**: `RigSession.Transmit.cs` and
+   `.Tune.cs`, moved as they were. The app still matches the recordings, and
+   `RigSessionTransmitTests` pin what those don't reach: the PTT button, TUNE,
+   quick split, and each way a transmission is refused or ended (lock, leaving
+   the privileges, disconnecting while keyed).
+   - The lock is `RigSessionOptions.TransmitEnabled`, **off unless the program
+     says otherwise**: a hub that forgets to set it can't key.
+   - The CW, RTTY/PSK, FreeDV and APRS senders and a hub client's PTT aren't the
+     session's. They key through it, tell it they're transmitting
+     (`SenderTransmits`) and stop on its `StopSenders` event.
 5. `HubHost` and the dispatcher.
 
 After step 5 phase 2 can start: the headless hub is a small program around
@@ -151,8 +159,8 @@ After step 5 phase 2 can start: the headless hub is a small program around
   compiling). About 27,800 lines are UI.
 - The Windows dependencies in the rest: `DispatcherQueue`, NAudio.Wasapi,
   advapi32 (Credential Manager), kernel32/winmm, WebView2.
-- **Main obstacle**: the poll loop (`PollOnceAsync`/`PollFieldsAsync`) and the
-  rig commands live in `MainWindow.xaml.cs` (the menu's and filter's in Core), and `MainWindow` implements the hub's `IHubRigHost`.
+- **Main obstacle left**: `MainWindow` implements the hub's `IHubRigHost`
+  (step 5). The poll loop and the rig commands are in Core's `RigSession`.
 - **The hub needs its own single command thread.** Classes such as
   `AprsTransmitter` assume one thread (the UI thread in the Windows app).
 - ONNX Runtime 1.30.0 has linux-x64 and linux-arm64 builds, no 32-bit ARM.

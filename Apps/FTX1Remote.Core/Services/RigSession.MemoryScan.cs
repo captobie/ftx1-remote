@@ -148,7 +148,7 @@ public sealed partial class RigSession
             }
             if (pttChanged)
             {
-                Notify(RigChange.Transmit);
+                TransmitChanged();
             }
             return;
         }

@@ -104,21 +104,7 @@ public sealed partial class MainWindow
     {
         var generation = ++_digiKeyGeneration;
         _digiSink = null;
-        _lastState.Ptt = true;
-        UpdateTransmitControls();
-        await _session.StopMemoryScanBeforeTransmitAsync();
-        if (generation != _digiKeyGeneration || _client is not { } client)
-        {
-            return;
-        }
-        try
-        {
-            await client.SetPttAsync(true);
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = Loc.F("mainWindow.setPTTFailedX", ex.Message);
-        }
+        await _session.KeyForSenderAsync(() => generation == _digiKeyGeneration);
     }
 
     private async Task UnkeyForDigiAsync()
@@ -127,7 +113,7 @@ public sealed partial class MainWindow
         var sink = _digiSink;
         _digiSink = null;
         sink?.Finish();
-        await SendPttOffAsync();
+        await _session.SendPttOffAsync();
     }
 
     /// Opens the sink on the first audio of a transmission (the Pi's

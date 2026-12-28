@@ -91,7 +91,7 @@ public sealed partial class MainWindow : IIntegratedRigHost
     bool IIntegratedRigHost.TransmitsOnSub => _splitOn != true && _txSideSub == true;
     bool IIntegratedRigHost.TransmitEnabled => AppSettings.TransmitEnabled;
     bool IIntegratedRigHost.IsTuning => _tuning;
-    int IIntegratedRigHost.TuneSecondsLeft => _tuneSecondsLeft;
+    int IIntegratedRigHost.TuneSecondsLeft => _session.TuneSecondsLeft;
     bool IIntegratedRigHost.IsTransmittingFromThisPc =>
         _pttHeld || _digiSender.IsTransmitting || _aprsTransmitter.IsTransmitting || _freeDvSender.IsActive || _hubTx?.KeyedBy is not null;
 
@@ -99,21 +99,11 @@ public sealed partial class MainWindow : IIntegratedRigHost
 
     string? IIntegratedRigHost.PttBlockReason => TransmitBlockReason(TransmitAction.PttOn);
 
-    string? IIntegratedRigHost.TuneBlockReason => TuneBlockReason();
+    string? IIntegratedRigHost.TuneBlockReason => _session.TuneBlockReason();
 
     Task IIntegratedRigHost.SetTransmitEnabledAsync(bool enabled) => SetTransmitEnabledAsync(enabled);
 
-    async Task IIntegratedRigHost.ToggleTuneAsync()
-    {
-        if (_tuning)
-        {
-            await StopTuneAsync(null);
-        }
-        else
-        {
-            await StartTuneAsync();
-        }
-    }
+    Task IIntegratedRigHost.ToggleTuneAsync() => _session.ToggleTuneAsync();
 
     Task IIntegratedRigHost.SetBandAsync(Band band) => _session.SetBandAsync(band);
 
@@ -143,7 +133,7 @@ public sealed partial class MainWindow : IIntegratedRigHost
     /// button's press, through the same gate and scan stop.
     async Task IIntegratedRigHost.PressPttAsync()
     {
-        if (_integratedKeying || _pttHeld || _client is not { } client)
+        if (_integratedKeying || _pttHeld || !IsConnected)
         {
             return;
         }
@@ -153,21 +143,7 @@ public sealed partial class MainWindow : IIntegratedRigHost
             return;
         }
         _integratedKeying = true;
-        _pttHeld = true;
-        UpdateTransmitControls();
-        await _session.StopMemoryScanBeforeTransmitAsync();
-        if (!_pttHeld)
-        {
-            return;
-        }
-        try
-        {
-            await client.SetPttAsync(true);
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = Loc.F("mainWindow.setPTTFailedX", ex.Message);
-        }
+        await _session.PressPttAsync();
     }
 
     /// Unkeys only what the Integrated View keyed.
@@ -178,8 +154,6 @@ public sealed partial class MainWindow : IIntegratedRigHost
             return;
         }
         _integratedKeying = false;
-        _pttHeld = false;
-        UpdateTransmitControls();
-        await SendPttOffAsync();
+        await _session.ReleasePttAsync();
     }
 }

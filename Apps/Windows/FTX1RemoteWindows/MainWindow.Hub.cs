@@ -347,7 +347,7 @@ public sealed partial class MainWindow : IHubRigHost
         // only after it completes anyway.
         tx.Keyed(clientId, Environment.TickCount64);
         _lastState.Ptt = true;
-        UpdateTransmitControls();
+        _session.TransmitChanged();
         try
         {
             await client.SetPttAsync(true);
@@ -357,7 +357,7 @@ public sealed partial class MainWindow : IHubRigHost
             AppLog.Write($"hub: key for client {clientId} failed: {ex.Message}");
             tx.Unkeyed();
             _lastState.Ptt = false;
-            UpdateTransmitControls();
+            _session.TransmitChanged();
         }
     }
 
@@ -365,7 +365,7 @@ public sealed partial class MainWindow : IHubRigHost
     {
         var was = _hubTx?.Unkeyed();
         AppLog.Write(was is null ? $"hub: unkey ({reason})" : $"hub: unkey — {reason}");
-        await SendPttOffAsync();
+        await _session.SendPttOffAsync();
     }
 
     void IHubRigHost.TxAudioFromHub(int clientId, byte[] pcm)
@@ -500,9 +500,9 @@ public sealed partial class MainWindow : IHubRigHost
     Task IHubRigHost.SetMainModeC4fmAsync() => _session.SetMainModeC4fmAsync();
     Task IHubRigHost.SetSubModeAsync(RigMode? mode, bool c4fm) => _session.SetSubModeAsync(mode, c4fm);
     Task IHubRigHost.SetBandAsync(Band band) => _session.SetBandAsync(band);
-    Task IHubRigHost.SetPowerLevelAsync(double level) => SetPowerLevelAsync(level);
-    Task IHubRigHost.SetTxSideAsync(bool sub) => SetTxSideAsync(sub);
-    Task IHubRigHost.SetSplitAsync(bool on) => SetSplitAsync(on);
+    Task IHubRigHost.SetPowerLevelAsync(double level) => _session.SetPowerLevelAsync(level);
+    Task IHubRigHost.SetTxSideAsync(bool sub) => _session.SetTxSideAsync(sub);
+    Task IHubRigHost.SetSplitAsync(bool on) => _session.SetSplitAsync(on);
     Task IHubRigHost.SetVfoMemoryModeAsync(bool memory) => _session.SetVfoMemoryModeAsync(memory);
     Task IHubRigHost.SetSubVfoMemoryModeAsync(bool memory) => _session.SetSubVfoMemoryModeAsync(memory);
     Task IHubRigHost.SetMemoryChannelAsync(bool sub, int channel) => _session.SetMemoryChannelAsync(sub, channel);

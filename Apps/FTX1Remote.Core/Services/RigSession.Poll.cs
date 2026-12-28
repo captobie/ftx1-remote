@@ -237,7 +237,7 @@ public sealed partial class RigSession
             var level = await client.GetLevelAsync("RFPOWER");
             // Held after a send, so the MENU grid's RF POWER label
             // doesn't flick back to a level read just before a send landed.
-            if (level is { } shown && !Options.HoldsPower())
+            if (level is { } shown && !Options.HoldsPower() && DateTime.UtcNow >= _powerHoldUntil)
             {
                 State.PowerLevel = shown;
                 Notify(RigChange.Power);
@@ -302,6 +302,7 @@ public sealed partial class RigSession
             }
         }
         Notify(RigChange.PollDone);
+        TransmitChanged();
     }
 
     private static async Task<bool?> ReadC4fmAsync(RigctldClient client, bool sub)

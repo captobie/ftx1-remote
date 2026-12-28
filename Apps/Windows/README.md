@@ -1922,7 +1922,7 @@ stay the source of truth.
 ## TUNE button (2026-11-11; built, localization tests pass, then tested on the rig by the user the same day, working)
 
 The Mac's TUNE button (repo root CLAUDE.md, "TUNE button"), ported in
-`MainWindow.Tune.cs`, for an ATU-100 Plus or similar auto-tuner. It sits
+Core's `RigSession.Tune.cs` (the button: `MainWindow.Tune.cs`), for an ATU-100 Plus or similar auto-tuner. It sits
 right of the mode picker in the Mode / PTT row.
 
 - Press: MAIN to CW, RF POWER to 15 W, then PTT on (a plain carrier, no
@@ -1977,7 +1977,7 @@ three new commands go to the panel's setters. Tests:
 ## Split (2026-11-01; unit-tested, checked in the built app against a stand-in rigctld, then on the rig over the Pi, then tested by the user on the rig the same day, working)
 
 The Mac's split (repo root CLAUDE.md, "Split"), ported in
-`MainWindow.Split.cs`. The rig's behavior was read on the real rig for the
+Core's `RigSession.Transmit.cs` (the buttons: `MainWindow.Split.cs`). The rig's behavior was read on the real rig for the
 Mac and isn't re-probed here.
 
 - **SPLIT** (raw "ST", between TX:MAIN/SUB and the swap button) and its
@@ -2953,9 +2953,9 @@ Apps/Windows/FTX1RemoteWindows/
   FTX1RemoteWindows.csproj   unpackaged WinUI 3, net8.0-windows10.0.19041.0
   app.manifest               DPI-awareness manifest (unpackaged apps need this)
   App.xaml(.cs)               standard WinUI 3 application entry point
-  MainWindow.xaml(.cs)        main window: draws from Core's RigSession (connection, poll loop, commands); audio, transmit
+  MainWindow.xaml(.cs)        main window: draws from Core's RigSession (connection, poll loop, commands); audio
   MainWindow.MemoryScan.cs    the memory scan's buttons and display (the scan: Core's RigSession.MemoryScan.cs)
-  MainWindow.Split.cs         SPLIT and quick split (HubService.swift's split parts)
+  MainWindow.Split.cs         the SPLIT and quick split buttons (commands, PTT and the unkeying: Core's RigSession.Transmit.cs)
   MainWindow.Hub.cs           starts/stops the hub, pushes state (coalesced, ≤10/s), hub PTT and CW keyer
   Services/Hub/               the hub: HubServer, RigCommandWire/Dispatcher, HubCommandPolicy, wire models,
                               audio encoder, TX audio, HubKeyer (cw_keyer checks, confirmed keyer stop)

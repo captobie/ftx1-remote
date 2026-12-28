@@ -85,37 +85,13 @@ public sealed partial class MainWindow
         await step();
     }
 
-    /// Moves the TX side first when the packet needs the other receiver
-    /// (the transmit gate was already judged for it), then keys.
-    private async Task KeyForAprsAsync(AprsSource? switchTo)
-    {
-        if (_client is null)
-        {
-            return;
-        }
-        if (switchTo is { } side)
-        {
-            await SetTxSideAsync(side == AprsSource.Sub);
-        }
-        _lastState.Ptt = true;
-        UpdateTransmitControls();
-        try
-        {
-            await _client.SetPttAsync(true);
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = Loc.F("mainWindow.setPTTFailedX", ex.Message);
-        }
-    }
-
     /// Unkeys, then the TX side back. "Off" needs no gate.
     private async Task UnkeyForAprsAsync(AprsSource? restoreSide)
     {
-        await SendPttOffAsync();
+        await _session.SendPttOffAsync();
         if (restoreSide is { } side && _client is not null)
         {
-            await SetTxSideAsync(side == AprsSource.Sub);
+            await _session.SetTxSideAsync(side == AprsSource.Sub);
         }
     }
 
@@ -161,7 +137,7 @@ public sealed partial class MainWindow
             // A fresh sink per packet, dropped here (not in the chained step)
             // because the first audio follows this call at once.
             window._aprsSink = null;
-            window.EnqueueAprsKeying(() => window.KeyForAprsAsync(switchTo));
+            window.EnqueueAprsKeying(() => window._session.KeyForAprsAsync(switchTo is { } side ? side == AprsSource.Sub : null));
         }
 
         public void Unkey(AprsSource? restoreSide)

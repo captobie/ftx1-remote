@@ -12,9 +12,14 @@ public sealed class RigSessionOptions
     /// Whether the slow tier also reads BK-IN, keyer speed and pitch when the
     /// MENU grid's CW page isn't the one being read.
     public Func<bool> KeyerReadsWanted { get; set; } = () => false;
-    /// RF POWER was just sent or is being dragged: the poll's reading may be
-    /// the old level, so it's dropped.
+    /// RF POWER is being dragged: the poll's reading is dropped. (After a
+    /// send the session holds it by itself.)
     public Func<bool> HoldsPower { get; set; } = () => false;
+    /// Enable Transmit, the lock. Off unless the program says otherwise.
+    public Func<bool> TransmitEnabled { get; set; } = () => false;
+    /// Something outside the session is transmitting through it (RTTY/PSK,
+    /// FreeDV, APRS, a hub client's PTT).
+    public Func<bool> SenderTransmits { get; set; } = () => false;
 }
 
 /// What changed, so a window can redraw just that. Raised in the order the
@@ -45,18 +50,19 @@ public enum RigChange
     /// The transmitted watts or SWR.
     PowerMeter,
     Meters,
-    /// The rig started or stopped transmitting, seen during a scan.
+    /// Transmitting, or whether it would be allowed.
     Transmit,
+    /// TUNE started, stopped or counted down.
+    Tune,
     /// Something the filter controls depend on.
     Filter,
     /// A poll has finished.
     PollDone,
 }
 
-/// A connection to the rig: the client, the rig's state, the poll loop and the
-/// receive-side commands, with no UI (docs/linux-port.md, "RigSession"). The
-/// Windows window draws from it, and the Pi's hub is to run it with no window.
-/// Transmitting (PTT, split, the TX side, TUNE) is still the window's.
+/// A connection to the rig: the client, the rig's state, the poll loop and every
+/// command, with no UI (docs/linux-port.md, "RigSession"). The Windows window
+/// draws from it, and the Pi's hub is to run it with no window.
 ///
 /// Not thread-safe and never locks: it belongs to the SynchronizationContext it
 /// was created on. Its polls run there, and it must be called from there.
@@ -119,7 +125,16 @@ public sealed partial class RigSession : IDisposable
                 Filter.RequestRefresh(TimeSpan.FromMilliseconds(400));
             }
         };
+        _tuneTimer = new RigPollTimer(TuneTickAsync) { Interval = TimeSpan.FromMilliseconds(100) };
         Menu.BeforeTransmitAsync = StopMemoryScanBeforeTransmitAsync;
+        Menu.GateReason = TransmitBlockReason;
+        Menu.PowerLevelSent += level => ShowSentPowerLevel(level);
+        Filter.IsTransmitting = () => PttHeld || Options.SenderTransmits();
+        Filter.ClarifierChanged += () =>
+        {
+            Notify(RigChange.Clarifier);
+            TransmitChanged();
+        };
     }
 
     public RigSessionOptions Options { get; }
@@ -210,6 +225,7 @@ public sealed partial class RigSession : IDisposable
     public void Dispose()
     {
         _pollTimer.Stop();
+        _tuneTimer.Stop();
         Client?.Disconnect();
         Client = null;
     }
@@ -231,42 +247,6 @@ public sealed partial class RigSession : IDisposable
         _singleReceive = single;
         Filter.SingleReceive = single;
         Notify(RigChange.SingleReceive);
-    }
-
-    // For the commands that are still the window's (step 4 moves them here).
-
-    /// A command of the caller's own is about to change what the poll reads.
-    public void CommandStarts() => _commandGeneration++;
-
-    /// The operator chose where to transmit: a memory scan that stops later
-    /// doesn't undo it.
-    public void ForgetScanTxSide() => _txSideBeforeScanSub = null;
-
-    /// "FT" was sent.
-    public void ApplyTxSide(bool sub)
-    {
-        _txSideSub = sub;
-        Notify(RigChange.TxSide);
-    }
-
-    /// What was read right after a split write; null = that read failed.
-    public void ApplySplitReads(bool? split, bool? txSideSub, int? singleReceive, int? subHz)
-    {
-        // A poll that straddled the write has the old values.
-        _commandGeneration++;
-        _splitOn = split ?? _splitOn;
-        _txSideSub = txSideSub ?? _txSideSub;
-        if (singleReceive is { } fr)
-        {
-            ApplySingleReceive(fr);
-        }
-        if (subHz is { } hz and > 0)
-        {
-            State.SecondaryFrequencyHz = hz;
-            Notify(RigChange.SubFrequency);
-            _swapTracker.ResetBaseline();
-        }
-        Notify(RigChange.Split);
     }
 
     /// After a profile was written: everything remembered from before may be

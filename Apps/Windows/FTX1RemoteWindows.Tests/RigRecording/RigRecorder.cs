@@ -111,7 +111,8 @@ public class RigRecorder
             {
                 output.Line($"at start: {string.Join(", ", scenario.AtStart)}");
             }
-            await UntilAsync(() => rigctld.Count > 0, TimeSpan.FromSeconds(40), "the app to connect");
+            await UntilAsync(() => rigctld.Count > 0 || process.HasExited, TimeSpan.FromSeconds(40), "the app to connect");
+            Assert.False(process.HasExited && rigctld.Count == 0, "the app closed while starting");
             await UntilAsync(() => rigctld.Quiet > FirstPollQuiet, TimeSpan.FromSeconds(20), "the first poll to end");
             output.Block("connect", rigctld.Since(0));
 

@@ -45,7 +45,7 @@ public sealed partial class MainWindow : Window
     /// The connection, the rig's state, the poll loop and the receive-side
     /// commands (Core). Created first: everything below reads it.
     private readonly RigSession _session = new(
-        new RigSessionOptions { PollIntervalMs = () => AppSettings.PollIntervalMs, SlowPollEvery = () => AppSettings.SlowPollEvery },
+        new RigSessionOptions { PollIntervalMs = () => AppSettings.PollIntervalMs, SlowPollEvery = () => AppSettings.SlowPollEvery, TransmitEnabled = () => AppSettings.TransmitEnabled },
         AppSettings.AudioChannelsSwapped);
     private RigctldClient? _client => _session.Client;
     private RigState _lastState => _session.State;
@@ -56,6 +56,9 @@ public sealed partial class MainWindow : Window
     private bool? _singleReceive => _session.SingleReceive;
     private bool? _splitOn => _session.SplitOn;
     private bool? _txSideSub => _session.TxSideSub;
+    private bool _pttHeld => _session.PttHeld;
+    private bool _tuning => _session.IsTuning;
+    private PrivilegeProfile? _activePrivileges => _session.Privileges;
     private readonly RigctldProcessController _rigctldProcess = new();
 
     /// Suppresses ComboBox SelectionChanged handlers while the poll loop
@@ -74,11 +77,6 @@ public sealed partial class MainWindow : Window
     /// per drag tick) and the poll leaves the slider alone, so it can't snap
     /// the thumb back mid-drag.
     private bool _powerDragging;
-    /// The poll also leaves the slider alone briefly after a send, until
-    /// the rig reports the new level — otherwise a poll that read the old
-    /// level just before the set landed would flick the thumb back.
-    private DateTime _powerHoldUntil;
-    private static readonly TimeSpan PowerHoldAfterSend = TimeSpan.FromSeconds(2);
 
     /// The MENU grid; shares _lastState, and its settings are read in the
     /// slow poll tier.
@@ -205,13 +203,6 @@ public sealed partial class MainWindow : Window
     /// The VFO boxes' frequency digits in the theme's font (ApplyVfoTheme).
     private readonly VfoDigits _mainDigits;
     private readonly VfoDigits _subDigits;
-    /// Settings → License's privileges (null = off: the gate checks the
-    /// amateur bands only) — the Mac's HubService.activePrivileges.
-    private PrivilegeProfile? _activePrivileges = AppSettings.ActivePrivileges;
-    /// Set once a transmission has been cut off for leaving the
-    /// privileges, so the next polls don't send the unkey again; cleared
-    /// when the rig is back on receive.
-    private bool _privilegeUnkeySent;
     /// C4FM caller/reflector lookup, started and stopped by
     /// UpdateWpsdMonitorState as settings and the rig's modes change.
     private readonly WpsdCallsignMonitor _wpsdMonitor = new();
@@ -221,9 +212,6 @@ public sealed partial class MainWindow : Window
     /// from keying — same as the Mac's DragGesture onEnded — so pressing
     /// and releasing also unkeys a TX started elsewhere.
     private bool _pttPointerDown;
-    /// True while this app is keying the rig from a held PTT press. Shown as
-    /// transmitting straight away, rather than waiting for the poll.
-    private bool _pttHeld;
     private Brush? _pttIdleBackground;
 
     public MainWindow()
@@ -233,7 +221,7 @@ public sealed partial class MainWindow : Window
         Title = "FTX-1 Remote";
         InitVfoEntryFlyouts();
         InitSplitControls();
-        InitTuneControls();
+        UpdateTuneButton();
         UpdateIntegratedButton();
         _mainDigits = new VfoDigits(FrequencyAText, FrequencyAGrid);
         _subDigits = new VfoDigits(FrequencyBText, FrequencyBGrid);
@@ -254,20 +242,13 @@ public sealed partial class MainWindow : Window
         }
 
         _session.Options.KeyerReadsWanted = () => _cwWindow is not null || _hub.HasClients;
-        _session.Options.HoldsPower = () => _powerDragging || DateTime.UtcNow < _powerHoldUntil;
+        _session.Options.HoldsPower = () => _powerDragging;
+        _session.StopSenders += StopSenders;
+        _session.StopHubKeyerAsync = StopHubKeyerIfPlayedAsync;
+        _session.Privileges = AppSettings.ActivePrivileges;
         _session.Message += message => StatusText.Text = message;
-        _menu.GateReason = TransmitBlockReason;
         _menuGrid = new MenuGrid(_menu);
         _menu.StatusMessage += message => StatusText.Text = message;
-        _menu.PowerLevelSent += level =>
-        {
-            // Same hold as the main slider's own sends, so a poll that read
-            // the old level can't flick either control back.
-            _powerHoldUntil = DateTime.UtcNow + PowerHoldAfterSend;
-            _suppressPowerEvents = true;
-            PowerSlider.Value = level * 100;
-            _suppressPowerEvents = false;
-        };
         _menuGrid.FrequencyRequested += async hz => await _session.SetMainFrequencyAsync(hz);
         _menuGrid.AprsListRequested += ShowAprsList;
         _menuGrid.RecordingsRequested += ShowRecordings;
@@ -279,13 +260,6 @@ public sealed partial class MainWindow : Window
         UpdateStatusStrip();
         _filterPanel = new FilterPanel(_filter);
         _filter.StatusMessage += message => StatusText.Text = message;
-        _filter.IsTransmitting = () => _pttHeld || _digiSender.IsTransmitting || _aprsTransmitter.IsTransmitting
-            || _freeDvSender.IsActive || _hubTx?.KeyedBy is not null;
-        _filter.ClarifierChanged += () =>
-        {
-            UpdateClarifierIndicators();
-            UpdateTransmitControls();
-        };
         FilterPanelHost.Child = _filterPanel;
         ScopeHost.Child = _scope;
         _scopeProcessor = new ScopeProcessor(
@@ -460,6 +434,8 @@ public sealed partial class MainWindow : Window
 
         InitHub();
         InitWavelog();
+        // Not before the senders exist: FilterPanel asks while it's being built.
+        _session.Options.SenderTransmits = SenderTransmits;
         _session.Changed += OnRigChanged;
         ConnectOnLaunchForTests();
 
@@ -470,7 +446,7 @@ public sealed partial class MainWindow : Window
             _session.StopPolling();
             StopHub();
             StopWavelog();
-            UnkeyBeforeDisconnect();
+            _session.UnkeyBeforeDetach();
             _audioStatusTimer.Stop();
             _wpsdMonitor.Stop();
             _playback.Stop();
@@ -882,7 +858,8 @@ public sealed partial class MainWindow : Window
     {
         AppLog.Write($"connection: disconnecting{(reason is null ? "" : $" — {reason}")}");
         _session.StopPolling();
-        UnkeyBeforeDisconnect();
+        _session.UnkeyBeforeDetach();
+        _pttPointerDown = false;
         // Before the client goes: the stop needs it to send and confirm.
         await StopHubKeyerIfPlayedAsync("disconnecting from the rig");
         await StopAudioAsync();
@@ -965,8 +942,12 @@ public sealed partial class MainWindow : Window
                 break;
             case RigChange.Power:
                 _suppressPowerEvents = true;
-                PowerSlider.Value = (_lastState.PowerLevel ?? 0) * 100;
+                if (!_powerDragging)
+                {
+                    PowerSlider.Value = (_lastState.PowerLevel ?? 0) * 100;
+                }
                 _suppressPowerEvents = false;
+                _menuGrid.RefreshLabels();
                 break;
             case RigChange.PowerMeter:
                 PowerWattsText.Text = _lastState.PowerWatts is { } watts ? $"{watts:F1} W" : PowerWattsText.Text;
@@ -979,6 +960,9 @@ public sealed partial class MainWindow : Window
             case RigChange.Transmit:
                 UpdateTransmitControls();
                 break;
+            case RigChange.Tune:
+                UpdateTuneButton();
+                break;
             case RigChange.Filter:
                 _filterPanel.RefreshUI();
                 break;
@@ -987,9 +971,6 @@ public sealed partial class MainWindow : Window
                 // which filter controls apply.
                 _filterPanel.RefreshUI();
                 UpdateWpsdMonitorState();
-                // Also refreshes the MENU grid (RF POWER, and the MOX/ANT
-                // TUNE gate follows the new frequency).
-                UpdateTransmitControls();
                 PushRigStateToWebSdr();
                 PushRigStateToLocalSdr();
                 PushRigStateToWavelog();
@@ -1214,30 +1195,7 @@ public sealed partial class MainWindow : Window
         tag.Background = new SolidColorBrush(label == "RX" ? Microsoft.UI.Colors.Green : Microsoft.UI.Colors.Red);
     }
 
-    private async void TxSideButton_Click(object sender, RoutedEventArgs e) => await SetTxSideAsync(_txSideSub != true);
-
-    /// TX:MAIN/SUB, and the Desktop hub's set_tx_side.
-    private async Task SetTxSideAsync(bool toSub)
-    {
-        if (_client is null)
-        {
-            return;
-        }
-        // Chosen by the operator: not undone when a memory scan stops.
-        _session.ForgetScanTxSide();
-        try
-        {
-            await _client.SetRawIntAsync("FT", toSub ? 1 : 0, 1);
-            _session.ApplyTxSide(toSub);
-            // The gate checks the transmitting side.
-            UpdateTransmitControls();
-            AppLog.Write($"tx side: FT{(toSub ? 1 : 0)} sent");
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = Loc.F("mainWindow.setTXSideFailed", ex.Message);
-        }
-    }
+    private async void TxSideButton_Click(object sender, RoutedEventArgs e) => await _session.SetTxSideAsync(_txSideSub != true);
 
     private void AudioSwapToggle_Click(object sender, RoutedEventArgs e)
     {
@@ -1403,7 +1361,7 @@ public sealed partial class MainWindow : Window
     /// happens outside the button (or the window).
     private async void PttButton_PointerPressed(object sender, PointerRoutedEventArgs e)
     {
-        if (_pttPointerDown || _client is not { } client)
+        if (_pttPointerDown || !IsConnected)
         {
             return;
         }
@@ -1415,30 +1373,7 @@ public sealed partial class MainWindow : Window
         PttButton.CapturePointer(e.Pointer);
         _pttPointerDown = true;
         e.Handled = true;
-        // Checked here as well as by dimming the button, same as the Mac,
-        // where HubService.send re-checks what the PTT button already shows.
-        if (TransmitBlockReason(TransmitAction.PttOn) is { } reason)
-        {
-            AppLog.Write($"transmit-gate: blocked PTT on ({reason}) at {TransmitterNow().FrequencyHz} Hz");
-            StatusText.Text = reason;
-            return;
-        }
-        _pttHeld = true;
-        UpdateTransmitControls();
-        await _session.StopMemoryScanBeforeTransmitAsync();
-        if (!_pttHeld)
-        {
-            // Released while the scan stop was going out.
-            return;
-        }
-        try
-        {
-            await client.SetPttAsync(true);
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = Loc.F("mainWindow.setPTTFailedX", ex.Message);
-        }
+        await _session.PressPttAsync();
     }
 
     /// Release, cancel and capture loss all end the press. The T 0 queues
@@ -1451,65 +1386,33 @@ public sealed partial class MainWindow : Window
             return;
         }
         _pttPointerDown = false;
-        _pttHeld = false;
         PttButton.ReleasePointerCaptures();
-        UpdateTransmitControls();
         // The release unkeys the rig whoever keyed it, an iPad included.
         EndHubTransmit("PTT released on this PC");
-        await SendPttOffAsync();
+        await _session.ReleasePttAsync();
     }
 
-    /// PTT off: the button's release, and the Desktop hub's ptt false. Never
-    /// gated.
-    private async Task SendPttOffAsync()
-    {
-        if (_client is not { } client)
-        {
-            return;
-        }
-        try
-        {
-            await client.SetPttAsync(false);
-            _lastState.Ptt = false;
-            UpdateTransmitControls();
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = Loc.F("mainWindow.unkeyFailedCheckThe", ex.Message);
-        }
-    }
+    /// Whatever keys the rig through the session besides its own PTT and TUNE.
+    private bool SenderTransmits() =>
+        _digiSender.IsTransmitting || _aprsTransmitter.IsTransmitting || _freeDvSender.IsActive || _hubTx?.IsKeyed == true;
 
-    /// Disconnect or window close with PTT still held: the pointer release
-    /// would find no client, so unkey first. Blocks briefly (the client's
-    /// awaits don't need this thread) since the window may be going away.
-    private void UnkeyBeforeDisconnect()
+    /// The session is about to unkey the rig for good: end what is sending.
+    /// (The CW sender goes on over a disconnect: OnConnected deals with it.)
+    private void StopSenders(TransmitStop why, string reason)
     {
-        // Keyed for a hub client counts too: its holder would otherwise
-        // stay keyed with nobody left to unkey (the Pi's watchdog aside).
-        var hubKeyed = _hubTx?.IsKeyed == true;
-        // The RTTY/PSK and FreeDV senders too; their own async unkey goes out
-        // ahead of the blocking one below.
-        var digiKeyed = _digiSender.IsTransmitting || _aprsTransmitter.IsTransmitting || _freeDvSender.IsActive;
+        if (why != TransmitStop.Disconnecting)
+        {
+            _cwSender.Stop();
+        }
         _digiSender.Stop();
-        _freeDvSender.Stop();
-        _aprsTransmitter.StopAll("disconnecting from the rig");
-        // Unkeys (and restores the mode) itself.
-        StopTuneBeforeDisconnect();
-        EndHubTransmit("disconnecting from the rig");
-        if (!(_pttHeld || hubKeyed || digiKeyed) || _client is not { } client)
+        _freeDvSender.Stop(why == TransmitStop.Privileges ? reason : null);
+        _aprsTransmitter.StopAll(reason);
+        EndHubTransmit(why switch
         {
-            return;
-        }
-        _pttHeld = false;
-        _pttPointerDown = false;
-        try
-        {
-            client.SetPttAsync(false).Wait(TimeSpan.FromSeconds(1));
-        }
-        catch (Exception ex)
-        {
-            AppLog.Write($"ptt: unkey before disconnect failed: {ex.Message}");
-        }
+            TransmitStop.Locked => "lock: Enable Transmit turned off",
+            TransmitStop.Privileges => "left the license privileges",
+            _ => reason,
+        });
     }
 
     /// Enable Transmit, applied at once and persisted. Switching it off
@@ -1530,52 +1433,7 @@ public sealed partial class MainWindow : Window
         }
         AppSettings.TransmitEnabled = enabled;
         TransmitEnabledSwitch.IsOn = enabled;
-        UpdateTransmitControls();
-        if (!enabled)
-        {
-            // As on the Mac, turning transmit off also stops the CW sender,
-            // and a hub client's transmission (ForceUnkeyAsync sends the
-            // unkey).
-            _cwSender.Stop();
-            _digiSender.Stop();
-            _freeDvSender.Stop();
-            _aprsTransmitter.StopAll(Loc.S("transmitGate.transmitDisabled"));
-            EndHubTransmit("lock: Enable Transmit turned off");
-            await ForceUnkeyAsync("transmit disabled");
-            await StopHubKeyerIfPlayedAsync("lock: Enable Transmit turned off");
-        }
-    }
-
-    /// Sends PTT off and MOX off unconditionally rather than only when the
-    /// last poll saw them on (the Mac checks rigState first): the poll is up
-    /// to a second stale, and unkeying an idle rig is a no-op. rigctld
-    /// serializes commands, so this lands after any key-up already in flight.
-    private async Task ForceUnkeyAsync(string reason)
-    {
-        if (_client is not { } client)
-        {
-            return;
-        }
-        AppLog.Write($"transmit-gate: {reason} — forcing PTT and MOX off");
-        try
-        {
-            await client.SetPttAsync(false);
-            _pttHeld = false;
-            _lastState.Ptt = false;
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = Loc.F("mainWindow.unkeyFailedCheckThe", ex.Message);
-        }
-        try
-        {
-            await client.SetMoxAsync(false);
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = Loc.F("mainWindow.mOXOffFailedCheck", ex.Message);
-        }
-        UpdateTransmitControls();
+        await _session.TransmitEnabledChangedAsync(enabled);
     }
 
     /// Shows PTT as transmitting (red, like the Mac) while this app holds it
@@ -1609,7 +1467,6 @@ public sealed partial class MainWindow : Window
         UpdateTuneButton();
         _menuGrid.RefreshLabels();
         PushRigStateToIntegrated();
-        EnforcePrivilegesWhileKeyed();
     }
 
     /// The VFO boxes' clarifier line (the Mac's ClarifierIndicator): "RX
@@ -1647,81 +1504,17 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    /// The frequency and mode the rig transmits on (TransmitGate.Transmitter).
-    /// With the TX clarifier offsets that may move it (Clarifier.TransmitOffsets).
-    private TransmitSignal TransmitterNow() => TransmitGate.Transmitter(_splitOn, _txSideSub,
-        new TransmitSignal(_lastState.FrequencyHz, _lastState.Mode, _lastState.MainIsC4fm == true),
-        new TransmitSignal(_lastState.SecondaryFrequencyHz ?? 0, _lastState.SubMode, _lastState.SubIsC4fm == true))
-        with { ClarifierOffsetsHz = Clarifier.TransmitOffsets(_splitOn, _txSideSub, _lastState.MainClarifier, _lastState.SubClarifier) };
+    private TransmitSignal TransmitterNow() => _session.Transmitter;
 
-    /// Why a transmit action would be refused right now (null: it goes
-    /// through) — Enable Transmit, the amateur bands and, when chosen, the
-    /// license privileges, all on the transmitting side. The Mac's
-    /// HubService.transmitBlockReason.
-    private string? TransmitBlockReason(TransmitAction action) =>
-        TransmitGate.BlockReason(action, AppSettings.TransmitEnabled, TransmitterNow(), _activePrivileges);
+    /// Why a transmit action would be refused right now; null when it goes through.
+    private string? TransmitBlockReason(TransmitAction action) => _session.TransmitBlockReason(action);
 
     /// Settings → License saved: the new privileges apply at once.
     private void ApplyLicenseSettings()
     {
         var profile = AppSettings.ActivePrivileges;
         AppLog.Write($"transmit-gate: license privileges {profile?.Name ?? "off"}");
-        _activePrivileges = profile;
-        UpdateTransmitControls();
-    }
-
-    /// With license privileges on, the gate is checked again after every
-    /// poll (and every local keying change) while the rig transmits, so
-    /// tuning or switching mode out of them mid-transmission — on the rig,
-    /// in this window or from the iPad — unkeys at once, like Enable
-    /// Transmit going off. Only the license guardrail does this; with it
-    /// off, nothing changes from before. The Mac's
-    /// HubService.enforcePrivilegesWhileKeyed.
-    private void EnforcePrivilegesWhileKeyed()
-    {
-        var keyed = _pttHeld || _lastState.Ptt || _lastState.MoxEnabled == true;
-        if (!keyed)
-        {
-            _privilegeUnkeySent = false;
-            return;
-        }
-        // Also with the guardrail off while a TX clarifier offset is on: a
-        // front-panel offset change mid-transmission can carry the signal
-        // over a band edge (this window's clarifier is locked while keyed).
-        var clarifierShifts = Clarifier.TransmitWarningHz(_splitOn, _txSideSub, _lastState.MainClarifier, _lastState.SubClarifier) != 0;
-        if ((_activePrivileges is null && !clarifierShifts) || _privilegeUnkeySent
-            || TransmitGate.BlockReason(TransmitAction.PttOn, true, TransmitterNow(), _activePrivileges) is not { } reason)
-        {
-            return;
-        }
-        _privilegeUnkeySent = true;
-        AppLog.Write($"transmit-gate: unkeying — {reason}");
-        StatusText.Text = reason;
-        _ = UnkeyOutsidePrivilegesAsync(reason);
-    }
-
-    private async Task UnkeyOutsidePrivilegesAsync(string reason)
-    {
-        _cwSender.Stop();
-        _digiSender.Stop();
-        _freeDvSender.Stop(reason);
-        _aprsTransmitter.StopAll(reason);
-        EndHubTransmit("left the license privileges");
-        if (_client is { } client)
-        {
-            // The rig's keyer finishes a memory on its own otherwise. Never
-            // gated, like every stop.
-            try
-            {
-                await client.SetRawIntAsync("KY0", 0, 1);
-            }
-            catch (Exception ex)
-            {
-                AppLog.Write($"transmit-gate: KY00 failed: {ex.Message}");
-            }
-        }
-        await ForceUnkeyAsync(reason);
-        await StopHubKeyerIfPlayedAsync("left the license privileges");
+        _session.Privileges = profile;
     }
 
     /// Keyboard changes (arrow keys, Home/End) send at once; pointer drags
@@ -1732,7 +1525,7 @@ public sealed partial class MainWindow : Window
         {
             return;
         }
-        await SetPowerLevelAsync(e.NewValue / 100.0);
+        await _session.SetPowerLevelAsync(e.NewValue / 100.0);
     }
 
     /// The ◀/▶ buttons beside the power slider: one whole watt (1% of
@@ -1757,43 +1550,7 @@ public sealed partial class MainWindow : Window
         {
             return;
         }
-        await SetPowerLevelAsync(PowerSlider.Value / 100.0);
-    }
-
-    /// The local side of a power send: clamps, holds off the poll, and moves
-    /// the slider and the MENU grid's RF POWER label. Returns the level sent.
-    private double ShowSentPowerLevel(double level)
-    {
-        level = Math.Clamp(level, RigState.MinimumPowerLevel, 1);
-        _powerHoldUntil = DateTime.UtcNow + PowerHoldAfterSend;
-        _lastState.PowerLevel = level;
-        if (!_powerDragging && Math.Abs(PowerSlider.Value - level * 100) >= 0.05)
-        {
-            _suppressPowerEvents = true;
-            PowerSlider.Value = level * 100;
-            _suppressPowerEvents = false;
-        }
-        _menuGrid.RefreshLabels();
-        return level;
-    }
-
-    /// RFPOWER, 0.0-1.0: the power slider, and the Desktop hub's set_power
-    /// (the iPad's RF POWER), which moves the slider too.
-    private async Task SetPowerLevelAsync(double level)
-    {
-        if (_client is null)
-        {
-            return;
-        }
-        level = ShowSentPowerLevel(level);
-        try
-        {
-            await _client.SetPowerLevelAsync(level);
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = Loc.F("mainWindow.setPowerFailedX", ex.Message);
-        }
+        await _session.SetPowerLevelAsync(PowerSlider.Value / 100.0);
     }
 
     /// Each meter is 190 px wide (the Mac's meterWidth) when there's room,

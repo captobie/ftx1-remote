@@ -280,21 +280,7 @@ public sealed partial class MainWindow
     {
         var generation = ++_freeDvKeyGeneration;
         _freeDvSink = null;
-        _lastState.Ptt = true;
-        UpdateTransmitControls();
-        await _session.StopMemoryScanBeforeTransmitAsync();
-        if (generation != _freeDvKeyGeneration || _client is not { } client)
-        {
-            return;
-        }
-        try
-        {
-            await client.SetPttAsync(true);
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = Loc.F("mainWindow.setPTTFailedX", ex.Message);
-        }
+        await _session.KeyForSenderAsync(() => generation == _freeDvKeyGeneration);
     }
 
     private async Task UnkeyForFreeDvAsync()
@@ -303,7 +289,7 @@ public sealed partial class MainWindow
         var sink = _freeDvSink;
         _freeDvSink = null;
         sink?.Finish();
-        await SendPttOffAsync();
+        await _session.SendPttOffAsync();
     }
 
     /// Opens the sink on the first audio of a transmission.
