@@ -115,7 +115,9 @@ radio before the next:
    word for word, and the app still matches the recordings. The Integrated View
    has its own pair on the same state, as before.
 3. Connect and poll, receive-side commands (VFO, mode, band, memory, scan).
-   **Done 2026-12-28, not yet run on the radio**: `RigSession` (Core, four
+   **Done 2026-12-28, run on the radio by the user the same day** (receive only,
+   over the Pi: tuning, app swap, V/M on both sides, a SUB scan, reconnecting;
+   log clean; changes made at the radio not yet tried): `RigSession` (Core, four
    files: connection and state, `.Poll`, `.Commands`, `.MemoryScan`), with the
    audio swap tracker. The code moved as it was; where it set a control it now
    raises `Changed(RigChange)`, which `MainWindow.OnRigChanged` turns into the
