@@ -2956,6 +2956,9 @@
   <data name="straightKey.playoutDelay" xml:space="preserve">
     <value>Playout delay</value>
   </data>
+  <data name="straightKey.radioMonitorLags" xml:space="preserve">
+    <value>The rig’s monitor (MONI) plays your keying late, by at least the playout delay. Turn it off and listen to the sidetone instead.</value>
+  </data>
   <data name="straightKey.refreshTheMidiList" xml:space="preserve">
     <value>Refresh the MIDI list</value>
   </data>

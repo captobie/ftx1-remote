@@ -2956,6 +2956,9 @@
   <data name="straightKey.playoutDelay" xml:space="preserve">
     <value>Wiedergabeverzögerung</value>
   </data>
+  <data name="straightKey.radioMonitorLags" xml:space="preserve">
+    <value>Der Monitor des Geräts (MONI) gibt die Tastung verspätet wieder, mindestens um die Wiedergabeverzögerung. Ausschalten und stattdessen den Mithörton abhören.</value>
+  </data>
   <data name="straightKey.refreshTheMidiList" xml:space="preserve">
     <value>MIDI-Liste aktualisieren</value>
   </data>

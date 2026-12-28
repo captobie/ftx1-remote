@@ -2956,6 +2956,9 @@
   <data name="straightKey.playoutDelay" xml:space="preserve">
     <value>Ritardo di riproduzione</value>
   </data>
+  <data name="straightKey.radioMonitorLags" xml:space="preserve">
+    <value>Il monitor dell’apparato (MONI) riproduce la manipolazione in ritardo, almeno del ritardo di riproduzione. Disattivarlo e ascoltare invece la nota di monitor.</value>
+  </data>
   <data name="straightKey.refreshTheMidiList" xml:space="preserve">
     <value>Aggiorna l’elenco MIDI</value>
   </data>

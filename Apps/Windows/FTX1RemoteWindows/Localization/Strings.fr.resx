@@ -2956,6 +2956,9 @@
   <data name="straightKey.playoutDelay" xml:space="preserve">
     <value>Délai de restitution</value>
   </data>
+  <data name="straightKey.radioMonitorLags" xml:space="preserve">
+    <value>Le moniteur du poste (MONI) restitue la manipulation en retard, au moins du délai de restitution. Le couper et écouter plutôt le retour audio.</value>
+  </data>
   <data name="straightKey.refreshTheMidiList" xml:space="preserve">
     <value>Actualiser la liste MIDI</value>
   </data>

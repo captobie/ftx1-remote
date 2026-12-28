@@ -125,6 +125,7 @@ public sealed class CwKeyWindow : Window
         AutomationProperties.SetName(_volume, Loc.S("straightKey.sidetoneVolume"));
         _panel.Children.Add(_volumeRow);
         _panel.Children.Add(_keyerFooter);
+        _panel.Children.Add(Secondary(Loc.S("straightKey.radioMonitorLags")));
 
         Header("straightKey.keying");
         _armed.Header = Loc.S("straightKey.armed");

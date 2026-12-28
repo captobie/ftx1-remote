@@ -27369,6 +27369,41 @@
         }
       }
     },
+    "straightKey.radioMonitorLags" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Monitor des Geräts (MONI) gibt die Tastung verspätet wieder, mindestens um die Wiedergabeverzögerung. Ausschalten und stattdessen den Mithörton abhören."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The rig’s monitor (MONI) plays your keying late, by at least the playout delay. Turn it off and listen to the sidetone instead."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El monitor del equipo (MONI) reproduce la manipulación con retraso, como mínimo el retardo de reproducción. Desactivarlo y escuchar en su lugar el tono lateral."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le moniteur du poste (MONI) restitue la manipulation en retard, au moins du délai de restitution. Le couper et écouter plutôt le retour audio."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il monitor dell’apparato (MONI) riproduce la manipolazione in ritardo, almeno del ritardo di riproduzione. Disattivarlo e ascoltare invece la nota di monitor."
+          }
+        }
+      }
+    },
     "straightKey.refreshThePortList" : {
       "extractionState" : "manual",
       "localizations" : {
