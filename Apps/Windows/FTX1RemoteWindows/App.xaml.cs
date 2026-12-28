@@ -1,3 +1,4 @@
+using FTX1RemoteWindows.Services;
 using FTX1RemoteWindows.Settings;
 using Microsoft.UI.Xaml;
 
@@ -9,6 +10,11 @@ public partial class App : Application
 
     public App()
     {
+        // First, so nothing that logs runs before it.
+        AppLog.SetDestination(new FileLog(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "FTX1RemoteWindows",
+            "app.log")).Write);
         Loc.ApplyNumberFormat();
         Loc.ApplyDebugLanguageOverride();
         InitializeComponent();

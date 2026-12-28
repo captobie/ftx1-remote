@@ -2357,7 +2357,7 @@ already using, Local or Remote.
 - APRS decoding stays as Settings → APRS sets it on this PC.
 - **Tests** (`FTX1RemoteWindows.Tests/HubListTests.cs`; `HubServer.cs`,
   `HubListWire.cs`, `MemoryChannelEntry.cs`, `AprsModels.cs` linked in,
-  ASP.NET Core referenced, `TestAppLog.cs` standing in for `AppLog` so
+  ASP.NET Core referenced, `TestAppLog.cs` keeping `AppLog`'s lines in memory so
   tests don't write to app.log): the six Swift fixtures round-trip;
   malformed and out-of-range reads; the throttles; the real `HubServer` on
   loopback — a read answered to the asker only (a second client gets
