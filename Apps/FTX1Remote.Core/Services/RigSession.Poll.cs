@@ -45,7 +45,7 @@ public sealed partial class RigSession
                 return;
             }
             ShowLinkLost(client, false);
-            await PollFieldsAsync(client);
+            await client.RunReadsAsync(() => PollFieldsAsync(client));
             ShowLinkLost(client, !client.HasLink);
             // The hub pushes every poll: this stamp alone changes its JSON.
             State.LastUpdated = DateTimeOffset.UtcNow;

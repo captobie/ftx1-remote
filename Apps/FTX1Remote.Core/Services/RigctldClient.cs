@@ -122,10 +122,37 @@ public sealed class RigctldClient : IAsyncDisposable
         }
     }
 
+    private sealed class ReadBatch
+    {
+        public bool Running = true;
+        public bool ReconnectFailed;
+    }
+
+    /// The batch the calling code runs in, if any. Other callers' commands
+    /// don't see it.
+    private readonly AsyncLocal<ReadBatch?> _batch = new();
+
+    /// Runs a poll's reads: once a reconnect has failed, those left fail at
+    /// once instead of each trying again (up to 2 s apiece, which kept a poll
+    /// going for minutes before anyone was told the link was lost).
+    public async Task RunReadsAsync(Func<Task> reads)
+    {
+        var batch = new ReadBatch();
+        _batch.Value = batch;
+        try
+        {
+            await reads();
+        }
+        finally
+        {
+            batch.Running = false;
+        }
+    }
+
     /// Caller holds the round-trip lock.
     private async Task ReconnectIfDroppedAsync(CancellationToken cancellationToken)
     {
-        if (_stream is not null || !_linkWanted || DateTime.UtcNow - _lastReconnectAttempt < ReconnectInterval)
+        if (_stream is not null || !_linkWanted || _batch.Value is { Running: true, ReconnectFailed: true } || DateTime.UtcNow - _lastReconnectAttempt < ReconnectInterval)
         {
             return;
         }
@@ -148,6 +175,10 @@ public sealed class RigctldClient : IAsyncDisposable
         catch (RigctldError ex)
         {
             AppLog.Write($"rigctld: reconnect failed: {ex.Message}");
+            if (_batch.Value is { } batch)
+            {
+                batch.ReconnectFailed = true;
+            }
         }
     }
 
@@ -277,6 +308,11 @@ public sealed class RigctldClient : IAsyncDisposable
 
     public async Task SetPttAsync(bool on, CancellationToken cancellationToken = default)
     {
+        if (!on)
+        {
+            // An unkey a poll set off always tries to get through.
+            _batch.Value = null;
+        }
         _ = await SendAsync($"T {CurrentVfoArg} {(on ? 1 : 0)}", cancellationToken).ConfigureAwait(false);
     }
 

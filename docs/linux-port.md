@@ -131,11 +131,11 @@ radio before the next:
      WPSD lookup; and all of step 4. Until then the window tells the session
      about its own commands (`CommandStarts`, `ApplySplitReads`, `ApplyTxSide`,
      `ForgetScanTxSide`).
-   - Found on the way, not from this step and not fixed: when rigctld becomes
-     unreachable halfway through a poll, each read left in it tries to
-     reconnect (up to 2 s each) before the window says the link is lost.
-     Measured on Windows against a closed loopback port: 24 s for a normal
-     poll, 134 s for a slow one. The poll should stop once the link is gone.
+   - Found on the way and fixed on its own: when rigctld became unreachable
+     halfway through a poll, each read left in it tried to reconnect (up to 2 s
+     each) before the window said the link was lost: 24 s to over 2 minutes on
+     Windows. A poll now gives up after one failed try
+     (`RigctldClient.RunReadsAsync`); commands still try for themselves.
 4. **Transmit**: PTT, the gate and lock, unkeying on a disconnect or outside the
    license privileges, TUNE, split and TX side. On its own, and checked into a
    dummy load before anything builds on it.

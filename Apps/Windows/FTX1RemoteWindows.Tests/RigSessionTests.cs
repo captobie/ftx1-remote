@@ -122,16 +122,23 @@ public class RigSessionTests
         };
         // rigctld is gone for a while, as when the Pi restarts it.
         server.Dispose();
-        // Noticed before the next poll, so that one stops at once: a poll cut
-        // off halfway tries to reconnect at every read it has left, 2 s each
-        // where a closed port isn't refused straight away (Windows).
-        await Assert.ThrowsAnyAsync<Exception>(() => session.Client!.GetFrequencyAsync());
         session.StartPolling();
         await UntilAsync(() => seen.Count >= 1, "the loss to show");
         using var back = new FakeRigctld(port: server.Port);
         await UntilAsync(() => seen.Count >= 2, "the link to come back");
         Assert.Equal([true, false], seen);
     }, new RigSessionOptions { PollIntervalMs = () => 100 });
+
+    [Fact]
+    public Task APollCutOffHalfwayStopsTryingToReconnect() => RunAsync(async (session, server) =>
+    {
+        server.Dispose();
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        await session.PollOnceAsync();
+        Assert.True(session.LinkLost);
+        // One failed try, 2 s at most; it was over 2 minutes on Windows.
+        Assert.InRange(watch.Elapsed.TotalSeconds, 0, 6);
+    }, new RigSessionOptions { SlowPollEvery = () => 1 });
 
     [Fact]
     public Task TheAppsSwapMovesTheAudioAndTheModes() => RunAsync(async (session, _) =>
