@@ -39,15 +39,6 @@
     <!-- Phase 6: the CW keyer pair, write checks, keyer tracker and confirmed stop. -->
     <Compile Include="..\FTX1RemoteWindows\Services\Hub\HubKeyer.cs" Link="Linked\HubKeyer.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\TransmitGate.cs" Link="Linked\TransmitGate.cs" />
-    <!-- Settings → License: the privilege model and presets behind the gate. -->
-    <Compile Include="..\FTX1RemoteWindows\Models\TransmitPrivileges.cs" Link="Linked\TransmitPrivileges.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Models\PrivilegePresets.cs" Link="Linked\PrivilegePresets.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Models\RigState.cs" Link="Linked\RigState.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Models\Clarifier.cs" Link="Linked\Clarifier.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Models\BandHints.cs" Link="Linked\BandHints.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Models\RigStatusItem.cs" Link="Linked\RigStatusItem.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Models\FilterModels.cs" Link="Linked\FilterModels.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Models\MeterScale.cs" Link="Linked\MeterScale.cs" />
     <!-- Profiles: catalog, engine and store (not the rig adapter or the window). -->
     <Compile Include="..\FTX1RemoteWindows\Services\ProfileEngine.cs" Link="Linked\ProfileEngine.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\ProfileStore.cs" Link="Linked\ProfileStore.cs" />
@@ -57,7 +48,6 @@
     <Compile Include="..\FTX1RemoteWindows\Services\WpsdControl.cs" Link="Linked\WpsdControl.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\WavelogTuneRequest.cs" Link="Linked\WavelogTuneRequest.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\WavelogTuneListener.cs" Link="Linked\WavelogTuneListener.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Models\ThemeDefinition.cs" Link="Linked\ThemeDefinition.cs" />
     <!-- Tools → RTTY/PSK: code tables, demodulators, modulators, decoder and sender (not the receiver/window). -->
     <Compile Include="..\FTX1RemoteWindows\Services\Digi\DigiDsp.cs" Link="Linked\DigiDsp.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\Digi\Baudot.cs" Link="Linked\Baudot.cs" />

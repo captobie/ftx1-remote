@@ -5003,8 +5003,8 @@ beside Mute on TX and covers every waterfall, the main scope included. The
   `MenuPageView` grid, whose FM page opens `DeepSettingsView` on both
   routes (see Architecture).
 - `Apps/FTX1Remote.Core/` — .NET code shared by the Windows app and the coming
-  Linux/Raspberry Pi hub: no Windows APIs or UI. `Models/*.cs` files missing
-  from the Windows app's folder are here. See `docs/linux-port.md`.
+  Linux/Raspberry Pi hub: no Windows APIs or UI. The Windows app's
+  `Models/*.cs` and its strings (`Localization/`) are here. See `docs/linux-port.md`.
 - `Apps/Windows/` — Windows app (C# + WinUI 3, Remote direct to the
   Pi, or Local via a spawned `rigctld.exe`). `FTX1RemoteWindows/` has a
   build-verified v1 skeleton (core rig control only; Local mode added

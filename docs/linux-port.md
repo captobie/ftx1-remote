@@ -30,16 +30,13 @@ Approved by the user 2026-12-28. `Apps/FTX1Remote.Core/` (net8.0 until the
 files keep the `FTX1RemoteWindows.*` namespaces, so nothing else changes; the
 test project drops its `<Compile Include>` link for each one.
 
-- **Moved**: 15 files of `Models/`, the ones that compile alone.
-- **Next**: `Localization/` (`Loc.cs` and the `.resx` files), which the other
-  nine models need (`FilterModels`, `MeterScale`, `PrivilegePresets`,
-  `ThemeDefinition` and `TransmitPrivileges` directly; `BandHints`,
-  `Clarifier`, `RigState` and `RigStatusItem` through them). Watch the
-  resource name in `Loc.cs`, the language satellites in a publish, and
-  `LocalizationTests`, which scans only the Windows app's folder: make it scan
-  Core too, or keys used there go unchecked.
-- Then the portable `Services`, in small commits. After each: tests on x64 and
-  the Pi, and a Windows build.
+- **Moved**: all of `Models/`, and `Localization/` (`Loc.cs` and the `.resx`
+  files; `Str.cs`, the XAML markup extension, stays in the Windows app).
+  `LocalizationTests` scans the Windows app and Core for keys, and checks that
+  every language's satellite assembly loads.
+- **Next**: the portable `Services`, in small commits. After each: tests on x64
+  and the Pi, and a Windows build. `AppLog` needs a decision first: many
+  services call it, and the tests replace it with a stub (`TestAppLog.cs`).
 - Still to do: check the neural CW decoder (ONNX Runtime) on the Pi, including
   its CPU use.
 
