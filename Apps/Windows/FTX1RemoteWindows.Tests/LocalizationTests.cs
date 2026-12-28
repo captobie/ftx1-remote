@@ -117,7 +117,8 @@ public partial class LocalizationTests
         try
         {
             CultureInfo.CurrentUICulture = new CultureInfo(language);
-            Assert.All(expected, pair => Assert.Equal(pair.Value, Loc.S(pair.Key)));
+            // A Windows checkout compiles CRLF into the multi-line strings.
+            Assert.All(expected, pair => Assert.Equal(pair.Value, Loc.S(pair.Key), ignoreLineEndingDifferences: true));
         }
         finally
         {
