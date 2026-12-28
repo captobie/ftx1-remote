@@ -33,28 +33,6 @@
     <Compile Include="..\FTX1RemoteWindows\Services\WpsdControl.cs" Link="Linked\WpsdControl.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\WavelogTuneRequest.cs" Link="Linked\WavelogTuneRequest.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\WavelogTuneListener.cs" Link="Linked\WavelogTuneListener.cs" />
-    <!-- MyKiwiSDR: protocol, clients, rig link, waterfall maths (WinUI-free). -->
-    <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiProtocol.cs" Link="Linked\KiwiProtocol.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiReceiverSettings.cs" Link="Linked\KiwiReceiverSettings.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiPassband.cs" Link="Linked\KiwiPassband.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiRigLink.cs" Link="Linked\KiwiRigLink.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\SdrFollowSide.cs" Link="Linked\SdrFollowSide.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\SdrReceiverChoice.cs" Link="Linked\SdrReceiverChoice.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\RtlSdr\RtlSdrDsp.cs" Link="Linked\RtlSdrDsp.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\RtlSdr\RtlSdrSession.cs" Link="Linked\RtlSdrSession.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiWaterfall.cs" Link="Linked\KiwiWaterfall.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiPanadapter.cs" Link="Linked\KiwiPanadapter.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiScope.cs" Link="Linked\KiwiScope.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiClients.cs" Link="Linked\KiwiClients.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiDxLabels.cs" Link="Linked\KiwiDxLabels.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiRecordingSplit.cs" Link="Linked\KiwiRecordingSplit.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\KiwiPlayout.cs" Link="Linked\KiwiPlayout.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\Kiwi\LocalSdrAudioSource.cs" Link="Linked\LocalSdrAudioSource.cs" />
-    <!-- DX cluster spots on the MyKiwiSDR waterfall: parser, client, store, tag layout. -->
-    <Compile Include="..\FTX1RemoteWindows\Services\DxCluster\DxSpot.cs" Link="Linked\DxSpot.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\DxCluster\DxClusterClient.cs" Link="Linked\DxClusterClient.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\DxCluster\DxSpotStore.cs" Link="Linked\DxSpotStore.cs" />
-    <Compile Include="..\FTX1RemoteWindows\Services\DxCluster\DxSpotLayout.cs" Link="Linked\DxSpotLayout.cs" />
     <!-- Tools → FT8/FT4: the native decoder wrapper and its reference vectors (the Mac's FT8KitTests fixtures). -->
     <Compile Include="..\FTX1RemoteWindows\Services\Ft8\Ft8Mode.cs" Link="Linked\Ft8Mode.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\Ft8\Ft8Decoder.cs" Link="Linked\Ft8Decoder.cs" />
