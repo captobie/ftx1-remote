@@ -1,0 +1,542 @@
+# memory — written by RigRecorder, don't edit
+connect
+  (connects)
+  W RI0; ;
+  W FA; ;
+  f Sub
+  W VM0; ;
+  W VM1; ;
+  W IF; ;
+  W FR; ;
+  W ST; ;
+  W FT; ;
+  W MD0; ;
+  W MD1; ;
+  W MD0; ;
+  t currVFO
+  l currVFO RFPOWER
+  l currVFO RFPOWER_METER_WATTS
+  l currVFO SWR
+  l currVFO STRENGTH
+  W RM2; ;
+  W DA; ;
+  W SS04; ;
+  W SS01; ;
+  W SS02; ;
+  W SS03; ;
+  W MX; ;
+  W RA0; ;
+  W PA0; ;
+  W BC0; ;
+  W GT0; ;
+  W PR1; ;
+  W PL; ;
+  W AC; ;
+  W NL0; ;
+  W RL0; ;
+  W EX030704; ;
+  W TS; ;
+  W MG; ;
+  W AO; ;
+  W VX; ;
+  W VG; ;
+  W VD; ;
+  W KR; ;
+  W BI; ;
+  W VX; ;
+  W AC; ;
+  W OS0; ;
+  W ML0; ;
+  W PR0; ;
+  W LK; ;
+  W FN; ;
+  W CT0; ;
+  W CT1; ;
+  W RA0; ;
+  W PA0; ;
+  W BC0; ;
+  W NL0; ;
+  W RL0; ;
+  W NA0; ;
+  W GT0; ;
+  W SH0; ;
+  W IS0; ;
+  W BP00; ;
+  W BP01; ;
+  W CO00; ;
+  W CO01; ;
+  W CO02; ;
+  W CO03; ;
+  W NA0; ;
+  W EX020113; ;
+  W KP; ;
+hub client connects
+  W BI; ;
+  W KS; ;
+  W KP; ;
+poll A:
+  W RI0; ;
+  W FA; ;
+  f Sub
+  W VM0; ;
+  W VM1; ;
+  W IF; ;
+  W MD0; ;
+  t currVFO
+  l currVFO RFPOWER
+  l currVFO RFPOWER_METER_WATTS
+  l currVFO SWR
+  l currVFO STRENGTH
+  W RM2; ;
+poll A
+poll A
+  = agcMode 2
+  = amcLevel 50
+  = antSelect 0
+  = apfEnabled false
+  = apfHz 0
+  = aprsActive false
+  = aprsSubActive false
+  = attEnabled false
+  = audioChannelsSwapped false
+  = band "20m"
+  = breakIn true
+  = contourEnabled false
+  = contourHz 1000
+  = cwMessageStatus 0
+  = cwPitchHz 700
+  = cwSpeedWpm 20
+  = displayColor 0
+  = displayContrast 10
+  = displayDimmer 10
+  = displayLevel 0
+  = displayMarker true
+  = displayPeak 2
+  = dnfEnabled false
+  = dnrLevel 5
+  = filterSide 0
+  = filterWidthIndex 10
+  = fineTuningMode 0
+  = frequencyHz 14047500
+  = highSWR false
+  = ifShiftHz 0
+  = keyerEnabled true
+  = lockEnabled false
+  = mainClarifier {"offsetHz":0,"rxOn":false,"txOn":false}
+  = micEQEnabled false
+  = mode "CW"
+  = moniEnabled false
+  = moxEnabled false
+  = narrowEnabled false
+  = narrowWidthHz 50
+  = nbLevel 5
+  = notchEnabled false
+  = notchHz 1500
+  = powerLevel 0.05
+  = powerWatts 0
+  = preampMode 0
+  = procEnabled false
+  = procLevel 50
+  = ptt false
+  = repeaterShiftMode 0
+  = secondaryFrequencyHz 144390000
+  = secondaryMode "FM"
+  = singleReceive false
+  = smeterDb -20
+  = splitEnabled false
+  = squelchType 0
+  = subSmeterDb -54
+  = subSquelchType 0
+  = subVfoMemoryMode {"vfo":{}}
+  = swr 1
+  = transmitEnabled true
+  = tunerEnabled false
+  = tunerTuning false
+  = txSide 0
+  = txwEnabled false
+  = vfoMemoryMode {"vfo":{}}
+  = voxDelayMs 250
+  = voxEnabled false
+  = voxGain 50
+> set_memory_channel 2
+  W MC000002; 0
+poll A
+> set_vfo_memory_mode true
+  W MC0; ;
+  W MC000002; 0
+  W VM011; 0
+poll B:
+  W RI0; ;
+  W FA; ;
+  f Sub
+  W VM0; ;
+  W MC0; ;
+  W MT00002; ;
+  W VM1; ;
+  W IF; ;
+  W MD0; ;
+  t currVFO
+  l currVFO RFPOWER
+  l currVFO RFPOWER_METER_WATTS
+  l currVFO SWR
+  l currVFO STRENGTH
+  W RM2; ;
+  = band "2m"
+  = frequencyHz 146940000
+  = memoryChannel 2
+  = memoryChannelTag "DEMO RPT"
+  = memoryScan "stopped"
+  = memoryScanSide 0
+  = mode "FM"
+  = vfoMemoryMode {"memory":{}}
+> step_memory_channel true
+  W CH0; 0
+poll C:
+  W RI0; ;
+  W FA; ;
+  f Sub
+  W VM0; ;
+  W MC0; ;
+  W MT00004; ;
+  W VM1; ;
+  W IF; ;
+  W MD0; ;
+  t currVFO
+  l currVFO RFPOWER
+  l currVFO RFPOWER_METER_WATTS
+  l currVFO SWR
+  l currVFO STRENGTH
+  W RM2; ;
+  = frequencyHz 144390000
+  = memoryChannel 4
+  = memoryChannelTag "APRS"
+> step_memory_channel false
+  W CH1; 0
+poll B
+  = frequencyHz 146940000
+  = memoryChannel 2
+  = memoryChannelTag "DEMO RPT"
+> set_vfo_memory_mode false
+  W VM000; 0
+  F Main 14047500
+  W MD03; 0
+poll A
+  = band "20m"
+  = frequencyHz 14047500
+  = memoryChannel (none)
+  = memoryChannelTag (none)
+  = memoryScan (none)
+  = memoryScanSide (none)
+  = mode "CW"
+  = vfoMemoryMode {"vfo":{}}
+> set_sub_memory_channel 1
+  W MC100001; 0
+poll A
+> set_sub_vfo_memory_mode true
+  W VS; ;
+  W MC1; ;
+  W VS1; 0
+  W MC100001; 0
+  W VM111; 0
+  W VS0; 0
+poll D:
+  W RI0; ;
+  W FA; ;
+  f Sub
+  W VM0; ;
+  W VM1; ;
+  W MC1; ;
+  W MT00001; ;
+  W IF; ;
+  W MD0; ;
+  t currVFO
+  l currVFO RFPOWER
+  l currVFO RFPOWER_METER_WATTS
+  l currVFO SWR
+  l currVFO STRENGTH
+  W RM2; ;
+  = memoryScan "stopped"
+  = memoryScanSide 0
+  = secondaryFrequencyHz 146520000
+  = subMemoryChannel 1
+  = subMemoryChannelTag "2M CALL"
+  = subVfoMemoryMode {"memory":{}}
+> step_sub_memory_channel true
+  W MC1; ;
+  W MC100002; 0
+  W MC1; ;
+poll E:
+  W RI0; ;
+  W FA; ;
+  f Sub
+  W VM0; ;
+  W VM1; ;
+  W MC1; ;
+  W MT00002; ;
+  W IF; ;
+  W MD0; ;
+  t currVFO
+  l currVFO RFPOWER
+  l currVFO RFPOWER_METER_WATTS
+  l currVFO SWR
+  l currVFO STRENGTH
+  W RM2; ;
+  = secondaryFrequencyHz 146940000
+  = subMemoryChannel 2
+  = subMemoryChannelTag "DEMO RPT"
+> step_sub_memory_channel false
+  W MC1; ;
+  W MC100001; 0
+  W MC1; ;
+poll D
+  = secondaryFrequencyHz 146520000
+  = subMemoryChannel 1
+  = subMemoryChannelTag "2M CALL"
+> set_sub_vfo_memory_mode false
+  W VS; ;
+  W VS1; 0
+  W VM100; 0
+  W VS0; 0
+poll A
+  = memoryScan (none)
+  = memoryScanSide (none)
+  = secondaryFrequencyHz 144390000
+  = subMemoryChannel (none)
+  = subMemoryChannelTag (none)
+  = subVfoMemoryMode {"vfo":{}}
+> recall_memory_channel {"channel":7,"sub":true}
+  W VM1; ;
+  W MC100007; 0
+  W VM111; 0
+poll F:
+  W RI0; ;
+  W FA; ;
+  f Sub
+  W VM0; ;
+  W VM1; ;
+  W MC1; ;
+  W MT00007; ;
+  W IF; ;
+  W MD0; ;
+  t currVFO
+  l currVFO RFPOWER
+  l currVFO RFPOWER_METER_WATTS
+  l currVFO SWR
+  l currVFO STRENGTH
+  W RM2; ;
+  = memoryScan "stopped"
+  = memoryScanSide 0
+  = secondaryFrequencyHz 445925000
+  = subMemoryChannel 7
+  = subMemoryChannelTag "C4FM SIMPLX"
+  = subVfoMemoryMode {"memory":{}}
+> recall_memory_channel {"channel":12,"sub":false}
+  W VM0; ;
+  W MC000012; 0
+  W VM011; 0
+poll G:
+  W RI0; ;
+  W FA; ;
+  f Sub
+  W VM0; ;
+  W MC0; ;
+  W MT00012; ;
+  W VM1; ;
+  W MC1; ;
+  W MT00007; ;
+  W IF; ;
+  W MD0; ;
+  t currVFO
+  l currVFO RFPOWER
+  l currVFO RFPOWER_METER_WATTS
+  l currVFO SWR
+  l currVFO STRENGTH
+  W RM2; ;
+  = band "40m"
+  = frequencyHz 7200000
+  = memoryChannel 12
+  = memoryChannelTag "40M SSB"
+  = mode "LSB"
+  = vfoMemoryMode {"memory":{}}
+> swap_active_vfo
+  W SV; 0
+  W SH0; ;
+  W IS0; ;
+  W BP00; ;
+  W BP01; ;
+  W CO00; ;
+  W CO01; ;
+  W CO02; ;
+  W CO03; ;
+  W NA0; ;
+poll H:
+  W RI0; ;
+  W FA; ;
+  f Sub
+  W VM0; ;
+  W MC0; ;
+  W MT00007; ;
+  W VM1; ;
+  W MC1; ;
+  W MT00012; ;
+  W IF; ;
+  W MD0; ;
+  t currVFO
+  l currVFO RFPOWER
+  l currVFO RFPOWER_METER_WATTS
+  l currVFO SWR
+  l currVFO STRENGTH
+  W RM2; ;
+  = audioChannelsSwapped true
+  = band "70cm"
+  = filterWidthIndex 3
+  = frequencyHz 445925000
+  = memoryChannel 7
+  = memoryChannelTag "C4FM SIMPLX"
+  = mode "C4FM"
+  = narrowWidthHz (none)
+  = secondaryFrequencyHz 7200000
+  = secondaryMode "LSB"
+  = subMemoryChannel 12
+  = subMemoryChannelTag "40M SSB"
+> set_vfo_memory_mode false
+  W VM000; 0
+poll I:
+  W RI0; ;
+  W FA; ;
+  f Sub
+  W VM0; ;
+  W VM1; ;
+  W MC1; ;
+  W MT00012; ;
+  W IF; ;
+  W MD0; ;
+  t currVFO
+  l currVFO RFPOWER
+  l currVFO RFPOWER_METER_WATTS
+  l currVFO SWR
+  l currVFO STRENGTH
+  W RM2; ;
+  = memoryChannel (none)
+  = memoryChannelTag (none)
+  = vfoMemoryMode {"vfo":{}}
+> refresh_memory_list
+  W MR00001; ;
+  W MT00001; ;
+  W MR00002; ;
+  W MT00002; ;
+  W MR00003; ;
+  W MR00004; ;
+  W MT00004; ;
+  W MR00005; ;
+  W MR00006; ;
+  W MR00007; ;
+  W MT00007; ;
+  W MR00008; ;
+  W MR00009; ;
+  W MT00009; ;
+  W MR00010; ;
+  W MR00011; ;
+  W MR00012; ;
+  W MT00012; ;
+  W MR00013; ;
+  W MR00014; ;
+  W MR00015; ;
+  W MR00016; ;
+  W MR00017; ;
+  W MR00018; ;
+  W MR00019; ;
+  W MR00020; ;
+  W MR00021; ;
+  W MR00022; ;
+  W MR00023; ;
+  W MR00024; ;
+  W MR00025; ;
+  W MR00026; ;
+  W MR00027; ;
+  W MR00028; ;
+  W MR00029; ;
+  W MR00030; ;
+  W MR00031; ;
+  W MR00032; ;
+  W MR00033; ;
+  W MR00034; ;
+  W MR00035; ;
+  W MR00036; ;
+  W MR00037; ;
+  W MR00038; ;
+  W MR00039; ;
+  W MR00040; ;
+  W MR00041; ;
+  W MR00042; ;
+  W MR00043; ;
+  W MR00044; ;
+  W MR00045; ;
+  W MR00046; ;
+  W MR00047; ;
+  W MR00048; ;
+  W MR00049; ;
+  W MR00050; ;
+  W MR00051; ;
+  W MR00052; ;
+  W MR00053; ;
+  W MR00054; ;
+  W MR00055; ;
+  W MR00056; ;
+  W MR00057; ;
+  W MR00058; ;
+  W MR00059; ;
+  W MR00060; ;
+  W MR00061; ;
+  W MR00062; ;
+  W MR00063; ;
+  W MR00064; ;
+  W MR00065; ;
+  W MR00066; ;
+  W MR00067; ;
+  W MR00068; ;
+  W MR00069; ;
+  W MR00070; ;
+  W MR00071; ;
+  W MR00072; ;
+  W MR00073; ;
+  W MR00074; ;
+  W MR00075; ;
+  W MR00076; ;
+  W MR00077; ;
+  W MR00078; ;
+  W MR00079; ;
+  W MR00080; ;
+  W MR00081; ;
+  W MR00082; ;
+  W MR00083; ;
+  W MR00084; ;
+  W MR00085; ;
+  W MR00086; ;
+  W MR00087; ;
+  W MR00088; ;
+  W MR00089; ;
+  W MR00090; ;
+  W MR00091; ;
+  W MR00092; ;
+  W MR00093; ;
+  W MR00094; ;
+  W MR00095; ;
+  W MR00096; ;
+  W MR00097; ;
+  W MR00098; ;
+  W MR00099; ;
+  W MR00100; ;
+  W MR00101; ;
+  W MR00102; ;
+  W MR00103; ;
+  W MR00104; ;
+  W MR00105; ;
+  W MR00106; ;
+  W MR00107; ;
+  W MR00108; ;
+  W MR00109; ;
+  W MR00110; ;
+  W MR00111; ;
+  W MR00112; ;
+poll I

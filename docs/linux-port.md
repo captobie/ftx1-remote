@@ -66,7 +66,7 @@ test project drops its `<Compile Include>` link for each one.
 - Still to do: check the neural CW decoder (ONNX Runtime) on the Pi, including
   its CPU use.
 
-## `RigSession` design (proposed 2026-12-28, not yet approved)
+## `RigSession` design (approved by the user 2026-12-28)
 
 **What it is.** A class in Core that owns the connection, the `RigState`, the
 poll loop and every rig command, with no UI. The Windows window, menu grid and
@@ -102,6 +102,14 @@ app copy state between threads for no gain, and risk new timing bugs there.
 radio before the next:
 1. Tests first: a fake rigctld that records what the app sends, to pin down
    today's order of reads and commands.
+   **Done 2026-12-28**: `Tests/RigRecordings/` (its README says how), 17
+   scenarios covering every hub command, with the state the app pushes after
+   each step. Recorded from the real app on Windows against `FakeRig`. The
+   window's own buttons (PTT, TUNE, quick split, Disconnect), Local mode and
+   the audio-keyed senders aren't in them: steps 3 and 4 need their own check.
+   Two things to keep as they are for now, then decide on: a slow poll reads
+   about ten settings twice, and a SUB clarifier command shows as set in the
+   pushed state though the rig refuses it.
 2. Menu and filter controls.
 3. Connect and poll, receive-side commands (VFO, mode, band, memory, scan).
 4. **Transmit**: PTT, the gate and lock, unkeying on a disconnect or outside the

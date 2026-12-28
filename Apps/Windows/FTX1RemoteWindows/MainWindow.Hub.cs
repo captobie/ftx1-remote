@@ -33,7 +33,21 @@ namespace FTX1RemoteWindows;
 /// how its controls follow.
 public sealed partial class MainWindow : IHubRigHost
 {
-    private readonly HubServer _hub = new();
+    private readonly HubServer _hub = CreateHub();
+
+    /// Debug builds: FTX1REMOTE_HUB_PORT gives the hub another port, on
+    /// loopback only, so RigRecorder (the test project) can run several copies
+    /// of the app at once.
+    private static HubServer CreateHub()
+    {
+#if DEBUG
+        if (int.TryParse(Environment.GetEnvironmentVariable("FTX1REMOTE_HUB_PORT"), out var port))
+        {
+            return new HubServer(port, loopbackOnly: true);
+        }
+#endif
+        return new HubServer();
+    }
     private RigCommandDispatcher? _hubDispatcher;
     private DispatcherQueueTimer? _hubTimer;
     private string? _hubLastJson;

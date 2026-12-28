@@ -1,0 +1,315 @@
+# vfo — written by RigRecorder, don't edit
+connect
+  (connects)
+  W RI0; ;
+  W FA; ;
+  f Sub
+  W VM0; ;
+  W VM1; ;
+  W IF; ;
+  W FR; ;
+  W ST; ;
+  W FT; ;
+  W MD0; ;
+  W MD1; ;
+  W MD0; ;
+  t currVFO
+  l currVFO RFPOWER
+  l currVFO RFPOWER_METER_WATTS
+  l currVFO SWR
+  l currVFO STRENGTH
+  W RM2; ;
+  W DA; ;
+  W SS04; ;
+  W SS01; ;
+  W SS02; ;
+  W SS03; ;
+  W MX; ;
+  W RA0; ;
+  W PA0; ;
+  W BC0; ;
+  W GT0; ;
+  W PR1; ;
+  W PL; ;
+  W AC; ;
+  W NL0; ;
+  W RL0; ;
+  W EX030704; ;
+  W TS; ;
+  W MG; ;
+  W AO; ;
+  W VX; ;
+  W VG; ;
+  W VD; ;
+  W KR; ;
+  W BI; ;
+  W VX; ;
+  W AC; ;
+  W OS0; ;
+  W ML0; ;
+  W PR0; ;
+  W LK; ;
+  W FN; ;
+  W CT0; ;
+  W CT1; ;
+  W RA0; ;
+  W PA0; ;
+  W BC0; ;
+  W NL0; ;
+  W RL0; ;
+  W NA0; ;
+  W GT0; ;
+  W SH0; ;
+  W IS0; ;
+  W BP00; ;
+  W BP01; ;
+  W CO00; ;
+  W CO01; ;
+  W CO02; ;
+  W CO03; ;
+  W NA0; ;
+  W EX020113; ;
+  W KP; ;
+hub client connects
+  W BI; ;
+  W KS; ;
+  W KP; ;
+poll A:
+  W RI0; ;
+  W FA; ;
+  f Sub
+  W VM0; ;
+  W VM1; ;
+  W IF; ;
+  W MD0; ;
+  t currVFO
+  l currVFO RFPOWER
+  l currVFO RFPOWER_METER_WATTS
+  l currVFO SWR
+  l currVFO STRENGTH
+  W RM2; ;
+poll A
+poll A
+  = agcMode 2
+  = amcLevel 50
+  = antSelect 0
+  = apfEnabled false
+  = apfHz 0
+  = aprsActive false
+  = aprsSubActive false
+  = attEnabled false
+  = audioChannelsSwapped false
+  = band "20m"
+  = breakIn true
+  = contourEnabled false
+  = contourHz 1000
+  = cwMessageStatus 0
+  = cwPitchHz 700
+  = cwSpeedWpm 20
+  = displayColor 0
+  = displayContrast 10
+  = displayDimmer 10
+  = displayLevel 0
+  = displayMarker true
+  = displayPeak 2
+  = dnfEnabled false
+  = dnrLevel 5
+  = filterSide 0
+  = filterWidthIndex 10
+  = fineTuningMode 0
+  = frequencyHz 14047500
+  = highSWR false
+  = ifShiftHz 0
+  = keyerEnabled true
+  = lockEnabled false
+  = mainClarifier {"offsetHz":0,"rxOn":false,"txOn":false}
+  = micEQEnabled false
+  = mode "CW"
+  = moniEnabled false
+  = moxEnabled false
+  = narrowEnabled false
+  = narrowWidthHz 50
+  = nbLevel 5
+  = notchEnabled false
+  = notchHz 1500
+  = powerLevel 0.05
+  = powerWatts 0
+  = preampMode 0
+  = procEnabled false
+  = procLevel 50
+  = ptt false
+  = repeaterShiftMode 0
+  = secondaryFrequencyHz 144390000
+  = secondaryMode "FM"
+  = singleReceive false
+  = smeterDb -20
+  = splitEnabled false
+  = squelchType 0
+  = subSmeterDb -54
+  = subSquelchType 0
+  = subVfoMemoryMode {"vfo":{}}
+  = swr 1
+  = transmitEnabled true
+  = tunerEnabled false
+  = tunerTuning false
+  = txSide 0
+  = txwEnabled false
+  = vfoMemoryMode {"vfo":{}}
+  = voxDelayMs 250
+  = voxEnabled false
+  = voxGain 50
+> set_freq 14074000
+  F Main 14074000
+poll A
+  = frequencyHz 14074000
+> set_secondary_freq 146940000
+  F Sub 146940000
+poll A
+  = secondaryFrequencyHz 146940000
+> set_mode "PKTUSB"
+  W MD0C; 0
+poll A
+  = mode "PKTUSB"
+> set_mode "C4FM"
+  W MD0H; 0
+poll A
+  = mode "C4FM"
+> set_mode "USB"
+  W MD02; 0
+poll A
+  = mode "USB"
+> set_secondary_mode "C4FM"
+  W MD1H; 0
+poll A
+  = secondaryMode "C4FM"
+> set_secondary_mode "FM"
+  W MD14; 0
+poll A
+  = secondaryMode "FM"
+> set_band "20m"
+  F Main 14200000
+poll A
+  = frequencyHz 14200000
+> set_band "2m"
+  F Main 146520000
+poll A
+  = band "2m"
+  = frequencyHz 146520000
+> swap_active_vfo
+  W SV; 0
+  W SH0; ;
+  W IS0; ;
+  W BP00; ;
+  W BP01; ;
+  W CO00; ;
+  W CO01; ;
+  W CO02; ;
+  W CO03; ;
+  W NA0; ;
+poll A
+  = audioChannelsSwapped true
+  = filterWidthIndex 3
+  = frequencyHz 146940000
+  = mode "FM"
+  = narrowWidthHz (none)
+  = secondaryFrequencyHz 146520000
+  = secondaryMode "USB"
+> @panel swap
+poll B:
+  W RI0; ;
+  W FA; ;
+  f Sub
+  W VM0; ;
+  W VM1; ;
+  W IF; ;
+  W MD0; ;
+  t currVFO
+  l currVFO RFPOWER
+  l currVFO RFPOWER_METER_WATTS
+  l currVFO SWR
+  l currVFO STRENGTH
+  W RM2; ;
+  W SH0; ;
+  W IS0; ;
+  W BP00; ;
+  W BP01; ;
+  W CO00; ;
+  W CO01; ;
+  W CO02; ;
+  W CO03; ;
+  W NA0; ;
+  W EX010116; ;
+  = audioChannelsSwapped false
+  = filterWidthIndex 13
+  = frequencyHz 146520000
+  = mode "USB"
+  = narrowWidthHz 300
+  = secondaryFrequencyHz 146940000
+> set_tx_side 1
+  W FT1; 0
+poll A
+  = txSide 1
+> set_freq 7074000
+  F Main 7074000
+poll A
+  = band "40m"
+  = frequencyHz 7074000
+> set_secondary_freq 145500000
+  F Sub 145500000
+poll A
+  = secondaryFrequencyHz 145500000
+> set_mode "LSB"
+  W MD01; 0
+poll A
+  = mode "LSB"
+> set_tx_side 0
+  W FT0; 0
+poll A
+  = txSide 0
+> set_split true
+  W ST1; 0
+  W ST; ;
+  W FT; ;
+  W FR; ;
+  W FB; ;
+poll A
+  = secondaryFrequencyHz 7074000
+  = singleReceive true
+  = splitEnabled true
+> set_secondary_freq 7079000
+  F Sub 7079000
+poll A
+  = secondaryFrequencyHz 7079000
+> swap_active_vfo
+  W SV; 0
+  W SH0; ;
+  W IS0; ;
+  W BP00; ;
+  W BP01; ;
+  W CO00; ;
+  W CO01; ;
+  W CO02; ;
+  W CO03; ;
+  W NA0; ;
+  W EX010116; ;
+poll A
+  = frequencyHz 7079000
+  = secondaryFrequencyHz 7074000
+> set_split false
+  W ST0; 0
+  W ST; ;
+  W FT; ;
+  W FR; ;
+  W FB; ;
+poll A
+  = secondaryFrequencyHz 145500000
+  = singleReceive false
+  = splitEnabled false
+> set_power 0.25
+  L currVFO RFPOWER 0.250
+poll A
+  = powerLevel 0.25
+> set_audio_channels_swapped true
+  (nothing sent)
+poll A
+  = audioChannelsSwapped true
