@@ -1815,7 +1815,7 @@ Kestrel), so the iPad's "Desktop hub" route can show its state and,
 since phase 2, drive the rig: `RigCommandWire` parses all 72
 `RigCommand`s, `RigCommandDispatcher` runs them through one FIFO on the
 UI thread via the *same* methods the window's controls use (MainWindow
-through `IHubRigHost`, `MenuGrid`/`FilterPanel` public setters — put a
+through `IHubRigHost`, `RigMenuControls`/`RigFilterControls` setters in Core — put a
 new control's action there, not in its click handler), after
 `HubCommandPolicy`'s transmit gate, value checks and memory-scan
 stop-before rule. Since phase 3 it relays MAIN/SUB receive audio
@@ -4790,7 +4790,7 @@ satellite, Bluetooth link, the memory-group icons. Not on the iPad.
 user the same day, working)**: the same lamps under
 the scope (`Controls/RigStatusStrip.cs`, `Models/RigStatusItem.cs`, lamp
 styles in `App.xaml`). Its MENU grid only reads the page on screen, so
-`MenuGrid.RefreshStatusAsync` reads the strip's settings every slow poll.
+`RigMenuControls.RefreshStatusAsync` reads the strip's settings every slow poll.
 
 **Receive lamps (2026-12-22; seen on both apps by the user, the Mac's
 single row included)**: more lamps

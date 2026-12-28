@@ -179,7 +179,7 @@ public sealed partial class MainWindow
             AppLog.Write($"audio-routing: FR reply {fr} — {(single ? "single" : "dual")} receive");
         }
         _singleReceive = single;
-        _filterPanel.SingleReceive = single;
+        _filter.SingleReceive = single;
         // The Mac's VFODisplayBox: SUB's border goes gray while it isn't shown.
         ApplySubVfoBorder();
     }

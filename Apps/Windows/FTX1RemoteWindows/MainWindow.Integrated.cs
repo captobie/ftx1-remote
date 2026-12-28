@@ -135,7 +135,7 @@ public sealed partial class MainWindow : IIntegratedRigHost
     {
         if (_lastState.FilterSide != FilterSide.Main)
         {
-            _filterPanel.SelectSide(FilterSide.Main);
+            _filter.SelectSide(FilterSide.Main);
         }
     }
 

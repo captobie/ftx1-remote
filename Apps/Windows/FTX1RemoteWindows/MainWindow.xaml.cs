@@ -72,11 +72,13 @@ public sealed partial class MainWindow : Window
 
     /// The MENU grid; shares _lastState, and its settings are read in the
     /// slow poll tier.
+    private readonly RigMenuControls _menu;
     private readonly MenuGrid _menuGrid;
     private readonly RigStatusStrip _statusStrip = new();
 
     /// The Filter rows (WIDTH, SHIFT, CONTOUR/APF, N/W, NOTCH, MAIN/SUB and
     /// the display); shares _lastState, read in the slow poll tier.
+    private readonly RigFilterControls _filter;
     private readonly FilterPanel _filterPanel;
 
     /// The waterfall/oscilloscope between the meters (Controls/
@@ -281,10 +283,11 @@ public sealed partial class MainWindow : Window
             root.Loaded += OnLoaded;
         }
 
-        _menuGrid = new MenuGrid(_lastState) { Client = null, GateReason = TransmitBlockReason };
-        _menuGrid.StatusMessage += message => StatusText.Text = message;
-        _menuGrid.BeforeTransmitAsync = StopMemoryScanBeforeTransmitAsync;
-        _menuGrid.PowerLevelSent += level =>
+        _menu = new RigMenuControls(_lastState) { GateReason = TransmitBlockReason };
+        _menuGrid = new MenuGrid(_menu);
+        _menu.StatusMessage += message => StatusText.Text = message;
+        _menu.BeforeTransmitAsync = StopMemoryScanBeforeTransmitAsync;
+        _menu.PowerLevelSent += level =>
         {
             // Same hold as the main slider's own sends, so a poll that read
             // the old level can't flick either control back.
@@ -302,11 +305,12 @@ public sealed partial class MainWindow : Window
         _menuGrid.Refreshed += UpdateSquelchTags;
         StatusStripHost.Child = _statusStrip;
         UpdateStatusStrip();
-        _filterPanel = new FilterPanel(_lastState);
-        _filterPanel.StatusMessage += message => StatusText.Text = message;
-        _filterPanel.IsTransmitting = () => _pttHeld || _digiSender.IsTransmitting || _aprsTransmitter.IsTransmitting
+        _filter = new RigFilterControls(_lastState);
+        _filterPanel = new FilterPanel(_filter);
+        _filter.StatusMessage += message => StatusText.Text = message;
+        _filter.IsTransmitting = () => _pttHeld || _digiSender.IsTransmitting || _aprsTransmitter.IsTransmitting
             || _freeDvSender.IsActive || _hubTx?.KeyedBy is not null;
-        _filterPanel.ClarifierChanged += () =>
+        _filter.ClarifierChanged += () =>
         {
             UpdateClarifierIndicators();
             UpdateTransmitControls();
@@ -435,7 +439,7 @@ public sealed partial class MainWindow : Window
             if (reason.StartsWith("front-panel", StringComparison.Ordinal))
             {
                 _lastVfoState = null;
-                _filterPanel.RequestRefresh(TimeSpan.FromMilliseconds(400));
+                _filter.RequestRefresh(TimeSpan.FromMilliseconds(400));
             }
             _audioChannelsSwapped = _swapTracker.Swapped;
             AppSettings.AudioChannelsSwapped = _swapTracker.Swapped;
@@ -824,10 +828,10 @@ public sealed partial class MainWindow : Window
             }
             _client = client;
             _linkLost = false;
-            _menuGrid.ClearState();
-            _menuGrid.Client = client;
-            _filterPanel.ClearState();
-            _filterPanel.Client = client;
+            _menu.ClearState();
+            _menu.Client = client;
+            _filter.ClearState();
+            _filter.Client = client;
             ClearMemoryState();
             ClearSplitState();
             ClearC4fmState();
@@ -939,8 +943,8 @@ public sealed partial class MainWindow : Window
         await StopAudioAsync();
         var client = _client;
         _client = null;
-        _menuGrid.Client = null;
-        _filterPanel.Client = null;
+        _menu.Client = null;
+        _filter.Client = null;
         _scope.SetActive(false);
         _mainMeter.Reset();
         _subMeter.Reset();
@@ -1099,8 +1103,8 @@ public sealed partial class MainWindow : Window
         // pairs a frequency with a stale VFO/Memory reading.
         var mainMemory = await ReadMemoryStateAsync(client, sub: false);
         var subMemory = await ReadMemoryStateAsync(client, sub: true);
-        // Both clarifiers, every poll (FilterPanel.RefreshClarifiersAsync).
-        await _filterPanel.RefreshClarifiersAsync(client);
+        // Both clarifiers, every poll (RigFilterControls.RefreshClarifiersAsync).
+        await _filter.RefreshClarifiersAsync(client);
         UpdateClarifierIndicators();
 
         var slowTier = (_pollCount++ % AppSettings.SlowPollEvery == 0 || _slowPollRequested) && !_profileBusy;
@@ -1268,9 +1272,9 @@ public sealed partial class MainWindow : Window
         // best-effort inside.
         if (slowTier)
         {
-            await _menuGrid.RefreshFromRigAsync(client);
-            await _menuGrid.RefreshStatusAsync(client);
-            await _filterPanel.RefreshFromRigAsync(client);
+            await _menu.RefreshFromRigAsync(client);
+            await _menu.RefreshStatusAsync(client);
+            await _filter.RefreshFromRigAsync(client);
             // The CW window's speed/BK-IN/pitch, unless the CW page has
             // just read them.
             // Also while a hub client is connected: the iPad's CW pane
@@ -1278,7 +1282,7 @@ public sealed partial class MainWindow : Window
             // from the pushed state.
             if (_cwWindow is not null || _hub.HasClients)
             {
-                await _menuGrid.RefreshKeyerAsync(client);
+                await _menu.RefreshKeyerAsync(client);
             }
         }
         // Main's mode may have changed (fast tier), which changes which
@@ -1533,7 +1537,7 @@ public sealed partial class MainWindow : Window
             }
             UpdateModeTags();
             _filterPanel.RefreshUI();
-            _filterPanel.RequestRefresh(TimeSpan.FromMilliseconds(400));
+            _filter.RequestRefresh(TimeSpan.FromMilliseconds(400));
         }
         catch (Exception ex)
         {
@@ -2859,8 +2863,8 @@ public sealed partial class MainWindow : Window
             {
                 SingleReceive = () => IsConnected ? _singleReceive : null,
                 BreakIn = () => IsConnected ? _lastState.BreakIn : null,
-                SetBreakIn = _menuGrid.SetBreakIn,
-                SetSpeed = _menuGrid.SetCwSpeed,
+                SetBreakIn = _menu.SetBreakIn,
+                SetSpeed = _menu.SetCwSpeed,
                 Transmitter = CwTransmitterNow,
                 Monitor = _cwMonitor,
             });
@@ -2869,7 +2873,7 @@ public sealed partial class MainWindow : Window
             // Speed/BK-IN/pitch now rather than at the next slow poll.
             if (_client is { } client)
             {
-                _ = _menuGrid.RefreshKeyerAsync(client);
+                _ = _menu.RefreshKeyerAsync(client);
             }
         }
         _cwWindow.Activate();

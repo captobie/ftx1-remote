@@ -1,5 +1,4 @@
 using System.Threading.Channels;
-using FTX1RemoteWindows.Controls;
 using FTX1RemoteWindows.Models;
 
 namespace FTX1RemoteWindows.Services.Hub;
@@ -18,8 +17,8 @@ public interface IHubRigHost
     PrivilegeProfile? Privileges { get; }
     bool MemoryScanActive { get; }
     bool MemoryScanSub { get; }
-    MenuGrid Menu { get; }
-    FilterPanel Filter { get; }
+    RigMenuControls Menu { get; }
+    RigFilterControls Filter { get; }
 
     Task StopMemoryScanAsync(HubScanStop stop);
     Task SetMainFrequencyAsync(long hz);

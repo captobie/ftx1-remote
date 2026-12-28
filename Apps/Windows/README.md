@@ -504,7 +504,7 @@ data; C4FM is phone); the amateur-band check stays the outer limit.
   Mac-shaped export).
 - `TransmitGate.BlockReason(action, transmitEnabled, transmitter,
   privileges)`; `MainWindow.TransmitBlockReason` is the one gate for PTT,
-  the MENU grid's MOX/ANT TUNE (`MenuGrid.GateReason`), the CW send pane
+  the MENU grid's MOX/ANT TUNE (`RigMenuControls.GateReason`), the CW send pane
   and, through `IHubRigHost.Transmitter`/`Privileges`, every hub command.
 - **Mid-transmission**: with privileges on, after every poll (and every
   local keying change) while PTT/MOX is on, leaving them unkeys once (CW
@@ -527,6 +527,8 @@ the iPad's PTT refused with the same reason.
 ## MENU grid (2026-09-28, all three pages)
 
 Port of `Sources/FTX1Core/UI/MenuPageView.swift`, one page at a time.
+What the buttons send and read is `RigMenuControls` in
+`Apps/FTX1Remote.Core/Services/` (the Filter rows': `RigFilterControls`).
 `Controls/MenuGrid.cs` is a code-built `UserControl` (7×4 `Button`s, the
 rig's own item numbers) hosted under the audio row; the window now scrolls
 so it fits a smaller window. Each button sends the same raw CAT command the
@@ -1258,7 +1260,7 @@ and CLAUDE.md's "v2: CW send pane" have the rig facts this relies on):
   keys its memory with BK-IN on. The decoder pauses while a line is being
   sent (`CwReceiver.SetSenderActive`) as well as during TX.
 - `Controls/CwSendPane.cs`: keyer speed −/+ and BK-IN (through the MENU
-  grid's own send path, `MenuGrid.SetCwSpeed`/`SetBreakIn`, so the CW page
+  grid's own send path, `RigMenuControls.SetCwSpeed`/`SetBreakIn`, so the CW page
   follows), the slot, Macros… / Clear / Stop, the macro buttons (Ctrl+1–9;
   a macro fills the send line, it doesn't send — the Mac's 2026-10-03
   decision), the log (queued, keying with chunk n/m, sent, stopped,
@@ -1276,7 +1278,7 @@ and CLAUDE.md's "v2: CW send pane" have the rig facts this relies on):
   is rendered incrementally from the last word break, so a growing text
   doesn't rebuild every link.
 - While the CW window is open, the slow tier also reads BI/KS/KP for it
-  (`MenuGrid.RefreshKeyerAsync`) unless the CW page is on screen.
+  (`RigMenuControls.RefreshKeyerAsync`) unless the CW page is on screen.
 - Tested in the built app against a fake rigctld that models the keyer
   (2 s silent `w` writes, "?;" over 50 characters, `KY0n` keying for the
   PARIS time with PTT reading 3, "KY00"): BK-IN-off block and Turn On
@@ -1959,7 +1961,7 @@ The Mac's clarifier (repo root CLAUDE.md, "Clarifier"), ported: a third
 Filter row (`Controls/FilterPanel.cs`: CLAR, RX/TX toggles, −100/−10,
 slider, +10/+100, the signed offset, CLEAR), always MAIN's — the rig's
 CLAR works on MAIN only (`Clarifier.Side`; a MAIN tag shows while the
-panel is on SUB); read every poll through "IF" (`FilterPanel.
+panel is on SUB); read every poll through "IF" (`RigFilterControls.
 RefreshClarifiersAsync`); "TX CLAR +150 Hz" (orange while it moves the
 transmitter) on MAIN's reflector line, and on the left box in split. `Models/Clarifier.cs` is
 `Clarifier.swift` translated (the Swift file stays the source of truth).
@@ -2055,7 +2057,7 @@ lists it.
   "M currVFO" and "CH" follow the active side, so the TX side is restored
   first); V/M, MAIN channel entry and MAIN recall stop a MAIN scan; SUB
   frequency, channel entry/step and SUB recall stop a SUB scan. PTT, MOX,
-  ANT TUNE (`MenuGrid.BeforeTransmitAsync`) and each CW chunk
+  ANT TUNE (`RigMenuControls.BeforeTransmitAsync`) and each CW chunk
   (`CwRigLink.BeforeKeyAsync`) stop it but keep the TX side.
 - **Fixed with this — the poll read the boxes by hamlib's active VFO**:
   MAIN was "f currVFO"/"m currVFO" and SUB a `v`-based read, so with TX on
@@ -2186,7 +2188,7 @@ already using, Local or Remote.
   V/M, mode and band pickers, power slider, PTT release, Enable Transmit
   switch, speaker override, memory list recall and Scan/Skip/Stop
   (reached through `IHubRigHost`, implemented in `MainWindow.Hub.cs`);
-  `MenuGrid`'s and `FilterPanel`'s public setters, which their buttons
+  `RigMenuControls`' and `RigFilterControls`' setters (Core), which their buttons
   and sliders now call too (pulled out of the click handlers); the Deep
   Settings dialog's `SetMenuItemAsync`. Where the window has no control,
   the Mac's `CommandQueue` mapping: `set_secondary_mode` (raw "MD1<code>",
@@ -2799,7 +2801,7 @@ an open window closes when neither is left). `Controls/IntegratedWindow.cs`:
   mode (MAIN; in Free the Kiwi's mode too), hold-to-talk PTT and the space bar
   (not while typing in a field; released when the window loses focus or
   closes; unkeys only its own key), TUNE (the main window's), RF POWER (sent on
-  release / per ±1 W, `MenuGrid.SetPowerLevelAsync`), Enable Transmit and the
+  release / per ±1 W, `RigMenuControls.SetPowerLevelAsync`), Enable Transmit and the
   block reason, and the transmit settings for the transmitting mode:
   `MenuGrid.TransmitSettings`, the same cells as the MENU pages
   (`AddTransmitItem`, `TransmitMenuItems.For` = the Mac's

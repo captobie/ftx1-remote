@@ -428,7 +428,7 @@ public sealed partial class MainWindow : IHubRigHost
         _hubClientCount = count;
         if (grew && _client is { } client)
         {
-            _ = _menuGrid.RefreshKeyerAsync(client);
+            _ = _menu.RefreshKeyerAsync(client);
         }
     }
 
@@ -486,8 +486,8 @@ public sealed partial class MainWindow : IHubRigHost
     PrivilegeProfile? IHubRigHost.Privileges => _activePrivileges;
     bool IHubRigHost.MemoryScanActive => _lastState.MemoryScanActive;
     bool IHubRigHost.MemoryScanSub => _lastState.MemoryScanSub;
-    MenuGrid IHubRigHost.Menu => _menuGrid;
-    FilterPanel IHubRigHost.Filter => _filterPanel;
+    RigMenuControls IHubRigHost.Menu => _menu;
+    RigFilterControls IHubRigHost.Filter => _filter;
 
     Task IHubRigHost.StopMemoryScanAsync(HubScanStop stop) => _client is { } client
         ? StopMemoryScanForAsync(client, null, stop == HubScanStop.Keep ? ScanStopTxSide.Keep : ScanStopTxSide.Restore)

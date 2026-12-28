@@ -111,6 +111,11 @@ radio before the next:
    about ten settings twice, and a SUB clarifier command shows as set in the
    pushed state though the rig refuses it.
 2. Menu and filter controls.
+   **Done 2026-12-28, not yet run on the radio**: `RigMenuControls` and
+   `RigFilterControls` (Core) hold the commands and reads; `MenuGrid` and
+   `FilterPanel` only draw, following their `Changed` event. The code moved
+   word for word, and the app still matches the recordings. The Integrated View
+   has its own pair on the same state, as before.
 3. Connect and poll, receive-side commands (VFO, mode, band, memory, scan).
 4. **Transmit**: PTT, the gate and lock, unkeying on a disconnect or outside the
    license privileges, TUNE, split and TX side. On its own, and checked into a
@@ -128,8 +133,7 @@ After step 5 phase 2 can start: the headless hub is a small program around
 - The Windows dependencies in the rest: `DispatcherQueue`, NAudio.Wasapi,
   advapi32 (Credential Manager), kernel32/winmm, WebView2.
 - **Main obstacle**: the poll loop (`PollOnceAsync`/`PollFieldsAsync`) and the
-  rig commands live in `MainWindow.xaml.cs`, `MenuGrid.cs` and
-  `FilterPanel.cs`, and `MainWindow` implements the hub's `IHubRigHost`.
+  rig commands live in `MainWindow.xaml.cs` (the menu's and filter's in Core), and `MainWindow` implements the hub's `IHubRigHost`.
 - **The hub needs its own single command thread.** Classes such as
   `AprsTransmitter` assume one thread (the UI thread in the Windows app).
 - ONNX Runtime 1.30.0 has linux-x64 and linux-arm64 builds, no 32-bit ARM.

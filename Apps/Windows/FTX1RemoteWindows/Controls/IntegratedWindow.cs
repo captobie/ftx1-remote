@@ -161,12 +161,12 @@ public sealed class IntegratedWindow : Window
         _switchTimer.Tick += (_, _) => SwitchReceiver();
         _panel = new LocalSdrPanel(model, () => Loc.F("integrated.receiverAt", ReceiverName, ReceiverHost),
                                    () => ReceiverName);
-        _filter = new FilterPanel(host.State) { IsTransmitting = () => host.IsTransmittingFromThisPc };
-        _filter.StatusMessage += message => _statusText.Text = message;
-        _transmitGrid = MenuGrid.TransmitSettings(host.State, () => (host.Transmitter.Mode, host.Transmitter.IsC4fm));
-        _transmitGrid.GateReason = action => host.MainGrid.GateReason?.Invoke(action) ?? Loc.S("transmitGate.transmitDisabled");
-        _transmitGrid.BeforeTransmitAsync = host.MainGrid.BeforeTransmitAsync;
-        _transmitGrid.StatusMessage += message => _statusText.Text = message;
+        _filter = new FilterPanel(new RigFilterControls(host.State) { IsTransmitting = () => host.IsTransmittingFromThisPc });
+        _filter.Controls.StatusMessage += message => _statusText.Text = message;
+        _transmitGrid = MenuGrid.TransmitSettings(new RigMenuControls(host.State), () => (host.Transmitter.Mode, host.Transmitter.IsC4fm));
+        _transmitGrid.Controls.GateReason = action => host.MainGrid.Controls.GateReason?.Invoke(action) ?? Loc.S("transmitGate.transmitDisabled");
+        _transmitGrid.Controls.BeforeTransmitAsync = host.MainGrid.Controls.BeforeTransmitAsync;
+        _transmitGrid.Controls.StatusMessage += message => _statusText.Text = message;
         _transmitGrid.ValueColor = host.MainGrid.ValueColor;
 
         var saved = AppSettings.Integrated;
@@ -193,7 +193,7 @@ public sealed class IntegratedWindow : Window
         {
             if (_client is { } client)
             {
-                _ = _transmitGrid.RefreshFromRigAsync(client);
+                _ = _transmitGrid.Controls.RefreshFromRigAsync(client);
             }
         };
         _readTimer.Start();
@@ -846,7 +846,7 @@ public sealed class IntegratedWindow : Window
         {
             return;
         }
-        _ = _host.MainGrid.SetPowerLevelAsync(_powerSlider.Value / 100.0);
+        _ = _host.MainGrid.Controls.SetPowerLevelAsync(_powerSlider.Value / 100.0);
     }
 
     private void StepPower(int watts)
@@ -855,7 +855,7 @@ public sealed class IntegratedWindow : Window
         {
             return;
         }
-        _ = _host.MainGrid.SetPowerLevelAsync(Math.Clamp(Math.Round(current * 100) + watts, RigState.MinimumPowerLevel * 100, 100) / 100);
+        _ = _host.MainGrid.Controls.SetPowerLevelAsync(Math.Clamp(Math.Round(current * 100) + watts, RigState.MinimumPowerLevel * 100, 100) / 100);
     }
 
     // MARK: Refresh
@@ -909,11 +909,11 @@ public sealed class IntegratedWindow : Window
         if (!ReferenceEquals(_host.Client, _client))
         {
             _client = _host.Client;
-            _filter.Client = _client;
-            _transmitGrid.Client = _client;
+            _filter.Controls.Client = _client;
+            _transmitGrid.Controls.Client = _client;
             if (_client is { } client)
             {
-                _ = _transmitGrid.RefreshFromRigAsync(client);
+                _ = _transmitGrid.Controls.RefreshFromRigAsync(client);
             }
         }
         if (connected && state.FrequencyHz > 0 && state.FrequencyHz > SdrReceiverChoiceExtensions.KiwiTopHz != _rigAboveKiwi)
