@@ -48,9 +48,17 @@ test project drops its `<Compile Include>` link for each one.
 - **Still in the Windows app**: `RigCommandDispatcher` and its `IHubRigHost`,
   which hand out the `MenuGrid` and `FilterPanel` controls: they move once
   `RigSession` replaces those. `HubNetworkProbe` is Windows-only (firewall).
-- **Next**: Kiwi, RTL-SDR, DX cluster, FT8, FreeDV, CW Key, Wavelog, WPSD and
-  profiles, in small commits; then `RigSession`. After each: tests on x64 and
-  the Pi, and a Windows build.
+- **Also moved**: KiwiSDR, RTL-SDR and DX cluster; Wavelog, WPSD and profiles;
+  FT8 and FreeDV, with the native-library loader (`NativeDlls`; each program
+  still copies the libraries next to itself); and the CW Key logic, in its own
+  commit (`6a75fa1`) as it is the one to look at first if keying timing is off.
+- **Also still in the Windows app**: whatever uses `AppSettings`, a
+  `DispatcherQueue`, audio devices, Credential Manager, the serial port or
+  MIDI; the CW decoders (`CwClassicDecoder`, `CwNeuralDecoder`) wait for the
+  ONNX check below.
+- **Next**: design `RigSession` (the user approves it before it's written):
+  the poll loop and rig commands out of `MainWindow`, `MenuGrid` and
+  `FilterPanel`, on one thread of its own.
 - **Watch for**: `UpdateChecker` and `KiwiSdrDirectory` read the app's version
   with `GetExecutingAssembly()`, which would be Core's version if they moved.
   Files such as `memory-channels.json` go to a folder named
