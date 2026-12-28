@@ -123,6 +123,8 @@ That Pi also runs `rtl-tcp` and the Docker containers `dxcluster` and
   from a Release publish.
 - The user ran that Windows build (Debug, 2026-12-28), in English and with the
   German strings: working as expected.
+- After the log, APRS and RTTY/PSK (2026-12-28): 802 of 802 on WSL, Windows and
+  the Pi; the Windows app builds and publishes, not yet run since.
 - **Not tested**: CW Key on Windows since `7e0c474`; the neural CW decoder on
   Linux; audio devices, serial ports, real CW keying timing, or
   the radio.
