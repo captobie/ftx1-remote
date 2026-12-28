@@ -4751,7 +4751,7 @@ native speaker — `docs/localization-review.md` has the it/fr term table.
   — that's the pseudolanguage, not a bug.
 - **Windows (2026-10-27; key checks run by script, not yet built or
   run in Spanish/German on the PC)**: the same es/de wording, ported from
-  the Mac/iPad catalogs. `Apps/Windows/FTX1RemoteWindows/Localization/`:
+  the Mac/iPad catalogs. `Apps/FTX1Remote.Core/Localization/`:
   `Strings.resx` (English) + `.es`/`.de` (same keys, sorted), `Loc.S/F/P`
   in code (`P` = `.one`/`.other`), `{l:Str Key=…}` in XAML. Same
   namespaced keys and same "stays English" list; `Loc.ApplyNumberFormat`

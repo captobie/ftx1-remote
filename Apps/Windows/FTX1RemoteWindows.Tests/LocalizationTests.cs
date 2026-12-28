@@ -6,9 +6,10 @@ using Xunit;
 
 namespace FTX1RemoteWindows.Tests;
 
-/// The app's strings (Localization/Strings*.resx, Loc.cs): the three
-/// languages carry the same keys and placeholders, every key the code and
-/// XAML ask for exists, and every formatted string formats. The Windows
+/// The app's strings (FTX1Remote.Core's Localization/Strings*.resx, Loc.cs): the
+/// languages carry the same keys and placeholders, every key the app's and
+/// Core's code and XAML ask for exists, every formatted string formats, and each
+/// language loads at run time. The Windows
 /// counterpart of the Mac's Scripts/check-localization.py.
 public partial class LocalizationTests
 {
@@ -17,8 +18,11 @@ public partial class LocalizationTests
     private static string AppDirectory([CallerFilePath] string here = "") =>
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", "FTX1RemoteWindows"));
 
+    private static string CoreDirectory() =>
+        Path.GetFullPath(Path.Combine(AppDirectory(), "..", "..", "FTX1Remote.Core"));
+
     private static Dictionary<string, string> Read(string language) =>
-        XDocument.Load(Path.Combine(AppDirectory(), "Localization", $"Strings{language}.resx"))
+        XDocument.Load(Path.Combine(CoreDirectory(), "Localization", $"Strings{language}.resx"))
             .Root!.Elements("data")
             .ToDictionary(d => (string)d.Attribute("name")!, d => (string)d.Element("value")!);
 
@@ -49,7 +53,8 @@ public partial class LocalizationTests
     {
         var keys = Read("").Keys.ToHashSet();
         var missing = new List<string>();
-        foreach (var file in Directory.EnumerateFiles(AppDirectory(), "*.*", SearchOption.AllDirectories)
+        foreach (var file in new[] { AppDirectory(), CoreDirectory() }
+                     .SelectMany(d => Directory.EnumerateFiles(d, "*.*", SearchOption.AllDirectories))
                      .Where(f => (f.EndsWith(".cs") || f.EndsWith(".xaml"))
                          && !f.Contains($"{Path.DirectorySeparatorChar}Localization{Path.DirectorySeparatorChar}")
                          && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
@@ -92,6 +97,27 @@ public partial class LocalizationTests
             Assert.Equal("Transmit disabled", Loc.S("transmitGate.transmitDisabled"));
             Assert.Equal("3 recordings", Loc.P("recordingsWindow.recordingCount", 3));
             Assert.Equal("no.such.key", Loc.S("no.such.key"));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = saved;
+        }
+    }
+
+    /// The satellite assemblies are there and found, not just the .resx files.
+    [Theory]
+    [InlineData("es")]
+    [InlineData("de")]
+    [InlineData("it")]
+    [InlineData("fr")]
+    public void EachLanguageLoads(string language)
+    {
+        var expected = Read("." + language);
+        var saved = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = new CultureInfo(language);
+            Assert.All(expected, pair => Assert.Equal(pair.Value, Loc.S(pair.Key)));
         }
         finally
         {

@@ -2877,7 +2877,7 @@ The Mac/iPad's es/de port (see CLAUDE.md's "Localization"). The app follows
 Windows' display language (`CurrentUICulture`); no in-app picker. Key
 checks run by script; not yet built or run in Spanish/German on the PC.
 
-- **Strings**: `Localization/Strings.resx` (English), `Strings.es.resx`,
+- **Strings** (in `Apps/FTX1Remote.Core/`, except `Str.cs`): `Localization/Strings.resx` (English), `Strings.es.resx`,
   `Strings.de.resx`, `Strings.it.resx`, `Strings.fr.resx` (it/fr added
   2026-11-14, generated from the Mac catalogs' wording; not yet built or run
   on the PC) — the same keys in each, sorted case-insensitively.
