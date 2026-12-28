@@ -208,6 +208,12 @@ That Pi also runs `rtl-tcp` and the Docker containers `dxcluster` and
   the radio (Remote mode): KiwiSDR with rig follow both ways, FT8 decoding live on
   14.074, and the FreeDV window opening (no FreeDV signal). RTL-SDR, DX cluster,
   WPSD, Wavelog logging and profiles not tried.
+- After the rig recordings (2026-12-28): 806 of 806 on WSL, Windows and the Pi,
+  and the recordings repeat exactly. **Unexplained**: one Windows run, with other
+  work on the PC, failed `FileLogTests.StartsAFreshFilePastTheLimit` and
+  `CwKeyingDriverTests.KeysWithTheKeyedTimingAfterThePlayoutDelay` (8 ms
+  tolerance); the messages weren't kept. The next four full runs passed, one
+  of them during a build. If either comes back, keep its message.
 - **Not tested**: transmitting (PTT, hub transmit audio, the CW keyer, APRS,
   RTTY/PSK) since the code moved to Core; CW Key on Windows since `7e0c474`; the neural CW decoder on
   Linux; audio devices, serial ports, real CW keying timing, or
