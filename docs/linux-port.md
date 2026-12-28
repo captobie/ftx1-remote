@@ -15,7 +15,7 @@ session can pick up the work. Update this file as phases finish.
 | Phase | What | Status |
 |---|---|---|
 | 0 | Prove the Windows app's non-UI code runs on Linux x64 and arm64 | done, `7e0c474` |
-| 1 | Shared `FTX1Remote.Core` project + a UI-free `RigSession`; audio, serial, passwords and UI timers behind interfaces; move to .NET 10 | next, not started |
+| 1 | Shared `FTX1Remote.Core` project + a UI-free `RigSession`; audio, serial, passwords and UI timers behind interfaces; move to .NET 10 | started 2026-12-28 |
 | 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | |
 | 3 | Linux desktop v1 (Avalonia 12) | |
 | 4 | Rig-control parity | |
@@ -23,17 +23,25 @@ session can pick up the work. Update this file as phases finish.
 | 6 | SDR | |
 | 7 | Release: `.deb` for x64 and arm64, bundled rigctld 4.7 or later, updates, docs | |
 
-### Next step: phase 1, first part
+### Phase 1 progress
 
-Proposed, **not yet approved by the user**; ask before starting.
+Approved by the user 2026-12-28. `Apps/FTX1Remote.Core/` (net8.0 until the
+.NET 10 move) is referenced by the Windows app and its test project. Moved
+files keep the `FTX1RemoteWindows.*` namespaces, so nothing else changes; the
+test project drops its `<Compile Include>` link for each one.
 
-1. Create `FTX1Remote.Core` with no Windows dependencies.
-2. Move the portable files into it in small commits, running all the tests
-   on x64 and on the Pi after each. The Windows app then references the
-   project instead of its own copies. Build the Windows app after the first
-   small move, before moving the rest.
-3. Check the neural CW decoder (ONNX Runtime) on the Pi, including its CPU
-   use.
+- **Moved**: 15 files of `Models/`, the ones that compile alone.
+- **Next**: `Localization/` (`Loc.cs` and the `.resx` files), which the other
+  nine models need (`FilterModels`, `MeterScale`, `PrivilegePresets`,
+  `ThemeDefinition` and `TransmitPrivileges` directly; `BandHints`,
+  `Clarifier`, `RigState` and `RigStatusItem` through them). Watch the
+  resource name in `Loc.cs`, the language satellites in a publish, and
+  `LocalizationTests`, which scans only the Windows app's folder: make it scan
+  Core too, or keys used there go unchecked.
+- Then the portable `Services`, in small commits. After each: tests on x64 and
+  the Pi, and a Windows build.
+- Still to do: check the neural CW decoder (ONNX Runtime) on the Pi, including
+  its CPU use.
 
 ## What we know about the code
 
@@ -77,8 +85,9 @@ then timed out. Two different machines at once is fine.
 
 Everything is in `~/ftx1-linux-test` on `raspberrypi`; nothing was installed
 system-wide. `repo/` is an rsynced partial copy, not a git clone:
-`Apps/Windows`, `Sources/CFT8Lib`, `Sources/FTX1CW`, `Scripts`, `Tests`. Leave
-out `bin/`, `obj/` and `releases/` when syncing; the tests compare against
+`global.json`, `Apps/Windows`, `Apps/FTX1Remote.Core`, `Sources/CFT8Lib`,
+`Sources/FTX1CW`, `Scripts`, `Tests` (`rsync -aR --delete`, so moved files go
+away there too). Leave out `bin/`, `obj/` and `releases/` when syncing; the tests compare against
 the Swift sources in `Sources/FTX1CW`, so that folder is needed.
 
 ```
@@ -100,14 +109,17 @@ That Pi also runs `rtl-tcp` and the Docker containers `dxcluster` and
   timer (9).
 - Pi 4B: 795 of 795, twice in a row (1m51s, 1m38s), no throttling. The native
   build takes about 4 minutes. Decoding a 50 s FreeDV clip took 8.4 s.
-- **Not tested**: the Windows app and its tests on Windows with `7e0c474`; the
-  neural CW decoder on Linux; audio devices, serial ports, real CW keying
-  timing, or the radio.
+- After the first move into Core (2026-12-28): 795 of 795 on WSL x64, on the
+  Pi and on Windows; the Windows app builds, and a Release publish includes
+  `FTX1Remote.Core.dll`.
+- **Not tested**: running the Windows app since `7e0c474`; the neural CW
+  decoder on Linux; audio devices, serial ports, real CW keying timing, or
+  the radio.
 
 `7e0c474` changed code the Windows app uses (`NativeDlls.cs`,
 `CwKeyThread.cs`, `FreeDvReceiver.cs`). On Windows the behaviour should be the
-same; confirm it with a build, the tests, and a CW Key check into a dummy
-load.
+same: it builds and the tests pass there (2026-12-28). Still to do: a CW Key
+check into a dummy load.
 
 ## Development machine
 
@@ -115,9 +127,14 @@ Work is moving from a small Linux laptop to Ubuntu 24.04 in WSL 2 on the
 Windows PC, which can also build the Windows app.
 
 - Clone into the WSL home folder, not `/mnt/c` or OneDrive.
-- The Windows SDK can be called from WSL as
-  `"/mnt/c/Program Files/dotnet/dotnet.exe"`. Build the Windows app from the
-  PC's own clone, moving changes between the two clones with git. Calling it
-  from WSL hasn't been tried yet.
+- The Windows SDK works from WSL: `"/mnt/c/Program Files/dotnet/dotnet.exe"`,
+  run from a folder on `/mnt/c`. `global.json` (repo root) pins .NET 10, since
+  that PC also has .NET 11; `dotnet` finds it from the folder it's run in.
+- The Windows clone for this branch is
+  `C:\Users\carlo\source\repos\ftx1-remote-linux`, apart from the OneDrive
+  clone on `main`. To bring local commits over without GitHub, from WSL:
+  `git push /mnt/c/Users/carlo/source/repos/ftx1-remote-linux/.git
+  linux-port:refs/heads/from-wsl`, then there, with Windows' git,
+  `git merge --ff-only from-wsl`. Don't use WSL's git inside it (line endings).
 - WSL can't stand in for real Linux on USB serial (needs `usbipd-win`), audio
   devices or keying timing, nor for arm64. Test those on the Pi or the laptop.

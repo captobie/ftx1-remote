@@ -5002,6 +5002,9 @@ beside Mute on TX and covers every waterfall, the main scope included. The
   shared `VFODisplayBox`, PTT — no power slider since 2026-10-11, the MENU grid's RF POWER covers it; the band picker moved into MAIN's frequency popover the same day) plus the shared
   `MenuPageView` grid, whose FM page opens `DeepSettingsView` on both
   routes (see Architecture).
+- `Apps/FTX1Remote.Core/` — .NET code shared by the Windows app and the coming
+  Linux/Raspberry Pi hub: no Windows APIs or UI. `Models/*.cs` files missing
+  from the Windows app's folder are here. See `docs/linux-port.md`.
 - `Apps/Windows/` — Windows app (C# + WinUI 3, Remote direct to the
   Pi, or Local via a spawned `rigctld.exe`). `FTX1RemoteWindows/` has a
   build-verified v1 skeleton (core rig control only; Local mode added
