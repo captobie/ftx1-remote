@@ -112,8 +112,10 @@ That Pi also runs `rtl-tcp` and the Docker containers `dxcluster` and
 - After moving all the models and the strings (2026-12-28): 799 of 799 on WSL,
   Windows and the Pi; the Windows app builds, and all four translations load
   from a Release publish.
-- **Not tested**: running the Windows app since `7e0c474`; the neural CW
-  decoder on Linux; audio devices, serial ports, real CW keying timing, or
+- The user ran that Windows build (Debug, 2026-12-28), in English and with the
+  German strings: working as expected.
+- **Not tested**: CW Key on Windows since `7e0c474`; the neural CW decoder on
+  Linux; audio devices, serial ports, real CW keying timing, or
   the radio.
 
 `7e0c474` changed code the Windows app uses (`NativeDlls.cs`,
