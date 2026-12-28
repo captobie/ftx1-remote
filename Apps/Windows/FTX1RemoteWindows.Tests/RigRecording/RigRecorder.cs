@@ -140,6 +140,13 @@ public class RigRecorder
             _ = KeepTransmitAudioAsync(hub, hubLock, () => pttHeld, stop.Token);
             foreach (var step in scenario.Steps)
             {
+                if (rigctld.Rig.IsScanning)
+                {
+                    // Right after one of the short polls (every 250 ms), so
+                    // the next can't land before the command.
+                    mark = rigctld.Count;
+                    await UntilAsync(() => rigctld.Count > mark && rigctld.Quiet > TimeSpan.FromMilliseconds(40), TimeSpan.FromSeconds(10), "a scan poll");
+                }
                 mark = rigctld.Count;
                 var sent = Stopwatch.StartNew();
                 if (step == "@close window")
