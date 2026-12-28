@@ -196,7 +196,10 @@ That Pi also runs `rtl-tcp` and the Docker containers `dxcluster` and
   refresh (278 channels), and an iPad/iPhone on the hub (band and mode changes,
   audio). Nothing was keyed.
 - After the remaining portable services (2026-12-28): 802 of 802 on WSL, Windows
-  and the Pi; the Windows app builds and publishes, not yet run since.
+  and the Pi; the Windows app builds and publishes. The user ran it on
+  the radio (Remote mode): KiwiSDR with rig follow both ways, FT8 decoding live on
+  14.074, and the FreeDV window opening (no FreeDV signal). RTL-SDR, DX cluster,
+  WPSD, Wavelog logging and profiles not tried.
 - **Not tested**: transmitting (PTT, hub transmit audio, the CW keyer, APRS,
   RTTY/PSK) since the code moved to Core; CW Key on Windows since `7e0c474`; the neural CW decoder on
   Linux; audio devices, serial ports, real CW keying timing, or
