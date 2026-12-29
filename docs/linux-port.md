@@ -16,8 +16,8 @@ session can pick up the work. Update this file as phases finish.
 |---|---|---|
 | 0 | Prove the Windows app's non-UI code runs on Linux x64 and arm64 | done, `7e0c474` |
 | 1 | Shared `FTX1Remote.Core` project + a UI-free `RigSession`; audio, serial, passwords and UI timers behind interfaces; move to .NET 10 | done 2026-12-29, apart from the neural CW decoder's check on the Pi |
-| 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | steps 1 to 4 done; step 5, the package, built but not installed |
-| 3 | Linux desktop v1 (Avalonia 12) | |
+| 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | steps 1 to 4 done; step 5, the package, installed on `raspberrypi` 2026-12-29, its tests under way |
+| 3 | Linux desktop v1 (Avalonia 12) | design written, waiting for approval |
 | 4 | Rig-control parity | |
 | 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | |
 | 6 | SDR | |
@@ -331,13 +331,96 @@ before the hub runs; until then the install says so and still succeeds.
      APRS decoding, memory level at ~113 MB, 29–31 °C, no throttling. Open files
      went up by 6 after one failed request to the hotspot at 05:13, then stayed flat.
 5. Service and `.deb`: install, reboot, stop while keyed, update, remove.
-   **Started 2026-12-29: the package is built, not installed.** Install, update,
+   **Installed on `raspberrypi` 2026-12-29 by the user (0.1.0).** All four services
+   came up at once under their sandbox, with no restarts; radio, both audio channels
+   at full rate, APRS decoding, the hotspot, and silence through the transmit audio
+   path all checked. **Still to do**: PTT from the iPad, stopping while keyed,
+   replugging USB, a reboot, the update to 0.1.1, remove and reinstall. Install, update,
    an update after the operator turned it off, remove, install again and purge were
-   tried with the PC version in a throwaway system folder. The services' sandbox,
-   the udev rule and the radio are still to be tried on `raspberrypi`.
+   tried with the PC version in a throwaway system folder.
 
 **Decided by the user**: Enable Transmit off after every start; `Allow` is the home
 network and Tailscale unless set otherwise; APRS decoding is included.
+
+## Phase 3 design: Linux desktop v1 (proposed 2026-12-29, not yet approved)
+
+**What it is.** `Apps/FTX1Remote.Desktop/`, program `ftx1-remote`: a window for
+everyday operating on a Linux PC, laptop or Pi 4 (x64 and arm64), in C# with
+Avalonia 12 (MIT) on Core. `RigSession` runs on the window's thread, as in the
+Windows app; the window draws from its `Changed` event and calls its methods. No rig
+logic goes in the window: if something is missing, it goes in Core.
+
+**How it reaches the radio: directly, like the Windows app** (rigctld on 4532,
+receive audio on 8532, transmit audio on 8533), not through `ftx1-hub`.
+- Through the hub it would get 8 kHz audio and only what the iPad protocol carries,
+  and Core has no client for it. Direct, all of Core works unchanged, and phases 4 to
+  6 need both full-rate audio and the whole CAT link.
+- It can run beside the hub: rigctld takes several clients, and each program sees the
+  other's changes by polling. Enable Transmit is each program's own.
+
+**Needed on `raspberrypi`**, whose ports now answer only the Pi itself. It has no
+monitor (its desktop is a virtual screen), so the app will mostly run elsewhere:
+- An opt-in setting in the `ftx1-hub` package that opens 4532, 8532 and 8533 to
+  Tailscale devices only (the services listen everywhere, systemd drops every other
+  address). It also gives the Windows and Mac apps' Remote mode this radio. The
+  price: rigctld has no password and no transmit gate, so any device on the tailnet
+  could key the radio, as with `ftx1pi`.
+- `ftx1-audiostream.py` serving several clients. It serves one now, so an iPad on
+  the hub and the desktop app would lock each other out of the audio.
+
+**In v1**
+- Connect/Disconnect, host, the reason when it fails, reconnecting by itself.
+- MAIN and SUB boxes: frequency (type it, or wheel over a digit), mode, band, V/M,
+  memory channel, TX/RX tags, HI-SWR, squelch type, split, TX side, swap, audio swap.
+- S-meters for both; PO, SWR, ALC and the rest while transmitting. RF power.
+- Receive audio, Main and Sub: volume, squelch, mute, output device.
+- Enable Transmit (off at every start), the license guardrail, and hold-to-talk PTT
+  **with the computer's microphone**. The Windows app only keys, for the radio's own
+  microphone. With audio flowing, the Pi's watchdog unkeys if the link drops while
+  PTT is held; a bare key has no such protection.
+- Settings: connection, audio devices, callsign/grid/license, polling.
+- English, Spanish, German, Italian and French from Core's strings; dark and light.
+
+**Not in v1**: phase 4: MENU grid, filters, Deep Settings, memory list and scan,
+TUNE, clarifier, profiles, waterfall, themes, WPSD, Local mode (own rigctld). Phases
+5 and 6 as in the roadmap. No hub of its own: `ftx1-hub` does that.
+
+**Parts**
+- Views are written new: WinUI's XAML and controls don't carry over. Each follows its
+  Windows counterpart's layout and wording.
+- To Core: `ChannelPlayer` and the mixing half of `AudioPlayback`, behind an output
+  interface (Windows keeps WASAPI), and what can be shared of the window's display
+  rules (TX/RX tags, mode tags, status texts), so the two apps can't drift apart.
+- Audio on Linux: ALSA's `libasound` called directly, on the `default` device, which
+  PipeWire and PulseAudio provide on a desktop. Nothing extra to ship.
+- Settings in `~/.config/ftx1-remote/settings.json`, its own small class: the Windows
+  app's `AppSettings` has 120 members, most for later phases.
+
+**Drawing cost, measured** with a throwaway 1200 x 800 window on `raspberrypi`, off
+screen and without its graphics chip, so probably the worst case: 70% of one of its
+four cores with a waterfall at 21 rows/s, 23% for meters and digits twice a second
+(start-up work included), 3% idle, about 110 MB. Fine for v1; phase 4's waterfall
+should be measured again on a real screen first. A PC or laptop won't notice.
+
+**Tests**: Avalonia's headless mode runs the real window in the test suite, on WSL and
+the Pi, against `FakeRig`: click, check what the rig was sent and what is shown, save
+pictures to look at. WSL can show the window (WSLg); its sound is no substitute for
+real Linux.
+
+**Steps**, each its own commits, with all tests, before the next:
+1. The project, an empty window, settings, connect/disconnect and the connection
+   states; headless tests.
+2. VFO boxes, tuning, modes, band, memory, split, swap; meters; power. Receive only.
+   The user runs it on the radio.
+3. The Pi side: several audio clients, the opt-in ports; package 0.2.0.
+4. Receive audio: Core's shared player, ALSA, controls. The Windows app is rebuilt
+   and its audio tried again, since its player moves.
+5. Transmit: gate, PTT, microphone, unkeying on close, crash and lost link. Dummy
+   load first.
+6. Settings window, languages, layout on small screens, a basic `.deb` for x64 and
+   arm64.
+
+Phase 2's step 5 tests (see above) come before step 3, which changes that package.
 
 ## What we know about the code
 
