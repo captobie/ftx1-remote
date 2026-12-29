@@ -3,8 +3,6 @@
   <!--
     ftx1-hub, the headless hub for a Raspberry Pi (docs/linux-port.md). Only
     the program around Core's HubRunner: settings file, log and stopping.
-    .NET 10, since it listens on the network and .NET 8 is out of support;
-    Core stays net8.0 for the Windows app.
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>

@@ -7,12 +7,10 @@
     `dotnet test` — keep those files free of WinUI types.
   -->
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>false</IsPackable>
-    <!-- Lets the tests run where only a newer .NET is installed (Linux). -->
-    <RollForward>Major</RollForward>
     <RootNamespace>FTX1RemoteWindows.Tests</RootNamespace>
     <!-- RadeModem.cs hands buffers to ftx1rade.dll in place. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>

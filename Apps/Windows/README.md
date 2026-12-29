@@ -18,9 +18,9 @@ Windows PC the same day** (`dotnet run`, .NET 10 SDK) and reported working
 as expected. The individual items of the checklist under "Local mode"
 haven't been reported one by one yet.
 
-Building needs the .NET 8 SDK or newer — that PC only had the .NET 5 SDK
-at first, which fails with `NETSDK1045` ("does not support targeting .NET
-8.0"); `winget install Microsoft.DotNet.SDK.10` fixed it. It also keeps the
+Building needs the .NET 10 SDK (`winget install Microsoft.DotNet.SDK.10`);
+an older one fails with `NETSDK1045`. The app targeted .NET 8 until 2026-12-29.
+A release carries its own .NET, so users install nothing. It also keeps the
 repo under OneDrive, which can lock `bin\`/`obj\` files mid-build — pause
 syncing or clone outside OneDrive if a build hits "file in use".
 
@@ -2155,7 +2155,7 @@ already using, Local or Remote.
   the rig's "RI" P3) and `txwEnabled`.
 - **Inbound frames** are logged ("hub: client N sent (ignored, read-only
   hub)") and dropped.
-- **Tests**: `Apps/Windows/FTX1RemoteWindows.Tests` (xUnit, net8.0,
+- **Tests**: `Apps/Windows/FTX1RemoteWindows.Tests` (xUnit, net10.0,
   compiles `WireModels.cs`, `HubAddressFilter.cs` and the models they need
   as linked files; run with `dotnet test` from that folder, the .NET 10
   SDK by full path on the test PC). Every Swift fixture decodes and
@@ -2951,7 +2951,7 @@ Apps/Windows/Tools/
 Apps/Windows/FTX1RemoteWindows.Tests/
   HubWireTests.cs              hub wire fixtures + address filter (xUnit; links the app's wire files)
 Apps/Windows/FTX1RemoteWindows/
-  FTX1RemoteWindows.csproj   unpackaged WinUI 3, net8.0-windows10.0.19041.0
+  FTX1RemoteWindows.csproj   unpackaged WinUI 3, net10.0-windows10.0.19041.0
   app.manifest               DPI-awareness manifest (unpackaged apps need this)
   App.xaml(.cs)               standard WinUI 3 application entry point
   MainWindow.xaml(.cs)        main window: draws from Core's RigSession (connection, poll loop, commands); audio

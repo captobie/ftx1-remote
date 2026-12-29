@@ -15,8 +15,8 @@ session can pick up the work. Update this file as phases finish.
 | Phase | What | Status |
 |---|---|---|
 | 0 | Prove the Windows app's non-UI code runs on Linux x64 and arm64 | done, `7e0c474` |
-| 1 | Shared `FTX1Remote.Core` project + a UI-free `RigSession`; audio, serial, passwords and UI timers behind interfaces; move to .NET 10 | started 2026-12-28 |
-| 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | design approved 2026-12-28, steps 1 and 2 done |
+| 1 | Shared `FTX1Remote.Core` project + a UI-free `RigSession`; audio, serial, passwords and UI timers behind interfaces; move to .NET 10 | done 2026-12-29, apart from the neural CW decoder's check on the Pi |
+| 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | steps 1 to 4 done; step 5, the package, built but not installed |
 | 3 | Linux desktop v1 (Avalonia 12) | |
 | 4 | Rig-control parity | |
 | 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | |
@@ -25,8 +25,7 @@ session can pick up the work. Update this file as phases finish.
 
 ### Phase 1 progress
 
-Approved by the user 2026-12-28. `Apps/FTX1Remote.Core/` (net8.0 until the
-.NET 10 move) is referenced by the Windows app and its test project. Moved
+Approved by the user 2026-12-28. `Apps/FTX1Remote.Core/` is referenced by the Windows app and its test project. Moved
 files keep the `FTX1RemoteWindows.*` namespaces, so nothing else changes; the
 test project drops its `<Compile Include>` link for each one.
 
@@ -193,10 +192,8 @@ FreeDV, SDR, CW Key, Wavelog, Local mode with a bundled rigctld (phase 7).
 - `HubRunner` (Core): owns the `SingleThreadContext`, `RigSession`, `HubHost`,
   the audio source, and connecting. In Core so the tests can run it.
 - `Apps/FTX1Remote.Hub/`: the program. Reads the settings file, sends the log to
-  standard output (the journal), handles systemd's stop. **It targets .NET 10**,
-  which can use Core as it is (net8.0): .NET 8's support ended in November 2026,
-  and this program listens on the network. The Windows app's own move stays a
-  separate job.
+  standard output (the journal), handles systemd's stop. It targets .NET 10, as
+  everything else does since 2026-12-29 (.NET 8's support ended in November 2026).
 - Moved to Core from the Windows app: `RemoteAudioStreamClient` (with
   `IAudioSource`), `WpsdCallsignMonitor` (its intervals passed in), and the
   feeding of the APRS decoders.
@@ -445,6 +442,14 @@ That Pi also runs `rtl-tcp` and the Docker containers `dxcluster` and
   recordings from the Windows app, `HubRunner` and the `ftx1-hub` program (WSL). An
   earlier run found the stop breaking off when a client dropped at the same
   moment (two audio stops at once); fixed, with a test.
+- After the move to .NET 10 (2026-12-29; Core, the Windows app and the tests): 895
+  of 895 on WSL and Windows, 17 of 17 recordings from the Windows app, `HubRunner`
+  and `ftx1-hub`. Also checked on Windows: a published copy starts and closes, the
+  HRD log reader on a made-up log (`Microsoft.Data.Sqlite` went to 10.0.16), and
+  the neural CW decoder on synthesized CW. Not yet: the Pi's suite, and the app
+  run by the user on the radio.
+  - A published app carries the .NET patch its SDK came with: 10.0.12 from the
+    PC's SDK 10.0.401, when 10.0.16 was current. Update the SDK before a release.
 - **Not tested**: transmitting APRS, RTTY/PSK and FreeDV since the code moved to Core.
   On Linux: the neural CW decoder, audio devices, serial ports, real CW keying
   timing, and the radio.

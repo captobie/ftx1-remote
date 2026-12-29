@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
     <RootNamespace>FTX1RemoteWindows</RootNamespace>
     <!-- Matches the Mac app's version; Settings → About shows it and the
@@ -104,7 +104,7 @@
       Reads HRD Logbook's SQLite log (read-only) for worked-before in the CW
       window — Services/HrdLogbook.cs. MIT-licensed.
     -->
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.11" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.4.0" />
     <!--
       Audio output (WASAPI) for the Pi's :8532 stream. NAudio.Wasapi rather

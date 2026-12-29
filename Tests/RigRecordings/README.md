@@ -22,7 +22,7 @@ and FreeDV senders.
 On Windows, with FTX1 Remote closed and a Debug build of it, about a minute
 (ten app windows open and close by themselves):
 
-    $env:FTX1_RECORD_APP = "<repo>\Apps\Windows\FTX1RemoteWindows\bin\Debug\net8.0-windows10.0.19041.0\win-x64\FTX1RemoteWindows.exe"
+    $env:FTX1_RECORD_APP = "<repo>\Apps\Windows\FTX1RemoteWindows\bin\Debug\net10.0-windows10.0.19041.0\win-x64\FTX1RemoteWindows.exe"
     $env:FTX1_RECORD_CHECK = "1"   # compare; leave out to record again
     dotnet test --filter RigRecorder
 
