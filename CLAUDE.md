@@ -5012,6 +5012,9 @@ beside Mute on TX and covers every waterfall, the main scope included. The
   Pi (.NET 10): settings file, log and stopping around Core's `HubRunner`.
   `package/` + `Scripts/build-hub-deb.sh` make its `.deb`, with rigctld and the
   audio scripts from `Pi/`. Not installed anywhere yet.
+- `Apps/FTX1Remote.Desktop/` — `ftx1-remote`, the Linux desktop app (Avalonia 12,
+  .NET 10), on Core's `RigSession`/`RigConnection`; started 2026-12-29, only
+  connects so far. Tests: `Apps/FTX1Remote.Desktop.Tests/`.
 - `Apps/Windows/` — Windows app (C# + WinUI 3, Remote direct to the
   Pi, or Local via a spawned `rigctld.exe`). `FTX1RemoteWindows/` has a
   build-verified v1 skeleton (core rig control only; Local mode added

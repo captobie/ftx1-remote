@@ -21,6 +21,10 @@ public partial class LocalizationTests
     private static string CoreDirectory() =>
         Path.GetFullPath(Path.Combine(AppDirectory(), "..", "..", "FTX1Remote.Core"));
 
+    /// The Linux desktop app.
+    private static string DesktopDirectory() =>
+        Path.GetFullPath(Path.Combine(AppDirectory(), "..", "..", "FTX1Remote.Desktop"));
+
     private static Dictionary<string, string> Read(string language) =>
         XDocument.Load(Path.Combine(CoreDirectory(), "Localization", $"Strings{language}.resx"))
             .Root!.Elements("data")
@@ -53,9 +57,9 @@ public partial class LocalizationTests
     {
         var keys = Read("").Keys.ToHashSet();
         var missing = new List<string>();
-        foreach (var file in new[] { AppDirectory(), CoreDirectory() }
+        foreach (var file in new[] { AppDirectory(), CoreDirectory(), DesktopDirectory() }
                      .SelectMany(d => Directory.EnumerateFiles(d, "*.*", SearchOption.AllDirectories))
-                     .Where(f => (f.EndsWith(".cs") || f.EndsWith(".xaml"))
+                     .Where(f => (f.EndsWith(".cs") || f.EndsWith(".xaml") || f.EndsWith(".axaml"))
                          && !f.Contains($"{Path.DirectorySeparatorChar}Localization{Path.DirectorySeparatorChar}")
                          && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                          && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")))

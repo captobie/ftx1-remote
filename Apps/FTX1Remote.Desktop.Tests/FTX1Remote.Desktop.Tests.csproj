@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Linux desktop app's real windows, drawn off screen by Avalonia's
+    headless mode, against the fake radio. Core's own tests are in
+    Apps/Windows/FTX1RemoteWindows.Tests.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FTX1Remote.Desktop\FTX1Remote.Desktop.csproj" />
+    <Compile Include="..\Windows\FTX1RemoteWindows.Tests\RigRecording\FakeRig.cs" Link="Linked\FakeRig.cs" />
+    <Compile Include="..\Windows\FTX1RemoteWindows.Tests\RigRecording\FakeRigctld.cs" Link="Linked\FakeRigctld.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Headless" Version="12.2.2" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.0" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,10 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="FTX1Remote.Desktop.App"
+             Name="FTX1 Remote"
+             RequestedThemeVariant="Default">
+  <!-- Default = the desktop's own dark or light. -->
+  <Application.Styles>
+    <FluentTheme />
+  </Application.Styles>
+</Application>

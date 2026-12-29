@@ -17,7 +17,7 @@ session can pick up the work. Update this file as phases finish.
 | 0 | Prove the Windows app's non-UI code runs on Linux x64 and arm64 | done, `7e0c474` |
 | 1 | Shared `FTX1Remote.Core` project + a UI-free `RigSession`; audio, serial, passwords and UI timers behind interfaces; move to .NET 10 | done 2026-12-29, apart from the neural CW decoder's check on the Pi |
 | 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | steps 1 to 4 done; step 5, the package, installed on `raspberrypi` 2026-12-29, its tests under way |
-| 3 | Linux desktop v1 (Avalonia 12) | design written, waiting for approval |
+| 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; step 1 done |
 | 4 | Rig-control parity | |
 | 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | |
 | 6 | SDR | |
@@ -342,7 +342,7 @@ before the hub runs; until then the install says so and still succeeds.
 **Decided by the user**: Enable Transmit off after every start; `Allow` is the home
 network and Tailscale unless set otherwise; APRS decoding is included.
 
-## Phase 3 design: Linux desktop v1 (proposed 2026-12-29, not yet approved)
+## Phase 3 design: Linux desktop v1 (approved by the user 2026-12-29)
 
 **What it is.** `Apps/FTX1Remote.Desktop/`, program `ftx1-remote`: a window for
 everyday operating on a Linux PC, laptop or Pi 4 (x64 and arm64), in C# with
@@ -410,6 +410,21 @@ real Linux.
 **Steps**, each its own commits, with all tests, before the next:
 1. The project, an empty window, settings, connect/disconnect and the connection
    states; headless tests.
+   **Done 2026-12-29.** `RigConnection` (Core) connects a `RigSession`, keeps trying,
+   and says where the fault is, as the Mac does: name not found, computer not
+   reachable, rigctld refused, another radio's rigctld, radio silent, link lost.
+   `Apps/FTX1Remote.Desktop/` is the window around it; SIGTERM closes it the ordinary
+   way. Read from the live radio through an SSH tunnel (24 polls in 15 s); the
+   window itself has run in WSL, not yet with the radio or on a real Linux desktop.
+   - `Apps/FTX1Remote.Desktop.Tests/`: `dotnet test` there; `FTX1_UI_PICTURES=<folder>`
+     saves pictures of the window. 9 pass on WSL and on the Pi.
+   - Changed for every program, found by these tests: a radio switched off during a
+     poll left each remaining read to its own timeout. Now three unanswered commands
+     in a row are checked with "FA", and the poll ends (`RigSession.RigSilent`,
+     noticed in ~4 s). The recordings still match. The Windows app and the hub don't
+     show it yet, and the installed hub 0.1.0 doesn't have it.
+   - To run it here: `DOTNET_ROOT=~/.dotnet
+     Apps/FTX1Remote.Desktop/bin/Debug/net10.0/ftx1-remote`.
 2. VFO boxes, tuning, modes, band, memory, split, swap; meters; power. Receive only.
    The user runs it on the radio.
 3. The Pi side: several audio clients, the opt-in ports; package 0.2.0.
