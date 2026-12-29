@@ -202,7 +202,7 @@ public sealed class VfoMemoryModeWireConverter : JsonConverter<VfoMemoryModeWire
 }
 
 /// What the hub's state needs from outside Models/RigState: values that
-/// live on MainWindow (the slow tier's FR/ST/FT reads, the APRS indicator),
+/// live elsewhere (the session's FR/ST/FT reads, the APRS indicator),
 /// the Enable Transmit switch and the swap tracker.
 public sealed record HubStateExtras(
     bool TransmitEnabled,

@@ -280,7 +280,7 @@ public sealed class CwSender
             if (_slotCheckedAsText != slot)
             {
                 SetActivity(Loc.F("cwSender.checkingKeyerMemoryX", slot));
-                await EnsureTextMemoryAsync(client, slot);
+                await client.EnsureTextMemoryAsync(slot);
                 _slotCheckedAsText = slot;
                 token.ThrowIfCancellationRequested();
             }
@@ -316,19 +316,6 @@ public sealed class CwSender
         }
         item.State = CwSendState.Sent;
         Changed?.Invoke();
-    }
-
-    /// The slot must be a TEXT memory (CW SETTING → KEYER → CW MEMORY 1-5,
-    /// "EX" 02 02 06-10: 0 TEXT, 1 MESSAGE); a MESSAGE slot would play
-    /// recorded audio instead — HubService.ensureCWTextMemory.
-    internal static async Task EnsureTextMemoryAsync(RigctldClient client, int slot)
-    {
-        var value = await client.GetMenuItemAsync(2, 2, 5 + slot);
-        if (value != "0")
-        {
-            AppLog.Write($"cw-sender: CW MEMORY {slot} was {value ?? "unreadable"}; setting it to TEXT");
-            await client.SetMenuItemAsync(2, 2, 5 + slot, "0");
-        }
     }
 
     /// Waits while something blocks sending, showing it in the pane.

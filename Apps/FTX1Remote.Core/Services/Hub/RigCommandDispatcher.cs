@@ -3,83 +3,19 @@ using FTX1RemoteWindows.Models;
 
 namespace FTX1RemoteWindows.Services.Hub;
 
-/// What the dispatcher drives: MainWindow (MainWindow.Hub.cs), through the
-/// same methods its own controls use, plus the MENU grid's and the Filter
-/// rows' public setters. Everything here runs on the UI thread.
-public interface IHubRigHost
-{
-    RigctldClient? Client { get; }
-    bool TransmitEnabled { get; }
-    /// The transmitting side's frequency and mode (SUB's with TX:SUB or
-    /// split), which every transmit gate checks.
-    TransmitSignal Transmitter { get; }
-    /// Settings → License's privileges, or null when off.
-    PrivilegeProfile? Privileges { get; }
-    bool MemoryScanActive { get; }
-    bool MemoryScanSub { get; }
-    RigMenuControls Menu { get; }
-    RigFilterControls Filter { get; }
-
-    Task StopMemoryScanAsync(HubScanStop stop);
-    Task SetMainFrequencyAsync(long hz);
-    Task SetSubFrequencyAsync(long hz);
-    Task SwapVfoAsync();
-    Task SetMainModeAsync(RigMode mode);
-    Task SetMainModeC4fmAsync();
-    Task SetSubModeAsync(RigMode? mode, bool c4fm);
-    Task SetBandAsync(Band band);
-    /// Keys the rig for a hub client (the window PTT button's "T 1") and
-    /// marks it keyed through the hub, so that client's TX frames are sent
-    /// on. Gate and scan stop already done.
-    Task KeyFromHubAsync(int clientId);
-    /// Unkeys (never gated) and ends the hub's TX audio; the reason is
-    /// logged ("holder release", "holder disconnect", the watchdog's).
-    Task UnkeyFromHubAsync(string reason);
-    /// One TX audio frame's payload from the PTT holder.
-    void TxAudioFromHub(int clientId, byte[] pcm);
-    /// The client the rig is keyed for through the hub, or null.
-    int? HubKeyedBy { get; }
-    Task SetPowerLevelAsync(double level);
-    Task SetTxSideAsync(bool sub);
-    /// Refused while transmitting or scanning, as on the window's button.
-    Task SetSplitAsync(bool on);
-    Task SetVfoMemoryModeAsync(bool memory);
-    /// Refused in split and single-receive display, as on the window's menu.
-    Task SetSubVfoMemoryModeAsync(bool memory);
-    Task SetMemoryChannelAsync(bool sub, int channel);
-    Task StepMemoryChannelAsync(bool sub, bool up);
-    Task RecallMemoryChannelAsync(int channel, bool sub);
-    Task StartMemoryScanAsync(bool sub, bool up);
-    Task StopMemoryScanFromButtonAsync();
-    Task SetTransmitEnabledAsync(bool enabled);
-    void SetAudioChannelsSwapped(bool swapped);
-    /// Starts the memory list re-read; says what happened, for the log.
-    string RefreshMemoryList();
-    /// Why a hub client's keyer play mustn't start now (something else is
-    /// transmitting — HubKeyerPolicy.PlayRefusal), or null.
-    string? KeyerPlayRefusal();
-    /// A hub client's "KY0n" (n ≠ 0) went out.
-    void KeyerPlayed();
-    /// A hub client's "KY00" went out.
-    void KeyerStopped();
-    /// "KY00" the hub sends on its own, confirmed by reading the rig's TX
-    /// state and retried (HubKeyerStop).
-    Task StopHubKeyerConfirmedAsync(string reason);
-}
-
 /// Runs the iPad's commands (Apps/Windows/README.md, "Desktop hub for the
 /// iPad", phase 2): one FIFO for every client, as the Mac's
 /// RigWebSocketServer orders everything through one stream, each command
-/// run to completion on the UI thread before the next. Each goes through
-/// the code the Windows window uses for the same action, so the window
-/// shows what the iPad changed and the two can't drift apart; where this
-/// app has no such control, the Mac's HubService/CommandQueue behaviour.
+/// run to completion on the session's thread before the next. Each goes
+/// through the RigSession method a window's own control uses, so the window
+/// shows what the iPad changed and the two can't drift apart; where there is
+/// no such control, the Mac's HubService/CommandQueue behaviour.
 ///
 /// Before a command runs: the transmit gate and value checks
 /// (HubCommandPolicy.RefusalReason), then the memory-scan stop-before rule
-/// (HubCommandPolicy.MemoryScanStop, through MainWindow's own scan stop).
+/// (HubCommandPolicy.MemoryScanStop, through the session's own scan stop).
 /// Refused and unmapped commands are logged ("hub: …") and dropped.
-public sealed class RigCommandDispatcher(IHubRigHost host)
+public sealed class RigCommandDispatcher(RigSession session, HubHost host)
 {
     /// Deep enough for a burst of slider releases; a client that floods
     /// past it has its commands dropped (logged) rather than the receive
@@ -130,7 +66,7 @@ public sealed class RigCommandDispatcher(IHubRigHost host)
             // Full of a flood from some client; unkey out of order rather
             // than not at all.
             AppLog.Write($"hub: command queue full — unkeying at once ({reason})");
-            _ = host.UnkeyFromHubAsync(reason);
+            _ = host.UnkeyAsync(reason);
         }
     }
 
@@ -143,11 +79,11 @@ public sealed class RigCommandDispatcher(IHubRigHost host)
         if (!_queue.Writer.TryWrite(new KeyerStopItem(clientId, reason)))
         {
             AppLog.Write($"hub: command queue full — stopping the keyer at once ({reason})");
-            _ = host.StopHubKeyerConfirmedAsync(reason);
+            _ = host.StopKeyerConfirmedAsync(reason);
         }
     }
 
-    /// The FIFO. Start once, on the UI thread: its awaits resume there.
+    /// The FIFO. Start once, on the session's thread: its awaits resume there.
     public async Task RunAsync()
     {
         await foreach (var item in _queue.Reader.ReadAllAsync())
@@ -160,13 +96,13 @@ public sealed class RigCommandDispatcher(IHubRigHost host)
                         await ExecuteAsync(c.ClientId, c.Command);
                         break;
                     case TxAudioItem a:
-                        host.TxAudioFromHub(a.ClientId, a.Pcm);
+                        host.TransmitAudio(a.ClientId, a.Pcm);
                         break;
                     case UnkeyItem u:
-                        await host.UnkeyFromHubAsync(u.Reason);
+                        await host.UnkeyAsync(u.Reason);
                         break;
                     case KeyerStopItem k:
-                        await host.StopHubKeyerConfirmedAsync(k.Reason);
+                        await host.StopKeyerConfirmedAsync(k.Reason);
                         break;
                 }
             }
@@ -186,11 +122,11 @@ public sealed class RigCommandDispatcher(IHubRigHost host)
         {
             case SetTransmitEnabled t:
                 Log($"Enable Transmit {(t.On ? "on" : "off")}");
-                await host.SetTransmitEnabledAsync(t.On);
+                await host.Options.SetTransmitEnabledAsync(t.On);
                 return;
             case SetAudioChannelsSwapped s:
                 Log("audio channel override");
-                host.SetAudioChannelsSwapped(s.On);
+                session.SwapTracker.SetManually(s.On, "manual toggle from a hub client");
                 return;
             case RefreshMemoryList:
                 // The Mem List window's Refresh; a read already running
@@ -200,7 +136,7 @@ public sealed class RigCommandDispatcher(IHubRigHost host)
                 return;
         }
 
-        if (HubCommandPolicy.RefusalReason(command, host.TransmitEnabled, host.Transmitter, host.Privileges) is { } reason)
+        if (HubCommandPolicy.RefusalReason(command, session.Options.TransmitEnabled(), session.Transmitter, session.Privileges) is { } reason)
         {
             Log($"refused: {reason}");
             return;
@@ -212,41 +148,42 @@ public sealed class RigCommandDispatcher(IHubRigHost host)
             Log($"refused: {busy}");
             return;
         }
-        if (host.Client is not { } client)
+        if (session.Client is not { } client)
         {
             Log("dropped: not connected to the rig");
             return;
         }
         AppLog.Write($"hub: client {clientId}: {command}");
-        if (host.MemoryScanActive && HubCommandPolicy.MemoryScanStop(command, host.MemoryScanSub) is { } stop)
+        if (session.State.MemoryScanActive && HubCommandPolicy.MemoryScanStop(command, session.State.MemoryScanSub) is { } stop)
         {
-            await host.StopMemoryScanAsync(stop);
+            await session.StopMemoryScanForAsync(client, null,
+                stop == HubScanStop.Keep ? ScanStopTxSide.Keep : ScanStopTxSide.Restore);
         }
 
-        var menu = host.Menu;
-        var filter = host.Filter;
+        var menu = session.Menu;
+        var filter = session.Filter;
         switch (command)
         {
             // VFOs, mode, band, power
-            case SetFrequency c: await host.SetMainFrequencyAsync(c.Hz); break;
-            case SetSecondaryFrequency c: await host.SetSubFrequencyAsync(c.Hz); break;
-            case SwapActiveVfo: await host.SwapVfoAsync(); break;
-            case SetMode { Mode: HubMode.C4fm }: await host.SetMainModeC4fmAsync(); break;
-            case SetMode c: await host.SetMainModeAsync(RigModeExtensions.FromRawValue(c.Mode)!.Value); break;
-            case SetSecondaryMode c: await host.SetSubModeAsync(RigModeExtensions.FromRawValue(c.Mode), c.Mode == HubMode.C4fm); break;
-            case SetBand c: await host.SetBandAsync(BandPlan.BandNamed(c.Band)!); break;
-            // Through the gate and scan stop above; keys like this window's
+            case SetFrequency c: await session.SetMainFrequencyAsync(c.Hz); break;
+            case SetSecondaryFrequency c: await session.SetSubFrequencyAsync(c.Hz); break;
+            case SwapActiveVfo: await session.SwapVfoAsync(); break;
+            case SetMode { Mode: HubMode.C4fm }: await session.SetMainModeC4fmAsync(); break;
+            case SetMode c: await session.SetMainModeAsync(RigModeExtensions.FromRawValue(c.Mode)!.Value); break;
+            case SetSecondaryMode c: await session.SetSubModeAsync(RigModeExtensions.FromRawValue(c.Mode), c.Mode == HubMode.C4fm); break;
+            case SetBand c: await session.SetBandAsync(BandPlan.BandNamed(c.Band)!); break;
+            // Through the gate and scan stop above; keys like a window's
             // PTT button.
-            case SetPtt { On: true }: await host.KeyFromHubAsync(clientId); break;
+            case SetPtt { On: true }: await host.KeyAsync(clientId); break;
             // Any client's release unkeys (the Mac forwards it too); only
             // the holder's clears the holder (HubServer).
             case SetPtt:
-                await host.UnkeyFromHubAsync(host.HubKeyedBy == clientId
+                await host.UnkeyAsync(host.KeyedBy == clientId
                     ? $"client {clientId}, holder release"
                     : $"release from client {clientId}");
                 break;
-            case SetPowerLevel c: await host.SetPowerLevelAsync(c.Value); break;
-            case SetTxSide c: await host.SetTxSideAsync(c.Side == FilterSide.Sub); break;
+            case SetPowerLevel c: await session.SetPowerLevelAsync(c.Value); break;
+            case SetTxSide c: await session.SetTxSideAsync(c.Side == FilterSide.Sub); break;
 
             // MENU grid, SSB page
             case SetDisplayLevel c: await menu.SetDisplayLevelAsync(c.Value); break;
@@ -275,7 +212,7 @@ public sealed class RigCommandDispatcher(IHubRigHost host)
             case SetTxw c: await menu.SetTxwAsync(c.On); break;
             // The window's SPLIT button (the Mac's RigCommand.setSplit). The
             // iPad doesn't send it yet.
-            case SetSplit c: await host.SetSplitAsync(c.On); break;
+            case SetSplit c: await session.SetSplitAsync(c.On); break;
 
             // MENU grid, CW page
             case SetMoniLevel c: await menu.SetMoniLevelAsync(c.Value); break;
@@ -338,20 +275,20 @@ public sealed class RigCommandDispatcher(IHubRigHost host)
                 break;
 
             // Memory channels and scan
-            case SetVfoMemoryMode c: await host.SetVfoMemoryModeAsync(c.On); break;
-            case SetSubVfoMemoryMode c: await host.SetSubVfoMemoryModeAsync(c.On); break;
-            case SetMemoryChannel c: await host.SetMemoryChannelAsync(sub: false, c.Value); break;
-            case SetSubMemoryChannel c: await host.SetMemoryChannelAsync(sub: true, c.Value); break;
-            case StepMemoryChannel c: await host.StepMemoryChannelAsync(sub: false, up: c.On); break;
-            case StepSubMemoryChannel c: await host.StepMemoryChannelAsync(sub: true, up: c.On); break;
-            case RecallMemoryChannel c: await host.RecallMemoryChannelAsync(c.Channel, c.Sub); break;
-            case SetMemoryScan { Direction: MemoryScanDirection.Off }: await host.StopMemoryScanFromButtonAsync(); break;
+            case SetVfoMemoryMode c: await session.SetVfoMemoryModeAsync(c.On); break;
+            case SetSubVfoMemoryMode c: await session.SetSubVfoMemoryModeAsync(c.On); break;
+            case SetMemoryChannel c: await session.SetMemoryChannelAsync(sub: false, c.Value); break;
+            case SetSubMemoryChannel c: await session.SetMemoryChannelAsync(sub: true, c.Value); break;
+            case StepMemoryChannel c: await session.StepMemoryChannelAsync(sub: false, up: c.On); break;
+            case StepSubMemoryChannel c: await session.StepMemoryChannelAsync(sub: true, up: c.On); break;
+            case RecallMemoryChannel c: await session.RecallMemoryChannelAsync(c.Channel, c.Sub); break;
+            case SetMemoryScan { Direction: MemoryScanDirection.Off }: await session.StopMemoryScanFromButtonAsync(); break;
             // Also the iPad's Skip: the same scan again resumes past a busy
             // channel (the Mac sends it the same way).
-            case SetMemoryScan c: await host.StartMemoryScanAsync(c.Side == FilterSide.Sub, c.Direction == MemoryScanDirection.Up); break;
+            case SetMemoryScan c: await session.StartMemoryScanAsync(c.Side == FilterSide.Sub, c.Direction == MemoryScanDirection.Up); break;
 
             default:
-                Log("ignored: no mapping on Windows");
+                Log("ignored: no mapping in this hub");
                 break;
         }
     }

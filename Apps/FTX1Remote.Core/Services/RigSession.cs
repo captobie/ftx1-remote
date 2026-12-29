@@ -18,7 +18,7 @@ public sealed class RigSessionOptions
     /// Enable Transmit, the lock. Off unless the program says otherwise.
     public Func<bool> TransmitEnabled { get; set; } = () => false;
     /// Something outside the session is transmitting through it (RTTY/PSK,
-    /// FreeDV, APRS, a hub client's PTT).
+    /// FreeDV, APRS). A hub client's PTT is counted without it.
     public Func<bool> SenderTransmits { get; set; } = () => false;
 }
 
@@ -129,7 +129,7 @@ public sealed partial class RigSession : IDisposable
         Menu.BeforeTransmitAsync = StopMemoryScanBeforeTransmitAsync;
         Menu.GateReason = TransmitBlockReason;
         Menu.PowerLevelSent += level => ShowSentPowerLevel(level);
-        Filter.IsTransmitting = () => PttHeld || Options.SenderTransmits();
+        Filter.IsTransmitting = () => PttHeld || SenderTransmits;
         Filter.ClarifierChanged += () =>
         {
             Notify(RigChange.Clarifier);

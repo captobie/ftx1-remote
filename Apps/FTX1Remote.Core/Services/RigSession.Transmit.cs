@@ -51,8 +51,16 @@ public sealed partial class RigSession
     /// follows. The text is the reason, for people.
     public event Action<TransmitStop, string>? StopSenders;
 
-    /// Stops a keyer memory a hub client played, confirming that it did.
+    /// Stops a keyer memory a hub client played, confirming that it did. Set by
+    /// HubHost, like the two below.
     public Func<string, Task> StopHubKeyerAsync { get; set; } = _ => Task.CompletedTask;
+    /// The rig is keyed for a hub client.
+    public Func<bool> HubTransmits { get; set; } = () => false;
+    /// A hub client is connected: its CW pane needs the keyer settings.
+    public Func<bool> HubWantsKeyerReads { get; set; } = () => false;
+
+    /// Something other than PTT and TUNE here is transmitting.
+    private bool SenderTransmits => Options.SenderTransmits() || HubTransmits();
 
     // The gate
 
@@ -288,7 +296,7 @@ public sealed partial class RigSession
     {
         // Keyed for a hub client counts too: its holder would otherwise
         // stay keyed with nobody left to unkey (the Pi's watchdog aside).
-        var senderKeyed = Options.SenderTransmits();
+        var senderKeyed = SenderTransmits;
         // The senders' own async unkey goes out ahead of the blocking one below.
         StopSenders?.Invoke(TransmitStop.Disconnecting, "disconnecting from the rig");
         // Unkeys (and restores the mode) itself.

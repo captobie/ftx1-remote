@@ -20,7 +20,8 @@ public sealed class MemoryListStore
         public DateTimeOffset Scanned { get; set; }
     }
 
-    private static readonly string FilePath = AppFolder.File("memory-channels.json");
+    public static readonly string DefaultFilePath = AppFolder.File("memory-channels.json");
+    private readonly string _filePath;
 
     /// A scan stops after this many blank channels in a row. Blank channels
     /// are cheap (one "MR" answered "?;" at once), but channels are
@@ -45,8 +46,9 @@ public sealed class MemoryListStore
 
     public bool IsScanning => _scanCts is not null;
 
-    public MemoryListStore()
+    public MemoryListStore(string? filePath = null)
     {
+        _filePath = filePath ?? DefaultFilePath;
         var snapshot = Load();
         Entries = snapshot?.Entries ?? [];
         LastScanned = snapshot?.Scanned;
@@ -143,14 +145,14 @@ public sealed class MemoryListStore
         }
     }
 
-    private static void Save(Snapshot snapshot)
+    private void Save(Snapshot snapshot)
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-            var temp = FilePath + ".tmp";
+            Directory.CreateDirectory(Path.GetDirectoryName(_filePath)!);
+            var temp = _filePath + ".tmp";
             File.WriteAllText(temp, JsonSerializer.Serialize(snapshot));
-            File.Move(temp, FilePath, overwrite: true);
+            File.Move(temp, _filePath, overwrite: true);
         }
         catch (Exception ex)
         {
@@ -158,18 +160,18 @@ public sealed class MemoryListStore
         }
     }
 
-    private static Snapshot? Load()
+    private Snapshot? Load()
     {
         try
         {
-            if (File.Exists(FilePath))
+            if (File.Exists(_filePath))
             {
-                return JsonSerializer.Deserialize<Snapshot>(File.ReadAllText(FilePath));
+                return JsonSerializer.Deserialize<Snapshot>(File.ReadAllText(_filePath));
             }
         }
         catch (Exception ex)
         {
-            AppLog.Write($"memory-list: can't read {FilePath}: {ex.Message}");
+            AppLog.Write($"memory-list: can't read {_filePath}: {ex.Message}");
         }
         return null;
     }

@@ -40,7 +40,7 @@ public sealed partial class RigSession
         {
             return Loc.S("digiLink.notConnected");
         }
-        if (PttHeld || State.Ptt || State.MoxEnabled == true || Options.SenderTransmits())
+        if (PttHeld || State.Ptt || State.MoxEnabled == true || SenderTransmits)
         {
             return Loc.S("digiLink.alreadyTransmitting");
         }

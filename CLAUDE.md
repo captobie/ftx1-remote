@@ -1814,9 +1814,10 @@ serves the Mac hub's WebSocket protocol on 8765 (`Services/Hub/`,
 Kestrel), so the iPad's "Desktop hub" route can show its state and,
 since phase 2, drive the rig: `RigCommandWire` parses all 72
 `RigCommand`s, `RigCommandDispatcher` runs them through one FIFO on the
-UI thread via the *same* methods the window's controls use (MainWindow
-through `IHubRigHost`, `RigMenuControls`/`RigFilterControls` setters in Core — put a
-new control's action there, not in its click handler), after
+UI thread via the *same* Core methods the window's controls use (`RigSession`,
+`RigMenuControls`/`RigFilterControls` setters — put a
+new control's action there, not in its click handler; the hub itself is Core's
+`HubHost`), after
 `HubCommandPolicy`'s transmit gate, value checks and memory-scan
 stop-before rule. Since phase 3 it relays MAIN/SUB receive audio
 (`HubAudioEncoder`: WDL sinc resampler to 8 kHz, tapped after the swap
@@ -5006,7 +5007,7 @@ beside Mute on TX and covers every waterfall, the main scope included. The
   Linux/Raspberry Pi hub: no Windows APIs or UI. The Windows app's
   `Models/*.cs`, its strings (`Localization/`) and `RigSession` (connection,
   poll loop, commands, PTT and the transmit gate; `MainWindow` draws from its `Changed`
-  event) are here. See `docs/linux-port.md`.
+  event) and the iPad's hub (`HubHost`) are here. See `docs/linux-port.md`.
 - `Apps/Windows/` — Windows app (C# + WinUI 3, Remote direct to the
   Pi, or Local via a spawned `rigctld.exe`). `FTX1RemoteWindows/` has a
   build-verified v1 skeleton (core rig control only; Local mode added

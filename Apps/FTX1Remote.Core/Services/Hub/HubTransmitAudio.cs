@@ -35,7 +35,7 @@ public enum TxWatchdogExpiry
 
 /// The hub's transmit audio state (Apps/Windows/README.md, "Desktop hub for
 /// the iPad", phase 5) — the Mac's HubService.handleTXAudio/endTXAudio and
-/// its silence watchdog, as a plain class driven by MainWindow on the UI
+/// its silence watchdog, as a plain class driven by HubHost on its
 /// thread with the time passed in, so it's unit-tested without timers.
 ///
 /// "Keyed" is the state this app sets when it keys the rig for a hub

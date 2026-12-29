@@ -941,6 +941,19 @@ public sealed class RigctldClient : IAsyncDisposable
         }
     }
 
+    /// Makes keyer memory <paramref name="slot"/> a TEXT memory (CW SETTING →
+    /// KEYER → CW MEMORY 1-5, "EX" 02 02 06-10: 0 TEXT, 1 MESSAGE); a MESSAGE
+    /// slot would play recorded audio instead — HubService.ensureCWTextMemory.
+    public async Task EnsureTextMemoryAsync(int slot)
+    {
+        var value = await GetMenuItemAsync(2, 2, 5 + slot);
+        if (value != "0")
+        {
+            AppLog.Write($"cw-sender: CW MEMORY {slot} was {value ?? "unreadable"}; setting it to TEXT");
+            await SetMenuItemAsync(2, 2, 5 + slot, "0");
+        }
+    }
+
     /// Writes CW TEXT keyer memory <paramref name="slot"/> (1-5) with "KM"
     /// and returns what the rig stored, without the "}" end marker it
     /// appends itself — RigctldClient.swift's writeKeyerMemory, whose doc

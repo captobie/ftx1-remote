@@ -26,5 +26,10 @@ On Windows, with FTX1 Remote closed and a Debug build of it, about a minute
     $env:FTX1_RECORD_CHECK = "1"   # compare; leave out to record again
     dotnet test --filter RigRecorder
 
+The same check on the hub with no window (Core's `RigSession` and `HubHost`), on
+any system; it only ever compares:
+
+    FTX1_RECORD_APP=headless dotnet test --filter RigRecorder
+
 Recording again is right only after a deliberate change to what the app
 sends; look through the diff.

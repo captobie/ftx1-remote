@@ -33,7 +33,7 @@ public sealed partial class MainWindow
             return Loc.S("profiles.connectFirst");
         }
         if (_pttHeld || _lastState.Ptt || _lastState.MoxEnabled == true || _tuning || _digiSender.IsTransmitting
-            || _aprsTransmitter.IsTransmitting || _freeDvSender.IsActive || _hubTx?.KeyedBy is not null)
+            || _aprsTransmitter.IsTransmitting || _freeDvSender.IsActive || _hub.IsKeyed)
         {
             return Loc.S("profiles.notWhileTransmitting");
         }

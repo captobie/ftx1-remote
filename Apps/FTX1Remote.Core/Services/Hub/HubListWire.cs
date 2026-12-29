@@ -153,7 +153,7 @@ public static class HubListWireMapper
 
 /// "Something changed, push it at most once per interval": the first change
 /// goes out at once, later ones within the interval are coalesced into one
-/// push when it ends. The caller polls <see cref="TakeDue"/> (MainWindow's
+/// push when it ends. The caller polls <see cref="TakeDue"/> (HubHost's
 /// 100 ms hub timer), so a trailing push is never lost. One thread only.
 public sealed class HubPushThrottle(TimeSpan interval)
 {

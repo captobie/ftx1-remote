@@ -45,9 +45,8 @@ test project drops its `<Compile Include>` link for each one.
 - **Also moved**: `RigctldClient`, `MemoryListStore`, and the hub's network code
   (`Services/Hub/`: server, wire types, command policy, keyer, audio, lists;
   plus `RemoteTxAudioClient`). Core therefore references ASP.NET Core.
-- **Still in the Windows app**: `RigCommandDispatcher` and its `IHubRigHost`,
-  which hand out the `MenuGrid` and `FilterPanel` controls: they move once
-  `RigSession` replaces those. `HubNetworkProbe` is Windows-only (firewall).
+- **Still in the Windows app** from the hub: only `HubNetworkProbe`, which is
+  Windows-only (firewall). The dispatcher moved in `RigSession`'s step 5.
 - **Also moved**: KiwiSDR, RTL-SDR and DX cluster; Wavelog, WPSD and profiles;
   FT8 and FreeDV, with the native-library loader (`NativeDlls`; each program
   still copies the libraries next to itself); and the CW Key logic, in its own
@@ -137,7 +136,12 @@ radio before the next:
 4. **Transmit**: PTT, the gate and lock, unkeying on a disconnect or outside the
    license privileges, TUNE, split and TX side. On its own, and checked into a
    dummy load before anything builds on it.
-   **Done 2026-12-28, not yet keyed on the radio**: `RigSession.Transmit.cs` and
+   **Done 2026-12-28, run into a dummy load by the user the same day** (over the
+   Pi, all OK: PTT, the lock, TUNE stopped by hand and after 20 s, split and
+   quick split, TX on SUB, the iPad's PTT and CW; log clean; not in
+   the log, so still to try: RTTY/PSK, FreeDV and APRS sending, closing the link
+   or the window during TUNE, the lock switched from the iPad while keyed):
+   `RigSession.Transmit.cs` and
    `.Tune.cs`, moved as they were. The app still matches the recordings, and
    `RigSessionTransmitTests` pin what those don't reach: the PTT button, TUNE,
    quick split, and each way a transmission is refused or ended (lock, leaving
@@ -148,9 +152,23 @@ radio before the next:
      session's. They key through it, tell it they're transmitting
      (`SenderTransmits`) and stop on its `StopSenders` event.
 5. `HubHost` and the dispatcher.
+   **Done 2026-12-28, not yet run on the radio**: `HubHost` (Core,
+   `Services/Hub/`) is what `MainWindow.Hub.cs` did: pushes, receive audio, a
+   client's PTT and audio, the watchdog, the keyer and every way of stopping
+   them. `IHubRigHost` is gone: `RigCommandDispatcher` calls the session.
+   - The program supplies `HubHostOptions`: how the lock is saved, where transmit
+     audio goes, the APRS tags. `HubHost` itself tells the session when a client
+     is transmitting, so a program can't forget to.
+   - **With no window it sends the radio the same as the Windows app**: the
+     recorder can run the hub alone (`FTX1_RECORD_APP=headless`, any system)
+     and compares it with the 17 recordings.
+   - `HubHostTests` drive it over a WebSocket: unkeying when a client drops, goes
+     silent, the lock goes on, the hub stops or the program closes.
 
-After step 5 phase 2 can start: the headless hub is a small program around
-`RigSession` and `HubHost`.
+Phase 2 can start: the headless hub is a small program around `RigSession` and
+`HubHost`. What it has to add: its settings, opening and reopening the rigctld
+connection (the Windows app does the first one from its Connect button), the
+Pi's audio stream, and a clean stop when systemd asks.
 
 ## What we know about the code
 
@@ -159,8 +177,8 @@ After step 5 phase 2 can start: the headless hub is a small program around
   compiling). About 27,800 lines are UI.
 - The Windows dependencies in the rest: `DispatcherQueue`, NAudio.Wasapi,
   advapi32 (Credential Manager), kernel32/winmm, WebView2.
-- **Main obstacle left**: `MainWindow` implements the hub's `IHubRigHost`
-  (step 5). The poll loop and the rig commands are in Core's `RigSession`.
+- The poll loop, the rig commands and the hub are in Core (`RigSession`,
+  `HubHost`), with no UI.
 - **The hub needs its own single command thread.** Classes such as
   `AprsTransmitter` assume one thread (the UI thread in the Windows app).
 - ONNX Runtime 1.30.0 has linux-x64 and linux-arm64 builds, no 32-bit ARM.

@@ -296,7 +296,7 @@ public sealed partial class RigSession
             // Also while a hub client is connected: the iPad's CW pane
             // blocks on BK-IN and times its chunks by the keyer speed, both
             // from the pushed state.
-            if (Options.KeyerReadsWanted())
+            if (Options.KeyerReadsWanted() || HubWantsKeyerReads())
             {
                 await Menu.RefreshKeyerAsync(client);
             }

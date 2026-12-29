@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Globalization;
 using System.Net;
 using System.Net.WebSockets;
 using System.Text;
@@ -18,6 +17,8 @@ namespace FTX1RemoteWindows.Tests.RigRecording;
 /// With FTX1_RECORD_CHECK=1 it compares with the saved recordings instead of
 /// writing them. Never talks to a real radio: each copy is given a
 /// loopback address of its own. FTX1_RECORD_ONLY=<text> picks scenarios.
+/// FTX1_RECORD_APP=headless instead checks that the hub with no window
+/// (HeadlessHub, any system) sends the same; it never writes a recording.
 public class RigRecorder
 {
     private const int RigctldPort = 4532;
@@ -25,7 +26,8 @@ public class RigRecorder
     /// Longer than the app's own delayed reads (300-400 ms after a command,
     /// or a swap a poll noticed), which belong to the poll before them.
     private static readonly TimeSpan PollQuiet = TimeSpan.FromMilliseconds(550);
-    /// The first poll stalls while ten copies of the app are starting up.
+    /// The first poll stalls while ten copies of the app are starting up. (With
+    /// no window it doesn't, and waiting longer would run into the second.)
     private static readonly TimeSpan FirstPollQuiet = TimeSpan.FromMilliseconds(950);
     private static readonly TimeSpan CommandQuiet = TimeSpan.FromMilliseconds(700);
     /// And than the 1 s between a keyer stop and its check.
@@ -40,9 +42,10 @@ public class RigRecorder
         {
             return;
         }
-        Assert.True(Process.GetProcessesByName("FTX1RemoteWindows").Length == 0, "Close FTX1 Remote first.");
+        var headless = app == "headless";
+        Assert.True(headless || Process.GetProcessesByName("FTX1RemoteWindows").Length == 0, "Close FTX1 Remote first.");
         var only = Environment.GetEnvironmentVariable("FTX1_RECORD_ONLY") ?? "";
-        var check = Environment.GetEnvironmentVariable("FTX1_RECORD_CHECK") == "1";
+        var check = headless || Environment.GetEnvironmentVariable("FTX1_RECORD_CHECK") == "1";
         using var slots = new SemaphoreSlim(AtOnce);
         var runs = RigScenarios.All.Where(s => s.Name.Contains(only, StringComparison.Ordinal))
             // Longest first, so none is left running alone at the end.
@@ -89,20 +92,14 @@ public class RigRecorder
         var hubPort = 18765 + index;
         var data = Path.Combine(Path.GetTempPath(), "ftx1-recording-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(data);
-        File.WriteAllText(Path.Combine(data, "settings.json"),
-            $$"""{"ConnectionMode":0,"PiHost":"{{address}}","AudioEnabled":false,"HubEnabled":true,"CheckForUpdatesAtLaunch":false,"PollIntervalMs":{{scenario.PollIntervalMs}},"SlowPollEvery":{{scenario.SlowPollEvery}}}""");
-
         using var rigctld = new FakeRigctld(address, RigctldPort);
         foreach (var action in scenario.AtStart)
         {
             rigctld.Rig.FrontPanel(action);
         }
-        var start = new ProcessStartInfo(app) { UseShellExecute = false };
-        start.Environment["FTX1REMOTE_DATA_FOLDER"] = data;
-        start.Environment["FTX1REMOTE_CONNECT_ON_LAUNCH"] = "1";
-        start.Environment["FTX1REMOTE_HUB_PORT"] = hubPort.ToString(CultureInfo.InvariantCulture);
-        start.Environment["FTX1REMOTE_UI_LANGUAGE"] = "en";
-        using var process = Process.Start(start)!;
+        IRecordedApp process = app == "headless"
+            ? new HeadlessHub(scenario.PollIntervalMs, scenario.SlowPollEvery, address, RigctldPort, hubPort, data)
+            : new WindowsAppProcess(app, scenario, address, hubPort, data);
         using var stop = new CancellationTokenSource();
         try
         {
@@ -113,7 +110,7 @@ public class RigRecorder
             }
             await UntilAsync(() => rigctld.Count > 0 || process.HasExited, TimeSpan.FromSeconds(40), "the app to connect");
             Assert.False(process.HasExited && rigctld.Count == 0, "the app closed while starting");
-            await UntilAsync(() => rigctld.Quiet > FirstPollQuiet, TimeSpan.FromSeconds(20), "the first poll to end");
+            await UntilAsync(() => rigctld.Quiet > (app == "headless" ? PollQuiet : FirstPollQuiet), TimeSpan.FromSeconds(20), "the first poll to end");
             output.Block("connect", rigctld.Since(0));
 
             var mark = rigctld.Count;
@@ -152,7 +149,7 @@ public class RigRecorder
                 var sent = Stopwatch.StartNew();
                 if (step == "@close window")
                 {
-                    Assert.True(process.CloseMainWindow(), "the app has no window to close");
+                    process.Close();
                     await UntilAsync(() => process.HasExited, TimeSpan.FromSeconds(20), "the app to exit");
                     await Task.Delay(300);
                     output.Block("> " + step, rigctld.Since(mark));
@@ -217,11 +214,7 @@ public class RigRecorder
         finally
         {
             stop.Cancel();
-            if (!process.HasExited)
-            {
-                process.Kill();
-                await process.WaitForExitAsync();
-            }
+            await process.DisposeAsync();
             Directory.Delete(data, recursive: true);
         }
     }

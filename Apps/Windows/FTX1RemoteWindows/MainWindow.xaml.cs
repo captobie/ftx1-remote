@@ -241,10 +241,9 @@ public sealed partial class MainWindow : Window
             root.Loaded += OnLoaded;
         }
 
-        _session.Options.KeyerReadsWanted = () => _cwWindow is not null || _hub.HasClients;
+        _session.Options.KeyerReadsWanted = () => _cwWindow is not null;
         _session.Options.HoldsPower = () => _powerDragging;
         _session.StopSenders += StopSenders;
-        _session.StopHubKeyerAsync = StopHubKeyerIfPlayedAsync;
         _session.Privileges = AppSettings.ActivePrivileges;
         _session.Message += message => StatusText.Text = message;
         _menuGrid = new MenuGrid(_menu);
@@ -432,7 +431,11 @@ public sealed partial class MainWindow : Window
             UpdateAudioStatus();
         };
 
-        InitHub();
+        _hub = CreateHub();
+        if (AppSettings.HubEnabled)
+        {
+            _ = _hub.StartAsync();
+        }
         InitWavelog();
         // Not before the senders exist: FilterPanel asks while it's being built.
         _session.Options.SenderTransmits = SenderTransmits;
@@ -444,7 +447,7 @@ public sealed partial class MainWindow : Window
         Closed += (_, _) =>
         {
             _session.StopPolling();
-            StopHub();
+            _hub.Close();
             StopWavelog();
             _session.UnkeyBeforeDetach();
             _audioStatusTimer.Stop();
@@ -545,7 +548,7 @@ public sealed partial class MainWindow : Window
 
     private async void SettingsButton_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new SettingsDialog(this, IsConnected, _rigctldProcess.LastResolution, _hub, HubAudioRunning,
+        var dialog = new SettingsDialog(this, IsConnected, _rigctldProcess.LastResolution, _hub.Server, HubAudioRunning,
             _wavelogReporter, _wavelogTuner, TransmitterNow().FrequencyHz);
         SettingsButton.IsEnabled = false;
         try
@@ -861,7 +864,7 @@ public sealed partial class MainWindow : Window
         _session.UnkeyBeforeDetach();
         _pttPointerDown = false;
         // Before the client goes: the stop needs it to send and confirm.
-        await StopHubKeyerIfPlayedAsync("disconnecting from the rig");
+        await _hub.StopKeyerIfPlayedAsync("disconnecting from the rig");
         await StopAudioAsync();
         var client = _session.Detach();
         _scope.SetActive(false);
@@ -1388,13 +1391,14 @@ public sealed partial class MainWindow : Window
         _pttPointerDown = false;
         PttButton.ReleasePointerCaptures();
         // The release unkeys the rig whoever keyed it, an iPad included.
-        EndHubTransmit("PTT released on this PC");
+        _hub.EndTransmit("PTT released on this PC");
         await _session.ReleasePttAsync();
     }
 
-    /// Whatever keys the rig through the session besides its own PTT and TUNE.
+    /// Whatever keys the rig through the session besides its own PTT and TUNE,
+    /// and the hub, which tells it by itself.
     private bool SenderTransmits() =>
-        _digiSender.IsTransmitting || _aprsTransmitter.IsTransmitting || _freeDvSender.IsActive || _hubTx?.IsKeyed == true;
+        _digiSender.IsTransmitting || _aprsTransmitter.IsTransmitting || _freeDvSender.IsActive;
 
     /// The session is about to unkey the rig for good: end what is sending.
     /// (The CW sender goes on over a disconnect: OnConnected deals with it.)
@@ -1407,12 +1411,6 @@ public sealed partial class MainWindow : Window
         _digiSender.Stop();
         _freeDvSender.Stop(why == TransmitStop.Privileges ? reason : null);
         _aprsTransmitter.StopAll(reason);
-        EndHubTransmit(why switch
-        {
-            TransmitStop.Locked => "lock: Enable Transmit turned off",
-            TransmitStop.Privileges => "left the license privileges",
-            _ => reason,
-        });
     }
 
     /// Enable Transmit, applied at once and persisted. Switching it off
@@ -1448,7 +1446,6 @@ public sealed partial class MainWindow : Window
         // the CW sender's finish detection reads PTT from.
         PushRigStateToCw();
         _cwSender.OnPtt(_lastState.Ptt);
-        _hubKeyer.OnPtt(_lastState.Ptt, Environment.TickCount64);
         var keyed = _pttHeld || _lastState.Ptt;
         var reason = TransmitBlockReason(TransmitAction.PttOn);
         PttButton.Opacity = reason is null || keyed ? 1 : 0.4;
@@ -2023,7 +2020,7 @@ public sealed partial class MainWindow : Window
             var sub = swapped ? left : right;
             // The iPad's Desktop hub, before this app's own mute/volume/
             // squelch (the iPad applies its own), as the Mac relays.
-            RelayHubAudio(main, sub, routedSource?.HasSubChannel ?? false, _audioSampleRate);
+            _hub.RelayAudio(main, sub, routedSource?.HasSubChannel ?? false, _audioSampleRate);
             _mainPlayer.Push(main);
             _subPlayer.Push(sub);
             // Same routed channels, so the waterfall follows a swap too.

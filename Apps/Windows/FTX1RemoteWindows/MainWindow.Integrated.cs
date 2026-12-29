@@ -93,7 +93,7 @@ public sealed partial class MainWindow : IIntegratedRigHost
     bool IIntegratedRigHost.IsTuning => _tuning;
     int IIntegratedRigHost.TuneSecondsLeft => _session.TuneSecondsLeft;
     bool IIntegratedRigHost.IsTransmittingFromThisPc =>
-        _pttHeld || _digiSender.IsTransmitting || _aprsTransmitter.IsTransmitting || _freeDvSender.IsActive || _hubTx?.KeyedBy is not null;
+        _pttHeld || _digiSender.IsTransmitting || _aprsTransmitter.IsTransmitting || _freeDvSender.IsActive || _hub.IsKeyed;
 
     TransmitSignal IIntegratedRigHost.Transmitter => TransmitterNow();
 

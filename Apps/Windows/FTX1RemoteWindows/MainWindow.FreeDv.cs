@@ -335,7 +335,7 @@ public sealed partial class MainWindow
                 return null;
             }
             if (window._lastState.Ptt || window._pttHeld || window._lastState.MoxEnabled == true
-                || window._hubTx?.IsKeyed == true || window._digiSender.IsTransmitting
+                || window._hub.IsKeyed || window._digiSender.IsTransmitting
                 || window._aprsTransmitter.IsTransmitting || window._tuning)
             {
                 return Loc.S("digiLink.alreadyTransmitting");

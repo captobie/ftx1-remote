@@ -505,7 +505,7 @@ data; C4FM is phone); the amateur-band check stays the outer limit.
 - `TransmitGate.BlockReason(action, transmitEnabled, transmitter,
   privileges)`; `MainWindow.TransmitBlockReason` is the one gate for PTT,
   the MENU grid's MOX/ANT TUNE (`RigMenuControls.GateReason`), the CW send pane
-  and, through `IHubRigHost.Transmitter`/`Privileges`, every hub command.
+  and, in `RigCommandDispatcher`, every hub command.
 - **Mid-transmission**: with privileges on, after every poll (and every
   local keying change) while PTT/MOX is on, leaving them unkeys once (CW
   sender stop, "KY00", PTT and MOX off, the hub's keyer stop) —
@@ -2131,7 +2131,9 @@ already using, Local or Remote.
   IPv4-mapped IPv6 unwrapped first; refusals logged as "hub: refused …"
   with a 403 before the upgrade), `Services/Hub/WireModels.cs`
   (`RigStatePushWire`/`RigStateWire`, `HubWire`, `RigStateWireMapper`),
-  `MainWindow.Hub.cs` and Settings → **Hub** (`AppSettings.HubEnabled`,
+  `Services/Hub/HubHost.cs` (Core since 2026-12-28: everything below that isn't
+  the server; `MainWindow.Hub.cs` only supplies settings, the transmit audio
+  output and the APRS tags) and Settings → **Hub** (`AppSettings.HubEnabled`,
   off by default; the switch applies on Save like the other tabs, the
   listening state and client list are live).
 - **Pushes**: one 100 ms timer on the UI thread serializes the state and
@@ -2184,10 +2186,9 @@ already using, Local or Remote.
   commands through one FIFO (like the Mac's `RigWebSocketServer`) and runs
   each to completion on the UI thread before the next. Each goes through
   the code the window's own control uses, so the window shows what the
-  iPad changed: MainWindow's methods behind the VFO entry, ⇄, TX:MAIN/SUB,
+  iPad changed: `RigSession`'s methods behind the VFO entry, ⇄, TX:MAIN/SUB,
   V/M, mode and band pickers, power slider, PTT release, Enable Transmit
-  switch, speaker override, memory list recall and Scan/Skip/Stop
-  (reached through `IHubRigHost`, implemented in `MainWindow.Hub.cs`);
+  switch, speaker override, memory list recall and Scan/Skip/Stop;
   `RigMenuControls`' and `RigFilterControls`' setters (Core), which their buttons
   and sliders now call too (pulled out of the click handlers); the Deep
   Settings dialog's `SetMenuItemAsync`. Where the window has no control,
@@ -2275,7 +2276,7 @@ already using, Local or Remote.
 ### Phase 3 status (2026-10-16: built, tested on the PC, then from a real iPad by the user in Remote mode; Local mode, CW decoding and a long run not yet)
 
 - **Tap**: `Route` in `MainWindow.xaml.cs` (the audio source's callback,
-  never the UI thread) calls `RelayHubAudio` (`MainWindow.Hub.cs`) with
+  never the UI thread) calls `HubHost.RelayAudio` with
   MAIN and SUB as roles, i.e. after `AudioChannelSwapTracker`, and before
   this app's own mute/volume/squelch (`ChannelPlayer.Push` only reads the
   samples), for both sources. SUB goes out only when the source really
@@ -2336,7 +2337,7 @@ already using, Local or Remote.
   push), `MenuItemReadRequestWire`/`MenuItemPushWire`, and
   `HubListWireMapper` from the stores' own models. Dates are 2001-seconds,
   nil fields left out, a blank tag sent as none.
-- **Pushes**: `MainWindow.Hub.cs` marks a `HubPushThrottle` dirty on
+- **Pushes**: `HubHost` marks a `HubPushThrottle` dirty on
   `MemoryListStore.EntriesChanged`/`StatusChanged` (so read progress goes
   out too) and `AprsStore.Changed`; the 100 ms hub timer sends each when
   due, the first change at once and later ones coalesced: memory at most
@@ -2956,9 +2957,8 @@ Apps/Windows/FTX1RemoteWindows/
   MainWindow.xaml(.cs)        main window: draws from Core's RigSession (connection, poll loop, commands); audio
   MainWindow.MemoryScan.cs    the memory scan's buttons and display (the scan: Core's RigSession.MemoryScan.cs)
   MainWindow.Split.cs         the SPLIT and quick split buttons (commands, PTT and the unkeying: Core's RigSession.Transmit.cs)
-  MainWindow.Hub.cs           starts/stops the hub, pushes state (coalesced, ≤10/s), hub PTT and CW keyer
-  Services/Hub/               the hub: HubServer, RigCommandWire/Dispatcher, HubCommandPolicy, wire models,
-                              audio encoder, TX audio, HubKeyer (cw_keyer checks, confirmed keyer stop)
+  MainWindow.Hub.cs           what the hub (Core's Services/Hub/HubHost.cs) needs from this app
+  Services/Hub/               HubNetworkProbe (firewall, addresses); the hub itself is in Core
   SettingsDialog.xaml(.cs)    Settings window (the Mac's SettingsView tabs)
   Controls/
     MenuGrid.cs                  MENU grid (port of MenuPageView.swift), all three pages
