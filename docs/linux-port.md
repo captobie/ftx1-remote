@@ -274,6 +274,15 @@ free on `raspberrypi`; `rtl-tcp` and the Docker containers aren't touched.
    too). Exit code 2 means the settings are wrong: systemd shouldn't restart it.
 3. Run it by hand on `raspberrypi`, nothing installed: receive only first, then
    into the dummy load. Then a night of running, watching memory and CPU.
+   **Started 2026-12-28.** The user moved the radio's USB cable to `raspberrypi`
+   that day, so rigctld and the audio scripts run there too, not on `ftx1pi`.
+   Everything is in `~/ftx1-hub-test` (`start.sh`, `stop.sh`, `logs/`), run as
+   the user, nothing installed: Hamlib 4.7.2 built with a prefix inside the
+   folder, `python3-alsaaudio` unpacked there, ALSA read from
+   `ALSA_CONFIG_PATH`. rigctld and both audio ports listen on loopback only.
+   `ftx1pi` still answers on its ports but has no radio. Checked with a test
+   client from the PC: state, both audio channels, audio let go afterwards.
+   Step 5 has to decide whether the package brings rigctld and the scripts.
 4. Audio on demand, WPSD and APRS checked from the iPad.
 5. Service and `.deb`: install, reboot, stop while keyed, update, remove.
 
