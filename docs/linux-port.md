@@ -16,7 +16,7 @@ session can pick up the work. Update this file as phases finish.
 |---|---|---|
 | 0 | Prove the Windows app's non-UI code runs on Linux x64 and arm64 | done, `7e0c474` |
 | 1 | Shared `FTX1Remote.Core` project + a UI-free `RigSession`; audio, serial, passwords and UI timers behind interfaces; move to .NET 10 | started 2026-12-28 |
-| 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | design below, waiting for the user's approval |
+| 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | design approved 2026-12-28, step 1 started |
 | 3 | Linux desktop v1 (Avalonia 12) | |
 | 4 | Rig-control parity | |
 | 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | |
@@ -169,7 +169,7 @@ radio before the next:
    - `HubHostTests` drive it over a WebSocket: unkeying when a client drops, goes
      silent, the lock goes on, the hub stops or the program closes.
 
-## Phase 2 design: `ftx1-hub` (2026-12-28, not yet approved)
+## Phase 2 design: `ftx1-hub` (approved by the user 2026-12-28)
 
 **What it is.** A service on `raspberrypi` that does what the Windows app's hub
 does, with no PC or Mac running. The radio, its rigctld and its audio scripts
@@ -256,6 +256,11 @@ free on `raspberrypi`; `rtl-tcp` and the Docker containers aren't touched.
 **Steps**, each with all tests, and run on the radio where marked:
 1. Move the audio client, WPSD monitor and APRS feeding into Core. Windows app
    run on the radio.
+   **Done 2026-12-28, not yet run on the radio**: `RemoteAudioStreamClient` with
+   `IAudioSource` and `SquelchGate`, and `WpsdCallsignMonitor`. Two pieces of
+   `MainWindow` became classes the hub uses too: `AprsReceiver` (both decoders,
+   each gated on its own VFO, and the callsign shown for 5 s) and `WpsdFollower`
+   (asks the hotspot only while a side is in C4FM).
 2. `HubRunner` and the program: settings, connecting, clean stop, marker. The
    recorder compares the real program with the 17 recordings. Tests for a radio
    that isn't there yet, drops, or is another model; stopping while keyed.
@@ -264,12 +269,8 @@ free on `raspberrypi`; `rtl-tcp` and the Docker containers aren't touched.
 4. Audio on demand, WPSD and APRS checked from the iPad.
 5. Service and `.deb`: install, reboot, stop while keyed, update, remove.
 
-**For the user to decide**
-1. Enable Transmit off after every start (recommended), or remembered as on the
-   Mac and Windows?
-2. `Allow`: home network and Tailscale (as the other hubs), or Tailscale only? The
-   second is safer but the iPad then needs Tailscale on at home too.
-3. APRS decoding now (recommended, the code exists), or leave it to phase 5?
+**Decided by the user**: Enable Transmit off after every start; `Allow` is the home
+network and Tailscale unless set otherwise; APRS decoding is included.
 
 ## What we know about the code
 
@@ -360,13 +361,19 @@ That Pi also runs `rtl-tcp` and the Docker containers `dxcluster` and
   WPSD, Wavelog logging and profiles not tried.
 - After the rig recordings (2026-12-28): 806 of 806 on WSL, Windows and the Pi,
   and the recordings repeat exactly. One Windows run failed
-  `CwKeyingDriverTests.KeysWithTheKeyedTimingAfterThePlayoutDelay` (8 ms
-  tolerance) with other work on the PC: **unexplained**, not seen since; if it
-  comes back, keep its message. The same run's `FileLogTests` failure was a
+  `CwKeyingDriverTests.KeysWithTheKeyedTimingAfterThePlayoutDelay`, and again
+  on 2026-12-28 after phase 2's step 1: keyed 144 ms after the press instead
+  of 80 to 130. **Cause not found.** Both times other work ran on the PC, but
+  35 runs of it alone, 27 of them under load, all passed. The test now says
+  whether its own threads were late: look at that if it fails again, as a
+  late keyer would matter for CW Key. The same run's `FileLogTests` failure was a
   real, small bug, fixed after step 2: a log line was lost when the full
   `app.log` couldn't be moved aside.
 - After `HubHost` (2026-12-28): 861 of 861 on WSL, Windows and the Pi; 17 of 17
   recordings, from the Windows app and with no window.
+- After phase 2's step 1 (2026-12-28): 865 tests pass on WSL and the Pi, and on
+  Windows apart from the CW Key test above, which failed once; 17 of 17
+  recordings, both ways.
 - **Not tested**: transmitting APRS, RTTY/PSK and FreeDV since the code moved to Core.
   On Linux: the neural CW decoder, audio devices, serial ports, real CW keying
   timing, and the radio.

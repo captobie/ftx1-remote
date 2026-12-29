@@ -426,12 +426,21 @@ public class CwKeyingDriverTests
             Thread.Sleep(50);
         }
 
+        /// How long after its device time each line was handed over, ms: more
+        /// than 1 means this test's own threads were held up.
+        public readonly ConcurrentQueue<double> Lateness = new();
+
         public uint DeviceMs => (uint)((CwMonotonicClock.Shared.Now() - _start) * 1000);
 
         public void Send(CwKeyLine line, bool connect = false)
         {
             if (connect) Source.Send(CwKeySourceEvent.Changed(CwKeyLinkState.Connected("FTX1CW", 1)));
-            Source.Send(CwKeySourceEvent.Received(line, CwMonotonicClock.Shared.Now()));
+            var arrival = CwMonotonicClock.Shared.Now();
+            if (line.DeviceMs is { } device)
+            {
+                Lateness.Enqueue((arrival - _start) * 1000 - device);
+            }
+            Source.Send(CwKeySourceEvent.Received(line, arrival));
         }
 
         public uint Key(bool down)
@@ -465,8 +474,12 @@ public class CwKeyingDriverTests
         Assert.True(CwKeyWaits.Until(() => rig.Keyer.Calls.Count >= 2));
         var calls = rig.Keyer.Calls;
         Assert.Equal([true, false], calls.Select(c => c.Keyed));
-        Assert.InRange(calls[0].At - pressed, 0.08, 0.13);
-        Assert.InRange(calls[1].At - calls[0].At - (up - down) / 1000.0, -0.008, 0.008);
+        var delay = calls[0].At - pressed;
+        var stretch = calls[1].At - calls[0].At - (up - down) / 1000.0;
+        // Failed twice on Windows (2026-12-28), cause not found: say who was late.
+        Assert.True(delay is >= 0.08 and <= 0.13 && stretch is >= -0.008 and <= 0.008,
+            $"keyed after {delay * 1000:F1} ms (80-130), element off by {stretch * 1000:F1} ms (8); "
+            + $"lines handed over late by {string.Join(", ", rig.Lateness.Select(l => l.ToString("F1")))} ms");
     }
 
     [Fact]

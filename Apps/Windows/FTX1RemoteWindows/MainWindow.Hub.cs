@@ -6,8 +6,8 @@ namespace FTX1RemoteWindows;
 
 /// The iPad's Desktop hub (Apps/Windows/README.md, "Desktop hub for the
 /// iPad"): Core's HubHost does the work, around this window's RigSession. Here
-/// is what only the window knows: the saved settings, where transmit audio
-/// goes and the APRS tags.
+/// is what only the window knows: the saved settings and where transmit audio
+/// goes.
 ///
 /// The hub runs whenever Settings → Mobile allows it, connected to the rig or
 /// not.
@@ -22,7 +22,7 @@ public sealed partial class MainWindow
             SetTransmitEnabledAsync = SetTransmitEnabledAsync,
             OpenTransmitSink = OpenHubTxSink,
             DropsTransmitAudio = () => _freeDvSender.IsActive,
-            AprsTags = HubAprs,
+            AprsTags = () => _aprsReceiver.Tags,
         });
         hub.Message += message => StatusText.Text = message;
         return hub;
@@ -59,19 +59,6 @@ public sealed partial class MainWindow
     /// not: in Remote mode this app is the Pi's one audio client, so the iPad
     /// then hears nothing.
     internal bool HubAudioRunning => _audioSource is not null;
-
-    /// The APRS tags as this window's own VFO boxes show them.
-    private HubAprsTags HubAprs()
-    {
-        var now = DateTime.UtcNow;
-        string? Heard((string Callsign, DateTime At)? heard) =>
-            heard is { } h && now - h.At < AprsCallsignShownFor ? h.Callsign : null;
-        return new HubAprsTags(
-            Main: AppSettings.IsAprsActive(IsConnected ? _lastState.FrequencyHz : null),
-            MainCallsign: Heard(_aprsMainLastHeard),
-            Sub: AppSettings.IsAprsActive(IsConnected ? _lastState.SecondaryFrequencyHz : null),
-            SubCallsign: Heard(_aprsSubLastHeard));
-    }
 
     /// Where a transmission's audio goes, opened on its first frame: the Pi
     /// in Remote mode, the Transmit audio output in Local mode (never the

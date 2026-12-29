@@ -637,7 +637,7 @@ Hardware checklist, FM/C4FM page:
 
 ## Audio (Main/Sub playback)
 
-Two sources behind one interface (`Services/IAudioSource.cs`), picked by
+Two sources behind one interface (Core's `Services/IAudioSource.cs`), picked by
 the connection mode — the Windows counterpart of the Mac feeding one
 `process()` from both its local tap and its remote client. Both deliver
 Main (left) / Sub (right) float chunks of 2048 samples, so everything
@@ -2996,11 +2996,11 @@ Apps/Windows/FTX1RemoteWindows/
     RigctldClient.cs             TCP client for rigctld's text protocol
     RigctldProcessController.cs  Local mode: spawns/adopts rigctld.exe (port of the Mac's)
     RigctldBinary.cs             which rigctld.exe to spawn: Automatic/Built-in/path — RigctldBinary.swift
-    RemoteAudioStreamClient.cs   TCP client for ftx1-audiostream.py (:8532), Main/Sub split
+    RemoteAudioStreamClient.cs   (Core) TCP client for ftx1-audiostream.py (:8532), Main/Sub split
     ChannelPlayer.cs             per-receiver jitter buffer + squelch/volume/mute
-    SquelchGate.cs               port of SquelchGate.swift
+    SquelchGate.cs               (Core) port of SquelchGate.swift
     AudioPlayback.cs             NAudio WASAPI output mixing Main + Sub
-    WpsdCallsignMonitor.cs       C4FM caller/reflector from a WPSD hotspot (port of WPSDCallsignMonitor.swift)
+    WpsdCallsignMonitor.cs       (Core, run by WpsdFollower) C4FM caller/reflector from a WPSD hotspot (port of WPSDCallsignMonitor.swift)
     ScopeProcessor.cs            FFT + auto-gain for the scope and filter spectrum (AudioCaptureEngine's DSP)
     AfskDemodulator.cs           Bell 202 AFSK demodulator — APRS/AFSKDemodulator.swift
     Ax25.cs                      AX.25 frame/FCS/frame decoder — APRS/AX25Frame.swift

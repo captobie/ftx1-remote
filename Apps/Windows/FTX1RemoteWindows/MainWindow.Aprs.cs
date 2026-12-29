@@ -28,6 +28,7 @@ public sealed partial class MainWindow
     private void InitAprsTransmit()
     {
         AprsTransmitSettings.Config = new AppAprsTransmitConfig();
+        _aprsReceiver.HandleMessage = ReceivedAprsMessage;
         _aprsTransmitter = new AprsTransmitter(new AprsTransmitLink(this), AppLog.Write);
         _aprsMessaging = new AprsMessaging(_aprsStore, _aprsTransmitter, AppLog.Write);
         _aprsMessaging.SettingsChanged();
@@ -155,7 +156,7 @@ public sealed partial class MainWindow
         }
 
         public bool ChannelBusy(AprsSource side, double seconds) =>
-            (side == AprsSource.Main ? window._aprsMainDecoder : window._aprsSubDecoder).HeardActivity(seconds);
+            window._aprsReceiver.HeardActivity(side, seconds);
     }
 
     private AprsRigView AprsRigView() => new(

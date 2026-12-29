@@ -2,7 +2,7 @@ namespace FTX1RemoteWindows.Services;
 
 /// Where the rig's audio comes from: the Pi's :8532 stream in Remote mode
 /// (<see cref="RemoteAudioStreamClient"/>), a sound-card input on this PC in
-/// Local mode (<see cref="LocalAudioCapture"/>). Either way the source hands
+/// Local mode (the Windows app's LocalAudioCapture). Either way the source hands
 /// out Main (left) / Sub (right) float chunks of the same size, so the
 /// squelch, swap routing and playback downstream can't tell them apart —
 /// same idea as the Mac's AudioCaptureEngine feeding one process() entry

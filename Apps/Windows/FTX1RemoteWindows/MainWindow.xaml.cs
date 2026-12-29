@@ -110,11 +110,8 @@ public sealed partial class MainWindow : Window
     private const float MaxScopeZoom = 4;
     private const float ScopeZoomStep = 1.25f;
 
-    /// APRS decoding, one decoder per receiver (the Mac's aprsDecoder/
-    /// aprsDecoderSub), fed from the audio thread while that receiver's VFO
-    /// is on the APRS frequency; both feed the one shared history.
-    private readonly AprsDecoder _aprsMainDecoder = new("main");
-    private readonly AprsDecoder _aprsSubDecoder = new("sub");
+    /// APRS decoding (Core), fed from the audio thread.
+    private readonly AprsReceiver _aprsReceiver;
     private readonly AprsStore _aprsStore = new(AprsStore.DefaultFilePath, () => AppSettings.AprsMaxStations, () => AppSettings.AprsMaxMessages);
     /// The open S.LIST/M.LIST windows, at most one of each.
     private readonly Dictionary<AprsListKind, AprsListWindow> _aprsWindows = [];
@@ -138,22 +135,6 @@ public sealed partial class MainWindow : Window
     private RecordingsWindow? _recordingsWindow;
     private readonly MemoryListStore _memoryListStore = new();
     private MemoryListWindow? _memoryListWindow;
-    /// Each VFO's last polled frequency, for the audio thread's APRS gate
-    /// (0 = unknown). Written by the poll, read with Volatile on the audio
-    /// thread.
-    private long _aprsMainGateHz;
-    private long _aprsSubGateHz;
-    /// Last gate state per receiver (audio thread), so only opening and
-    /// closing get logged.
-    private bool _aprsMainGateOpen;
-    private bool _aprsSubGateOpen;
-    /// The most recently decoded station on each receiver and when, shown
-    /// in that VFO's box for 5 s — the Mac's aprsLastCallsignHeard/
-    /// aprsLastCallsignHeardSub.
-    private (string Callsign, DateTime At)? _aprsMainLastHeard;
-    private (string Callsign, DateTime At)? _aprsSubLastHeard;
-    private static readonly TimeSpan AprsCallsignShownFor = TimeSpan.FromSeconds(5);
-
     /// The analog meters under each VFO (Controls/SMeter.cs), fed every poll.
     private readonly SMeter _mainMeter = new(isSub: false);
     private readonly SMeter _subMeter = new(isSub: true);
@@ -203,9 +184,9 @@ public sealed partial class MainWindow : Window
     /// The VFO boxes' frequency digits in the theme's font (ApplyVfoTheme).
     private readonly VfoDigits _mainDigits;
     private readonly VfoDigits _subDigits;
-    /// C4FM caller/reflector lookup, started and stopped by
-    /// UpdateWpsdMonitorState as settings and the rig's modes change.
-    private readonly WpsdCallsignMonitor _wpsdMonitor = new();
+    /// C4FM caller/reflector lookup (Core), started and stopped as settings
+    /// and the rig's modes change.
+    private readonly WpsdFollower _wpsd;
     private string _linkUpText = "";
     /// True from a press on the PTT button until its release (or capture
     /// loss). Every release sends PTT off, even when the press was blocked
@@ -217,6 +198,9 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        _aprsReceiver = new AprsReceiver(_session, _aprsStore, AppSettings.IsAprsActive);
+        _wpsd = new WpsdFollower(_session, () => AppSettings.WpsdEnabled ? AppSettings.WpsdHost : null,
+            () => TimeSpan.FromSeconds(AppSettings.WpsdCallerSeconds), () => TimeSpan.FromSeconds(AppSettings.WpsdReflectorSeconds));
         AppWindow.SetIcon(System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
         Title = "FTX-1 Remote";
         InitVfoEntryFlyouts();
@@ -303,39 +287,12 @@ public sealed partial class MainWindow : Window
         _digiReceiver.AttachLocalSdr(_localSdrSource);
         InitFt8();
         InitFreeDv();
-        WireAprsDecoder(_aprsMainDecoder, AprsSource.Main);
-        WireAprsDecoder(_aprsSubDecoder, AprsSource.Sub);
         InitAprsTransmit();
 
         ApplyAppearance();
         ShowDisconnected();
-        _wpsdMonitor.CallsignUpdated += callsign => DispatcherQueue.TryEnqueue(() =>
-        {
-            // A late reply after Stop() must not bring a caller back.
-            if (!_wpsdActive)
-            {
-                return;
-            }
-            if (callsign != _lastState.C4fmCallsign)
-            {
-                AppLog.Write($"wpsd: caller {callsign ?? "none"}");
-            }
-            _lastState.C4fmCallsign = callsign;
-            UpdateC4fmDisplay();
-        });
-        _wpsdMonitor.ReflectorUpdated += reflector => DispatcherQueue.TryEnqueue(() =>
-        {
-            if (!_wpsdActive)
-            {
-                return;
-            }
-            if (reflector != _lastState.C4fmReflector)
-            {
-                AppLog.Write($"wpsd: reflector {reflector ?? "none"}");
-            }
-            _lastState.C4fmReflector = reflector;
-            UpdateC4fmDisplay();
-        });
+        _aprsReceiver.StationHeard += UpdateC4fmDisplay;
+        _wpsd.Updated += UpdateC4fmDisplay;
         _suppressSelectionEvents = true;
         foreach (RigMode mode in Enum.GetValues<RigMode>())
         {
@@ -451,14 +408,13 @@ public sealed partial class MainWindow : Window
             StopWavelog();
             _session.UnkeyBeforeDetach();
             _audioStatusTimer.Stop();
-            _wpsdMonitor.Stop();
+            _wpsd.Stop();
             _playback.Stop();
             _ = _audioSource?.StopAsync();
             _session.Dispose();
             _rigctldProcess.Stop();
             StopAprsTransmit();
-            _aprsMainDecoder.Dispose();
-            _aprsSubDecoder.Dispose();
+            _aprsReceiver.Dispose();
             foreach (var window in _aprsWindows.Values.ToList())
             {
                 window.Close();
@@ -601,8 +557,7 @@ public sealed partial class MainWindow : Window
         _aprsMessaging.SettingsChanged();
 
         // Restarted so new lookup intervals don't wait out an old delay.
-        _wpsdMonitor.Stop();
-        UpdateWpsdMonitorState();
+        _wpsd.Restart();
 
         // Settings → Devices: the RTL-SDR's correction reaches an open
         // session, and the Integrated View's button follows the KiwiSDR.
@@ -871,8 +826,6 @@ public sealed partial class MainWindow : Window
         _mainMeter.Reset();
         _subMeter.Reset();
         UpdateStatusStrip();
-        Volatile.Write(ref _aprsMainGateHz, 0);
-        Volatile.Write(ref _aprsSubGateHz, 0);
         PushRigStateToWebSdr();
         PushRigStateToLocalSdr();
         PushRigStateToCw();
@@ -900,7 +853,6 @@ public sealed partial class MainWindow : Window
         switch (change)
         {
             case RigChange.Session:
-                UpdateWpsdMonitorState();
                 // Hides the mode tags' chevrons once the client is gone.
                 UpdateModeTags();
                 break;
@@ -908,12 +860,10 @@ public sealed partial class MainWindow : Window
                 ShowLinkState();
                 break;
             case RigChange.MainFrequency:
-                Volatile.Write(ref _aprsMainGateHz, _lastState.FrequencyHz);
                 FrequencyAText.Text = FormatHz(_lastState.FrequencyHz);
                 SetComboSelection(BandComboBox, BandPlan.BandContaining(_lastState.FrequencyHz)?.Name);
                 break;
             case RigChange.SubFrequency:
-                Volatile.Write(ref _aprsSubGateHz, _lastState.SecondaryFrequencyHz ?? 0);
                 FrequencyBText.Text = FormatHz(_lastState.SecondaryFrequencyHz ?? 0);
                 break;
             case RigChange.Modes:
@@ -973,7 +923,6 @@ public sealed partial class MainWindow : Window
                 // Main's mode may have changed (fast tier), which changes
                 // which filter controls apply.
                 _filterPanel.RefreshUI();
-                UpdateWpsdMonitorState();
                 PushRigStateToWebSdr();
                 PushRigStateToLocalSdr();
                 PushRigStateToWavelog();
@@ -1007,36 +956,6 @@ public sealed partial class MainWindow : Window
         _suppressSelectionEvents = false;
     }
 
-    /// True while the WPSD lookup is meant to be running; its updates are
-    /// dropped otherwise, so a reply already in flight when it stopped
-    /// can't bring a caller back.
-    private bool _wpsdActive;
-
-    /// Starts/stops the WPSD lookup to match the settings and the rig — on
-    /// every poll, like the Mac's updateWPSDMonitorState, so the checkbox,
-    /// host and a mode change all take effect without reconnecting. Runs
-    /// while either side is in C4FM: there's one hotspot, whichever VFO
-    /// happens to be listening to it. Start/Stop are no-ops when already
-    /// in that state.
-    private void UpdateWpsdMonitorState()
-    {
-        var host = AppSettings.WpsdHost;
-        if (IsConnected && AppSettings.WpsdEnabled && host.Length > 0
-            && (_lastState.MainIsC4fm == true || _lastState.SubIsC4fm == true))
-        {
-            _wpsdActive = true;
-            _wpsdMonitor.Start(host);
-        }
-        else
-        {
-            _wpsdActive = false;
-            _wpsdMonitor.Stop();
-            _lastState.C4fmCallsign = null;
-            _lastState.C4fmReflector = null;
-        }
-        UpdateC4fmDisplay();
-    }
-
     /// The callsign line under each frequency, like the Mac's VFODisplayBox
     /// call sites: in C4FM the WPSD caller and reflector; otherwise, while
     /// that VFO is on the APRS frequency, "APRS" in the reflector's slot and
@@ -1045,17 +964,18 @@ public sealed partial class MainWindow : Window
     private void UpdateC4fmDisplay()
     {
         UpdateModeTags();
+        var aprs = _aprsReceiver.Tags;
         ShowCallsignLine(C4fmCallsignAText, C4fmReflectorAText, _lastState.MainIsC4fm == true,
-            AppSettings.IsAprsActive(IsConnected ? _lastState.FrequencyHz : null), _aprsMainLastHeard);
+            aprs.Main, aprs.MainCallsign);
         // In split that box is the TX VFO, which receives nothing.
         var split = _splitOn == true;
         ShowCallsignLine(C4fmCallsignBText, C4fmReflectorBText, !split && _lastState.SubIsC4fm == true,
-            !split && AppSettings.IsAprsActive(IsConnected ? _lastState.SecondaryFrequencyHz : null), _aprsSubLastHeard);
+            !split && aprs.Sub, aprs.SubCallsign);
         ShowScanIndicators();
     }
 
     private void ShowCallsignLine(TextBlock callsign, TextBlock reflector, bool c4fm, bool aprsActive,
-        (string Callsign, DateTime At)? aprsLastHeard)
+        string? aprsCallsign)
     {
         if (c4fm)
         {
@@ -1064,7 +984,7 @@ public sealed partial class MainWindow : Window
         }
         else if (aprsActive)
         {
-            callsign.Text = aprsLastHeard is { } heard && DateTime.UtcNow - heard.At < AprsCallsignShownFor ? heard.Callsign : "";
+            callsign.Text = aprsCallsign ?? "";
             reflector.Text = "APRS";
         }
         else
@@ -1681,45 +1601,6 @@ public sealed partial class MainWindow : Window
 
     // APRS
 
-    /// Hands a decoder's packets to the store (and the VFO box) on the UI
-    /// thread.
-    private void WireAprsDecoder(AprsDecoder decoder, AprsSource source)
-    {
-        decoder.StationHeard += (callsign, latitude, longitude, symbolTable, symbolCode, comment) =>
-            DispatcherQueue.TryEnqueue(() =>
-            {
-                var heard = (callsign, DateTime.UtcNow);
-                if (source == AprsSource.Main)
-                {
-                    _aprsMainLastHeard = heard;
-                }
-                else
-                {
-                    _aprsSubLastHeard = heard;
-                }
-                _aprsStore.RecordStation(callsign, latitude, longitude, symbolTable, symbolCode, comment, DateTimeOffset.Now, source);
-                UpdateC4fmDisplay();
-            });
-        decoder.MessageReceived += (from, to, text, messageId) =>
-            DispatcherQueue.TryEnqueue(() => ReceivedAprsMessage(from, to, text, messageId, source));
-    }
-
-    /// Audio thread: passes one receiver's chunk to its decoder while that
-    /// receiver's VFO is on the APRS frequency, logging each open/close.
-    private void FeedAprs(AprsDecoder decoder, float[] samples, long vfoHz, ref bool wasOpen, string name)
-    {
-        var open = AppSettings.IsAprsActive(vfoHz);
-        if (open != wasOpen)
-        {
-            wasOpen = open;
-            AppLog.Write($"aprs-gate: {name} {(open ? "opened" : "closed")} at {vfoHz} Hz");
-        }
-        if (open)
-        {
-            decoder.Process(samples, _audioSampleRate);
-        }
-    }
-
     /// S.LIST / M.LIST (and the APRS button): one window of each kind,
     /// brought to the front if it's already open.
     private void ShowAprsList(AprsListKind kind)
@@ -2025,10 +1906,8 @@ public sealed partial class MainWindow : Window
             _subPlayer.Push(sub);
             // Same routed channels, so the waterfall follows a swap too.
             _scopeProcessor.Process(main, sub, _audioSampleRate);
-            // And APRS: each receiver gated on its own VFO, so the Main
-            // decoder always hears whatever Main is tuned to.
-            FeedAprs(_aprsMainDecoder, main, Volatile.Read(ref _aprsMainGateHz), ref _aprsMainGateOpen, "Main");
-            FeedAprs(_aprsSubDecoder, sub, Volatile.Read(ref _aprsSubGateHz), ref _aprsSubGateOpen, "Sub");
+            // And APRS, which gates each receiver on its own VFO.
+            _aprsReceiver.Feed(main, sub, _audioSampleRate);
             // And CW, which keeps the selected receiver while its window is open.
             _cwReceiver.Ingest(main, sub, _audioSampleRate);
             // And RTTY/PSK, likewise.

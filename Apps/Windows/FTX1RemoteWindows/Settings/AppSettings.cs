@@ -1315,7 +1315,7 @@ public static class AppSettings
     /// AudioPlaybackSettings.squelchHangTime, same default and range.
     // Consts, not a static readonly: _cache = Load() runs first and its
     // Data initializer would see a not-yet-set field.
-    public const double DefaultSquelchHangSeconds = 1.5;
+    public const double DefaultSquelchHangSeconds = Services.SquelchGate.DefaultHangSeconds;
     public const double MinSquelchHangSeconds = 0.3;
     public const double MaxSquelchHangSeconds = 5.0;
 

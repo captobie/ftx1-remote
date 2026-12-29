@@ -1,5 +1,3 @@
-using FTX1RemoteWindows.Settings;
-
 namespace FTX1RemoteWindows.Services;
 
 /// Port of Apps/Mac/FTX1RemoteMac/WPSDCallsignMonitor.swift: polls a WPSD
@@ -17,14 +15,14 @@ namespace FTX1RemoteWindows.Services;
 /// callsign stays put instead of flickering (the hotspot's PHP backend
 /// times out on a fair share of requests under sustained polling — see the
 /// Mac's doc comment for the measurements).
-public sealed class WpsdCallsignMonitor
+public sealed class WpsdCallsignMonitor(Func<TimeSpan> callerInterval, Func<TimeSpan> reflectorInterval)
 {
-    /// Settings → Polling, read before each wait so a change applies from
-    /// the next fetch. Defaults 1 s / 30 s, the Mac's: the JSON API answers
+    /// Read before each wait, so a change applies from the next fetch. The
+    /// programs' defaults are 1 s / 30 s, the Mac's: the JSON API answers
     /// in ~0.23 s on the user's Pi Zero 2 W hotspot (the HTML caller table
     /// it replaced took ~1 s, so this was 3 s before 2026-12-12).
-    private static TimeSpan CallerInterval => TimeSpan.FromSeconds(AppSettings.WpsdCallerSeconds);
-    private static TimeSpan ReflectorInterval => TimeSpan.FromSeconds(AppSettings.WpsdReflectorSeconds);
+    private readonly Func<TimeSpan> _callerInterval = callerInterval;
+    private readonly Func<TimeSpan> _reflectorInterval = reflectorInterval;
 
     /// Null = a successful fetch found no live caller.
     public event Action<string?>? CallsignUpdated;
@@ -54,8 +52,8 @@ public sealed class WpsdCallsignMonitor
         AppLog.Write($"wpsd: polling {host}");
         var cts = new CancellationTokenSource();
         _cts = cts;
-        _ = RunLoopAsync(() => PollCallerAsync(host, cts.Token), () => CallerInterval, cts.Token);
-        _ = RunLoopAsync(() => PollReflectorAsync(host, cts.Token), () => ReflectorInterval, cts.Token);
+        _ = RunLoopAsync(() => PollCallerAsync(host, cts.Token), _callerInterval, cts.Token);
+        _ = RunLoopAsync(() => PollReflectorAsync(host, cts.Token), _reflectorInterval, cts.Token);
     }
 
     /// Reads the reflector once now (the WPSD Control Panel after a link or

@@ -71,7 +71,7 @@ public sealed partial class MainWindow : IIntegratedRigHost
         {
             _wpsdControlWindow = new WpsdControlWindow();
             _wpsdControlWindow.Closed += (_, _) => _wpsdControlWindow = null;
-            _wpsdControlWindow.LinkChanged += () => _wpsdMonitor.RefreshReflector();
+            _wpsdControlWindow.LinkChanged += () => _wpsd.RefreshReflector();
             _wpsdControlWindow.SettingsRequested += () => SettingsButton_Click(this, new RoutedEventArgs());
         }
         _wpsdControlWindow.Activate();

@@ -1,4 +1,3 @@
-using FTX1RemoteWindows.Settings;
 namespace FTX1RemoteWindows.Services;
 
 /// C# port of Sources/FTX1Core/Audio/SquelchGate.swift — a client-side
@@ -14,6 +13,9 @@ namespace FTX1RemoteWindows.Services;
 /// file's doc comment for the full reasoning; keep the two in step.
 public sealed class SquelchGate
 {
+    /// Settings → Audio's default, the Mac's.
+    public const double DefaultHangSeconds = 1.5;
+
     public SquelchGate(float threshold = 0.015f)
     {
         Threshold = threshold;
@@ -27,7 +29,7 @@ public sealed class SquelchGate
     /// noise tail heard after a transmission ends. Was a fixed 4 s (too
     /// long a tail); now AppSettings.SquelchHangSeconds, 1.5 s by default
     /// (Settings → Audio), as on the Mac.
-    public TimeSpan ReleaseDuration { get; set; } = TimeSpan.FromSeconds(AppSettings.DefaultSquelchHangSeconds);
+    public TimeSpan ReleaseDuration { get; set; } = TimeSpan.FromSeconds(DefaultHangSeconds);
 
     public bool IsOpen { get; private set; }
 
