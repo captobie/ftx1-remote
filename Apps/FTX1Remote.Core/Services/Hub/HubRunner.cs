@@ -20,7 +20,7 @@ public sealed record HubRunnerOptions
 public sealed class HubRunner : IAsyncDisposable
 {
     /// Hamlib's number for the FTX-1.
-    private const int RigModel = 1051;
+    private const int RigModel = RigConnection.RigModel;
     private const int AprsToleranceHz = 5_000;
     private const int AprsHistoryLimit = 1_000;
 

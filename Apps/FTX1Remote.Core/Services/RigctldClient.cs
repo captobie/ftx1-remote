@@ -7,6 +7,8 @@ namespace FTX1RemoteWindows.Services;
 public sealed class RigctldError : Exception
 {
     public RigctldError(string message) : base(message) { }
+    /// <paramref name="cause"/> says why connecting failed (RigConnection).
+    public RigctldError(string message, Exception cause) : base(message, cause) { }
 }
 
 /// C# port of Sources/FTX1Core/Networking/RigctldClient.swift's protocol
@@ -76,12 +78,12 @@ public sealed class RigctldClient : IAsyncDisposable
         catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested)
         {
             client.Dispose();
-            throw new RigctldError(Loc.F("rigctldClient.timedOutConnectingTo", _host, _port));
+            throw new RigctldError(Loc.F("rigctldClient.timedOutConnectingTo", _host, _port), new TimeoutException());
         }
         catch (Exception ex)
         {
             client.Dispose();
-            throw new RigctldError(Loc.F("rigctldClient.failedToConnectTo", _host, _port, ex.Message));
+            throw new RigctldError(Loc.F("rigctldClient.failedToConnectTo", _host, _port, ex.Message), ex);
         }
 
         _tcpClient = client;
@@ -127,6 +129,7 @@ public sealed class RigctldClient : IAsyncDisposable
     {
         public bool Running = true;
         public bool ReconnectFailed;
+        public bool RigSilent;
     }
 
     /// The batch the calling code runs in, if any. Other callers' commands
@@ -135,8 +138,10 @@ public sealed class RigctldClient : IAsyncDisposable
 
     /// Runs a poll's reads: once a reconnect has failed, those left fail at
     /// once instead of each trying again (up to 2 s apiece, which kept a poll
-    /// going for minutes before anyone was told the link was lost).
-    public async Task RunReadsAsync(Func<Task> reads)
+    /// going for minutes before anyone was told the link was lost). The same once
+    /// the radio has stopped answering (<see cref="NoReplyAsync"/>).
+    /// False when it has.
+    public async Task<bool> RunReadsAsync(Func<Task> reads)
     {
         var batch = new ReadBatch();
         _batch.Value = batch;
@@ -147,6 +152,43 @@ public sealed class RigctldClient : IAsyncDisposable
         finally
         {
             batch.Running = false;
+        }
+        return !batch.RigSilent;
+    }
+
+    /// Commands in a row the radio didn't answer. A few never are in some
+    /// modes, so after this many "FA", which always is, decides.
+    private const int UnansweredLimit = 3;
+    private int _unanswered;
+
+    /// After a reply that never came, with the link reset. A radio switched off
+    /// or unplugged in the middle of a poll is noticed here, or each read left
+    /// would wait out its timeout. Caller holds the round-trip lock.
+    private async Task NoReplyAsync(CancellationToken cancellationToken)
+    {
+        if (++_unanswered < UnansweredLimit || _batch.Value is not { Running: true } batch || _stream is null)
+        {
+            return;
+        }
+        using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(1));
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
+        try
+        {
+            await WriteAsync("W FA; ;", cancellationToken).ConfigureAwait(false);
+            var reply = await ReadLineAsync(linked.Token, acceptNul: true).ConfigureAwait(false);
+            if (reply.StartsWith("FA", StringComparison.Ordinal))
+            {
+                _unanswered = 0;
+            }
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            batch.RigSilent = true;
+            await ResetLinkAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (RigctldError)
+        {
+            // The link dropped: that is what will be shown.
         }
     }
 
@@ -273,6 +315,7 @@ public sealed class RigctldClient : IAsyncDisposable
         {
             AppLog.Write($"rigctld: no reply to '{command}' within {ReplyTimeout.TotalSeconds:F0} s, reconnecting");
             await ResetLinkAsync(cancellationToken).ConfigureAwait(false);
+            await NoReplyAsync(cancellationToken).ConfigureAwait(false);
             throw new RigctldError($"No reply to '{command}'");
         }
     }
@@ -449,12 +492,20 @@ public sealed class RigctldClient : IAsyncDisposable
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
             try
             {
-                return await ReadLineAsync(linked.Token, acceptNul: true).ConfigureAwait(false);
+                var reply = await ReadLineAsync(linked.Token, acceptNul: true).ConfigureAwait(false);
+                // Only raw commands: rigctld answers some of its own from a
+                // cache, and errors itself.
+                if (!reply.StartsWith("RPRT", StringComparison.Ordinal))
+                {
+                    _unanswered = 0;
+                }
+                return reply;
             }
             catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
             {
                 AppLog.Write($"rigctld: no reply to raw {cmd} within {(timeout ?? TimeSpan.FromSeconds(1)).TotalSeconds:F1} s, reconnecting");
                 await ResetLinkAsync(cancellationToken).ConfigureAwait(false);
+                await NoReplyAsync(cancellationToken).ConfigureAwait(false);
                 throw new RigctldError($"No reply to raw command {cmd}");
             }
         }
@@ -1151,6 +1202,10 @@ public sealed class RigctldClient : IAsyncDisposable
 
     private async Task WriteAsync(string command, CancellationToken cancellationToken)
     {
+        if (_batch.Value is { Running: true, RigSilent: true })
+        {
+            throw new RigctldError("the radio isn't answering");
+        }
         await ReconnectIfDroppedAsync(cancellationToken).ConfigureAwait(false);
         if (_stream is null)
         {

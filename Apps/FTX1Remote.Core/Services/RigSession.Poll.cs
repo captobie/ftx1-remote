@@ -45,8 +45,12 @@ public sealed partial class RigSession
                 return;
             }
             ShowLinkLost(client, false);
-            await client.RunReadsAsync(() => PollFieldsAsync(client));
+            var answered = await client.RunReadsAsync(() => PollFieldsAsync(client));
             ShowLinkLost(client, !client.HasLink);
+            if (!answered)
+            {
+                ShowRigSilent(client, true);
+            }
             // The hub pushes every poll: this stamp alone changes its JSON.
             State.LastUpdated = DateTimeOffset.UtcNow;
         }
@@ -78,6 +82,55 @@ public sealed partial class RigSession
         Notify(RigChange.Link);
     }
 
+    /// "FA" is the one read the radio answers in every mode, so several in a
+    /// row without an answer mean the radio itself is gone. One lost reply
+    /// doesn't: that is tried again. Null when it can't be read.
+    private async Task<long?> ReadMainFrequencyAsync(RigctldClient client)
+    {
+        // Known to be silent: one try a poll is enough to notice it's back.
+        for (var tries = _rigSilent ? 1 : 3; ; tries--)
+        {
+            try
+            {
+                var hz = await client.GetMainFrequencyAsync();
+                ShowRigSilent(client, false);
+                return hz;
+            }
+            catch (Exception ex)
+            {
+                if (!_rigSilent)
+                {
+                    AppLog.Write($"poll: getFrequency failed: {ex.Message}");
+                }
+            }
+            if (!client.HasLink || !ReferenceEquals(client, Client))
+            {
+                return null;   // the link is the problem, not the radio
+            }
+            if (tries <= 1)
+            {
+                ShowRigSilent(client, true);
+                return null;
+            }
+            await Task.Delay(250);
+        }
+    }
+
+    private void ShowRigSilent(RigctldClient client, bool silent)
+    {
+        if (silent == _rigSilent || !ReferenceEquals(client, Client))
+        {
+            return;
+        }
+        _rigSilent = silent;
+        AppLog.Write(silent ? "connection: rigctld answers, the radio doesn't" : "connection: the radio answers again");
+        if (!silent)
+        {
+            _slowPollRequested = true;
+        }
+        Notify(RigChange.RigSilent);
+    }
+
     private async Task PollFieldsAsync(RigctldClient client)
     {
         // The rig's memory scan (RigSession.MemoryScan.cs): while it runs,
@@ -95,16 +148,17 @@ public sealed partial class RigSession
         // "m currVFO" and a `v`-based read for SUB, so whenever "VS"/"FT"
         // was SUB (TX:SUB, or a SUB memory scan) the two boxes traded
         // places. Same fix as the Mac's fast tier.
-        try
+        if (await ReadMainFrequencyAsync(client) is { } mainHz)
         {
-            var hz = await client.GetMainFrequencyAsync();
-            polledMain = hz;
-            State.FrequencyHz = hz;
+            polledMain = mainHz;
+            State.FrequencyHz = mainHz;
             Notify(RigChange.MainFrequency);
         }
-        catch (Exception ex)
+        else if (_rigSilent)
         {
-            AppLog.Write($"poll: getFrequency failed: {ex.Message}");
+            // Each of the other reads would wait out its timeout too, which
+            // is minutes for a whole poll.
+            return;
         }
 
         try

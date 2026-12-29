@@ -294,6 +294,48 @@
   <data name="common.xMinAgo" xml:space="preserve">
     <value>{0} min fa</value>
   </data>
+  <data name="connection.connectingToX" xml:space="preserve">
+    <value>Connessione a {0}…</value>
+  </data>
+  <data name="connection.connectionLost" xml:space="preserve">
+    <value>Connessione con rigctld persa. Riconnessione…</value>
+  </data>
+  <data name="connection.host" xml:space="preserve">
+    <value>Computer dell'apparato</value>
+  </data>
+  <data name="connection.hostHelp" xml:space="preserve">
+    <value>Nome o indirizzo Tailscale del computer a cui è collegato l'apparato</value>
+  </data>
+  <data name="connection.hostNotFoundAdvice" xml:space="preserve">
+    <value>Il nome host non si risolve. Verificare il nome e che Tailscale sia connesso su questo computer. Va bene anche l'indirizzo Tailscale.</value>
+  </data>
+  <data name="connection.hostNotFoundX" xml:space="preserve">
+    <value>Impossibile trovare {0}.</value>
+  </data>
+  <data name="connection.hostUnreachableAdvice" xml:space="preserve">
+    <value>Nessuna risposta da quel computer. Controllarne alimentazione e rete, e che Tailscale sia connesso su di esso e su questo computer.</value>
+  </data>
+  <data name="connection.hostUnreachableX" xml:space="preserve">
+    <value>Impossibile raggiungere {0}. Potrebbe essere spento o fuori dalla rete.</value>
+  </data>
+  <data name="connection.rigNotRespondingAdvice" xml:space="preserve">
+    <value>Controllare l'alimentazione dell'apparato e il suo cavo USB. Se non risponde neanche dopo averlo ricollegato, riavviare rigctld su quel computer.</value>
+  </data>
+  <data name="connection.rigNotRespondingX" xml:space="preserve">
+    <value>rigctld su {0} è in esecuzione, ma l'apparato non risponde.</value>
+  </data>
+  <data name="connection.rigctldNotRunningAdvice" xml:space="preserve">
+    <value>Il computer risponde, ma nulla accetta connessioni sulla porta 4532. rigctld potrebbe essere fermo, o chiuso agli altri computer.</value>
+  </data>
+  <data name="connection.rigctldNotRunningX" xml:space="preserve">
+    <value>{0} risponde, ma rigctld non è raggiungibile.</value>
+  </data>
+  <data name="connection.setTheHost" xml:space="preserve">
+    <value>Inserire prima il nome o l'indirizzo del computer dell'apparato.</value>
+  </data>
+  <data name="connection.wrongRadioX" xml:space="preserve">
+    <value>Il rigctld su {0} è per un altro apparato: {1}</value>
+  </data>
   <data name="cwKeyingDriver.keyingPortFailedReleasing" xml:space="preserve">
     <value>Porta di manipolazione in errore ({0}): rilascio della linea</value>
   </data>

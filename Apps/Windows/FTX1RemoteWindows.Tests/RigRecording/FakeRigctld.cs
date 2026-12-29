@@ -44,6 +44,10 @@ internal sealed class FakeRigctld : IDisposable
         }
     }
 
+    /// The radio is off or unplugged: rigctld goes on taking connections and
+    /// naming its model, and answers nothing else.
+    public volatile bool RigSilent;
+
     public TimeSpan Quiet => Stopwatch.GetElapsedTime(Volatile.Read(ref _lastLineAt));
 
     /// The link drops, as when the Pi's rigctld restarts.
@@ -95,6 +99,10 @@ internal sealed class FakeRigctld : IDisposable
             while (await reader.ReadLineAsync() is { } line)
             {
                 Record(line);
+                if (RigSilent && line != "\\dump_caps")
+                {
+                    continue;
+                }
                 await stream.WriteAsync(Encoding.Latin1.GetBytes(Rig.Handle(line)));
             }
         }

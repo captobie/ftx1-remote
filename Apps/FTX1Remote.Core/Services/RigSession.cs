@@ -30,6 +30,8 @@ public enum RigChange
     Session,
     /// The rigctld link dropped or is back (<see cref="RigSession.LinkLost"/>).
     Link,
+    /// The radio stopped answering rigctld, or answers again (<see cref="RigSession.RigSilent"/>).
+    RigSilent,
     MainFrequency,
     SubFrequency,
     /// Either side's mode, C4FM included.
@@ -105,6 +107,7 @@ public sealed partial class RigSession : IDisposable
     /// written only when it changes, so a 500 ms poll doesn't flood app.log.
     private (long?, long?) _lastLoggedPoll;
     private bool _linkLost;
+    private bool _rigSilent;
     private bool _pollInFlight;
 
     public RigSession(RigSessionOptions options, bool audioChannelsSwapped = false)
@@ -149,6 +152,9 @@ public sealed partial class RigSession : IDisposable
     public RigctldClient? Client { get; private set; }
     public bool IsConnected => Client is not null;
     public bool LinkLost => _linkLost;
+    /// rigctld answers but the radio behind it doesn't: off, unplugged, or its
+    /// USB dropped. Never true together with <see cref="LinkLost"/>.
+    public bool RigSilent => _rigSilent && !_linkLost;
     public bool? SingleReceive => _singleReceive;
     public bool? SplitOn => _splitOn;
     public bool? TxSideSub => _txSideSub;
@@ -175,6 +181,7 @@ public sealed partial class RigSession : IDisposable
     {
         Client = client;
         _linkLost = false;
+        _rigSilent = false;
         Menu.ClearState();
         Menu.Client = client;
         Filter.ClearState();

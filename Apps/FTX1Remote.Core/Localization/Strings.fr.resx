@@ -294,6 +294,48 @@
   <data name="common.xMinAgo" xml:space="preserve">
     <value>il y a {0} min</value>
   </data>
+  <data name="connection.connectingToX" xml:space="preserve">
+    <value>Connexion à {0}…</value>
+  </data>
+  <data name="connection.connectionLost" xml:space="preserve">
+    <value>Connexion à rigctld perdue. Reconnexion…</value>
+  </data>
+  <data name="connection.host" xml:space="preserve">
+    <value>Ordinateur du poste</value>
+  </data>
+  <data name="connection.hostHelp" xml:space="preserve">
+    <value>Nom ou adresse Tailscale de l'ordinateur auquel le poste est relié</value>
+  </data>
+  <data name="connection.hostNotFoundAdvice" xml:space="preserve">
+    <value>Le nom d'hôte ne se résout pas. Vérifier le nom, et que Tailscale est connecté sur cet ordinateur. Son adresse Tailscale convient aussi.</value>
+  </data>
+  <data name="connection.hostNotFoundX" xml:space="preserve">
+    <value>{0} introuvable.</value>
+  </data>
+  <data name="connection.hostUnreachableAdvice" xml:space="preserve">
+    <value>Aucune réponse de cet ordinateur. Vérifier son alimentation et son réseau, et que Tailscale est connecté sur lui et ici.</value>
+  </data>
+  <data name="connection.hostUnreachableX" xml:space="preserve">
+    <value>Impossible de joindre {0}. Il est peut-être éteint ou hors du réseau.</value>
+  </data>
+  <data name="connection.rigNotRespondingAdvice" xml:space="preserve">
+    <value>Vérifier l'alimentation du poste et son câble USB. S'il ne répond toujours pas après l'avoir rebranché, redémarrer rigctld sur cet ordinateur.</value>
+  </data>
+  <data name="connection.rigNotRespondingX" xml:space="preserve">
+    <value>rigctld est lancé sur {0}, mais le poste ne répond pas.</value>
+  </data>
+  <data name="connection.rigctldNotRunningAdvice" xml:space="preserve">
+    <value>L'ordinateur répond, mais rien n'accepte de connexion sur le port 4532. rigctld y est peut-être arrêté, ou fermé aux autres ordinateurs.</value>
+  </data>
+  <data name="connection.rigctldNotRunningX" xml:space="preserve">
+    <value>{0} répond, mais rigctld n'y est pas joignable.</value>
+  </data>
+  <data name="connection.setTheHost" xml:space="preserve">
+    <value>Saisir d'abord le nom ou l'adresse de l'ordinateur du poste.</value>
+  </data>
+  <data name="connection.wrongRadioX" xml:space="preserve">
+    <value>Le rigctld de {0} est pour un autre poste : {1}</value>
+  </data>
   <data name="cwKeyingDriver.keyingPortFailedReleasing" xml:space="preserve">
     <value>Erreur du port de manipulation ({0}) : libération de la ligne</value>
   </data>

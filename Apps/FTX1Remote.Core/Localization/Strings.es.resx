@@ -294,6 +294,48 @@
   <data name="common.xMinAgo" xml:space="preserve">
     <value>hace {0} min</value>
   </data>
+  <data name="connection.connectingToX" xml:space="preserve">
+    <value>Conectando con {0}…</value>
+  </data>
+  <data name="connection.connectionLost" xml:space="preserve">
+    <value>Se perdió la conexión con rigctld. Reconectando…</value>
+  </data>
+  <data name="connection.host" xml:space="preserve">
+    <value>Ordenador del equipo</value>
+  </data>
+  <data name="connection.hostHelp" xml:space="preserve">
+    <value>Nombre o dirección de Tailscale del ordenador al que está conectado el equipo</value>
+  </data>
+  <data name="connection.hostNotFoundAdvice" xml:space="preserve">
+    <value>El nombre no se resuelve. Comprobar el nombre y que Tailscale está conectado en este ordenador. También sirve su dirección de Tailscale.</value>
+  </data>
+  <data name="connection.hostNotFoundX" xml:space="preserve">
+    <value>No se encuentra {0}.</value>
+  </data>
+  <data name="connection.hostUnreachableAdvice" xml:space="preserve">
+    <value>Ese ordenador no responde en absoluto. Comprobar su alimentación y su red, y que Tailscale está conectado en él y en este ordenador.</value>
+  </data>
+  <data name="connection.hostUnreachableX" xml:space="preserve">
+    <value>No se puede contactar con {0}. Puede estar apagado o fuera de la red.</value>
+  </data>
+  <data name="connection.rigNotRespondingAdvice" xml:space="preserve">
+    <value>Comprobar la alimentación del equipo y su cable USB. Si sigue sin responder tras volver a enchufarlo, reiniciar rigctld en ese ordenador.</value>
+  </data>
+  <data name="connection.rigNotRespondingX" xml:space="preserve">
+    <value>rigctld está en marcha en {0}, pero el equipo no responde.</value>
+  </data>
+  <data name="connection.rigctldNotRunningAdvice" xml:space="preserve">
+    <value>El ordenador responde, pero nada acepta conexiones en el puerto 4532. rigctld puede estar detenido allí, o cerrado a otros ordenadores.</value>
+  </data>
+  <data name="connection.rigctldNotRunningX" xml:space="preserve">
+    <value>{0} responde, pero no se puede contactar con rigctld en él.</value>
+  </data>
+  <data name="connection.setTheHost" xml:space="preserve">
+    <value>Introducir primero el nombre o la dirección del ordenador del equipo.</value>
+  </data>
+  <data name="connection.wrongRadioX" xml:space="preserve">
+    <value>El rigctld de {0} es para otro equipo: {1}</value>
+  </data>
   <data name="cwKeyingDriver.keyingPortFailedReleasing" xml:space="preserve">
     <value>Falló el puerto de manipulación ({0}): liberando la línea</value>
   </data>

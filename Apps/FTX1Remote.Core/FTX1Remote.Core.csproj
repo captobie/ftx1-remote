@@ -20,6 +20,7 @@
     <!-- These were internal to one app before they moved here. -->
     <InternalsVisibleTo Include="FTX1RemoteWindows" />
     <InternalsVisibleTo Include="FTX1RemoteWindows.Tests" />
+    <InternalsVisibleTo Include="FTX1Remote.Desktop.Tests" />
   </ItemGroup>
 
   <ItemGroup>

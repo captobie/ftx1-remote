@@ -294,6 +294,48 @@
   <data name="common.xMinAgo" xml:space="preserve">
     <value>{0} min ago</value>
   </data>
+  <data name="connection.connectingToX" xml:space="preserve">
+    <value>Connecting to {0}…</value>
+  </data>
+  <data name="connection.connectionLost" xml:space="preserve">
+    <value>Lost the connection to rigctld. Reconnecting…</value>
+  </data>
+  <data name="connection.host" xml:space="preserve">
+    <value>Radio's computer</value>
+  </data>
+  <data name="connection.hostHelp" xml:space="preserve">
+    <value>The name or Tailscale address of the computer the radio is connected to</value>
+  </data>
+  <data name="connection.hostNotFoundAdvice" xml:space="preserve">
+    <value>The host name doesn't resolve. Check the name, and that Tailscale is connected on this computer. Its Tailscale address works too.</value>
+  </data>
+  <data name="connection.hostNotFoundX" xml:space="preserve">
+    <value>Can't find {0}.</value>
+  </data>
+  <data name="connection.hostUnreachableAdvice" xml:space="preserve">
+    <value>No answer from that computer at all. Check its power and network, and that Tailscale is connected on it and on this computer.</value>
+  </data>
+  <data name="connection.hostUnreachableX" xml:space="preserve">
+    <value>Can't reach {0}. It may be off or off the network.</value>
+  </data>
+  <data name="connection.rigNotRespondingAdvice" xml:space="preserve">
+    <value>Check the radio's power and its USB cable. If it stays silent after replugging it, restart rigctld on that computer.</value>
+  </data>
+  <data name="connection.rigNotRespondingX" xml:space="preserve">
+    <value>rigctld on {0} is running, but the radio isn't answering.</value>
+  </data>
+  <data name="connection.rigctldNotRunningAdvice" xml:space="preserve">
+    <value>The computer answers, but nothing accepts connections on port 4532. rigctld may be stopped there, or closed to other computers.</value>
+  </data>
+  <data name="connection.rigctldNotRunningX" xml:space="preserve">
+    <value>{0} is up, but rigctld can't be reached on it.</value>
+  </data>
+  <data name="connection.setTheHost" xml:space="preserve">
+    <value>Enter the name or address of the radio's computer first.</value>
+  </data>
+  <data name="connection.wrongRadioX" xml:space="preserve">
+    <value>The rigctld on {0} is for another radio: {1}</value>
+  </data>
   <data name="cwKeyingDriver.keyingPortFailedReleasing" xml:space="preserve">
     <value>Keying port failed ({0}) — releasing the line</value>
   </data>

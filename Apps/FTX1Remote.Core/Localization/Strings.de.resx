@@ -294,6 +294,48 @@
   <data name="common.xMinAgo" xml:space="preserve">
     <value>vor {0} min</value>
   </data>
+  <data name="connection.connectingToX" xml:space="preserve">
+    <value>Verbinden mit {0}…</value>
+  </data>
+  <data name="connection.connectionLost" xml:space="preserve">
+    <value>Verbindung zu rigctld verloren. Neu verbinden…</value>
+  </data>
+  <data name="connection.host" xml:space="preserve">
+    <value>Rechner des Geräts</value>
+  </data>
+  <data name="connection.hostHelp" xml:space="preserve">
+    <value>Name oder Tailscale-Adresse des Rechners, an dem das Funkgerät angeschlossen ist</value>
+  </data>
+  <data name="connection.hostNotFoundAdvice" xml:space="preserve">
+    <value>Der Name lässt sich nicht auflösen. Den Namen prüfen, und ob Tailscale auf diesem Rechner verbunden ist. Die Tailscale-Adresse geht auch.</value>
+  </data>
+  <data name="connection.hostNotFoundX" xml:space="preserve">
+    <value>{0} nicht gefunden.</value>
+  </data>
+  <data name="connection.hostUnreachableAdvice" xml:space="preserve">
+    <value>Der Rechner antwortet überhaupt nicht. Stromversorgung und Netzwerk prüfen, und ob Tailscale dort und auf diesem Rechner verbunden ist.</value>
+  </data>
+  <data name="connection.hostUnreachableX" xml:space="preserve">
+    <value>{0} nicht erreichbar. Vielleicht aus oder nicht im Netz.</value>
+  </data>
+  <data name="connection.rigNotRespondingAdvice" xml:space="preserve">
+    <value>Stromversorgung des Geräts und sein USB-Kabel prüfen. Antwortet es nach dem Neueinstecken weiter nicht, rigctld auf dem Rechner neu starten.</value>
+  </data>
+  <data name="connection.rigNotRespondingX" xml:space="preserve">
+    <value>rigctld läuft auf {0}, aber das Funkgerät antwortet nicht.</value>
+  </data>
+  <data name="connection.rigctldNotRunningAdvice" xml:space="preserve">
+    <value>Der Rechner antwortet, aber an Port 4532 nimmt nichts Verbindungen an. rigctld ist dort vielleicht angehalten oder für andere Rechner gesperrt.</value>
+  </data>
+  <data name="connection.rigctldNotRunningX" xml:space="preserve">
+    <value>{0} antwortet, aber rigctld ist dort nicht erreichbar.</value>
+  </data>
+  <data name="connection.setTheHost" xml:space="preserve">
+    <value>Zuerst Name oder Adresse des Rechners eingeben, an dem das Gerät hängt.</value>
+  </data>
+  <data name="connection.wrongRadioX" xml:space="preserve">
+    <value>Das rigctld auf {0} ist für ein anderes Gerät: {1}</value>
+  </data>
   <data name="cwKeyingDriver.keyingPortFailedReleasing" xml:space="preserve">
     <value>Tastport ausgefallen ({0}) – Leitung wird freigegeben</value>
   </data>
