@@ -325,8 +325,11 @@ before the hub runs; until then the install says so and still succeeds.
    - `WpsdHost` is the hotspot's address: `raspberrypi` has Tailscale names off.
    - APRS decodes only while a client is connected, since audio is on demand.
    - The iPad disconnects when it sleeps, so the long audio run is a
-     receive-only test client instead (`src/listen.py`, 4 hours, started
-     2026-12-29 about 04:58).
+     receive-only test client on the Pi itself instead (`src/listen.py`, 4 hours,
+     2026-12-29 04:57 to 08:57): clean. Both channels at 7984–7999 samples/s in
+     each of the 240 minutes, longest gap 77 ms, no reconnect. ~14% of a core with
+     APRS decoding, memory level at ~113 MB, 29–31 °C, no throttling. Open files
+     went up by 6 after one failed request to the hotspot at 05:13, then stayed flat.
 5. Service and `.deb`: install, reboot, stop while keyed, update, remove.
    **Started 2026-12-29: the package is built, not installed.** Install, update,
    an update after the operator turned it off, remove, install again and purge were
@@ -446,10 +449,12 @@ That Pi also runs `rtl-tcp` and the Docker containers `dxcluster` and
   of 895 on WSL and Windows, 17 of 17 recordings from the Windows app, `HubRunner`
   and `ftx1-hub`. Also checked on Windows: a published copy starts and closes, the
   HRD log reader on a made-up log (`Microsoft.Data.Sqlite` went to 10.0.16), and
-  the neural CW decoder on synthesized CW. Not yet: the Pi's suite, and the app
-  run by the user on the radio.
+  the neural CW decoder on synthesized CW. The Pi's suite
+  too, 895 of 895. Not yet: the app run by the user on the radio.
   - A published app carries the .NET patch its SDK came with: 10.0.12 from the
-    PC's SDK 10.0.401, when 10.0.16 was current. Update the SDK before a release.
+    PC's SDK 10.0.401. The user updated it to 10.0.405 (.NET 10.0.16) the same day;
+    rebuilt, 895 of 895 on Windows and 17 of 17 recordings from the app. Check for
+    an SDK update before each release.
 - **Not tested**: transmitting APRS, RTTY/PSK and FreeDV since the code moved to Core.
   On Linux: the neural CW decoder, audio devices, serial ports, real CW keying
   timing, and the radio.
