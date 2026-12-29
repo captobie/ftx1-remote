@@ -283,6 +283,16 @@ free on `raspberrypi`; `rtl-tcp` and the Docker containers aren't touched.
    `ftx1pi` still answers on its ports but has no radio. Checked with a test
    client from the PC: state, both audio channels, audio let go afterwards.
    Step 5 has to decide whether the package brings rigctld and the scripts.
+   **Receive only and dummy load run by the user from the iPad the same evening,
+   all reported OK.** The log agrees for PTT, the refusal at 7.150, CW, the
+   lock mid-message and stopping the hub mid-message. It also showed:
+   - Closing the lock mid-message took 2.6 s to stop the keyer: "KY00" went out
+     only after PTT and MOX off. Fixed (it goes first); to be tried on the radio.
+   - Dropouts in the voice audio ("underrun" in `txaudio.log`) in 3 of 4
+     transmissions. Cause open; the test copy of `ftx1-txaudio.py` there now
+     logs when each piece of audio arrives.
+   - Losing the connection while keyed wasn't really tried: the iPad sent its
+     own release first. Nor was stopping the hub with PTT held.
 4. Audio on demand, WPSD and APRS checked from the iPad.
 5. Service and `.deb`: install, reboot, stop while keyed, update, remove.
 

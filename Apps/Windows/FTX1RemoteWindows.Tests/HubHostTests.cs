@@ -221,6 +221,19 @@ public class HubHostTests
     }
 
     [Fact]
+    public async Task TheLockStopsTheKeyerBeforeAnythingSlower()
+    {
+        await using var bench = new Bench();
+        using var client = await bench.ConnectAsync();
+        await client.SendAsync("""{"cmd":"play_cw_text_memory","value":1}""");
+        await bench.UntilSentAsync("W KY01; 0");
+        await client.SendAsync("""{"cmd":"set_transmit_enabled","value":false}""");
+        await bench.UntilSentAsync("W MX0; 0");
+        Assert.Equal(["W KY01; 0", "W KY00; 0", Unkey, "W MX0; 0"],
+            bench.Radio.Since(0).Where(l => l == Unkey || l.StartsWith("W KY0") || l.StartsWith("W MX0")).Take(4));
+    }
+
+    [Fact]
     public async Task TurningTheHubOffUnkeysFirst()
     {
         await using var bench = new Bench();

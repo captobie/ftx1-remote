@@ -184,9 +184,9 @@ poll B:
   = swr 1.25
   = txMeters {"comp":60,"alc":60,"idd":60,"vdd":60}
 > set_transmit_enabled false
+  W KY00; 0
   T currVFO 0
   W MX0; 0
-  W KY00; 0
   t currVFO
 poll A
   = powerWatts 0

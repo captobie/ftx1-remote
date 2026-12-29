@@ -146,8 +146,13 @@ public sealed partial class RigSession
         if (!enabled)
         {
             StopSenders?.Invoke(TransmitStop.Locked, Loc.S("transmitGate.transmitDisabled"));
+            // The keyer stop first: with a message going out, the PTT and MOX
+            // off took 2.5 s on the rig (2026-12-28), and it kept sending. Only
+            // sent first, not waited for: confirming it takes a second, and a
+            // held PTT mustn't wait for that.
+            var keyerStop = StopHubKeyerAsync("lock: Enable Transmit turned off");
             await ForceUnkeyAsync("transmit disabled");
-            await StopHubKeyerAsync("lock: Enable Transmit turned off");
+            await keyerStop;
         }
     }
 
