@@ -5,6 +5,8 @@ using System.Threading.Channels;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace FTX1RemoteWindows.Services.Hub;
@@ -149,6 +151,7 @@ public sealed class HubServer : IAsyncDisposable
     /// on the press whether or not the gate then lets it key, as on the Mac.
     /// Under <see cref="_gate"/>.
     private int? _pttHolder;
+    private readonly bool _tailscaleOnly;
     /// The client whose play_cw_text_memory 1-5 came last, the Mac's
     /// keyerPlayer: its own play 0 clears it, and its disconnect raises
     /// <see cref="KeyerPlayerDisconnected"/> (the "KY00"). Set whether or not
@@ -157,8 +160,10 @@ public sealed class HubServer : IAsyncDisposable
 
     /// <paramref name="port"/>/<paramref name="loopbackOnly"/> are for the
     /// tests; the app always uses <see cref="Port"/> on every interface.
-    public HubServer(int port = Port, bool loopbackOnly = false)
+    /// <paramref name="tailscaleOnly"/> also refuses the local network.
+    public HubServer(int port = Port, bool loopbackOnly = false, bool tailscaleOnly = false)
     {
+        _tailscaleOnly = tailscaleOnly;
         _port = port;
         _loopbackOnly = loopbackOnly;
     }
@@ -252,6 +257,9 @@ public sealed class HubServer : IAsyncDisposable
             ContentRootPath = AppContext.BaseDirectory,
         });
         builder.Logging.ClearProviders();
+        // Stopping is the program's: the default one would close the server on
+        // SIGTERM before the rig is unkeyed.
+        builder.Services.AddSingleton<IHostLifetime, ProgramLifetime>();
         // IPv6Any in dual mode: IPv4 clients arrive as ::ffff:a.b.c.d.
         builder.WebHost.ConfigureKestrel(o =>
         {
@@ -268,9 +276,9 @@ public sealed class HubServer : IAsyncDisposable
         app.Use(async (context, next) =>
         {
             var remote = context.Connection.RemoteIpAddress;
-            if (!HubAddressFilter.IsAllowed(remote))
+            if (!HubAddressFilter.IsAllowed(remote, _tailscaleOnly))
             {
-                AppLog.Write($"hub: refused {remote} (not loopback, Tailscale or a local network)");
+                AppLog.Write($"hub: refused {remote} (not loopback{(_tailscaleOnly ? " or Tailscale" : ", Tailscale or a local network")})");
                 context.Response.StatusCode = StatusCodes.Status403Forbidden;
                 return;
             }
@@ -357,6 +365,12 @@ public sealed class HubServer : IAsyncDisposable
     }
 
     public ValueTask DisposeAsync() => new(StopAsync());
+
+    private sealed class ProgramLifetime : IHostLifetime
+    {
+        public Task WaitForStartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    }
 
     /// Whether any client is connected — the audio taps skip encoding when
     /// not.

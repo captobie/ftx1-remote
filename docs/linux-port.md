@@ -16,7 +16,7 @@ session can pick up the work. Update this file as phases finish.
 |---|---|---|
 | 0 | Prove the Windows app's non-UI code runs on Linux x64 and arm64 | done, `7e0c474` |
 | 1 | Shared `FTX1Remote.Core` project + a UI-free `RigSession`; audio, serial, passwords and UI timers behind interfaces; move to .NET 10 | started 2026-12-28 |
-| 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | design approved 2026-12-28, step 1 started |
+| 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | design approved 2026-12-28, steps 1 and 2 done |
 | 3 | Linux desktop v1 (Avalonia 12) | |
 | 4 | Rig-control parity | |
 | 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | |
@@ -234,6 +234,7 @@ unknown name or bad value stops the start with a message naming it.
 
 | Setting | Default |
 |---|---|
+| `Port` | 8765 |
 | `RigHost` | none, required |
 | `License` | none, required: `us.general` here, or another of the app's presets; `off` = amateur bands only. Core reads a misspelled one as off, so the hub checks it first |
 | `Allow` | `private` (home network and Tailscale) or `tailscale` |
@@ -264,6 +265,13 @@ free on `raspberrypi`; `rtl-tcp` and the Docker containers aren't touched.
 2. `HubRunner` and the program: settings, connecting, clean stop, marker. The
    recorder compares the real program with the 17 recordings. Tests for a radio
    that isn't there yet, drops, or is another model; stopping while keyed.
+   **Done 2026-12-28, against the fake radio only**: `HubRunner`, `HubSettings` and
+   `Apps/FTX1Remote.Hub` (`ftx1-hub --config FILE --data FOLDER`, `--check`).
+   Beyond the design: MOX a client left on goes off with the last client; an
+   unkey that found no radio is sent again until it gets through; a reconnect or
+   audio failure is logged once, not on every try. A command that keys is
+   checked against the gate again if a scan had to be stopped first (Windows
+   too). Exit code 2 means the settings are wrong: systemd shouldn't restart it.
 3. Run it by hand on `raspberrypi`, nothing installed: receive only first, then
    into the dummy load. Then a night of running, watching memory and CPU.
 4. Audio on demand, WPSD and APRS checked from the iPad.
@@ -313,7 +321,7 @@ then timed out. Two different machines at once is fine.
 
 Everything is in `~/ftx1-linux-test` on `raspberrypi`; nothing was installed
 system-wide. `repo/` is an rsynced partial copy, not a git clone:
-`global.json`, `Apps/Windows`, `Apps/FTX1Remote.Core`, `Sources/CFT8Lib`,
+`global.json`, `Apps/Windows`, `Apps/FTX1Remote.Core`, `Apps/FTX1Remote.Hub`, `Sources/CFT8Lib`,
 `Sources/FTX1CW`, `Scripts`, `Tests` (`rsync -aR --delete`, so moved files go
 away there too). Leave out `bin/`, `obj/` and `releases/` when syncing; the tests compare against
 the Swift sources in `Sources/FTX1CW`, so that folder is needed.
@@ -374,6 +382,10 @@ That Pi also runs `rtl-tcp` and the Docker containers `dxcluster` and
 - After phase 2's step 1 (2026-12-28): 865 tests pass on WSL and the Pi, and on
   Windows apart from the CW Key test above, which failed once; 17 of 17
   recordings, both ways.
+- After phase 2's step 2 (2026-12-28): 894 of 894 on WSL, Windows and the Pi; 17 of 17
+  recordings from the Windows app, `HubRunner` and the `ftx1-hub` program (WSL). An
+  earlier run found the stop breaking off when a client dropped at the same
+  moment (two audio stops at once); fixed, with a test.
 - **Not tested**: transmitting APRS, RTTY/PSK and FreeDV since the code moved to Core.
   On Linux: the neural CW decoder, audio devices, serial ports, real CW keying
   timing, and the radio.

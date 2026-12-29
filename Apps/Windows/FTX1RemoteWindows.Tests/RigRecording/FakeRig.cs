@@ -23,6 +23,7 @@ internal sealed class FakeRig
     private sealed record Channel(long Hz, char Mode, int Tone, int Shift, string Tag);
 
     private readonly object _lock = new();
+    public int Model { get; set; } = 1051;
     private Receiver[] _receivers =
     [
         new() { VfoHz = 14_047_500, VfoMode = '3', Channel = 9 },
@@ -134,6 +135,10 @@ internal sealed class FakeRig
                 // No reply to an accepted write; the read that follows answers.
                 _keyerMemories[line[4] - '0'] = line[5..^1];
                 return "";
+            }
+            if (line == "\\dump_caps")
+            {
+                return $"Caps dump for model: {Model}\nModel name:\tFTX-1\nMfg name:\tYaesu\n";
             }
             return Verb(line.Split(' ', StringSplitOptions.RemoveEmptyEntries)) ?? NotKnown(line);
         }

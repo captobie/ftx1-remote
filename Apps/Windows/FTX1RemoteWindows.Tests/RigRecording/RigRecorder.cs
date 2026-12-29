@@ -17,8 +17,9 @@ namespace FTX1RemoteWindows.Tests.RigRecording;
 /// With FTX1_RECORD_CHECK=1 it compares with the saved recordings instead of
 /// writing them. Never talks to a real radio: each copy is given a
 /// loopback address of its own. FTX1_RECORD_ONLY=<text> picks scenarios.
-/// FTX1_RECORD_APP=headless instead checks that the hub with no window
-/// (HeadlessHub, any system) sends the same; it never writes a recording.
+/// FTX1_RECORD_APP=headless instead checks that the Pi's hub (HubRunner, in
+/// this process, any system) sends the same, and a path ending in "ftx1-hub"
+/// that its real program does (Linux). Neither writes a recording.
 public class RigRecorder
 {
     private const int RigctldPort = 4532;
@@ -42,7 +43,7 @@ public class RigRecorder
         {
             return;
         }
-        var headless = app == "headless";
+        var headless = IsHub(app);
         Assert.True(headless || Process.GetProcessesByName("FTX1RemoteWindows").Length == 0, "Close FTX1 Remote first.");
         var only = Environment.GetEnvironmentVariable("FTX1_RECORD_ONLY") ?? "";
         var check = headless || Environment.GetEnvironmentVariable("FTX1_RECORD_CHECK") == "1";
@@ -78,6 +79,9 @@ public class RigRecorder
         Assert.True(failures.Count == 0, string.Join("\n", failures));
     }
 
+    private static bool IsHub(string app) => app == "headless" || IsHubProgram(app);
+    private static bool IsHubProgram(string app) => app.EndsWith("ftx1-hub", StringComparison.Ordinal);
+
     private static string FirstDifference(string saved, string now)
     {
         var (a, b) = (saved.Split('\n'), now.Split('\n'));
@@ -99,6 +103,7 @@ public class RigRecorder
         }
         IRecordedApp process = app == "headless"
             ? new HeadlessHub(scenario.PollIntervalMs, scenario.SlowPollEvery, address, RigctldPort, hubPort, data)
+            : IsHubProgram(app) ? new HubProgramProcess(app, scenario, address, hubPort, data)
             : new WindowsAppProcess(app, scenario, address, hubPort, data);
         using var stop = new CancellationTokenSource();
         try
@@ -110,8 +115,10 @@ public class RigRecorder
             }
             await UntilAsync(() => rigctld.Count > 0 || process.HasExited, TimeSpan.FromSeconds(40), "the app to connect");
             Assert.False(process.HasExited && rigctld.Count == 0, "the app closed while starting");
-            await UntilAsync(() => rigctld.Quiet > (app == "headless" ? PollQuiet : FirstPollQuiet), TimeSpan.FromSeconds(20), "the first poll to end");
-            output.Block("connect", rigctld.Since(0));
+            await UntilAsync(() => rigctld.Quiet > (IsHub(app) ? PollQuiet : FirstPollQuiet), TimeSpan.FromSeconds(20), "the first poll to end");
+            var connect = rigctld.Since(0);
+            // The hub asks a connection of its own which radio it is, first.
+            output.Block("connect", IsHub(app) ? connect.GetRange(2, connect.Count - 2) : connect);
 
             var mark = rigctld.Count;
             using var hub = new ClientWebSocket();
@@ -119,6 +126,11 @@ public class RigRecorder
             var hubLock = new SemaphoreSlim(1, 1);
             var state = new PushedState();
             _ = ReceiveAsync(hub, state, stop.Token);
+            if (IsHubProgram(app))
+            {
+                // Starts locked, unlike the app. Sends the radio nothing.
+                await SendAsync(hub, hubLock, """{"cmd":"set_transmit_enabled","value":true}"""u8.ToArray(), WebSocketMessageType.Text);
+            }
             await UntilAsync(() => rigctld.Quiet > PollQuiet && rigctld.Count > mark, TimeSpan.FromSeconds(6), "the hub client's reads");
             // The next poll may follow close behind; every poll starts with "RI0".
             var reads = rigctld.Since(mark);

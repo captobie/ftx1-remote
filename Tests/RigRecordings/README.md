@@ -26,10 +26,14 @@ On Windows, with FTX1 Remote closed and a Debug build of it, about a minute
     $env:FTX1_RECORD_CHECK = "1"   # compare; leave out to record again
     dotnet test --filter RigRecorder
 
-The same check on the hub with no window (Core's `RigSession` and `HubHost`), on
+The same check on the hub with no window (Core's `HubRunner`), on
 any system; it only ever compares:
 
     FTX1_RECORD_APP=headless dotnet test --filter RigRecorder
+
+And on the Pi's program itself (Linux, after `dotnet build` in `Apps/FTX1Remote.Hub`):
+
+    FTX1_RECORD_APP=<repo>/Apps/FTX1Remote.Hub/bin/Debug/net10.0/ftx1-hub dotnet test --filter RigRecorder
 
 Recording again is right only after a deliberate change to what the app
 sends; look through the diff.

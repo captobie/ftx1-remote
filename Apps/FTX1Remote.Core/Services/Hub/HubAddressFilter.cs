@@ -27,7 +27,12 @@ public static class HubAddressFilter
         (IPAddress.Parse("fe80::"), 10),           // link-local
     ];
 
-    public static bool IsAllowed(IPAddress? address)
+    private static readonly (IPAddress Network, int PrefixLength)[] TailscaleV4 = [AllowedV4[0], AllowedV4[1]];
+    private static readonly (IPAddress Network, int PrefixLength)[] TailscaleV6 = [AllowedV6[0], AllowedV6[1]];
+
+    /// <paramref name="tailscaleOnly"/>: loopback and Tailscale, not the
+    /// local network.
+    public static bool IsAllowed(IPAddress? address, bool tailscaleOnly = false)
     {
         if (address is null)
         {
@@ -40,8 +45,8 @@ public static class HubAddressFilter
         }
         var ranges = address.AddressFamily switch
         {
-            AddressFamily.InterNetwork => AllowedV4,
-            AddressFamily.InterNetworkV6 => AllowedV6,
+            AddressFamily.InterNetwork => tailscaleOnly ? TailscaleV4 : AllowedV4,
+            AddressFamily.InterNetworkV6 => tailscaleOnly ? TailscaleV6 : AllowedV6,
             _ => [],
         };
         return ranges.Any(r => InPrefix(address, r.Network, r.PrefixLength));

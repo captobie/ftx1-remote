@@ -158,6 +158,12 @@ public sealed class RigCommandDispatcher(RigSession session, HubHost host)
         {
             await session.StopMemoryScanForAsync(client, null,
                 stop == HubScanStop.Keep ? ScanStopTxSide.Keep : ScanStopTxSide.Restore);
+            // The lock may have gone on, or the hub be stopping, meanwhile.
+            if (HubCommandPolicy.RefusalReason(command, session.Options.TransmitEnabled(), session.Transmitter, session.Privileges) is { } late)
+            {
+                Log($"refused: {late}");
+                return;
+            }
         }
 
         var menu = session.Menu;
@@ -192,7 +198,7 @@ public sealed class RigCommandDispatcher(RigSession session, HubHost host)
             case SetDisplayColor c: await menu.SetDisplayColorAsync(c.Value); break;
             case SetDisplayContrast c: await menu.SetDisplayContrastAsync(c.Value); break;
             case SetDisplayDimmer c: await menu.SetDisplayDimmerAsync(c.Value); break;
-            case SetMox c: await menu.SetMoxAsync(c.On); break;
+            case SetMox c: await host.SetMoxAsync(c.On); break;
             case SetAtt c: await menu.SetAttAsync(c.On); break;
             case SetPreamp c: await menu.SetPreampAsync(c.Value); break;
             case SetDnf c: await menu.SetDnfAsync(c.On); break;
@@ -232,14 +238,15 @@ public sealed class RigCommandDispatcher(RigSession session, HubHost host)
             // The CW send pane's own "KY0n" (CwSender). The keyer memory
             // write that goes before it is cw_keyer (HubServer, phase 6).
             case PlayCwTextMemory c:
+                if (c.Value != 0)
+                {
+                    // Before it goes out, as with PTT.
+                    host.KeyerPlayed();
+                }
                 await client.SetRawIntAsync("KY0", c.Value, 1);
                 if (c.Value == 0)
                 {
                     host.KeyerStopped();
-                }
-                else
-                {
-                    host.KeyerPlayed();
                 }
                 break;
 

@@ -71,6 +71,7 @@ public sealed class RemoteAudioStreamClient : IAudioSource
 
     private CancellationTokenSource? _cts;
     private Task? _loopTask;
+    private string? _loggedError;
 
     private readonly object _statusLock = new();
     private AudioLinkPhase _phase = AudioLinkPhase.Stopped;
@@ -169,7 +170,12 @@ public sealed class RemoteAudioStreamClient : IAudioSource
             }
             catch (Exception ex)
             {
-                AppLog.Write($"remote-audio: {ex.Message}");
+                // Tried every 3 s: the same failure again isn't news.
+                if (ex.Message != _loggedError)
+                {
+                    _loggedError = ex.Message;
+                    AppLog.Write($"remote-audio: {ex.Message}");
+                }
                 lock (_statusLock)
                 {
                     // A drop after we'd connected is a stream ending, not
@@ -229,6 +235,7 @@ public sealed class RemoteAudioStreamClient : IAudioSource
             _lastDataTicks = Stopwatch.GetTimestamp();
             _detail = null;
         }
+        _loggedError = null;
         AppLog.Write($"remote-audio: connected to {_host}:{_port}");
 
         await using var stream = client.GetStream();

@@ -5008,6 +5008,9 @@ beside Mute on TX and covers every waterfall, the main scope included. The
   `Models/*.cs`, its strings (`Localization/`) and `RigSession` (connection,
   poll loop, commands, PTT and the transmit gate; `MainWindow` draws from its `Changed`
   event) and the iPad's hub (`HubHost`) are here. See `docs/linux-port.md`.
+- `Apps/FTX1Remote.Hub/` — `ftx1-hub`, the headless hub program for a Raspberry
+  Pi (.NET 10): settings file, log and stopping around Core's `HubRunner`. Not
+  installed anywhere yet.
 - `Apps/Windows/` — Windows app (C# + WinUI 3, Remote direct to the
   Pi, or Local via a spawned `rigctld.exe`). `FTX1RemoteWindows/` has a
   build-verified v1 skeleton (core rig control only; Local mode added

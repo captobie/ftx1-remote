@@ -1,0 +1,21 @@
+// Settings of ftx1-hub. After a change: sudo systemctl restart ftx1-hub
+{
+  // The computer the radio is connected to: its name or address, no port.
+  "RigHost": "",
+
+  // Your license: us.extra, us.advanced, us.general, us.technician, us.novice,
+  // itu.region1, itu.region2, itu.region3, or off (the amateur bands only).
+  "License": "",
+
+  // Who may connect: "private" (your home network and Tailscale) or "tailscale".
+  "Allow": "private",
+
+  // A WPSD hotspot, for the C4FM callsign. Empty: none.
+  "WpsdHost": "",
+
+  // Decode APRS while an iPad or iPhone is connected.
+  "AprsDecode": false,
+  "AprsFrequencyHz": 144390000
+
+  // Also possible: Port (8765), PollIntervalMs (500), SlowPollEvery (10).
+}

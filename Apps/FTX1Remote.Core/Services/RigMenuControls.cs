@@ -246,7 +246,16 @@ public sealed class RigMenuControls(RigState state)
             {
                 await before();
             }
-            await c.SetMoxAsync(on);
+            try
+            {
+                await c.SetMoxAsync(on);
+            }
+            catch
+            {
+                // Not known now: HubHost mustn't take it for off.
+                State.MoxEnabled = null;
+                throw;
+            }
         });
         return null;
     }

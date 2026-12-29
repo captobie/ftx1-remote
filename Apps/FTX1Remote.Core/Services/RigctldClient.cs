@@ -38,6 +38,7 @@ public sealed class RigctldClient : IAsyncDisposable
     /// drops in between (rigctld restarted, network gone) is opened again.
     private volatile bool _linkWanted;
     private DateTime _lastReconnectAttempt = DateTime.MinValue;
+    private string? _loggedReconnectError;
     private static readonly TimeSpan ReconnectInterval = TimeSpan.FromSeconds(2);
 
     /// Guards each write+read round trip so two callers (the poll loop and
@@ -170,11 +171,17 @@ public sealed class RigctldClient : IAsyncDisposable
                 DropLink();   // Disconnect was called while connecting
                 return;
             }
+            _loggedReconnectError = null;
             AppLog.Write("rigctld: reconnected");
         }
         catch (RigctldError ex)
         {
-            AppLog.Write($"rigctld: reconnect failed: {ex.Message}");
+            // Tried every 2 s, for days if the other end stays off.
+            if (ex.Message != _loggedReconnectError)
+            {
+                _loggedReconnectError = ex.Message;
+                AppLog.Write($"rigctld: reconnect failed, trying on: {ex.Message}");
+            }
             if (_batch.Value is { } batch)
             {
                 batch.ReconnectFailed = true;

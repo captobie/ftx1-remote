@@ -53,81 +53,69 @@ internal sealed class WindowsAppProcess : IRecordedApp
     }
 }
 
-/// RigSession and HubHost with no window, in this process: what the Pi's hub
-/// is. Has to send the radio the same as the Windows app.
+/// The Pi's hub (HubRunner) in this process, on any system. Has to send the
+/// radio the same as the Windows app.
 internal sealed class HeadlessHub : IRecordedApp
 {
-    private readonly SingleThreadContext _context = new("headless hub");
     private readonly Task _started;
-    private RigSession? _session;
-    private HubHost? _hub;
-    private bool _transmitEnabled = true;
 
     public HeadlessHub(int pollIntervalMs, int slowPollEvery, IPAddress radio, int rigctldPort, int hubPort, string dataFolder,
         Func<ITxAudioSink?>? openSink = null)
     {
-        _started = _context.InvokeAsync(async () =>
-        {
-            var session = _session = new RigSession(new RigSessionOptions
-            {
-                PollIntervalMs = () => pollIntervalMs,
-                SlowPollEvery = () => slowPollEvery,
-                TransmitEnabled = () => _transmitEnabled,
-            });
-            _hub = new HubHost(session, new HubServer(hubPort, loopbackOnly: true),
-                new MemoryListStore(Path.Combine(dataFolder, "memory-channels.json")),
-                new AprsStore(Path.Combine(dataFolder, "aprs-history.json"), () => 100, () => 100),
-                new HubHostOptions
-                {
-                    SetTransmitEnabledAsync = async on =>
-                    {
-                        if (on != _transmitEnabled)
-                        {
-                            _transmitEnabled = on;
-                            await session.TransmitEnabledChangedAsync(on);
-                        }
-                    },
-                    OpenTransmitSink = openSink ?? (() => null),
-                });
-            await _hub.StartAsync();
-            var client = new RigctldClient(radio.ToString(), rigctldPort);
-            await client.ConnectAsync();
-            session.Attach(client);
-            session.StartPolling();
-            await session.PollOnceAsync();
-        });
+        Runner = new HubRunner(
+            new HubSettings { RigHost = radio.ToString(), License = "off", Port = hubPort, PollIntervalMs = pollIntervalMs, SlowPollEvery = slowPollEvery },
+            dataFolder,
+            // Port 1: no audio there.
+            new HubRunnerOptions { RigctldPort = rigctldPort, AudioPort = 1, LoopbackOnly = true, TransmitEnabledAtStart = true, OpenTransmitSink = openSink ?? (() => null) });
+        _started = Runner.StartAsync();
     }
 
+    public HubRunner Runner { get; }
     public bool HasExited { get; private set; }
 
     /// Connected and the first poll done; throws what went wrong.
-    public Task Started => _started;
+    public Task Started => _started.ContinueWith(t => t.IsFaulted ? t : Runner.Connected, TaskScheduler.Default).Unwrap();
 
     /// Runs on the session's thread.
-    public Task DoAsync(Func<RigSession, HubHost, Task> work) => _context.InvokeAsync(() => work(_session!, _hub!));
+    public Task DoAsync(Func<RigSession, HubHost, Task> work) => Runner.DoAsync(work);
 
     public void Close() => _ = CloseAsync();
 
-    private Task CloseAsync() => _context.InvokeAsync(() =>
+    private async Task CloseAsync()
     {
-        if (!HasExited)
-        {
-            _session?.StopPolling();
-            _hub?.Close();
-            _session?.UnkeyBeforeDetach();
-            _session?.Dispose();
-            HasExited = true;
-        }
-        return Task.CompletedTask;
-    });
+        await Runner.StopAsync("closed by the test");
+        HasExited = true;
+    }
+
+    public ValueTask DisposeAsync() => Runner.DisposeAsync();
+}
+
+/// The Pi's program itself, stopped as systemd does it. Linux only.
+internal sealed class HubProgramProcess : IRecordedApp
+{
+    private readonly Process _process;
+
+    public HubProgramProcess(string program, RigScenario scenario, IPAddress radio, int hubPort, string dataFolder)
+    {
+        var settings = Path.Combine(dataFolder, "hub.json");
+        File.WriteAllText(settings,
+            $$"""{"RigHost":"{{radio}}","License":"off","Port":{{hubPort}},"PollIntervalMs":{{scenario.PollIntervalMs}},"SlowPollEvery":{{scenario.SlowPollEvery}}}""");
+        _process = Process.Start(new ProcessStartInfo(program, ["--config", settings, "--data", dataFolder]) { UseShellExecute = false, RedirectStandardOutput = true })!;
+        _process.OutputDataReceived += (_, _) => { };
+        _process.BeginOutputReadLine();
+    }
+
+    public bool HasExited => _process.HasExited;
+
+    public void Close() => Process.Start("kill", ["-TERM", _process.Id.ToString(CultureInfo.InvariantCulture)]).Dispose();
 
     public async ValueTask DisposeAsync()
     {
-        await CloseAsync();
-        if (_hub is { } hub)
+        if (!_process.HasExited)
         {
-            await hub.Server.StopAsync();
+            _process.Kill();
+            await _process.WaitForExitAsync();
         }
-        _context.Dispose();
+        _process.Dispose();
     }
 }

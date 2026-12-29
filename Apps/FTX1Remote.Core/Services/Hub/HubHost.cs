@@ -16,6 +16,13 @@ public sealed class HubHostOptions
     public Func<bool> DropsTransmitAudio { get; init; } = () => false;
     /// The APRS tags in the client's VFO boxes.
     public Func<HubAprsTags> AprsTags { get; init; } = () => new HubAprsTags();
+    /// True just before the rig is keyed for a client (PTT, MOX, its keyer),
+    /// false once it is known to be off again.
+    public Action<bool>? KeyingChanged { get; init; }
+    /// Nobody sits next to this hub: MOX a client switched on goes off when no
+    /// client is left and when the hub stops, and an unkey that didn't get
+    /// through is sent again until it does.
+    public bool Unattended { get; init; }
 }
 
 /// Each receiver: decoding on the APRS frequency, and the callsign to show.
@@ -57,6 +64,14 @@ public sealed class HubHost
     private string? _lastAprsList;
     private int _clientCount;
     private long? _txDropLoggedAt;
+    /// What went out for a client and isn't known to be off yet.
+    private bool _pttSent;
+    private bool _moxSent;
+    private bool _keyerStopFailed;
+    private bool _keyingReported;
+    private long? _moxEndTriedAt;
+    private long? _pttLeftSince;
+    private bool _closing;
 
     public HubHost(RigSession session, HubServer server, MemoryListStore memoryList, AprsStore aprs, HubHostOptions options)
     {
@@ -84,6 +99,7 @@ public sealed class HubHost
             if (change == RigChange.Transmit)
             {
                 _keyer.OnPtt(session.State.Ptt, Environment.TickCount64);
+                _keyerStopFailed &= session.State.Ptt;
             }
         };
 
@@ -112,6 +128,9 @@ public sealed class HubHost
     public int? KeyedBy => _tx.KeyedBy;
     public bool IsKeyed => _tx.IsKeyed;
 
+    /// Something a client keyed may still be transmitting.
+    public bool MayBeKeyed => _pttSent || _moxSent || _keyer.Active || _keyerStopFailed;
+
     /// A line for a status bar: something the operator has to know.
     public event Action<string>? Message;
 
@@ -120,6 +139,7 @@ public sealed class HubHost
     /// Listens and starts pushing; Server.LastError says why if it couldn't.
     public async Task StartAsync()
     {
+        _closing = false;
         await Server.StartAsync();
         if (!Server.IsListening)
         {
@@ -144,6 +164,14 @@ public sealed class HubHost
             await UnkeyAsync(reason);
         }
         await StopKeyerIfPlayedAsync(reason);
+        if (Options.Unattended && _moxSent)
+        {
+            await EndMoxAsync(reason);
+        }
+        UpdateKeying();
+        // Closing the clients reports the one that keyed as gone, which has
+        // just been dealt with.
+        _closing = true;
         await Server.StopAsync();
     }
 
@@ -159,6 +187,8 @@ public sealed class HubHost
         PushStateIfChanged();
         PushListsIfDue();
         CheckTransmitWatchdog();
+        UpdateKeying();
+        CheckLeftKeyed();
         return Task.CompletedTask;
     }
 
@@ -300,6 +330,8 @@ public sealed class HubHost
         // the frames queued behind this command are looked at only after it
         // completes anyway.
         _tx.Keyed(clientId, Environment.TickCount64);
+        _pttSent = true;
+        ReportKeying();
         _session.State.Ptt = true;
         _session.TransmitChanged();
         try
@@ -310,8 +342,8 @@ public sealed class HubHost
         {
             AppLog.Write($"hub: key for client {clientId} failed: {ex.Message}");
             _tx.Unkeyed();
-            _session.State.Ptt = false;
-            _session.TransmitChanged();
+            // It may have got through without the answer coming back.
+            await _session.SendPttOffAsync();
         }
     }
 
@@ -319,6 +351,10 @@ public sealed class HubHost
     /// logged ("holder release", "holder disconnect", the watchdog's).
     internal async Task UnkeyAsync(string reason)
     {
+        if (_closing && !MayBeKeyed)
+        {
+            return;
+        }
         var was = _tx.Unkeyed();
         AppLog.Write(was is null ? $"hub: unkey ({reason})" : $"hub: unkey — {reason}");
         await _session.SendPttOffAsync();
@@ -381,6 +417,71 @@ public sealed class HubHost
         }
     }
 
+    // What may still be on the air
+
+    private void ReportKeying()
+    {
+        if (MayBeKeyed != _keyingReported)
+        {
+            _keyingReported = MayBeKeyed;
+            Options.KeyingChanged?.Invoke(_keyingReported);
+        }
+    }
+
+    /// State.Ptt and MoxEnabled go off with a command that got through, or a
+    /// poll that says so; without a link nothing is known, so nothing changes.
+    private void UpdateKeying()
+    {
+        if (_pttSent && !IsKeyed && !_session.State.Ptt)
+        {
+            _pttSent = false;
+        }
+        if (_moxSent && _session.State.MoxEnabled == false)
+        {
+            _moxSent = false;
+        }
+        ReportKeying();
+    }
+
+    /// A client's MOX button, already through the gate.
+    internal async Task SetMoxAsync(bool on)
+    {
+        if (on)
+        {
+            _moxSent = true;
+            ReportKeying();
+        }
+        await _session.Menu.SetMoxAsync(on);
+    }
+
+    private void CheckLeftKeyed()
+    {
+        if (!Options.Unattended)
+        {
+            return;
+        }
+        var now = Environment.TickCount64;
+        // Longer than an unkey takes: this one failed, or got no answer.
+        _pttLeftSince = _pttSent && !IsKeyed ? _pttLeftSince ?? now : null;
+        if (now - _pttLeftSince >= 2000 && _session.Client is not null)
+        {
+            _pttLeftSince = now;
+            _ = UnkeyAsync("the last one wasn't confirmed");
+        }
+        if (_moxSent && Server.Clients.Count == 0 && _session.Client is not null
+            && !(_moxEndTriedAt is { } tried && now - tried < 2000))
+        {
+            _moxEndTriedAt = now;
+            _ = EndMoxAsync("no client left");
+        }
+    }
+
+    private Task EndMoxAsync(string reason)
+    {
+        AppLog.Write($"hub: MOX off — {reason}");
+        return _session.Menu.SetMoxAsync(false);
+    }
+
     // The CW keyer
 
     /// A client's cw_keyer write (text) or TEXT check (no text), already
@@ -424,10 +525,18 @@ public sealed class HubHost
         hubKeyerActive: _keyer.Active);
 
     /// A client's "KY0n" (n ≠ 0) went out.
-    internal void KeyerPlayed() => _keyer.Played(Environment.TickCount64);
+    internal void KeyerPlayed()
+    {
+        _keyer.Played(Environment.TickCount64);
+        ReportKeying();
+    }
 
     /// A client's "KY00" went out.
-    internal void KeyerStopped() => _keyer.Stopped();
+    internal void KeyerStopped()
+    {
+        _keyer.Stopped();
+        _keyerStopFailed = false;
+    }
 
     /// The lock, hub off and disconnecting: a confirmed "KY00" if a client
     /// played the keyer since the last stop.
@@ -444,9 +553,14 @@ public sealed class HubHost
     /// couldn't be confirmed also goes out as a <see cref="Message"/>.
     internal async Task StopKeyerConfirmedAsync(string reason)
     {
+        if (_closing && !MayBeKeyed)
+        {
+            return;
+        }
         if (_session.Client is not { } client)
         {
             AppLog.Write($"hub: keyer stop — not connected to the rig, nothing sent ({reason})");
+            _keyerStopFailed |= _keyer.Active;
             _keyer.Stopped();
             return;
         }
@@ -457,7 +571,8 @@ public sealed class HubHost
             delay: d => Task.Delay(d),
             log: AppLog.Write);
         _keyer.Stopped();
-        if (result is HubKeyerStopResult.StillTransmitting or HubKeyerStopResult.Unconfirmed)
+        _keyerStopFailed = result is HubKeyerStopResult.StillTransmitting or HubKeyerStopResult.Unconfirmed;
+        if (_keyerStopFailed)
         {
             Message?.Invoke(Loc.S("mainWindow.theKeyerMayStill"));
         }
