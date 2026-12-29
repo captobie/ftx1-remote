@@ -28,8 +28,9 @@ public class RigRecorder
     /// or a swap a poll noticed), which belong to the poll before them.
     private static readonly TimeSpan PollQuiet = TimeSpan.FromMilliseconds(550);
     /// The first poll stalls while ten copies of the app are starting up. (With
-    /// no window it doesn't, and waiting longer would run into the second.)
-    private static readonly TimeSpan FirstPollQuiet = TimeSpan.FromMilliseconds(950);
+    /// no window it doesn't, and waiting longer would run into the second: 950 ms
+    /// did now and then for the app too, polling every second.)
+    private static readonly TimeSpan FirstPollQuiet = TimeSpan.FromMilliseconds(800);
     private static readonly TimeSpan CommandQuiet = TimeSpan.FromMilliseconds(700);
     /// And than the 1 s between a keyer stop and its check.
     private static readonly TimeSpan KeyerQuiet = TimeSpan.FromMilliseconds(1300);
