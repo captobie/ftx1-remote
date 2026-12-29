@@ -44,6 +44,8 @@ import alsaaudio
 
 DEVICE = os.environ.get("FTX1_TX_DEVICE", "ftx1_tx")
 PORT = int(os.environ.get("FTX1_TX_PORT", "8533"))
+# 127.0.0.1 where only this computer may connect (the ftx1-hub package).
+BIND = os.environ.get("FTX1_BIND", "0.0.0.0")
 SAMPLE_RATE = 8000
 BYTES_PER_FRAME = 2  # 16-bit mono
 PERIOD_FRAMES = 160  # 20 ms
@@ -162,9 +164,9 @@ def play_client(client):
 def main():
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    server.bind(("0.0.0.0", PORT))
+    server.bind((BIND, PORT))
     server.listen(1)
-    log(f"listening on :{PORT}, playing into {DEVICE}")
+    log(f"listening on {BIND}:{PORT}, playing into {DEVICE}")
 
     next_client = None
     while True:

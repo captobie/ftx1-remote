@@ -1,0 +1,33 @@
+# ftx1-hub
+
+The hub for the FTX1 Remote iPad and iPhone apps, on a Raspberry Pi: 64-bit
+Raspberry Pi OS or Debian 13, with the FTX-1 on its USB. No PC or Mac has to run.
+
+## Install
+
+    sudo apt install ./ftx1-hub_VERSION_arm64.deb
+    sudo nano /etc/ftx1-hub/hub.json        # set License, at least
+    sudo systemctl restart ftx1-hub
+
+In the app: **Desktop hub**, with this computer's name or address. It starts by
+itself from then on. Transmit is locked after every start; the app's lock button
+opens it.
+
+## Day to day
+
+    systemctl status 'ftx1-hub*'            # are all four running?
+    journalctl -u 'ftx1-hub*' -f            # the log
+    ftx1-hub --check                        # check the settings
+    sudo systemctl stop ftx1-hub            # stop it; unkeys the radio first
+
+An update is the same `apt install` with the newer file. `sudo apt remove
+ftx1-hub` keeps the settings, `sudo apt purge ftx1-hub` deletes them too.
+
+## What runs
+
+- `ftx1-hub`: the hub, port 8765, for the home network and Tailscale.
+- `ftx1-hub-rigctld`: Hamlib's rigctld, only while the radio's USB is plugged in.
+- `ftx1-hub-audio`, `ftx1-hub-txaudio`: the radio's audio, both ways.
+
+The last three can be reached from this computer only. If something else already
+uses port 4532, 8532 or 8533 here, stop that first.

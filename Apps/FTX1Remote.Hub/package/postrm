@@ -1,0 +1,16 @@
+#!/bin/sh
+set -e
+if [ "$1" = remove ]; then
+    deb-systemd-helper mask ftx1-hub.service >/dev/null || true
+fi
+if [ "$1" = purge ]; then
+    deb-systemd-helper purge ftx1-hub.service >/dev/null || true
+    deb-systemd-helper unmask ftx1-hub.service >/dev/null || true
+    rm -rf /etc/ftx1-hub /var/lib/private/ftx1-hub
+    # systemd's link to the folder above.
+    rm -rf /var/lib/ftx1-hub
+fi
+if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload || true
+    udevadm control --reload || true
+fi

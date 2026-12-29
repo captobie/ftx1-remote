@@ -1,9 +1,10 @@
 // Settings of ftx1-hub. After a change: sudo systemctl restart ftx1-hub
 {
-  // The computer the radio is connected to: its name or address, no port.
-  "RigHost": "",
+  // The computer the radio is connected to: 127.0.0.1 is this one. Otherwise
+  // its name or address, no port.
+  "RigHost": "127.0.0.1",
 
-  // Your license: us.extra, us.advanced, us.general, us.technician, us.novice,
+  // Your license, required: us.extra, us.advanced, us.general, us.technician, us.novice,
   // itu.region1, itu.region2, itu.region3, or off (the amateur bands only).
   "License": "",
 

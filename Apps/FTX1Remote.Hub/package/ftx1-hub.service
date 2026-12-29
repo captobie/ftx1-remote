@@ -1,0 +1,36 @@
+[Unit]
+Description=FTX1 Remote hub for the iPad and iPhone apps
+Documentation=file:///usr/share/doc/ftx1-hub/README.md
+# Ordered after the rest, so on a shutdown the hub stops first: it unkeys the
+# radio through rigctld.
+After=network.target ftx1-hub-rigctld.service ftx1-hub-audio.service ftx1-hub-txaudio.service
+Wants=ftx1-hub-audio.service ftx1-hub-txaudio.service
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/lib/ftx1-hub/hub/ftx1-hub --config /etc/ftx1-hub/hub.json
+Restart=on-failure
+RestartSec=5
+# 2: the settings are wrong. They have to be corrected first.
+RestartPreventExitStatus=2
+TimeoutStopSec=30
+DynamicUser=yes
+StateDirectory=ftx1-hub
+Environment=DOTNET_EnableDiagnostics=0
+ProtectHome=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

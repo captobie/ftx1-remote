@@ -243,9 +243,9 @@ unknown name or bad value stops the start with a message naming it.
 | `WpsdHost`, `AprsDecode`, `AprsFrequencyHz` | off, off, 144390000 |
 | `PollIntervalMs`, `SlowPollEvery` | 500, 10 |
 
-`RigHost` on `raspberrypi` has to be `ftx1pi`'s address, 100.127.95.13: Tailscale's
-names are switched off there (`CorpDNS: false`), so `ftx1pi` doesn't resolve. The
-three ports answer (checked 2026-12-28). Leave that switch alone.
+`RigHost` is 127.0.0.1 in the package's file, since rigctld and the audio come with
+it. Tailscale's names are switched off on `raspberrypi` (`CorpDNS: false`), so other
+machines, the hotspot too, need their address. Leave that switch alone.
 
 Files it writes (memory list, APRS history, swap state, marker) go to
 `/var/lib/ftx1-hub`.
@@ -253,8 +253,21 @@ Files it writes (memory list, APRS history, swap state, marker) go to
 **Service and package.** `ftx1-hub.service` runs without root rights as a user
 systemd makes for it (`DynamicUser`, `StateDirectory`), with the usual systemd
 restrictions, and restarts after a crash. `Scripts/build-hub-deb.sh` makes an
-arm64 `.deb` with .NET inside, so nothing else has to be installed. Port 8765 is
-free on `raspberrypi`; `rtl-tcp` and the Docker containers aren't touched.
+arm64 `.deb` with .NET inside; Debian's `python3-alsaaudio` is all it needs besides.
+Port 8765 is free on `raspberrypi`; `rtl-tcp` and the Docker containers aren't
+touched. The files are in `Apps/FTX1Remote.Hub/package/`; its `README.md` is the
+operator's guide. Since the radio stays on `raspberrypi`, there are four services:
+- `ftx1-hub`, ordered after the others so it stops first and can still unkey.
+- `ftx1-hub-rigctld`: our own Hamlib 4.7.2 (`Scripts/build-rigctld-linux.sh`, run on
+  the Pi). A udev rule names the CAT port `/dev/ftx1-cat`; rigctld starts when it
+  appears and stops when it goes, because a rigctld that lost its port accepts
+  connections but never answers.
+- `ftx1-hub-audio` and `ftx1-hub-txaudio`: the scripts from `Pi/`, listening on
+  loopback only (`FTX1_BIND`), with their own ALSA file, so `/etc/asound.conf` stays
+  the operator's.
+
+`hub.json` is made at the first install and never replaced. `License` has to be set
+before the hub runs; until then the install says so and still succeeds.
 
 **Steps**, each with all tests, and run on the radio where marked:
 1. Move the audio client, WPSD monitor and APRS feeding into Core. Windows app
@@ -318,6 +331,10 @@ free on `raspberrypi`; `rtl-tcp` and the Docker containers aren't touched.
      receive-only test client instead (`src/listen.py`, 4 hours, started
      2026-12-29 about 04:58).
 5. Service and `.deb`: install, reboot, stop while keyed, update, remove.
+   **Started 2026-12-29: the package is built, not installed.** Install, update,
+   an update after the operator turned it off, remove, install again and purge were
+   tried with the PC version in a throwaway system folder. The services' sandbox,
+   the udev rule and the radio are still to be tried on `raspberrypi`.
 
 **Decided by the user**: Enable Transmit off after every start; `Allow` is the home
 network and Tailscale unless set otherwise; APRS decoding is included.

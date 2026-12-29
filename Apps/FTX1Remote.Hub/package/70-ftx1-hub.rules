@@ -1,0 +1,4 @@
+# The FTX-1's CAT port (the first port of its CP2105): /dev/ftx1-cat, and rigctld
+# runs while it is there. Another device with a CP2105 would match too: copy this
+# file to /etc/udev/rules.d and add ENV{ID_SERIAL_SHORT}=="<the radio's>", to it.
+SUBSYSTEM=="tty", ENV{ID_VENDOR_ID}=="10c4", ENV{ID_MODEL_ID}=="ea70", ENV{ID_USB_INTERFACE_NUM}=="00", SYMLINK+="ftx1-cat", TAG+="systemd", ENV{SYSTEMD_WANTS}+="ftx1-hub-rigctld.service"

@@ -1,0 +1,31 @@
+[Unit]
+Description=rigctld for the FTX-1 on this computer's USB (ftx1-hub)
+# Started by 70-ftx1-hub.rules when the radio's USB appears, and stopped when it
+# goes: a rigctld that lost its port keeps accepting connections but never
+# answers again.
+BindsTo=dev-ftx1\x2dcat.device
+After=dev-ftx1\x2dcat.device
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/lib/ftx1-hub/rigctld -m 1051 -r /dev/ftx1-cat -s 115200 -t 4532 -T 127.0.0.1 -o -C post_write_delay=10
+Restart=always
+RestartSec=3
+TimeoutStopSec=5
+DynamicUser=yes
+SupplementaryGroups=dialout
+DevicePolicy=closed
+DeviceAllow=char-ttyUSB rw
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+CapabilityBoundingSet=
+SystemCallArchitectures=native

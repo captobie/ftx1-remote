@@ -52,14 +52,18 @@ the same shared device asks for (also 44100 in practice, but not a
 requirement — plug would handle it either way) — so this script still
 doesn't need its own resampler.
 """
-import alsaaudio
+import os
 import socket
+
+import alsaaudio
 
 DEVICE = "ftx1_shared"
 SAMPLE_RATE = 44100
 CHANNELS = 2
 PERIOD_SIZE = 1024  # frames per ALSA read, ~23ms at 44100Hz
 PORT = 8532
+# 127.0.0.1 where only this computer may connect (the ftx1-hub package).
+BIND = os.environ.get("FTX1_BIND", "0.0.0.0")
 
 
 def stream_to_client(client):
@@ -85,9 +89,9 @@ def stream_to_client(client):
 def main():
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    server.bind(("0.0.0.0", PORT))
+    server.bind((BIND, PORT))
     server.listen(1)
-    print(f"ftx1-audiostream: listening on :{PORT}", flush=True)
+    print(f"ftx1-audiostream: listening on {BIND}:{PORT}", flush=True)
 
     while True:
         client, addr = server.accept()
