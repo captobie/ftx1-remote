@@ -296,7 +296,12 @@ free on `raspberrypi`; `rtl-tcp` and the Docker containers aren't touched.
    - Tried again the same evening, into the dummy load: connection lost while
      keyed (unkeyed 1.5 s after the last audio), the hub stopped with PTT held
      (unkeyed at once), locked after the restart.
-   - The overnight run started 2026-12-28 20:05 (`logs/watch.csv`).
+   - Overnight run, 2026-12-28 20:05 to 03:45: clean. No reconnect or failed read
+     in the hub's log, no USB drop or throttling in the kernel's. ~3% of a core,
+     memory level at ~112 MB from 21:50 on, 27–33 °C. The last iPad session ended
+     at 20:13, so this covers polling the radio, not hours of audio to a client.
+     A receive-only client in the morning got the state and both audio channels
+     at full rate.
 4. Audio on demand, WPSD and APRS checked from the iPad.
 5. Service and `.deb`: install, reboot, stop while keyed, update, remove.
 
