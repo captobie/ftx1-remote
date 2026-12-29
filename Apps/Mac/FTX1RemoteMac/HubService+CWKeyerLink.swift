@@ -15,7 +15,6 @@ extension HubService: CWKeyerLink {
 
     var cwSendBlock: CWSendBlock? {
         if connectionState != .connected { return .notConnected }
-        if RigctldSettings.isHubClient, let reason = transmitBlockReason { return .transmitBlocked(reason) }
         if !transmitEnabled { return .transmitDisabled }
         if rigState.mode != .cw { return .notCW(rigState.mode) }
         if let reason = transmitBlockReason { return .transmitBlocked(reason) }
@@ -30,10 +29,12 @@ extension HubService: CWKeyerLink {
     /// Shared with hub clients through the server's coordinator, so this
     /// window and an iPad take turns line by line.
     func acquireCWKeyer() async throws -> CWKeyerBusy? {
-        await acquireCWKeyerLease()
+        if let hubClient { return try await hubClient.acquireCWKeyerLease() }
+        return await acquireCWKeyerLease()
     }
 
     func releaseCWKeyer() {
+        if let hubClient { return hubClient.releaseCWKeyerLease() }
         releaseCWKeyerLease()
     }
 }

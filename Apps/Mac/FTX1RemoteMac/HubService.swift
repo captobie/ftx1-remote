@@ -221,13 +221,16 @@ final class HubService: ObservableObject {
     /// the rig immediately rather than just blocking future attempts.
     @Published var transmitEnabled: Bool = !RigctldSettings.isHubClient && RigctldSettings.transmitEnabled {
         didSet {
-            RigctldSettings.transmitEnabled = transmitEnabled
+            // As a hub client this mirrors the hub's, never this Mac's own
+            // setting, and unkeys only what this Mac keyed.
+            if RigctldSettings.isHubClient, transmitEnabled == oldValue { return }
+            if !RigctldSettings.isHubClient { RigctldSettings.transmitEnabled = transmitEnabled }
             rigState.transmitEnabled = transmitEnabled
             if !transmitEnabled {
                 cwSender.stop()
                 aprsTransmitter.stopAll(reason: TransmitGate.blockReason(transmitEnabled: false, state: rigState) ?? "")
-                if rigState.ptt { send(.setPTT(false)) }
-                if rigState.moxEnabled == true { send(.setMox(false)) }
+                if rigState.ptt, !RigctldSettings.isHubClient || hubKeyed { send(.setPTT(false)) }
+                if rigState.moxEnabled == true, !RigctldSettings.isHubClient || hubMox { send(.setMox(false)) }
             }
             let state = rigState
             Task { await server.broadcast(state) }
@@ -261,7 +264,6 @@ final class HubService: ObservableObject {
     /// it goes through) — Enable Transmit, the amateur bands and, when
     /// chosen, the license privileges, all on the transmitting side.
     var transmitBlockReason: String? {
-        if RigctldSettings.isHubClient { return String(localized: "hubService.noTransmitThroughHub") }
         return TransmitGate.blockReason(transmitEnabled: transmitEnabled, state: rigState, privileges: activePrivileges)
     }
 
@@ -282,6 +284,18 @@ final class HubService: ObservableObject {
     let hubClient: RigClientViewModel? = RigctldSettings.isHubClient ? RigClientViewModel(playsAudio: false) : nil
     var hubClientCancellables: [AnyCancellable] = []
     var hubReconnectTask: Task<Void, Never>?
+    /// This Mac keyed (or switched MOX on) through the hub and hasn't
+    /// released it: transmit audio goes out, receive playback is muted, and
+    /// only then is it ours to unkey.
+    var hubKeyed = false
+    var hubMox = false
+    /// The PTT button's microphone as a hub client (`setVoicePTT`).
+    let hubMicrophone = FreeDVMicrophone()
+    let hubMicDownsampler = PiAudioDownsampler()
+    var hubVoiceRelease: Task<Void, Never>?
+    var isHubVoiceActive = false
+    /// Why PTT couldn't use the microphone, shown in an alert.
+    @Published var voicePTTProblem: String?
     private let rigctldProcess = RigctldProcessController()
     private let audioCapture = AudioCaptureEngine()
     private let mainAudioStreamEncoder = AudioStreamEncoder()
@@ -805,7 +819,7 @@ final class HubService: ObservableObject {
             if let pcm = self.mainAudioStreamEncoder.encode(samples: samples, sampleRate: sampleRate) {
                 Task { await self.server.broadcastAudio(pcm) }
                 if !self.isMainAudioMuted {
-                    self.mainAudioPlayback.push(pcm: pcm)
+                    if !self.hubKeyed { self.mainAudioPlayback.push(pcm: pcm) }
                 }
             }
 
@@ -851,7 +865,7 @@ final class HubService: ObservableObject {
             if let pcm = self.subAudioStreamEncoder.encode(samples: samples, sampleRate: sampleRate) {
                 Task { await self.server.broadcastSubAudio(pcm) }
                 if !self.isSubAudioMuted {
-                    self.subAudioPlayback.push(pcm: pcm)
+                    if !self.hubKeyed { self.subAudioPlayback.push(pcm: pcm) }
                 }
             }
 
@@ -1165,7 +1179,7 @@ final class HubService: ObservableObject {
             let client = txAudioRemote
             Task { await client?.send(pcm) }
         case .hub:
-            break  // No transmit through a hub yet; nothing keys.
+            if hubKeyed { hubClient?.sendInOrder(.audio(pcm)) }
         }
     }
 
@@ -1173,7 +1187,8 @@ final class HubService: ObservableObject {
         txAudioWatchdog?.cancel()
         txAudioWatchdog = Task { [weak self] in
             try? await Task.sleep(for: Self.txAudioSilenceLimit)
-            guard let self, !Task.isCancelled, self.rigState.ptt else { return }
+            guard let self, !Task.isCancelled, self.rigState.ptt,
+                  !RigctldSettings.isHubClient || self.hubKeyed else { return }
             Self.txAudioLogger.notice("transmit audio stopped while keyed — unkeying")
             self.send(.setPTT(false))
         }
@@ -1230,7 +1245,8 @@ final class HubService: ObservableObject {
     /// than through `CommandQueue` because the caller needs the result;
     /// `RigctldClient` serializes it with every other round trip anyway.
     func writeCWKeyerMemory(slot: Int, text: String) async throws -> String {
-        try await rigctld.writeKeyerMemory(slot: slot, text: text)
+        if let hubClient { return try await hubClient.writeCWKeyerMemory(slot: slot, text: text) }
+        return try await rigctld.writeKeyerMemory(slot: slot, text: text)
     }
 
     /// A hub client's `CWKeyerRequest` (the iPad's CW send section on the
@@ -1269,6 +1285,7 @@ final class HubService: ObservableObject {
     /// SETTING → KEYER → CW MEMORY 1-5, "EX" 02 02 06-10: 0 TEXT, 1
     /// MESSAGE); a MESSAGE slot would play recorded audio instead.
     func ensureCWTextMemory(slot: Int) async throws {
+        if let hubClient { return try await hubClient.ensureCWTextMemory(slot: slot) }
         let value = try await rigctld.getMenuItem(p1: 2, p2: 2, p3: 5 + slot)
         if value != "0" {
             Self.connectionLogger.notice("CW MEMORY \(slot) was \(value ?? "unreadable", privacy: .public); setting it to TEXT")
@@ -1740,7 +1757,10 @@ final class HubService: ObservableObject {
     /// The CW key (`StraightKeyController`) gets the same reason through
     /// its own gate and disarms itself.
     private func enforcePrivilegesWhileKeyed() {
-        let keyed = !RigctldSettings.isHubClient && (rigState.ptt || rigState.moxEnabled == true)
+        // As a hub client only this Mac's own transmission is ours to stop.
+        let keyed = RigctldSettings.isHubClient
+            ? (hubKeyed && rigState.ptt) || (hubMox && rigState.moxEnabled == true)
+            : rigState.ptt || rigState.moxEnabled == true
         guard keyed else {
             privilegeUnkeySent = false
             return
@@ -3277,10 +3297,9 @@ extension HubService {
         connectionState = state
     }
 
-    /// A state push. Transmit stays off on this Mac (see `transmitBlockReason`).
+    /// A state push; Enable Transmit is the hub's own.
     func hubDidSend(_ state: RigState) {
-        var state = state
-        state.transmitEnabled = false
+        if transmitEnabled != state.transmitEnabled { transmitEnabled = state.transmitEnabled }
         audioChannelsSwapped = state.audioChannelsSwapped ?? false
         rigState = state
         updateHubSubSpectrumCapture()

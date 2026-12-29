@@ -126,9 +126,16 @@ struct SettingsView: View {
                 // See `HubService.transmitEnabled`'s doc comment for what it
                 // gates and the force-unkey behavior when switched off
                 // mid-transmission.
-                Toggle("settings.rigctld.enableTransmit", isOn: $hub.transmitEnabled)
-                    .disabled(RigctldSettings.isHubClient)
-                Text(RigctldSettings.isHubClient ? "hubService.noTransmitThroughHub" : "settings.rigctld.whenOffPttMox")
+                Toggle("settings.rigctld.enableTransmit", isOn: Binding(
+                    get: { hub.transmitEnabled },
+                    set: { enabled in
+                        // As a hub client this is the hub's own switch.
+                        if RigctldSettings.isHubClient { hub.send(.setTransmitEnabled(enabled)) }
+                        else { hub.transmitEnabled = enabled }
+                    }
+                ))
+                    .disabled(RigctldSettings.isHubClient && hub.connectionState != .connected)
+                Text(RigctldSettings.isHubClient ? "settings.rigctld.hubTransmitNote" : "settings.rigctld.whenOffPttMox")
                     .font(.caption)
                     .foregroundStyle(.secondary)
 

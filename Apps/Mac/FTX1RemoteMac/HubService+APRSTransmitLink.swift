@@ -10,6 +10,8 @@ import Foundation
 /// through `routeTXAudio`, the same path as the RTTY/PSK window's.
 extension HubService: APRSTransmitLink {
     func aprsPlanTransmit() -> APRSTransmitDecision {
+        // Keying also moves the TX side, which isn't ported to the hub route.
+        if RigctldSettings.isHubClient { return .blocked(String(localized: "hubService.notThroughHub")) }
         guard connectionState == .connected else { return .blocked(String(localized: "digiLink.notConnected")) }
         if rigState.ptt || rigState.moxEnabled == true || digiSender.isTransmitting || tuneTone.isTuning
             || freeDVSender.isActive {

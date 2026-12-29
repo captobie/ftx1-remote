@@ -112,6 +112,8 @@ public final class RigClientViewModel: ObservableObject, RigController {
             return
         }
 
+        outbound?.finish()
+        outbound = nil
         let client = RigWebSocketClient(hubURL: url)
         self.client = client
         connectionState = .connecting
@@ -184,6 +186,8 @@ public final class RigClientViewModel: ObservableObject, RigController {
             isTransmitting = false
         }
         #endif
+        outbound?.finish()
+        outbound = nil
         Task { await client.disconnect() }
         self.client = nil
         connectionState = .disconnected
@@ -198,6 +202,34 @@ public final class RigClientViewModel: ObservableObject, RigController {
     public func send(_ command: RigCommand) {
         guard let client else { return }
         Task { try? await client.send(command) }
+    }
+
+    public enum OutboundItem: Sendable {
+        case command(RigCommand)
+        /// 8 kHz Int16 mono transmit audio (`AudioStreamFormat`).
+        case audio(Data)
+    }
+
+    private var outbound: AsyncStream<OutboundItem>.Continuation?
+
+    /// Sends in call order, one at a time (the Mac as a hub client): a key
+    /// must arrive after the mode change before it and ahead of its audio,
+    /// and the unkey behind the last of it. `send` makes no such promise.
+    public func sendInOrder(_ item: OutboundItem) {
+        guard let client else { return }
+        if outbound == nil {
+            let (stream, continuation) = AsyncStream<OutboundItem>.makeStream()
+            outbound = continuation
+            Task {
+                for await item in stream {
+                    switch item {
+                    case .command(let command): try? await client.send(command)
+                    case .audio(let pcm): try? await client.sendTXAudio(pcm)
+                    }
+                }
+            }
+        }
+        outbound?.yield(item)
     }
 
     /// Quick split over the wire: SPLIT on, then the split TX VFO to MAIN's

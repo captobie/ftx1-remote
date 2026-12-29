@@ -77,31 +77,31 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verbindet mit einem anderen FTX1-Remote-Hub (ftx1-hub auf einem Raspberry Pi, die Windows-App oder ein anderer Mac). Vorerst nur Empfang und Bedienung."
+            "value" : "Verbindet mit einem anderen FTX1-Remote-Hub (ftx1-hub auf einem Raspberry Pi, die Windows-App oder ein anderer Mac). PTT verwendet das Mikrofon dieses Mac."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connects to another FTX1 Remote hub (ftx1-hub on a Raspberry Pi, the Windows app or another Mac). Receive and control only for now."
+            "value" : "Connects to another FTX1 Remote hub (ftx1-hub on a Raspberry Pi, the Windows app or another Mac). PTT uses this Mac’s microphone."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se conecta a otro hub de FTX1 Remote (ftx1-hub en una Raspberry Pi, la app de Windows u otro Mac). Por ahora solo recepción y control."
+            "value" : "Se conecta a otro hub de FTX1 Remote (ftx1-hub en una Raspberry Pi, la app de Windows u otro Mac). El PTT usa el micrófono de este Mac."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se connecte à un autre hub FTX1 Remote (ftx1-hub sur un Raspberry Pi, l’application Windows ou un autre Mac). Réception et commande uniquement pour l’instant."
+            "value" : "Se connecte à un autre hub FTX1 Remote (ftx1-hub sur un Raspberry Pi, l’application Windows ou un autre Mac). Le PTT utilise le microphone de ce Mac."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si collega a un altro hub FTX1 Remote (ftx1-hub su un Raspberry Pi, l’app Windows o un altro Mac). Per ora solo ricezione e controllo."
+            "value" : "Si collega a un altro hub FTX1 Remote (ftx1-hub su un Raspberry Pi, l’app Windows o un altro Mac). Il PTT usa il microfono di questo Mac."
           }
         }
       }
@@ -141,41 +141,6 @@
         }
       }
     },
-    "hubService.noTransmitThroughHub" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Senden über einen Hub wird auf dem Mac noch nicht unterstützt."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transmitting through a hub isn’t supported on the Mac yet."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El Mac todavía no puede transmitir a través de un hub."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le Mac ne permet pas encore d’émettre via un hub."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il Mac non può ancora trasmettere tramite un hub."
-          }
-        }
-      }
-    },
     "hubService.cantReachHub %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -211,9 +176,7 @@
         }
       }
     },
-    "" : {
-
-    },
+    "" : {},
     "integrated.audioOutput" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1756,9 +1719,7 @@
       "extractionState" : "manual",
       "shouldTranslate" : false
     },
-    "—" : {
-
-    },
+    "—" : {},
     "— MHz" : {
       "extractionState" : "manual",
       "shouldTranslate" : false
@@ -11695,9 +11656,7 @@
       "extractionState" : "manual",
       "shouldTranslate" : false
     },
-    "FreeDV" : {
-
-    },
+    "FreeDV" : {},
     "freeDVLink.micIsRigInput" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11879,31 +11838,31 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das FreeDV-Mikrofon ist nicht angeschlossen (Einstellungen → Audio)"
+            "value" : "Das Sendemikrofon ist nicht angeschlossen (Einstellungen → Audio)"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The FreeDV microphone isn't connected (Settings → Audio)"
+            "value" : "The transmit microphone isn't connected (Settings → Audio)"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El micrófono FreeDV no está conectado (Ajustes → Audio)"
+            "value" : "El micrófono de transmisión no está conectado (Ajustes → Audio)"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le micro FreeDV n'est pas branché (Réglages → Audio)"
+            "value" : "Le microphone d’émission n’est pas connecté (Réglages → Audio)"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il microfono FreeDV non è collegato (Impostazioni → Audio)"
+            "value" : "Il microfono di trasmissione non è collegato (Impostazioni → Audio)"
           }
         }
       }
@@ -13763,9 +13722,7 @@
         }
       }
     },
-    "FT4" : {
-
-    },
+    "FT4" : {},
     "FT8" : {
       "extractionState" : "manual",
       "shouldTranslate" : false
@@ -20018,9 +19975,7 @@
         }
       }
     },
-    "SDR" : {
-
-    },
+    "SDR" : {},
     "settings.appearance" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21427,31 +21382,31 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeDV-Mikrofon"
+            "value" : "Sendemikrofon"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FreeDV microphone"
+            "value" : "Transmit microphone"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Micrófono FreeDV"
+            "value" : "Micrófono de transmisión"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Micro FreeDV"
+            "value" : "Microphone d’émission"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Microfono FreeDV"
+            "value" : "Microfono di trasmissione"
           }
         }
       }
@@ -21462,31 +21417,31 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Woraus Werkzeuge → FreeDV sendet. Im lokalen Modus darf es nicht der Audioeingang des Geräts oben sein"
+            "value" : "Damit senden Tools → FreeDV und PTT über einen Hub. Im Local-Modus darf es nicht der obige Audioeingang des Geräts sein"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "What Tools → FreeDV transmits from. In Local mode it must not be the rig's audio input above"
+            "value" : "What Tools → FreeDV, and PTT through a hub, transmit from. In Local mode it must not be the rig's audio input above"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desde dónde transmite Herramientas → FreeDV. En modo local no debe ser la entrada de audio del equipo indicada arriba"
+            "value" : "Desde aquí transmiten Tools → FreeDV y el PTT a través de un hub. En modo Local no debe ser la entrada de audio del equipo de arriba"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Source d'émission d'Outils → FreeDV. En mode local, ce ne doit pas être l'entrée audio de l'équipement ci-dessus"
+            "value" : "Source d’émission de Tools → FreeDV et du PTT via un hub. En mode Local, ce ne doit pas être l’entrée audio du poste ci-dessus"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Da dove trasmette Strumenti → FreeDV. In modalità locale non deve essere l'ingresso audio dell'apparato sopra"
+            "value" : "Da qui trasmettono Tools → FreeDV e il PTT tramite un hub. In modalità Local non deve essere l’ingresso audio dell’apparato qui sopra"
           }
         }
       }
@@ -33492,6 +33447,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aggiorna l’elenco MIDI"
+          }
+        }
+      }
+    },
+    "hubService.notThroughHub" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not available through a hub yet."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Über einen Hub noch nicht verfügbar."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no disponible a través de un hub."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas encore disponible via un hub."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non ancora disponibile tramite un hub."
+          }
+        }
+      }
+    },
+    "settings.rigctld.hubTransmitNote" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The hub’s own Enable Transmit, shared by everyone using it."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enable Transmit des Hubs, gemeinsam für alle, die ihn nutzen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Enable Transmit del hub, compartido por todos los que lo usan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’Enable Transmit du hub, commun à tous ceux qui l’utilisent."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’Enable Transmit dell’hub, comune a tutti quelli che lo usano."
           }
         }
       }

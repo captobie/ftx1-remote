@@ -237,7 +237,8 @@ over Tailscale, without needing to be physically near the rig.
 
 A third connection mode, **Hub**, beside Local and Remote: the Mac connects
 to another hub (`ftx1-hub`, Windows, another Mac) instead of rigctld.
-Receive and control only so far. Where a rule below says the Mac's UI calls
+It transmits too (PTT with the Mac's microphone, CW, RTTY/PSK, FreeDV,
+TUNE; not APRS or CW Key); `hubKeyed` marks what this Mac keyed. Where a rule below says the Mac's UI calls
 `HubService` directly, `HubService.send` forwards to the hub in this mode.
 Anything new that keys or talks to rigctld directly must check
 `RigctldSettings.isHubClient`. See `docs/linux-port.md`.

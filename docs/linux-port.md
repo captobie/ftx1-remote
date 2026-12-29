@@ -451,18 +451,29 @@ The Mac then opens no rigctld link and runs no WebSocket server.
 - `HubAudioFeed` turns the hub's 8 kHz MAIN/SUB audio into 44.1 kHz blocks
   for the usual pipeline (speakers, scope, decoders). Nothing above 4 kHz,
   and no local APRS decoding (the hub's lists are shown).
-- **Step 1 is receive and control only**: PTT, MOX, ANT TUNE, TUNE, CW,
-  RTTY/PSK, FreeDV, APRS and CW Key are blocked, and Enable Transmit is off
-  and greyed. The privilege guardrail never unkeys, so it can't cut off
-  another client's transmission.
+- Step 1 was receive and control; step 2 (below) added transmit.
 - **Tried 2026-12-29** (Debug build against `ftx1-hub` on `raspberrypi`):
   state, meters, lamps, MENU values, audio trace and filter spectrum, a
   filter-side command both ways, the memory list, disconnect, retry with no
   hub there. **Not tried**: listening, decoding in the FT8/CW/RTTY/FreeDV
   windows, Deep Settings, tuning, APRS lists, a Windows or Mac hub.
-- **Next**: transmit (PTT with the Mac's microphone, the CW keyer requests,
-  the senders' audio as 0x02 frames). Still to sort out: the Profiles window
-  (needs rigctld) and Settings → Mobile (shows its server not listening).
+- **Step 2, transmit (2026-12-29)**: PTT and the space bar (Integrated
+  View) key through the hub and send this Mac's microphone (Settings →
+  Audio → Transmit microphone); CW sending uses the hub's keyer requests;
+  RTTY/PSK and FreeDV audio goes as 0x02 frames; TUNE sends silence so the
+  hub's watchdog doesn't unkey it. Keys, audio and unkeys are sent in
+  order (`RigClientViewModel.sendInOrder`). Enable Transmit is the hub's
+  own, toggled from the Mac's Settings. The Mac's License choice is checked
+  too; it only ever unkeys what this Mac keyed. MOX is switched off on
+  Disconnect, but **stays on if the Mac quits or the link drops**, as from
+  an iPad.
+- **Checked** against a stand-in hub with no radio: Enable Transmit, TUNE
+  (key, silent frames, unkey), a CW line, and PTT keying nothing before the
+  microphone is allowed. **Not tried**: anything on a real hub or rig,
+  voice audio, RTTY/PSK, FreeDV, MOX. Transmit audio crosses the same
+  uneven network as receive, so listen for gaps.
+- **Still not there**: APRS transmit (it moves the TX side), CW Key, the
+  Profiles window and Settings → Mobile.
 
 Receive audio arrives in bursts over a slow network (measured 2026-12-29:
 28 gaps over 150 ms a minute, up to 518 ms, none lost), so as a hub client
