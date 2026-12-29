@@ -287,12 +287,16 @@ free on `raspberrypi`; `rtl-tcp` and the Docker containers aren't touched.
    all reported OK.** The log agrees for PTT, the refusal at 7.150, CW, the
    lock mid-message and stopping the hub mid-message. It also showed:
    - Closing the lock mid-message took 2.6 s to stop the keyer: "KY00" went out
-     only after PTT and MOX off. Fixed (it goes first); to be tried on the radio.
-   - Dropouts in the voice audio ("underrun" in `txaudio.log`) in 3 of 4
-     transmissions. Cause open; the test copy of `ftx1-txaudio.py` there now
-     logs when each piece of audio arrives.
-   - Losing the connection while keyed wasn't really tried: the iPad sent its
-     own release first. Nor was stopping the hub with PTT held.
+     only after PTT and MOX off. It goes first now: 0.03 s on the radio.
+   - Dropouts in the first half second of voice. `ftx1-txaudio.py` held a piece
+     of audio back when it came over 100 ms after the last one, which emptied
+     its buffer. Fixed; the user's recorded arrival times, replayed as silence,
+     drop out with the old script and not with the new one. Not yet heard on the
+     air. `ftx1pi` still has the old script installed.
+   - Tried again the same evening, into the dummy load: connection lost while
+     keyed (unkeyed 1.5 s after the last audio), the hub stopped with PTT held
+     (unkeyed at once), locked after the restart.
+   - The overnight run started 2026-12-28 20:05 (`logs/watch.csv`).
 4. Audio on demand, WPSD and APRS checked from the iPad.
 5. Service and `.deb`: install, reboot, stop while keyed, update, remove.
 
