@@ -309,6 +309,14 @@ free on `raspberrypi`; `rtl-tcp` and the Docker containers aren't touched.
      7.9 s with one, 1.2 s in, where nothing arrived from the iPad's side for 0.29 s
      (the buffer holds 0.16 s). That is a late network, not the fault fixed above.
 4. Audio on demand, WPSD and APRS checked from the iPad.
+   **Done 2026-12-29, tested by the user from the iPad, all working.** The log
+   agrees: 73 APRS packets decoded on SUB, C4FM callsigns from the hotspot,
+   audio let go when the iPad disconnected.
+   - `WpsdHost` is the hotspot's address: `raspberrypi` has Tailscale names off.
+   - APRS decodes only while a client is connected, since audio is on demand.
+   - The iPad disconnects when it sleeps, so the long audio run is a
+     receive-only test client instead (`src/listen.py`, 4 hours, started
+     2026-12-29 about 04:58).
 5. Service and `.deb`: install, reboot, stop while keyed, update, remove.
 
 **Decided by the user**: Enable Transmit off after every start; `Allow` is the home
