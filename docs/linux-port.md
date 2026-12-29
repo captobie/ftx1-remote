@@ -16,7 +16,7 @@ session can pick up the work. Update this file as phases finish.
 |---|---|---|
 | 0 | Prove the Windows app's non-UI code runs on Linux x64 and arm64 | done, `7e0c474` |
 | 1 | Shared `FTX1Remote.Core` project + a UI-free `RigSession`; audio, serial, passwords and UI timers behind interfaces; move to .NET 10 | started 2026-12-28 |
-| 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | |
+| 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | design below, waiting for the user's approval |
 | 3 | Linux desktop v1 (Avalonia 12) | |
 | 4 | Rig-control parity | |
 | 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | |
@@ -152,7 +152,11 @@ radio before the next:
      session's. They key through it, tell it they're transmitting
      (`SenderTransmits`) and stop on its `StopSenders` event.
 5. `HubHost` and the dispatcher.
-   **Done 2026-12-28, not yet run on the radio**: `HubHost` (Core,
+   **Done 2026-12-28, run into a dummy load by the user the same day** (over the
+   Pi, from the iPad: PTT with audio, the lock, CW sent and stopped, the hub off and
+   on in Settings, disconnecting; log clean. The iPad dropped off during a CW
+   message: noticed about 20 s later, the keyer stop confirmed at once. Not in the
+   log: the lock or a lost connection while PTT is held): `HubHost` (Core,
    `Services/Hub/`) is what `MainWindow.Hub.cs` did: pushes, receive audio, a
    client's PTT and audio, the watchdog, the keyer and every way of stopping
    them. `IHubRigHost` is gone: `RigCommandDispatcher` calls the session.
@@ -165,10 +169,107 @@ radio before the next:
    - `HubHostTests` drive it over a WebSocket: unkeying when a client drops, goes
      silent, the lock goes on, the hub stops or the program closes.
 
-Phase 2 can start: the headless hub is a small program around `RigSession` and
-`HubHost`. What it has to add: its settings, opening and reopening the rigctld
-connection (the Windows app does the first one from its Connect button), the
-Pi's audio stream, and a clean stop when systemd asks.
+## Phase 2 design: `ftx1-hub` (2026-12-28, not yet approved)
+
+**What it is.** A service on `raspberrypi` that does what the Windows app's hub
+does, with no PC or Mac running. The radio, its rigctld and its audio scripts
+stay on `ftx1pi`, unchanged:
+
+```
+iPad / iPhone --8765--> ftx1-hub (raspberrypi) --4532, 8532, 8533--> ftx1pi --USB--> FTX-1
+```
+
+The iPad and iPhone apps need no change: "Desktop hub", host `raspberrypi`.
+
+**Included**: everything the Windows hub serves (state, all commands, receive
+audio, PTT with audio, CW from the iPad, memory list, Deep Settings), the C4FM
+callsign from WPSD, and APRS decoding for the iPad's lists (receive only, off by
+default). **Not included**: a screen or web page, APRS transmit, FT8/FT4, RTTY/PSK,
+FreeDV, SDR, CW Key, Wavelog, Local mode with a bundled rigctld (phase 7).
+
+**Parts**
+- `HubRunner` (Core): owns the `SingleThreadContext`, `RigSession`, `HubHost`,
+  the audio source, and connecting. In Core so the tests can run it.
+- `Apps/FTX1Remote.Hub/`: the program. Reads the settings file, sends the log to
+  standard output (the journal), handles systemd's stop. **It targets .NET 10**,
+  which can use Core as it is (net8.0): .NET 8's support ended in November 2026,
+  and this program listens on the network. The Windows app's own move stays a
+  separate job.
+- Moved to Core from the Windows app: `RemoteAudioStreamClient` (with
+  `IAudioSource`), `WpsdCallsignMonitor` (its intervals passed in), and the
+  feeding of the APRS decoders.
+
+**Connecting.** Keeps trying from start, every 5 s, forever; the log says when the
+reason changes, not on every try. It checks that rigctld is for the FTX-1 (model
+1051) and leaves any other alone. After the first connection `RigctldClient`
+reopens a dropped link itself, as in the Windows app. iPads can connect meanwhile.
+
+**It polls all the time**, as the Mac and Windows hubs do: a Main/Sub swap at the
+radio is only noticed by polling, and the audio follows it. The swap state is
+saved across restarts.
+
+**Audio only while an iPad or iPhone is connected.** `ftx1pi` serves its audio to
+one program at a time. A hub that never lets go would leave the Mac and
+Windows apps without audio for good. If another program has it, the hub waits
+for it, and control works meanwhile.
+
+**Transmit safety**
+- Same gate as everywhere: Enable Transmit, the amateur bands, and the license
+  privileges from the settings file.
+- **Enable Transmit is off after every start**; the iPad's or iPhone's lock
+  button turns it on. Nobody sits next to this hub, so a restart shouldn't
+  leave it ready to transmit.
+- On a stop (systemd, reboot, update): unkey, stop the keyer and confirm it, then
+  close. Tested by stopping it while keyed.
+- If it is killed or loses power while keyed, `ftx1-txaudio` on `ftx1pi` unkeys
+  within about 1.5 s once audio has started. That doesn't cover MOX or a CW
+  message, so it also leaves a marker file while anything is keyed; a start that
+  finds one unkeys first.
+- No password, like the other hubs: anything on the home network or the tailnet
+  can connect, web pages excepted. An always-on hub makes that matter more. The
+  `Allow` setting can narrow it to Tailscale only.
+
+**Settings**: `/etc/ftx1-hub/hub.json`, comments allowed, read at start. An
+unknown name or bad value stops the start with a message naming it.
+
+| Setting | Default |
+|---|---|
+| `RigHost` | none, required |
+| `License` | none, required: `us.general` here, or another of the app's presets; `off` = amateur bands only. Core reads a misspelled one as off, so the hub checks it first |
+| `Allow` | `private` (home network and Tailscale) or `tailscale` |
+| `WpsdHost`, `AprsDecode`, `AprsFrequencyHz` | off, off, 144390000 |
+| `PollIntervalMs`, `SlowPollEvery` | 500, 10 |
+
+`RigHost` on `raspberrypi` has to be `ftx1pi`'s address, 100.127.95.13: Tailscale's
+names are switched off there (`CorpDNS: false`), so `ftx1pi` doesn't resolve. The
+three ports answer (checked 2026-12-28). Leave that switch alone.
+
+Files it writes (memory list, APRS history, swap state, marker) go to
+`/var/lib/ftx1-hub`.
+
+**Service and package.** `ftx1-hub.service` runs without root rights as a user
+systemd makes for it (`DynamicUser`, `StateDirectory`), with the usual systemd
+restrictions, and restarts after a crash. `Scripts/build-hub-deb.sh` makes an
+arm64 `.deb` with .NET inside, so nothing else has to be installed. Port 8765 is
+free on `raspberrypi`; `rtl-tcp` and the Docker containers aren't touched.
+
+**Steps**, each with all tests, and run on the radio where marked:
+1. Move the audio client, WPSD monitor and APRS feeding into Core. Windows app
+   run on the radio.
+2. `HubRunner` and the program: settings, connecting, clean stop, marker. The
+   recorder compares the real program with the 17 recordings. Tests for a radio
+   that isn't there yet, drops, or is another model; stopping while keyed.
+3. Run it by hand on `raspberrypi`, nothing installed: receive only first, then
+   into the dummy load. Then a night of running, watching memory and CPU.
+4. Audio on demand, WPSD and APRS checked from the iPad.
+5. Service and `.deb`: install, reboot, stop while keyed, update, remove.
+
+**For the user to decide**
+1. Enable Transmit off after every start (recommended), or remembered as on the
+   Mac and Windows?
+2. `Allow`: home network and Tailscale (as the other hubs), or Tailscale only? The
+   second is safer but the iPad then needs Tailscale on at home too.
+3. APRS decoding now (recommended, the code exists), or leave it to phase 5?
 
 ## What we know about the code
 
@@ -264,15 +365,17 @@ That Pi also runs `rtl-tcp` and the Docker containers `dxcluster` and
   comes back, keep its message. The same run's `FileLogTests` failure was a
   real, small bug, fixed after step 2: a log line was lost when the full
   `app.log` couldn't be moved aside.
-- **Not tested**: transmitting (PTT, hub transmit audio, the CW keyer, APRS,
-  RTTY/PSK) since the code moved to Core; CW Key on Windows since `7e0c474`; the neural CW decoder on
-  Linux; audio devices, serial ports, real CW keying timing, or
-  the radio.
+- After `HubHost` (2026-12-28): 861 of 861 on WSL, Windows and the Pi; 17 of 17
+  recordings, from the Windows app and with no window.
+- **Not tested**: transmitting APRS, RTTY/PSK and FreeDV since the code moved to Core.
+  On Linux: the neural CW decoder, audio devices, serial ports, real CW keying
+  timing, and the radio.
 
 `7e0c474` changed code the Windows app uses (`NativeDlls.cs`,
 `CwKeyThread.cs`, `FreeDvReceiver.cs`). On Windows the behaviour should be the
-same: it builds and the tests pass there (2026-12-28). Still to do: a CW Key
-check into a dummy load.
+same: it builds and the tests pass there (2026-12-28). The CW Key window connected to a
+HaliKey MIDI and was armed and disarmed in the evening's run; the user has also
+used the HaliKey on Windows before.
 
 ## Development machine
 

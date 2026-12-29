@@ -2844,7 +2844,7 @@ Profiles/`) stay the source of truth; the rules are in `CLAUDE.md`'s
 "Profiles". Profile files are the same as the Mac's, so Export/Import works
 both ways. Tests: `ProfileTests`.
 
-## CW Key window (2026-12-24; unit-tested and built, then the straight key and paddle on the serial interface tested by the user the same day, both working; MIDI not tried)
+## CW Key window (2026-12-24; unit-tested and built, then the straight key and paddle on the serial interface tested by the user the same day, both working; a HaliKey MIDI too, reported 2026-12-28)
 
 The **CW Key** button next to CW: the Mac's Tools → CW Key. A straight key or
 paddle on the Arduino interface (`cw_keyer/cw_keyer.ino`), or a HaliKey MIDI,
@@ -2869,7 +2869,7 @@ rules are the Mac's (CLAUDE.md, "Straight-key CW").
   Local driver, a loopback stand-in for the Pi).
 - **Not verified on hardware**: whether the CP210x driver supports the
   read-back (if not, key-ups are unconfirmed), whether closing the port drops
-  DTR/RTS, the measured timing, MIDI with a real HaliKey.
+  DTR/RTS, the measured timing.
 - **"The semaphore timeout period has expired"** opening the interface port:
   seen when Windows had given the Arduino and a Bluetooth serial link the same
   COM number. Give the Arduino another one in Device Manager.

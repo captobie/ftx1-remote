@@ -1566,7 +1566,7 @@ Settings `cw.straightKey.inputKind`/`midiDevice` (empty = first "HaliKey")/
 
 **Windows port (2026-12-24; unit-tested and built, then straight key and
 paddle on the serial interface tested by the user the same day, working;
-MIDI not tried)**: both sections above, as the **CW Key**
+the HaliKey MIDI too, reported 2026-12-28)**: both sections above, as the **CW Key**
 button; `Services/CwKey/` (Swift stays the source of truth). See
 `Apps/Windows/README.md`'s "CW Key window".
 
