@@ -17,7 +17,7 @@ session can pick up the work. Update this file as phases finish.
 | 0 | Prove the Windows app's non-UI code runs on Linux x64 and arm64 | done, `7e0c474` |
 | 1 | Shared `FTX1Remote.Core` project + a UI-free `RigSession`; audio, serial, passwords and UI timers behind interfaces; move to .NET 10 | done 2026-12-29, apart from the neural CW decoder's check on the Pi |
 | 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | steps 1 to 4 done; step 5, the package, installed on `raspberrypi` 2026-12-29, its tests under way |
-| 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; step 1 done |
+| 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; steps 1 and 2 done |
 | 4 | Rig-control parity | |
 | 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | |
 | 6 | SDR | |
@@ -427,6 +427,26 @@ real Linux.
      Apps/FTX1Remote.Desktop/bin/Debug/net10.0/ftx1-remote`.
 2. VFO boxes, tuning, modes, band, memory, split, swap; meters; power. Receive only.
    The user runs it on the radio.
+   **Built 2026-12-29, the user's test on the radio is open.** 17 window tests (mouse
+   and wheel on the real window against the fake radio) and 917 shared ones pass; the
+   real radio's state was read and shown correctly through an SSH tunnel, but nothing
+   was sent to it.
+   - In Core, used by both windows now: `VfoBox` (what a MAIN or SUB box shows, and
+     what may be done in it), `FrequencyText`. The Windows app's boxes were rewired to
+     it: builds and the recordings match, but nobody has looked at it yet.
+   - `RigSession.StepFrequencyAsync` (Core, only the Linux window uses it): wheel
+     steps add up on a target shown at once, only the newest is sent. It subtracts
+     the RX clarifier, which "FA" includes; the Windows entry flyout's arrows don't,
+     so with RX CLAR on each step there probably adds the offset again (not tried).
+   - Different from the Windows window, on purpose: no mode picker beside the box's own
+     mode menu; the transmit meter shows on the side that transmits, SUB included; the
+     S-meter has only the lighted analog face; the audio swap button comes with the
+     audio (step 4), though swaps are already remembered.
+   - The window needs 960 px of width until step 6.
+   - On `raspberrypi`'s own (virtual) desktop, polling the real radio: 28% of one
+     core, 214 MB; 1% while not connected.
+   - Until step 3 opens the ports: `ssh -N -L 4532:127.0.0.1:4532
+     captobie@raspberrypi`, then connect to 127.0.0.1.
 3. The Pi side: several audio clients, the opt-in ports; package 0.2.0.
 4. Receive audio: Core's shared player, ALSA, controls. The Windows app is rebuilt
    and its audio tried again, since its player moves.

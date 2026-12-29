@@ -30,7 +30,8 @@ public partial class MainWindow : Window
         InitializeComponent();
         Width = Math.Max(MinWidth, settings.WindowWidth);
         Height = Math.Max(MinHeight, settings.WindowHeight);
-        _session = new RigSession(new RigSessionOptions());
+        _session = new RigSession(new RigSessionOptions(), settings.AudioChannelsSwapped);
+        InitRig();
         _connection = new RigConnection(_session, retry);
         _connection.Changed += ShowConnection;
         HostBox.Text = settings.Host;
@@ -54,6 +55,7 @@ public partial class MainWindow : Window
             ConnectButton.IsEnabled = true;
         };
         Closing += OnClosing;
+        Say("");
         ShowConnection();
     }
 

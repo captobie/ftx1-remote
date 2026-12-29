@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using FTX1RemoteWindows.Models;
 using FTX1RemoteWindows.Services;
 
 namespace FTX1Remote.Desktop;
@@ -12,12 +13,24 @@ public sealed class DesktopSettings
     public string Host { get; set; } = "";
     public double WindowWidth { get; set; } = 1000;
     public double WindowHeight { get; set; } = 700;
+    /// The step of the frequency entry's arrows.
+    public int FrequencyStepHz { get; set; } = 1_000;
+    /// What each meter shows while its side transmits.
+    public MeterSelection MainMeter { get; set; } = MeterSelection.Po;
+    public MeterSelection SubMeter { get; set; } = MeterSelection.Po;
+    /// The radio's left and right audio against MAIN and SUB: it can't be read
+    /// back, so what the swaps did is remembered.
+    public bool AudioChannelsSwapped { get; set; }
 
     /// A newer version's settings survive being saved by this one.
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; set; }
 
-    private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter() },
+    };
 
     private string _path = "";
 
