@@ -172,8 +172,10 @@ radio before the next:
 ## Phase 2 design: `ftx1-hub` (approved by the user 2026-12-28)
 
 **What it is.** A service on `raspberrypi` that does what the Windows app's hub
-does, with no PC or Mac running. The radio, its rigctld and its audio scripts
-stay on `ftx1pi`, unchanged:
+does, with no PC or Mac running. As designed, the radio, its rigctld and its audio
+scripts stayed on `ftx1pi`. **Changed 2026-12-29 (user decision)**: the radio stays
+on `raspberrypi`, so rigctld and the audio scripts run there with the hub. The
+design was:
 
 ```
 iPad / iPhone --8765--> ftx1-hub (raspberrypi) --4532, 8532, 8533--> ftx1pi --USB--> FTX-1
@@ -282,7 +284,8 @@ free on `raspberrypi`; `rtl-tcp` and the Docker containers aren't touched.
    `ALSA_CONFIG_PATH`. rigctld and both audio ports listen on loopback only.
    `ftx1pi` still answers on its ports but has no radio. Checked with a test
    client from the PC: state, both audio channels, audio let go afterwards.
-   Step 5 has to decide whether the package brings rigctld and the scripts.
+   The radio stays here for good (user decision, 2026-12-29), so step 5's package
+   brings rigctld and the audio scripts.
    **Receive only and dummy load run by the user from the iPad the same evening,
    all reported OK.** The log agrees for PTT, the refusal at 7.150, CW, the
    lock mid-message and stopping the hub mid-message. It also showed:
@@ -302,6 +305,9 @@ free on `raspberrypi`; `rtl-tcp` and the Docker containers aren't touched.
      at 20:13, so this covers polling the radio, not hours of audio to a client.
      A receive-only client in the morning got the state and both audio channels
      at full rate.
+   - PTT with speech into the dummy load, 2026-12-29: 11.7 s with no dropout; then
+     7.9 s with one, 1.2 s in, where nothing arrived from the iPad's side for 0.29 s
+     (the buffer holds 0.16 s). That is a late network, not the fault fixed above.
 4. Audio on demand, WPSD and APRS checked from the iPad.
 5. Service and `.deb`: install, reboot, stop while keyed, update, remove.
 
