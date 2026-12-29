@@ -3109,6 +3109,9 @@
   <data name="transmitGate.transmitDisabledXOn" xml:space="preserve">
     <value>Transmit disabled: {0} on {1} MHz is outside {2} privileges</value>
   </data>
+  <data name="vfoBox.frequencyHelp" xml:space="preserve">
+    <value>Click to enter a frequency or memory channel; turn the wheel over a digit to tune</value>
+  </data>
   <data name="vfoDigitFont.sevenSegment" xml:space="preserve">
     <value>7-segment</value>
   </data>

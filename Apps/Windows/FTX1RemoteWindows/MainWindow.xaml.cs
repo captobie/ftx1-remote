@@ -1012,9 +1012,7 @@ public sealed partial class MainWindow : Window
         _suppressSelectionEvents = false;
     }
 
-    /// The rig's own grouping, in MHz: 14.074.000 (MHz.kHz.Hz); no unit label.
-    private static string FormatHz(long hz) =>
-        $"{hz / 1_000_000}.{hz / 1_000 % 1_000:000}.{hz % 1_000:000}";
+    private static string FormatHz(long hz) => FrequencyText.Grouped(hz);
 
     private async void SwapVfoButton_Click(object sender, RoutedEventArgs e) => await _session.SwapVfoAsync();
 
@@ -1022,13 +1020,8 @@ public sealed partial class MainWindow : Window
     /// mode's display name (blank until read).
     private void UpdateModeTags()
     {
-        // Mid-scan the mode is a random channel's (MainWindow.MemoryScan.cs).
-        MainModeText.Text = _lastState.MemoryScanOn(false) == MemoryScanState.Scanning ? "—"
-            : _lastState.MainIsC4fm == true ? "C4FM" : _lastState.Mode?.DisplayName() ?? "";
-        // The split TX VFO always follows MAIN's mode.
-        SubModeText.Text = _splitOn == true ? MainModeText.Text
-            : _lastState.MemoryScanOn(true) == MemoryScanState.Scanning ? "—"
-            : _lastState.SubIsC4fm == true ? "C4FM" : _lastState.SubMode?.DisplayName() ?? "";
+        MainModeText.Text = VfoBox.For(_session, sub: false).Mode;
+        SubModeText.Text = VfoBox.For(_session, sub: true).Mode;
         MainModeChevron.Visibility = CanChooseMode(sub: false) ? Visibility.Visible : Visibility.Collapsed;
         SubModeChevron.Visibility = CanChooseMode(sub: true) ? Visibility.Visible : Visibility.Collapsed;
         UpdateSquelchTags();
@@ -1038,10 +1031,8 @@ public sealed partial class MainWindow : Window
     /// on the split TX box.
     private void UpdateSquelchTags()
     {
-        Show(MainSquelchTagText, _lastState.MemoryScanOn(false) == MemoryScanState.Scanning ? null
-            : RigState.SquelchTag(_lastState.SquelchType, _lastState.Mode, _lastState.MainIsC4fm));
-        Show(SubSquelchTagText, _splitOn == true || _lastState.MemoryScanOn(true) == MemoryScanState.Scanning ? null
-            : RigState.SquelchTag(_lastState.SubSquelchType, _lastState.SubMode, _lastState.SubIsC4fm));
+        Show(MainSquelchTagText, VfoBox.For(_session, sub: false).Squelch);
+        Show(SubSquelchTagText, VfoBox.For(_session, sub: true).Squelch);
 
         static void Show(TextBlock text, string? tag)
         {
@@ -1053,27 +1044,11 @@ public sealed partial class MainWindow : Window
     /// Whether a VFO box's mode tag offers the modes: connected, not
     /// scanning that side, and not the split TX VFO (it follows MAIN).
     private bool CanChooseMode(bool sub) =>
-        _client is not null && !(sub && _splitOn == true)
-        && _lastState.MemoryScanOn(sub) != MemoryScanState.Scanning;
+        VfoBox.CanChooseMode(_session, sub);
 
     /// What a VFO box's mode menu and frequency flyout offer, in the Mac's
     /// order; empty when the box has no mode to set.
-    private IReadOnlyList<ModeChoice> ModeChoices(bool sub)
-    {
-        if (!CanChooseMode(sub))
-        {
-            return [];
-        }
-        var isC4fm = (sub ? _lastState.SubIsC4fm : _lastState.MainIsC4fm) == true;
-        var current = sub ? _lastState.SubMode : _lastState.Mode;
-        var choices = Enum.GetValues<RigMode>()
-            .Select(mode => new ModeChoice(mode.DisplayName(), !isC4fm && current == mode,
-                () => sub ? _session.SetSubModeAsync(mode, false) : _session.SetMainModeAsync(mode)))
-            .ToList();
-        choices.Add(new ModeChoice("C4FM", isC4fm,
-            () => sub ? _session.SetSubModeAsync(null, true) : _session.SetMainModeC4fmAsync()));
-        return choices;
-    }
+    private IReadOnlyList<ModeChoice> ModeChoices(bool sub) => VfoBox.ModeChoices(_session, sub);
 
     private void MainModeTag_Tapped(object sender, TappedRoutedEventArgs e) => ShowModeMenu(MainModeBorder, sub: false);
 
@@ -1101,15 +1076,13 @@ public sealed partial class MainWindow : Window
     /// left box, which then shows the split TX VFO, TX (red).
     private void UpdateTxRxIndicators()
     {
-        var sub = _txSideSub == true;
-        var split = _splitOn == true;
-        SetTxRxTag(MainTxRxTag, MainTxRxText, split || sub ? "RX" : "TXRX");
-        SetTxRxTag(SubTxRxTag, SubTxRxText, split ? "TX" : sub ? "TXRX" : "RX");
-        TxSideButton.Content = sub ? "TX:SUB" : "TX:MAIN";
-        var highSwr = _lastState.HighSwr == true;
-        var left = split || sub;
-        MainHighSwrTag.Visibility = highSwr && !left ? Visibility.Visible : Visibility.Collapsed;
-        SubHighSwrTag.Visibility = highSwr && left ? Visibility.Visible : Visibility.Collapsed;
+        var main = VfoBox.For(_session, sub: false);
+        var left = VfoBox.For(_session, sub: true);
+        SetTxRxTag(MainTxRxTag, MainTxRxText, main.TxRx);
+        SetTxRxTag(SubTxRxTag, SubTxRxText, left.TxRx);
+        TxSideButton.Content = _txSideSub == true ? "TX:SUB" : "TX:MAIN";
+        MainHighSwrTag.Visibility = main.HighSwr ? Visibility.Visible : Visibility.Collapsed;
+        SubHighSwrTag.Visibility = left.HighSwr ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private static void SetTxRxTag(Border tag, TextBlock text, string label)
@@ -1138,10 +1111,8 @@ public sealed partial class MainWindow : Window
 
     private void UpdateMemoryDisplay()
     {
-        ShowMemoryLabel(MemoryChannelAText, _lastState.VfoMemoryRaw, _lastState.MemoryChannel, _lastState.MemoryChannelTag);
-        // No channel in split: that box is the TX VFO, whatever SUB is on.
-        ShowMemoryLabel(MemoryChannelBText, _splitOn == true ? null : _lastState.SubVfoMemoryRaw, _lastState.SubMemoryChannel, _lastState.SubMemoryChannelTag);
-        ShowScanningMemoryLabels();
+        ShowMemoryLabel(MemoryChannelAText, VfoBox.For(_session, sub: false).Memory);
+        ShowMemoryLabel(MemoryChannelBText, VfoBox.For(_session, sub: true).Memory);
         VfoMemoryToggle.IsChecked = _lastState.VfoMemoryRaw is { } raw && raw != 0
             || _lastState.SubVfoMemoryRaw is { } subRaw && subRaw != 0;
         // ClearMemoryState runs on every connect and disconnect, after
@@ -1154,17 +1125,8 @@ public sealed partial class MainWindow : Window
         UpdateMemoryScanControls();
     }
 
-    /// "CH n TAG" in Memory mode (the Mac's VFODisplayBox label), "VM nn"
-    /// in the rig's other sub-modes, which the Mac doesn't label — shown
-    /// here so a checked V/M button with no channel isn't a mystery.
-    private static void ShowMemoryLabel(TextBlock label, int? raw, int? channel, string? tag)
+    private static void ShowMemoryLabel(TextBlock label, string? text)
     {
-        string? text = raw switch
-        {
-            null or 0 => null,
-            11 => channel is { } c ? (tag is null ? $"CH {c}" : $"CH {c} {tag}") : "MEM",
-            { } other => $"VM {other:00}",
-        };
         label.Text = text ?? "";
         label.Visibility = text is null ? Visibility.Collapsed : Visibility.Visible;
     }
@@ -1393,23 +1355,14 @@ public sealed partial class MainWindow : Window
     /// VFO (TX CLAR alone).
     private void UpdateClarifierIndicators()
     {
-        SetClarifierText(ClarifierAText, _lastState.MainClarifier, showRx: true);
-        SetClarifierText(ClarifierBText, _splitOn == true ? _lastState.MainClarifier : null, showRx: false);
+        SetClarifierText(ClarifierAText, VfoBox.For(_session, sub: false));
+        SetClarifierText(ClarifierBText, VfoBox.For(_session, sub: true));
     }
 
-    private static void SetClarifierText(TextBlock text, ClarifierState? clarifier, bool showRx)
+    private void SetClarifierText(TextBlock text, VfoBox box)
     {
-        var parts = new List<string>();
-        if (clarifier is { RxOn: true } && showRx)
-        {
-            parts.Add(Loc.F("clarifierIndicator.rx", Clarifier.Label(clarifier.OffsetHz)));
-        }
-        if (clarifier is { TxOn: true })
-        {
-            parts.Add(Loc.F("clarifierIndicator.tx", Clarifier.Label(clarifier.OffsetHz)));
-        }
-        text.Text = string.Join("   ", parts);
-        if (clarifier is { ShiftsTransmit: true })
+        text.Text = string.Join("   ", new[] { box.RxClarifier, box.TxClarifier }.Where(part => part is not null));
+        if (box.TxClarifier is not null && _lastState.MainClarifier is { ShiftsTransmit: true })
         {
             text.Foreground = new SolidColorBrush(Microsoft.UI.Colors.DarkOrange);
             text.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;

@@ -79,19 +79,6 @@ public sealed partial class MainWindow
             _lastState.MemoryScanSub ? _lastState.SubMemoryChannel : _lastState.MemoryChannel);
     }
 
-    /// A box's memory label while its side scans (UpdateMemoryDisplay).
-    private void ShowScanningMemoryLabels()
-    {
-        foreach (var (label, sub) in new[] { (MemoryChannelAText, false), (MemoryChannelBText, true) })
-        {
-            if (_lastState.MemoryScanOn(sub) == MemoryScanState.Scanning)
-            {
-                label.Text = "SCANNING";
-                label.Visibility = Visibility.Visible;
-            }
-        }
-    }
-
     /// The indicator line while a side scans or is paused, and no callsign
     /// mid-scan (UpdateC4fmDisplay).
     private void ShowScanIndicators()

@@ -152,6 +152,7 @@ public sealed partial class RigSession
         {
             polledMain = mainHz;
             State.FrequencyHz = mainHz;
+            FrequencyWasRead(sub: false);
             Notify(RigChange.MainFrequency);
         }
         else if (_rigSilent)
@@ -166,6 +167,7 @@ public sealed partial class RigSession
             var hz = await client.GetSubFrequencyAsync();
             polledSub = hz;
             State.SecondaryFrequencyHz = hz;
+            FrequencyWasRead(sub: true);
             Notify(RigChange.SubFrequency);
         }
         catch (Exception ex)

@@ -205,6 +205,7 @@ public sealed partial class RigSession : IDisposable
 
     private void ClearSession()
     {
+        ForgetTuning();
         ClearMemoryState();
         // The slow tier reads "ST" on its first poll.
         _splitOn = null;
