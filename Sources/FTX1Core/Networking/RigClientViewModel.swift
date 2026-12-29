@@ -97,8 +97,13 @@ public final class RigClientViewModel: ObservableObject, RigController {
     private var micStartTask: Task<Void, Never>?
     #endif
 
-    public init(port: UInt16 = 8765) {
+    /// False for the Mac as a hub client: it feeds `onReceiveAudio` into its
+    /// own capture pipeline (waterfall, decoders, speakers) instead.
+    private let playsAudio: Bool
+
+    public init(port: UInt16 = 8765, playsAudio: Bool = true) {
         self.port = port
+        self.playsAudio = playsAudio
     }
 
     public func connect(toHost host: String) {
@@ -146,7 +151,7 @@ public final class RigClientViewModel: ObservableObject, RigController {
                     guard let self else { return }
                     self.filterSpectrum.ingest(pcm: data, side: .main)
                     self.onReceiveAudio?(data, .main)
-                    guard !self.isMainAudioMuted, !self.isTransmitting else { return }
+                    guard self.playsAudio, !self.isMainAudioMuted, !self.isTransmitting else { return }
                     self.audioEngine.push(pcm: data)
                 }
             }
@@ -155,7 +160,7 @@ public final class RigClientViewModel: ObservableObject, RigController {
                     guard let self else { return }
                     self.filterSpectrum.ingest(pcm: data, side: .sub)
                     self.onReceiveAudio?(data, .sub)
-                    guard !self.isSubAudioMuted, !self.isTransmitting else { return }
+                    guard self.playsAudio, !self.isSubAudioMuted, !self.isTransmitting else { return }
                     self.subAudioEngine.push(pcm: data)
                 }
             }
@@ -483,8 +488,10 @@ public final class RigClientViewModel: ObservableObject, RigController {
             connectionState = .connecting
         case .connected:
             connectionState = .connected
-            audioEngine.start()
-            subAudioEngine.start()
+            if playsAudio {
+                audioEngine.start()
+                subAudioEngine.start()
+            }
         case .failed(let message):
             connectionState = .failed(message)
             finishAllMenuReads()

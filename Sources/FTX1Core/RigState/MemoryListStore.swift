@@ -39,6 +39,16 @@ public final class MemoryListStore: ObservableObject {
         didSet { if rigctld !== oldValue { cancel() } }
     }
     private var scanTask: Task<Void, Never>?
+    /// Set when the list is a hub's (the Mac as a hub client): `refresh()`
+    /// asks the hub to read it, and `mirror(_:)` shows what it sends.
+    public var remoteRefresh: (() -> Void)?
+
+    /// Shows a hub's list. Not saved: the cache file is this computer's own.
+    public func mirror(_ snapshot: MemoryListSnapshot) {
+        entries = snapshot.entries
+        lastScanned = snapshot.scanned
+        scanningChannel = snapshot.scanningChannel
+    }
 
     public var isScanning: Bool { scanningChannel != nil }
 
@@ -62,6 +72,10 @@ public final class MemoryListStore: ObservableObject {
     /// empty out; channels the scan finds blank are dropped as it passes
     /// them. Saved to disk only when the scan completes.
     public func refresh() {
+        if let remoteRefresh {
+            remoteRefresh()
+            return
+        }
         guard scanTask == nil, let rigctld else { return }
         scanError = nil
         scanTask = Task { [weak self] in

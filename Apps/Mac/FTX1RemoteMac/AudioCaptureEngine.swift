@@ -199,7 +199,32 @@ final class AudioCaptureEngine {
             }
         case .remote:
             beginRemoteCapture()
+        case .hub:
+            beginHubCapture()
         }
+    }
+
+    private var hubFeed: HubAudioFeed?
+
+    /// A hub client has nothing to open: `ingestHubAudio` is fed from the
+    /// hub's WebSocket. The hub has already done the Main/Sub swap, so
+    /// `channelsSwapped` doesn't apply here.
+    private func beginHubCapture() {
+        Self.logger.notice("beginHubCapture()")
+        let bitmap = WaterfallBitmap(binCount: binCount, historyRows: historyRows)
+        let gain = AutoGainState(minimumPeakAmplitude: oscilloscopeMinimumPeakAmplitude)
+        hubFeed = HubAudioFeed(chunkSize: fftSize) { [weak self] samples, sampleRate, side in
+            switch side {
+            case .main: self?.process(samples: samples, sampleRate: sampleRate, bitmap: bitmap, gain: gain)
+            case .sub: self?.deliverSubChannelSamples(samples, sampleRate: sampleRate)
+            }
+        }
+    }
+
+    /// One 8 kHz chunk from the hub (`AudioStreamFormat`). Dropped unless
+    /// capture is running.
+    func ingestHubAudio(_ pcm: Data, side: FilterSide) {
+        hubFeed?.ingest(pcm, side: side)
     }
 
     private var remoteClient: RemoteAudioStreamClient?
@@ -452,6 +477,7 @@ final class AudioCaptureEngine {
     /// harmless to do both unconditionally since only one is ever set.
     func stop() {
         shouldBeRunning = false
+        hubFeed = nil
         if let remoteClient {
             self.remoteClient = nil
             Task { await remoteClient.stop() }

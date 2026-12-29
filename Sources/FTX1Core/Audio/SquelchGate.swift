@@ -35,6 +35,11 @@ struct SquelchGate {
     /// natural low point in static for a real quieting dip.
     var threshold: Float
 
+    /// At or above this (the bottom of every SQL slider) the squelch is off:
+    /// static never dips far enough for the quieting test, so without this
+    /// no setting would let it through.
+    static let openThreshold: Float = 0.0495
+
     /// How long the gate stays open after the last detected quieting dip —
     /// needs to bridge the loud, signal-and-static-indistinguishable stretch
     /// between one pause and the next in real speech, and is also the tail
@@ -55,7 +60,11 @@ struct SquelchGate {
     /// update (also available via `isOpen`).
     @discardableResult
     mutating func update(rms: Float, now: Date = Date()) -> Bool {
-        if rms <= threshold {
+        if threshold >= Self.openThreshold {
+            // No dip noted, so raising the squelch again closes it at once.
+            lastQuietDetected = nil
+            isOpen = true
+        } else if rms <= threshold {
             lastQuietDetected = now
             isOpen = true
         } else if let last = lastQuietDetected, now.timeIntervalSince(last) < releaseDuration {

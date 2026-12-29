@@ -73,4 +73,11 @@ final class SquelchGateTests: XCTestCase {
         let data = samples.withUnsafeBufferPointer { Data(buffer: $0) }
         XCTAssertEqual(SquelchGate.rms(ofInt16Bytes: data), 1, accuracy: 0.01)
     }
+
+    func testSliderAtBottomPassesStaticAndRaisingItClosesAtOnce() {
+        var gate = SquelchGate(threshold: 0.05)
+        XCTAssertTrue(gate.update(rms: 0.14))
+        gate.threshold = 0.015
+        XCTAssertFalse(gate.update(rms: 0.14))
+    }
 }

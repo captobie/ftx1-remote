@@ -437,6 +437,41 @@ real Linux.
 
 Phase 2's step 5 tests (see above) come before step 3, which changes that package.
 
+## Mac app as a hub client (started 2026-12-29)
+
+User request: the Mac app can connect to a hub. Settings → rigctld →
+Connection: **Hub** (`RigctldSettings.ConnectionMode.hub`, host
+`rigctld.hubHost`, port 8765), applied after a restart like Local/Remote.
+The Mac then opens no rigctld link and runs no WebSocket server.
+
+- The link is the iPad's `RigClientViewModel` (`playsAudio: false`);
+  `HubService+HubClient.swift` puts its state, memory list and APRS lists
+  where the rig's own would go (the lists aren't saved over the Mac's),
+  sends commands to the hub, and reconnects after a failure.
+- `HubAudioFeed` turns the hub's 8 kHz MAIN/SUB audio into 44.1 kHz blocks
+  for the usual pipeline (speakers, scope, decoders). Nothing above 4 kHz,
+  and no local APRS decoding (the hub's lists are shown).
+- **Step 1 is receive and control only**: PTT, MOX, ANT TUNE, TUNE, CW,
+  RTTY/PSK, FreeDV, APRS and CW Key are blocked, and Enable Transmit is off
+  and greyed. The privilege guardrail never unkeys, so it can't cut off
+  another client's transmission.
+- **Tried 2026-12-29** (Debug build against `ftx1-hub` on `raspberrypi`):
+  state, meters, lamps, MENU values, audio trace and filter spectrum, a
+  filter-side command both ways, the memory list, disconnect, retry with no
+  hub there. **Not tried**: listening, decoding in the FT8/CW/RTTY/FreeDV
+  windows, Deep Settings, tuning, APRS lists, a Windows or Mac hub.
+- **Next**: transmit (PTT with the Mac's microphone, the CW keyer requests,
+  the senders' audio as 0x02 frames). Still to sort out: the Profiles window
+  (needs rigctld) and Settings → Mobile (shows its server not listening).
+
+Receive audio arrives in bursts over a slow network (measured 2026-12-29:
+28 gaps over 150 ms a minute, up to 518 ms, none lost), so as a hub client
+the Mac's players hold 0.6 s, refill after running dry, and apply the
+squelch to each buffer rather than to the output.
+
+Also changed for every mode (Swift apps, not Windows): with the SQL slider
+at its bottom the squelch is off, so static is heard.
+
 ## What we know about the code
 
 - `Models`, `Services` and `Settings` are about 43,400 lines; about 30,700

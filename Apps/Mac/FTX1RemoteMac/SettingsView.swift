@@ -22,6 +22,7 @@ struct SettingsView: View {
 
     @State private var connectionMode = RigctldSettings.connectionMode
     @State private var remoteHost = RigctldSettings.remoteHost
+    @State private var hubHost = RigctldSettings.hubHost
     @State private var binaryChoice = RigctldBinary.choice
     @State private var modelNumber = RigctldSettings.modelNumber
     @State private var devicePath = RigctldSettings.devicePath
@@ -91,7 +92,7 @@ struct SettingsView: View {
                 .keyboardShortcut(.defaultAction)
             Button("common.later", role: .cancel) { dismiss() }
         } message: {
-            Text("settings.theNewConnectionSettings \(Self.describe(RigctldSettings.activeConnectionMode, host: RigctldSettings.activeRemoteHost))")
+            Text("settings.theNewConnectionSettings \(Self.describe(RigctldSettings.activeConnectionMode, host: RigctldSettings.isHubClient ? RigctldSettings.activeHubHost : RigctldSettings.activeRemoteHost))")
         }
     }
 
@@ -100,13 +101,18 @@ struct SettingsView: View {
     /// `.local` it isn't used, so editing it needs no restart.
     private var connectionNeedsRestart: Bool {
         if connectionMode != RigctldSettings.activeConnectionMode { return true }
-        return connectionMode == .remote && remoteHost != RigctldSettings.activeRemoteHost
+        switch connectionMode {
+        case .local: return false
+        case .remote: return remoteHost != RigctldSettings.activeRemoteHost
+        case .hub: return hubHost != RigctldSettings.activeHubHost
+        }
     }
 
     private static func describe(_ mode: RigctldSettings.ConnectionMode, host: String) -> String {
         switch mode {
         case .local: String(localized: "settings.theLocalUsbConnection")
         case .remote: host.isEmpty ? String(localized: "settings.theRemotePiConnection") : String(localized: "settings.theRemoteConnectionTo \(host)")
+        case .hub: String(localized: "settings.theHubConnectionTo \(host)")
         }
     }
 
@@ -121,13 +127,15 @@ struct SettingsView: View {
                 // gates and the force-unkey behavior when switched off
                 // mid-transmission.
                 Toggle("settings.rigctld.enableTransmit", isOn: $hub.transmitEnabled)
-                Text("settings.rigctld.whenOffPttMox")
+                    .disabled(RigctldSettings.isHubClient)
+                Text(RigctldSettings.isHubClient ? "hubService.noTransmitThroughHub" : "settings.rigctld.whenOffPttMox")
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
                 Picker("common.connection", selection: $connectionMode) {
                     Text("settings.rigctld.localUsb").tag(RigctldSettings.ConnectionMode.local)
                     Text("settings.rigctld.remotePi").tag(RigctldSettings.ConnectionMode.remote)
+                    Text("settings.rigctld.hub").tag(RigctldSettings.ConnectionMode.hub)
                 }
                 .pickerStyle(.segmented)
                 Text("settings.rigctld.changingThisRequiresRestarting")
@@ -169,9 +177,19 @@ struct SettingsView: View {
                 case .remote:
                     TextField("settings.rigctld.piHostname", text: $remoteHost, prompt: Text("e.g. raspberrypi.tailnet-name.ts.net"))
                         .frame(maxWidth: 280)
+                case .hub:
+                    TextField("settings.rigctld.hubHostname", text: $hubHost, prompt: Text(verbatim: "raspberrypi"))
+                        .frame(maxWidth: 280)
+                    Text("settings.rigctld.hubNote")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: 380, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
-                RigctldVersionBox(connectionMode: connectionMode, binaryChoice: binaryChoice, modelNumber: modelNumber, remoteHost: remoteHost, inUse: hub.rigctldBinaryInUse)
+                if connectionMode != .hub {
+                    RigctldVersionBox(connectionMode: connectionMode, binaryChoice: binaryChoice, modelNumber: modelNumber, remoteHost: remoteHost, inUse: hub.rigctldBinaryInUse)
+                }
             }
             .padding(.top, 8)
         }
@@ -180,6 +198,7 @@ struct SettingsView: View {
     private func save() {
         RigctldSettings.connectionMode = connectionMode
         RigctldSettings.remoteHost = remoteHost
+        RigctldSettings.hubHost = hubHost
         RigctldBinary.choice = binaryChoice
         RigctldSettings.modelNumber = modelNumber
         RigctldSettings.devicePath = devicePath
@@ -377,6 +396,8 @@ private struct RigctldVersionBox: View {
             let result: Lookup = host.isEmpty ? .unavailable(String(localized: "settings.rigctld.noPiHostnameSet")) : await Self.runningVersion(host: host)
             guard !Task.isCancelled else { return }
             running = result
+        case .hub:
+            break  // The box isn't shown: the hub runs its own rigctld.
         }
     }
 

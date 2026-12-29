@@ -47,6 +47,10 @@ public final class AudioPlaybackEngine {
     private var prebuffer: [AVAudioPCMBuffer] = []
     private var hasPrimed = false
     private let prebufferTargetSeconds: Double
+    /// For audio that arrives in bursts (a hub over a slow network): after
+    /// running dry, hold playback until the reserve is full again, and gate
+    /// each buffer itself so the squelch stays in step with what's heard.
+    private let rebuffersAfterUnderrun: Bool
 
     /// Where the last scheduled buffer ends on the player's timeline, and
     /// how often a buffer arrived with nothing left queued. Bookkeeping
@@ -114,9 +118,10 @@ public final class AudioPlaybackEngine {
     private let inputSampleRate: Double
 
     public init(squelchEnabled: Bool = true, inputSampleRate: Double = AudioStreamFormat.sampleRate,
-                prebufferSeconds: Double = 0.12) {
+                prebufferSeconds: Double = 0.12, rebuffersAfterUnderrun: Bool = false) {
         self.squelchEnabled = squelchEnabled
         self.prebufferTargetSeconds = prebufferSeconds
+        self.rebuffersAfterUnderrun = rebuffersAfterUnderrun
         self.inputSampleRate = inputSampleRate
         squelchGate = SquelchGate(threshold: Float(AudioPlaybackSettings.squelchThreshold))
         squelchGate.releaseDuration = AudioPlaybackSettings.squelchHangTime
@@ -198,7 +203,7 @@ public final class AudioPlaybackEngine {
         hasPrimed = false
         scheduledEndFrame = nil
         underrunCount = 0
-        gateMixer.outputVolume = 0
+        gateMixer.outputVolume = rebuffersAfterUnderrun ? 1 : 0
 
         #if os(macOS)
         if let outputDeviceID, let audioUnit = engine.outputNode.audioUnit {
@@ -285,7 +290,13 @@ public final class AudioPlaybackEngine {
 
         let rms = SquelchGate.rms(ofInt16Bytes: pcm)
         let isOpen = squelchEnabled ? squelchGate.update(rms: rms) : true
-        gateMixer.outputVolume = isOpen ? 1 : 0
+        if !rebuffersAfterUnderrun {
+            gateMixer.outputVolume = isOpen ? 1 : 0
+        } else if !isOpen, let channelData = buffer.floatChannelData {
+            for ch in 0..<Int(buffer.format.channelCount) {
+                channelData[ch].update(repeating: 0, count: Int(buffer.frameLength))
+            }
+        }
 
         let gain = outputGain
         if gain != 1, let channelData = buffer.floatChannelData {
@@ -303,6 +314,14 @@ public final class AudioPlaybackEngine {
             // working correctly) is open or closed, without logging every
             // single chunk.
             Self.logger.notice("push: rms=\(rms, privacy: .public) threshold=\(self.squelchGate.threshold, privacy: .public) gateOpen=\(isOpen, privacy: .public) volume=\(self.player.volume, privacy: .public) outputGain=\(gain, privacy: .public) engineRunning=\(self.engine.isRunning, privacy: .public)")
+        }
+
+        if rebuffersAfterUnderrun, hasPrimed, let end = scheduledEndFrame,
+           let now = currentPlayerFrame(), end <= now {
+            underrunCount += 1
+            scheduledEndFrame = nil
+            hasPrimed = false
+            Self.logger.notice("ran dry (\(self.underrunCount, privacy: .public) so far) — refilling")
         }
 
         guard hasPrimed else {

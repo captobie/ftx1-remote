@@ -233,6 +233,15 @@ over Tailscale, without needing to be physically near the rig.
   (ad-hoc signed Sparkle fails library validation); re-sign a copy with
   `codesign --force --deep -s -` to measure Release locally.
 
+## Mac as a hub client (`linux-port`, 2026-12-29)
+
+A third connection mode, **Hub**, beside Local and Remote: the Mac connects
+to another hub (`ftx1-hub`, Windows, another Mac) instead of rigctld.
+Receive and control only so far. Where a rule below says the Mac's UI calls
+`HubService` directly, `HubService.send` forwards to the hub in this mode.
+Anything new that keys or talks to rigctld directly must check
+`RigctldSettings.isHubClient`. See `docs/linux-port.md`.
+
 ## Remote rigctld (Option A) — in progress
 
 Moving the FTX-1's USB/serial connection off the Mac and onto a headless

@@ -346,7 +346,9 @@ final class StraightKeyController: ObservableObject {
 
     private func rigChanged(_ state: RigState, connection: HubService.ConnectionState, privileges: PrivilegeProfile?) {
         let reason: String?
-        if connection != .connected {
+        if RigctldSettings.isHubClient {
+            reason = String(localized: "hubService.noTransmitThroughHub")
+        } else if connection != .connected {
             reason = String(localized: "straightKeyController.rigNotConnected")
         } else {
             reason = TransmitGate.blockReason(transmitEnabled: state.transmitEnabled, state: state, privileges: privileges)
