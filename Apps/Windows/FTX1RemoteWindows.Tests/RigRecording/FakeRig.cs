@@ -137,6 +137,11 @@ internal sealed class FakeRig
                 _keyerMemories[line[4] - '0'] = line[5..^1];
                 return "";
             }
+            if (Regex.Match(line, @"^w (EX\d{6}.*);$") is { Success: true } text)
+            {
+                Set(text.Groups[1].Value);
+                return "";
+            }
             if (line == "\\dump_caps")
             {
                 return $"Caps dump for model: {Model}\nModel name:\tFTX-1\nMfg name:\tYaesu\n";

@@ -1896,6 +1896,9 @@
   <data name="profiles.notWhileTransmitting" xml:space="preserve">
     <value>Not while the radio is transmitting.</value>
   </data>
+  <data name="profiles.radioSilent" xml:space="preserve">
+    <value>The radio stopped answering.</value>
+  </data>
   <data name="profiles.reading" xml:space="preserve">
     <value>Reading the radio’s settings…</value>
   </data>

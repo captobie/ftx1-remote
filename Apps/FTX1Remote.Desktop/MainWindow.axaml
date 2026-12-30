@@ -83,6 +83,7 @@
         <!-- Wrap to the next line together. -->
         <StackPanel Orientation="Horizontal" Spacing="6">
           <Button x:Name="CwKeyButton" Content="CW Key" ToolTip.Tip="{l:Str Key=cwKeyWindow.help}" />
+          <Button x:Name="ProfilesButton" Content="{l:Str Key=profiles.title}" ToolTip.Tip="{l:Str Key=profiles.buttonHelp}" />
           <Button x:Name="MemoryListButton" Content="{l:Str Key=mainWindow.memList}" ToolTip.Tip="{l:Str Key=mainWindow.listTheRigsMemory}" />
           <Button x:Name="ScanButton" ToolTip.Tip="{l:Str Key=mainWindow.scanMAINsOrSUBs}" ToolTip.ShowOnDisabled="True" />
           <Button x:Name="SkipButton" Content="{l:Str Key=mainWindow.skip}" ToolTip.Tip="{l:Str Key=mainWindow.resumeThePausedScan}" ToolTip.ShowOnDisabled="True" />

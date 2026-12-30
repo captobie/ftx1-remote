@@ -822,8 +822,19 @@ public sealed class RigctldClient : IAsyncDisposable
         return reply[prefix.Length..].TrimEnd(';');
     }
 
-    public Task SetMenuItemAsync(int p1, int p2, int p3, string rawValue, CancellationToken cancellationToken = default) =>
-        SendRawFireAndForgetAsync($"EX{p1:00}{p2:00}{p3:00}{rawValue}", cancellationToken);
+    /// A text with spaces goes out the way "W" can't carry it. An empty one becomes a
+    /// space: with nothing behind it the command would be a read.
+    public Task SetMenuItemAsync(int p1, int p2, int p3, string rawValue, CancellationToken cancellationToken = default)
+    {
+        var command = $"EX{p1:00}{p2:00}{p3:00}";
+        if (rawValue.Length == 0)
+        {
+            rawValue = " ";
+        }
+        return rawValue.AsSpan().ContainsAny(" ;\r\n")
+            ? WriteMenuTextAsync(command, rawValue, cancellationToken)   // refuses the last three
+            : SendRawFireAndForgetAsync(command + rawValue, cancellationToken);
+    }
 
     /// "VM" (VFO / MEMORY CHANNEL) P2 for Main (P1 0) or Sub (P1 1): 00 VFO,
     /// 11 Memory, other values the rig's PMS/5 MHz/EMG sub-modes — see

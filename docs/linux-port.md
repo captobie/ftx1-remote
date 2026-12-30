@@ -23,7 +23,7 @@ session can pick up the work. Update this file as phases finish.
 | 1 | Shared `FTX1Remote.Core` project + a UI-free `RigSession`; audio, serial, passwords and UI timers behind interfaces; move to .NET 10 | done 2026-12-29, apart from the neural CW decoder's check on the Pi |
 | 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | done and tested on `raspberrypi` 2026-12-29 |
 | 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; all six steps built 2026-12-30; the Linux app's PTT and CW key not yet tried on the radio |
-| 4 | Rig-control parity | design approved 2026-12-30; steps 1 to 3 built, not yet tried on the radio |
+| 4 | Rig-control parity | design approved 2026-12-30; steps 1 to 4 built, not yet tried on the radio |
 | 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | |
 | 6 | SDR | |
 | 7 | Release: `.deb` for x64 and arm64, bundled rigctld 4.7 or later, updates, docs | |
@@ -762,6 +762,26 @@ touches the real radio.
 - **Tests**: `MemoryTests` through the windows, `MemoryListStoreTests` for the fix. Found on
   the way: `HubLocalKeyTests` waited a fixed time for a mode the hub learns by polling
   (failed once on the Pi, reproduced with a slow poll); it now waits for the mode.
+
+### Step 4: Deep Settings and Profiles (built 2026-12-30; not yet tried on the radio)
+
+- `DeepSettingsWindow.cs`: the FM page's six SETTING buttons, one window at a time, from
+  Core's `DeepSettingsCatalog`. As in Windows: only the tab shown is read, a change is
+  sent at once, typed values on Enter or on leaving the field, resets and card or
+  calibration items are only listed. The wheel always scrolls and never turns a value.
+- `ProfilesWindow.cs`, `AskWindow.cs`: the **Profiles** button beside CW Key, over Core's
+  `ProfileEngine` and `ProfileStore`. The files are in `~/.local/share/ftx1-remote/profiles`
+  and are the Mac's and Windows'. Not while transmitting, tuning or scanning; keying the
+  radio stops an apply before its next write.
+- **Core fixes**, so Windows and the hub too:
+  - A menu text with spaces was sent with rigctld's `W`, which splits at them. It now goes
+    out as Profiles already did (`WriteMenuTextAsync`); an empty one as a space, since
+    without a value the command is a read. A `;` is refused. The Mac still has the first
+    fault (`RigctldClient.setMenuItem`).
+  - Reading a profile from a radio that had gone silent gave an almost empty one, and
+    "Update from Radio" put it in the good one's place. It now fails instead.
+- **Tests**: `SettingWindowsTests` through the windows, `MenuItemTests` and `ProfileTests`
+  for the fixes.
 
 ## Mac app as a hub client (started 2026-12-29)
 

@@ -26,6 +26,7 @@ public partial class MainWindow
         _menu = new MenuGridView(_session.Menu, new MenuHost
         {
             TuneHome = async band => await _session.SetMainFrequencyAsync(_settings.HomeFrequencyHz(band)),
+            ShowDeepSettings = ShowDeepSettings,
         });
         MenuSection.Children.Add(_menu);
         StatusHost.Children.Add(_status);

@@ -14,11 +14,15 @@ public class ProfileTests
         public readonly List<string> Writes = [];
         public readonly HashSet<string> Rejected = [];
         public bool Lost;
+        /// Stops answering after this many reads.
+        public int? SilentAfter;
 
         public Task<string?> ReadAsync(string command)
         {
             if (Lost)
                 throw new IOException("lost");
+            if (SilentAfter-- <= 0)
+                return Task.FromResult<string?>(null);
             return Task.FromResult<string?>(Values.TryGetValue(command, out var v) ? command + v + ";" : "?;");
         }
 
@@ -90,6 +94,15 @@ public class ProfileTests
         var values = await new ProfileEngine(rig).CaptureAsync();
         Assert.Equal(Base().OrderBy(p => p.Key), values.OrderBy(p => p.Key));
         Assert.Empty(rig.Writes);
+    }
+
+    /// Else "Update from Radio" would put an almost empty profile in a good one's place.
+    [Theory]
+    [InlineData(0), InlineData(100), InlineData(-1)]
+    public async Task CaptureThrowsWhenTheRadioGoesSilent(int after)
+    {
+        var rig = new FakeRig(Base()) { SilentAfter = after >= 0 ? after : ProfileCatalog.Items.Length - 1 };
+        await Assert.ThrowsAsync<RigctldError>(() => new ProfileEngine(rig).CaptureAsync());
     }
 
     [Fact]

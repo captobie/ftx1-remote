@@ -41,6 +41,7 @@ public partial class MainWindow : Window
         InitTransmit(microphone ?? new AlsaMicrophone(() => _settings.MicrophoneDevice), txAudioPort);
         InitMenu();
         InitMemory(dataFolder ?? DesktopFolders.Data);
+        InitProfiles(dataFolder ?? DesktopFolders.Data);
         InitSettings();
         InitCwKey(key ?? CwKeyParts.Real());
         _connection = new RigConnection(_session, retry);
@@ -162,6 +163,7 @@ public partial class MainWindow : Window
         _closing = true;
         StopCwKey();   // unkeys
         StopMemory();
+        StopSettingWindows();
         if (WindowState == WindowState.Normal && (Width != _settings.WindowWidth || Height != _settings.WindowHeight))
         {
             (_settings.WindowWidth, _settings.WindowHeight) = (Width, Height);

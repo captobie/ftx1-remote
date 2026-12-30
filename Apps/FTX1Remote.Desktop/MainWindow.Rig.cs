@@ -141,6 +141,7 @@ public partial class MainWindow
         ShowBand();
         ShowControls();
         ShowMemory();
+        _deepSettings?.Refresh();
         ShowTransmit();
         ShowStatus();
         _filter?.Refresh();   // made after the first drawing

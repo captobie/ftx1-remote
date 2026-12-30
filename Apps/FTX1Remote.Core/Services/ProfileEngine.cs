@@ -37,19 +37,33 @@ public sealed class ProfileApplyReport
 /// the stop check run on the caller's (UI) thread.
 public sealed class ProfileEngine(IProfileRig rig, IReadOnlyList<ProfileItem>? items = null)
 {
+    private const int UnansweredBeforeAsking = 5;
+
     private readonly IReadOnlyList<ProfileItem> _items = items ?? ProfileCatalog.Items;
+    /// Reads in a row without any answer; "?;" is one.
+    private int _unanswered;
 
     /// Every setting the rig answers now. One it doesn't answer in this mode
-    /// (e.g. AGC in C4FM) is left out; a lost link throws.
+    /// (e.g. AGC in C4FM) is left out; a lost link throws, and so does a radio that has
+    /// gone silent, whose settings would all look left out.
     public async Task<Dictionary<string, string>> CaptureAsync(Action<int, int>? progress = null, CancellationToken cancellationToken = default)
     {
         var values = new Dictionary<string, string>();
+        _unanswered = 0;
         for (var i = 0; i < _items.Count; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (await ReadAsync(_items[i]) is { } value)
             {
                 values[_items[i].Id] = value;
+            }
+            if (_unanswered >= UnansweredBeforeAsking || (_unanswered > 0 && i == _items.Count - 1))
+            {
+                if (await rig.ReadAsync("FA") is null)
+                {
+                    throw new RigctldError(Loc.S("profiles.radioSilent"));
+                }
+                _unanswered = 0;
             }
             progress?.Invoke(i + 1, _items.Count);
         }
@@ -181,6 +195,7 @@ public sealed class ProfileEngine(IProfileRig rig, IReadOnlyList<ProfileItem>? i
     private async Task<string?> AnswerAsync(string command)
     {
         var reply = await rig.ReadAsync(command);
+        _unanswered = reply is null ? _unanswered + 1 : 0;
         if (reply is null || !reply.StartsWith(command, StringComparison.Ordinal))
         {
             return null;

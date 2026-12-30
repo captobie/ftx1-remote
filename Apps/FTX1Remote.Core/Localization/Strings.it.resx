@@ -1896,6 +1896,9 @@
   <data name="profiles.notWhileTransmitting" xml:space="preserve">
     <value>Non mentre l’apparato è in trasmissione.</value>
   </data>
+  <data name="profiles.radioSilent" xml:space="preserve">
+    <value>L’apparato non risponde più.</value>
+  </data>
   <data name="profiles.reading" xml:space="preserve">
     <value>Lettura delle impostazioni dell’apparato…</value>
   </data>
