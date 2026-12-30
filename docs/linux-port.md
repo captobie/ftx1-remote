@@ -17,7 +17,7 @@ session can pick up the work. Update this file as phases finish.
 | 0 | Prove the Windows app's non-UI code runs on Linux x64 and arm64 | done, `7e0c474` |
 | 1 | Shared `FTX1Remote.Core` project + a UI-free `RigSession`; audio, serial, passwords and UI timers behind interfaces; move to .NET 10 | done 2026-12-29, apart from the neural CW decoder's check on the Pi |
 | 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | done and tested on `raspberrypi` 2026-12-29 |
-| 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; steps 1 and 2 done; step 3 built, not installed yet |
+| 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; steps 1 to 3 done |
 | 4 | Rig-control parity | |
 | 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | |
 | 6 | SDR | |
@@ -450,10 +450,11 @@ real Linux.
    - The window needs 960 px of width until step 6.
    - On `raspberrypi`'s own (virtual) desktop, polling the real radio: 28% of one
      core, 214 MB; 1% while not connected.
-   - Until step 3 opens the ports: `ssh -N -L 4532:127.0.0.1:4532
-     captobie@raspberrypi`, then connect to 127.0.0.1.
 3. The Pi side: several audio clients, the opt-in ports; package 0.2.0.
-   **Built 2026-12-29; installing it and opening the ports is open.**
+   **Done 2026-12-29: installed and opened on `raspberrypi` by the user (0.2.0)**, with
+   the iPad on the hub and the Windows and Linux apps direct, all connected at once.
+   Checked from the PC: 4532 and 8532 answer over Tailscale and are silent on both of
+   the Pi's home network addresses; the hub's 8765 answers on all.
    - `ftx1-audiostream.py`: one capture for up to eight clients, a thread and a 2 s
      queue each. A slow client skips its own audio only; one that takes nothing for
      10 s is dropped. Checked with a stand-in sound card (`Pi/tests`) and on
@@ -464,6 +465,8 @@ real Linux.
      installed "this computer only"), then all are restarted, the hub first so it
      unkeys. A command rather than a line in `hub.json`, which those services don't
      read. Updates keep it, purge removes it.
+     In 0.2.0 it is in `/usr/sbin`, which a normal user's shell doesn't search, so
+     showing the state needs `sudo` too; from 0.2.1 in `/usr/bin`.
    - Transmit audio still plays one client at a time: a second one waits.
 4. Receive audio: Core's shared player, ALSA, controls. The Windows app is rebuilt
    and its audio tried again, since its player moves.
