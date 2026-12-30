@@ -86,6 +86,8 @@ struct WebSDRPaneContent: View {
                                    onChooseWebSDR: { model.selectWebSDR(hostPort: WebSDRFavorite.hostPort(from: $0)) })
             }
             .presentationDetents([.large])
+            // A full page: the map needs the room.
+            .presentationSizing(.page)
         }
         .sheet(isPresented: $showingManageFavorites) {
             NavigationStack { WebSDRFavoritesView(model: model) }

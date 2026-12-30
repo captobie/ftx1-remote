@@ -4507,6 +4507,11 @@ WebSDR differences are in their own bullet at the end.
   56 px grid clustering — markercluster isn't vendored) driven by
   `WebSdrStationsWindow` (messages `strings`/`stations`/`fit` in,
   `select`/`choose`/`star` out).
+- **iPad stations map (2026-12-30, Simulator against the live list:
+  clusters, pin card)**: supersedes "iPad unchanged" above (user
+  request). `KiwiSDRDirectoryMap` builds for iOS too (UIViewRepresentable);
+  the iPad sheet has the same List/Map switch beside its search field and
+  opens as a full page (`.presentationSizing(.page)`).
 - **Record/Play (2026-09-24, `KiwiPageBridge`)**: Record drives the
   Kiwi page's *own* recorder, `toggle_or_set_rec(true/false)` (its "r"
   key), via `evaluateJavaScript` — the one place the app calls into the

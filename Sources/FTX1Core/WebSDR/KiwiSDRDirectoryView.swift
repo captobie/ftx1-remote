@@ -30,13 +30,11 @@ public struct KiwiSDRDirectoryView: View {
     @State private var hideFull = false
     @State private var favoritesOnly = false
     @State private var selection: KiwiSDRStation.ID?
-    #if os(macOS)
     /// Table or map, remembered between openings.
     @AppStorage("webSDR.kiwiDirectoryLayout") private var layout: Layout = .list
     /// The search text once typing pauses, so the map refits once rather
     /// than on every keystroke.
     @State private var settledSearch = ""
-    #endif
 
     enum Layout: String {
         case list, map
@@ -118,7 +116,6 @@ public struct KiwiSDRDirectoryView: View {
         .onAppear { directory.loadIfNeeded() }
     }
 
-    #if os(macOS)
     @ViewBuilder
     private func stationArea(_ rows: [Row]) -> some View {
         switch layout {
@@ -195,6 +192,7 @@ public struct KiwiSDRDirectoryView: View {
         .shadow(radius: 4, y: 1)
     }
 
+    #if os(macOS)
     private func stationList(_ rows: [Row]) -> some View {
             Table(rows, selection: $selection, sortOrder: $sortOrder) {
                 // Not sortable ("Favorites only" covers that); starring
@@ -247,8 +245,6 @@ public struct KiwiSDRDirectoryView: View {
             }
     }
     #else
-    private func stationArea(_ rows: [Row]) -> some View { stationList(rows) }
-
     /// The iPad's list: a sheet there is horizontally compact, where a
     /// `Table` shows only its first column. A tap chooses the station (it
     /// still only fills the host field); the star stars it.
@@ -291,9 +287,12 @@ public struct KiwiSDRDirectoryView: View {
         #else
         // The iPad's sheet is narrower: search on its own line.
         VStack(alignment: .leading, spacing: 10) {
-            TextField(String(localized: "kiwiSDRDirectory.searchNameLocationGrid", bundle: .module), text: $search)
-                .textFieldStyle(.roundedBorder)
-                .autocorrectionDisabled()
+            HStack(spacing: 10) {
+                TextField(String(localized: "kiwiSDRDirectory.searchNameLocationGrid", bundle: .module), text: $search)
+                    .textFieldStyle(.roundedBorder)
+                    .autocorrectionDisabled()
+                layoutPicker
+            }
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 14) { filterToggles }
                 VStack(alignment: .leading, spacing: 8) { filterToggles }
@@ -332,23 +331,25 @@ public struct KiwiSDRDirectoryView: View {
             Toggle(String(localized: "kiwiSDRDirectory.hideFull", bundle: .module), isOn: $hideFull)
             Toggle(String(localized: "kiwiSDRDirectory.favoritesOnly", bundle: .module), isOn: $favoritesOnly)
             Spacer()
-            #if os(macOS)
-            Picker(String(localized: "kiwiSDRDirectory.layout", bundle: .module), selection: $layout) {
-                Label(String(localized: "kiwiSDRDirectory.layoutList", bundle: .module), systemImage: "list.bullet")
-                    .tag(Layout.list)
-                Label(String(localized: "kiwiSDRDirectory.layoutMap", bundle: .module), systemImage: "map")
-                    .tag(Layout.map)
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
-            #endif
+            layoutPicker
             if home == nil {
                 Text(String(localized: "kiwiSDRDirectory.setYourGridSquare", bundle: .module))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
         }
+    }
+
+    private var layoutPicker: some View {
+        Picker(String(localized: "kiwiSDRDirectory.layout", bundle: .module), selection: $layout) {
+            Label(String(localized: "kiwiSDRDirectory.layoutList", bundle: .module), systemImage: "list.bullet")
+                .tag(Layout.list)
+            Label(String(localized: "kiwiSDRDirectory.layoutMap", bundle: .module), systemImage: "map")
+                .tag(Layout.map)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
     }
 
     private var coversFrequencyLabel: String {
@@ -403,12 +404,10 @@ public struct KiwiSDRDirectoryView: View {
 
     private func summary(rowCount: Int) -> String {
         let total = directory.stations.count
-        #if os(macOS)
         if layout == .map {
             let text = baseSummary(rowCount: rowCount, total: total)
             return text + " · " + String(localized: "kiwiSDRDirectory.mapNoPositionNote", bundle: .module)
         }
-        #endif
         return baseSummary(rowCount: rowCount, total: total)
     }
 
