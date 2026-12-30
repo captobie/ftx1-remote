@@ -17,7 +17,7 @@ session can pick up the work. Update this file as phases finish.
 | 0 | Prove the Windows app's non-UI code runs on Linux x64 and arm64 | done, `7e0c474` |
 | 1 | Shared `FTX1Remote.Core` project + a UI-free `RigSession`; audio, serial, passwords and UI timers behind interfaces; move to .NET 10 | done 2026-12-29, apart from the neural CW decoder's check on the Pi |
 | 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | done and tested on `raspberrypi` 2026-12-29 |
-| 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; steps 1 and 2 done |
+| 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; steps 1 and 2 done; step 3 built, not installed yet |
 | 4 | Rig-control parity | |
 | 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | |
 | 6 | SDR | |
@@ -453,6 +453,18 @@ real Linux.
    - Until step 3 opens the ports: `ssh -N -L 4532:127.0.0.1:4532
      captobie@raspberrypi`, then connect to 127.0.0.1.
 3. The Pi side: several audio clients, the opt-in ports; package 0.2.0.
+   **Built 2026-12-29; installing it and opening the ports is open.**
+   - `ftx1-audiostream.py`: one capture for up to eight clients, a thread and a 2 s
+     queue each. A slow client skips its own audio only; one that takes nothing for
+     10 s is dropped. Checked with a stand-in sound card (`Pi/tests`) and on
+     `raspberrypi` with the radio's audio: three clients at the full 44,100 frames/s,
+     a fourth stalled for 20 s beside them, about 2% of a core.
+   - `sudo ftx1-hub-ports open`/`close`: a systemd drop-in for each of the three
+     services (listen everywhere, `IPAddressAllow=100.64.0.0/10` beside the
+     installed "this computer only"), then all are restarted, the hub first so it
+     unkeys. A command rather than a line in `hub.json`, which those services don't
+     read. Updates keep it, purge removes it.
+   - Transmit audio still plays one client at a time: a second one waits.
 4. Receive audio: Core's shared player, ALSA, controls. The Windows app is rebuilt
    and its audio tried again, since its player moves.
 5. Transmit: gate, PTT, microphone, unkeying on close, crash and lost link. Dummy
@@ -520,7 +532,7 @@ at its bottom the squelch is off, so static is heard.
 - **The hub needs its own single command thread.** Classes such as
   `AprsTransmitter` assume one thread (the UI thread in the Windows app).
 - ONNX Runtime 1.30.0 has linux-x64 and linux-arm64 builds, no 32-bit ARM.
-- The Pi's audio stream (:8532) serves one client. A hub on the radio's own
+- The Pi's audio stream (:8532) served one client until phase 3's step 3. A hub on the radio's own
   Pi could read the shared ALSA dsnoop device instead.
 - Distributions' own Hamlib is too old for the FTX-1 (needs 4.7).
 - HRD Logbook and Log4OM are Windows-only, so Wavelog comes first.

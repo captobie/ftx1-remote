@@ -29,5 +29,17 @@ ftx1-hub` keeps the settings, `sudo apt purge ftx1-hub` deletes them too.
 - `ftx1-hub-rigctld`: Hamlib's rigctld, only while the radio's USB is plugged in.
 - `ftx1-hub-audio`, `ftx1-hub-txaudio`: the radio's audio, both ways.
 
-The last three can be reached from this computer only. If something else already
-uses port 4532, 8532 or 8533 here, stop that first.
+The last three can be reached from this computer only, unless you open them (below).
+If something else already uses port 4532, 8532 or 8533 here, stop that first.
+
+## The Linux app, and Remote mode of the Windows and Mac apps
+
+These use the radio directly, not through the hub. To let them, over Tailscale only:
+
+    sudo ftx1-hub-ports open                # and "close" to undo it
+    ftx1-hub-ports                          # which is it?
+
+**These ports have no password and don't know the hub's transmit lock**: every device
+that may reach this computer over your Tailscale network could then transmit. The
+home network stays shut out. Opening or closing restarts the hub, so transmit is
+locked again afterwards. An update keeps the setting.

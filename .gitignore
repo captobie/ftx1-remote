@@ -83,3 +83,4 @@ obj/
 
 # Built per machine by Scripts/build-native-linux.sh
 /Vendor/linux/
+__pycache__/

@@ -21,6 +21,7 @@ ProtectControlGroups=yes
 RestrictNamespaces=yes
 LockPersonality=yes
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+# Only this computer; ftx1-hub-ports adds Tailscale.
 IPAddressDeny=any
 IPAddressAllow=localhost
 CapabilityBoundingSet=

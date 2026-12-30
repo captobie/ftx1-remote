@@ -34,7 +34,7 @@ T="$WORK/deb"; LIB="$T/usr/lib/ftx1-hub"; DOC="$T/usr/share/doc/ftx1-hub"
 "$DOTNET" publish "$HUB" -c Release -r "$RID" --self-contained -p:Version="$VERSION" \
   -p:DebugType=none -o "$WORK/hub" --nologo -v quiet
 
-mkdir -p "$LIB" "$DOC/hamlib" "$DOC/dotnet" "$T/usr/bin" "$T/usr/lib/systemd/system" "$T/usr/lib/udev/rules.d" "$T/DEBIAN"
+mkdir -p "$LIB" "$DOC/hamlib" "$DOC/dotnet" "$T/usr/bin" "$T/usr/sbin" "$T/usr/lib/systemd/system" "$T/usr/lib/udev/rules.d" "$T/DEBIAN"
 cp -r "$WORK/hub" "$LIB/hub"
 mv "$LIB/hub/hub.example.json" "$DOC/"
 find "$LIB/hub" -type f -exec chmod 644 {} +
@@ -42,6 +42,7 @@ chmod 755 "$LIB/hub/ftx1-hub"
 [ ! -e "$LIB/hub/createdump" ] || chmod 755 "$LIB/hub/createdump"
 ln -s ../lib/ftx1-hub/hub/ftx1-hub "$T/usr/bin/ftx1-hub"
 install -m 755 "$RIGCTLD" "$LIB/rigctld"
+install -m 755 "$PKG/ftx1-hub-ports" "$T/usr/sbin/"
 install -m 644 "$ROOT/Pi/ftx1-audiostream.py" "$ROOT/Pi/ftx1-txaudio.py" "$LIB/"
 # Read through ALSA_CONFIG_PATH instead of ALSA's own file, so it has to bring
 # that in; /etc/asound.conf stays the operator's.

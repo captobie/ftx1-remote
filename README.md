@@ -240,7 +240,7 @@ As of 2026-12-27 (version 0.17). The iPad's own list is under "iPad app at a gla
   Main/Sub swap made in the app or on the front panel (front-panel swaps are
   detected heuristically, with a manual override button). Squelch is
   quieting-based (`SquelchGate`), since the rig's USB audio is unsquelched.
-  The Pi serves one receive audio client at a time.
+  Up to eight programs can receive the Pi's audio at once.
 - **Transmit audio.** The iPad's hold-to-talk PTT sends its microphone to the
   rig's USB audio input: over the hub WebSocket (the hub plays it into a
   chosen output device in Local mode, or forwards it to the Pi), or on Pi

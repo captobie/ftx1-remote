@@ -13,7 +13,8 @@ public enum AudioLinkPhase
     /// unreachable, or ftx1-audiostream.service isn't running. Retrying.
     Unreachable,
     /// TCP connected but no audio is arriving. The usual cause is that
-    /// Pi/ftx1-audiostream.py serves one client at a time (listen(1), a
+    /// a Pi/ftx1-audiostream.py from before 2026-12-29 (ftx1-hub before 0.2.0)
+    /// serves one client at a time (listen(1), a
     /// serial accept loop) and another client — typically the Mac in
     /// .remote mode — already has the stream: the Pi's kernel completes our
     /// handshake into the listen backlog, and we get served only once that
