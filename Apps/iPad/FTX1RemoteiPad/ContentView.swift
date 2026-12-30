@@ -109,6 +109,7 @@ struct HubControlView: View {
     @AppStorage("ipad.sdrSplit") private var sdrSplit = false
     /// The MENU grid's floating window (`menuWindow`).
     @State private var showingMenu = false
+    @StateObject private var tune = TuneCarrier()
     /// The filter block's floating window.
     @State private var showingFilters = false
 
@@ -156,8 +157,15 @@ struct HubControlView: View {
                         isConnected: viewModel.connectionState == .connected) { menuGrid }
         // A press can't be released from the background; don't stay keyed.
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active { viewModel.stopTransmit() }
+            if phase != .active {
+                viewModel.stopTransmit()
+                tune.stop()
+            }
         }
+        .onChange(of: viewModel.connectionState) { _, state in
+            if state != .connected { tune.stop() }
+        }
+        .onDisappear { tune.stop() }
     }
 
     /// The top row.
@@ -241,12 +249,21 @@ struct HubControlView: View {
         TransmitRow(stacked: stacked, state: viewModel.rigState) {
             PTTButton(
                 isTransmitting: viewModel.isTransmitting || viewModel.rigState.ptt,
-                blockReason: transmitBlockReason,
+                blockReason: tune.isTuning ? String(localized: "tuneButton.pressToStop") : transmitBlockReason,
                 onPress: viewModel.startTransmit,
                 onRelease: viewModel.stopTransmit
             )
         } lock: {
             transmitEnabledIndicator
+        } tune: {
+            TuneButton(tune: tune, blockReason: tune.blockReason(for: viewModel)) {
+                tune.toggle(viewModel)
+            }
+        }
+        if let message = tune.message {
+            Text(message)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
         }
         if let problem = viewModel.transmitProblem {
             Text(problem)
@@ -377,7 +394,13 @@ struct HubControlView: View {
     /// `connectionState`, same pattern as Mac's `ContentView`.
     private var connectButton: some View {
         Button {
-            if viewModel.connectionState == .connected {
+            if tune.isTuning {
+                tune.stop()
+                Task {
+                    try? await Task.sleep(for: .milliseconds(500))
+                    viewModel.disconnect()
+                }
+            } else if viewModel.connectionState == .connected {
                 viewModel.disconnect()
             } else {
                 viewModel.connect(toHost: host)

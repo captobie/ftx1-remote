@@ -533,6 +533,21 @@ public final class RigClientViewModel: ObservableObject, RigController {
     }
 }
 
+/// TUNE on the hub route: ordered sends (the key after the mode change and
+/// ahead of its silent audio); the hub's transmit gate has the last word.
+extension RigClientViewModel: TuneLink {
+    public var isTuneLinkUp: Bool { connectionState == .connected }
+
+    public func tuneGateReason(for state: RigState) -> String? {
+        TransmitGate.blockReason(transmitEnabled: state.transmitEnabled, state: state)
+    }
+
+    public func tuneSend(_ command: RigCommand) { sendInOrder(.command(command)) }
+    public func tuneKey() { sendInOrder(.command(.setPTT(true))) }
+    public func tuneFeed(_ silence: Data) { sendInOrder(.audio(silence)) }
+    public func tuneUnkey() { sendInOrder(.command(.setPTT(false))) }
+}
+
 /// Why a hub-route keyer request (`RigClientViewModel.writeCWKeyerMemory`/
 /// `ensureCWTextMemory`) didn't go through.
 public enum CWKeyerRequestError: LocalizedError, Equatable {

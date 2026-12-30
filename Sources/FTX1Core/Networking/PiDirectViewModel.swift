@@ -177,6 +177,8 @@ public final class PiDirectViewModel: ObservableObject {
     /// playback meanwhile, so the rig's monitor audio can't feed back into
     /// the microphone.
     @Published public private(set) var isTransmitting = false
+    /// The silent stream behind a TUNE carrier; non-nil while it's keyed.
+    private var tuneAudio: RemoteTXAudioClient?
     /// Why the last press didn't transmit (gate, microphone access, ...);
     /// cleared on the next press.
     @Published public private(set) var transmitProblem: String?
@@ -423,7 +425,9 @@ public final class PiDirectViewModel: ObservableObject {
     }
 
     public func disconnect() {
-        let wasTransmitting = isTransmitting
+        // A TUNE carrier counts too.
+        let wasTransmitting = isTransmitting || tuneAudio != nil
+        closeTuneAudio()
         let wasMox = rigState.moxEnabled == true
         let wasKeyerUsed = cwKeyerUsed
         cwKeyerUsed = false
@@ -1057,6 +1061,39 @@ public final class PiDirectViewModel: ObservableObject {
         isTransmitting = false
     }
 
+    // MARK: - TUNE (`TuneLink`)
+
+    public var isTuneLinkUp: Bool { connectionState == .connected }
+
+    public func tuneGateReason(for state: RigState) -> String? {
+        TransmitGate.blockReason(transmitEnabled: transmitEnabled, state: state)
+    }
+
+    public func tuneSend(_ command: RigCommand) { send(command) }
+
+    public func tuneKey() {
+        let client = RemoteTXAudioClient(host: endpoint.host, port: endpoint.txAudioPort, logSubsystem: logSubsystem)
+        tuneAudio = client
+        Task { await client.start() }
+        send(.setPTT(true))
+    }
+
+    public func tuneFeed(_ silence: Data) {
+        guard let client = tuneAudio else { return }
+        Task { await client.send(silence) }
+    }
+
+    public func tuneUnkey() {
+        send(.setPTT(false))
+        closeTuneAudio()
+    }
+
+    private func closeTuneAudio() {
+        guard let client = tuneAudio else { return }
+        tuneAudio = nil
+        Task { await client.finish() }
+    }
+
     /// The manual override for `audioChannelsSwapped`, for when the tracked
     /// parity has drifted (a swap made while this app wasn't watching).
     public func toggleAudioChannelsSwapped() {
@@ -1547,6 +1584,8 @@ extension PiDirectViewModel {
         }
     }
 }
+
+extension PiDirectViewModel: TuneLink {}
 
 extension PiDirectViewModel: RigController {
     public var supportsDeepSettings: Bool { readsMenuSettings }

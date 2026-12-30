@@ -74,6 +74,7 @@ struct PiDirectView: View {
     @AppStorage("ipad.sdrSplit") private var sdrSplit = false
     /// The MENU grid's floating window (`menuWindow`).
     @State private var showingMenu = false
+    @StateObject private var tune = TuneCarrier()
     /// The filter block's floating window.
     @State private var showingFilters = false
 
@@ -121,8 +122,15 @@ struct PiDirectView: View {
                         isConnected: viewModel.connectionState == .connected) { menuGrid }
         // A press can't be released from the background; don't stay keyed.
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active { viewModel.stopTransmit() }
+            if phase != .active {
+                viewModel.stopTransmit()
+                tune.stop()
+            }
         }
+        .onChange(of: viewModel.connectionState) { _, state in
+            if state != .connected { tune.stop() }
+        }
+        .onDisappear { tune.stop() }
     }
 
     /// The demo banner, the top row and the lines under it.
@@ -321,12 +329,21 @@ struct PiDirectView: View {
         TransmitRow(stacked: stacked, state: viewModel.rigState) {
             PTTButton(
                 isTransmitting: viewModel.isTransmitting || viewModel.rigState.ptt,
-                blockReason: viewModel.transmitBlockReason,
+                blockReason: tune.isTuning ? String(localized: "tuneButton.pressToStop") : viewModel.transmitBlockReason,
                 onPress: viewModel.startTransmit,
                 onRelease: viewModel.stopTransmit
             )
         } lock: {
             transmitEnableButton
+        } tune: {
+            TuneButton(tune: tune, blockReason: tune.blockReason(for: viewModel)) {
+                tune.toggle(viewModel)
+            }
+        }
+        if let message = tune.message {
+            Text(message)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
         }
         if let problem = viewModel.transmitProblem {
             Text(problem)
@@ -474,6 +491,12 @@ struct PiDirectView: View {
         Button {
             if viewModel.connectionState == .disconnected {
                 viewModel.connect(toHost: host, wpsdHost: wpsdHost)
+            } else if tune.isTuning {
+                tune.stop()
+                Task {
+                    try? await Task.sleep(for: .milliseconds(500))
+                    viewModel.disconnect()
+                }
             } else {
                 viewModel.disconnect()
             }

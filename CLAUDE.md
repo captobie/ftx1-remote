@@ -1047,7 +1047,10 @@ window. The filter block is in a second such window behind **FILTER**
 (`FloatingWindow.swift`, `.floatingWindow`, replacing `MenuWindow`). PTT and
 the lock sit below the meter strips with the status lamps (two rows,
 `RigStatusStrip(rows:)`) to their right (`TransmitRow`); Pi direct now reads
-the lamps' settings too. The CW and SDR panes open in the empty area below.
+the lamps' settings too. **TUNE** sits after the lock (`TuneCarrier` in
+`FTX1Core`, the Mac `TuneTone`'s rules on both iPad routes): CW carrier at
+15 W for 20 s, with silence streamed while keyed so a hub or the Pi's TX
+audio service unkeys if the iPad vanishes. Not yet keyed on the air. The CW and SDR panes open in the empty area below.
 Where sections below describe PTT in the top row or the filter block and
 grid on the screen, this replaces that.
 

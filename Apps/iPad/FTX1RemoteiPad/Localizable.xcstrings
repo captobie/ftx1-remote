@@ -391,6 +391,41 @@
       "extractionState" : "manual",
       "shouldTranslate" : false
     },
+    "tuneButton.pressToStop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Stoppen TUNE drücken"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press TUNE to stop"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulse TUNE para detener"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appuyer sur TUNE pour arrêter"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premere TUNE per fermare"
+          }
+        }
+      }
+    },
     "TX" : {
       "extractionState" : "manual",
       "shouldTranslate" : false
