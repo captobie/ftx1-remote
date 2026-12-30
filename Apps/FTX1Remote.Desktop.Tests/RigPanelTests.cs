@@ -188,7 +188,9 @@ public sealed class RigPanelTests : IDisposable
         Assert.Equal("5 W", text.Text);
         for (var i = 0; i < 5; i++)
         {
-            window.Click(window.Find<Button>("PowerUpButton"));
+            // Not Click: five simulated mouse clicks take a Raspberry Pi longer
+            // than the slider's rest, and then it rightly sends more than once.
+            Press(window.Find<Button>("PowerUpButton"));
         }
         Assert.Equal("10 W", text.Text);
         await Ui.UntilAsync(() => server.Since(before).Any(line => line.StartsWith("L ", StringComparison.Ordinal)), "the power");

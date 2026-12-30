@@ -22,6 +22,8 @@ public sealed class RigAudio : IDisposable
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private RemoteAudioStreamClient? _source;
     private DateTime? _retryAt;
+    /// By when the output should have started playing.
+    private DateTime _playingBy;
     private string? _outputError;
     private string? _outputNote;
     private volatile bool _swapped;
@@ -100,6 +102,7 @@ public sealed class RigAudio : IDisposable
     {
         if (_source is not null)
         {
+            _outputError = null;
             StartOutput();
             Changed?.Invoke();
         }
@@ -127,12 +130,15 @@ public sealed class RigAudio : IDisposable
         }
         else
         {
-            _outputError = _output.Start(device, AudioMix.Create(Main, Sub, _output.SampleRate));
+            // A failure before this try stays on screen until it plays.
+            _playingBy = DateTime.UtcNow + RetryOutput;
+            if (_output.Start(device, AudioMix.Create(Main, Sub, _output.SampleRate)) is not { } refused)
+            {
+                return;
+            }
+            _outputError = refused;
         }
-        if (_outputError is not null)
-        {
-            _retryAt = DateTime.UtcNow + RetryOutput;
-        }
+        _retryAt = DateTime.UtcNow + RetryOutput;
     }
 
     private void OutputStopped(string why)
@@ -151,6 +157,16 @@ public sealed class RigAudio : IDisposable
         if (_retryAt is { } at && DateTime.UtcNow >= at)
         {
             StartOutput();
+        }
+        else if (_output.IsRunning)
+        {
+            _outputError = null;
+        }
+        else if (_retryAt is null && DateTime.UtcNow >= _playingBy)
+        {
+            // Still opening. Not tried again until it gives up: a second try
+            // would only get stuck behind it.
+            _outputError ??= Loc.S("desktopAudio.notResponding");
         }
         Changed?.Invoke();
     }

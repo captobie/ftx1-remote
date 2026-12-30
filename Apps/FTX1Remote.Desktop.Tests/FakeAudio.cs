@@ -83,6 +83,8 @@ internal sealed class FakeOutput : IAudioOutput
     public List<AudioDevice> Present { get; } = [new("plughw:CARD=Desk,DEV=0", "Desk speakers")];
     public bool Radio;
     public string? Refuses;
+    /// Never gets as far as playing.
+    public bool Hangs;
     /// The devices it was started on.
     public List<string> Started { get; } = [];
     /// The loudness of the last 20 ms.
@@ -96,7 +98,14 @@ internal sealed class FakeOutput : IAudioOutput
         Started.Add(deviceId);
         if (Refuses is not null)
         {
-            return Refuses;
+            // As ALSA does: found out on another thread.
+            var why = Refuses;
+            Task.Run(() => Stopped?.Invoke(why));
+            return null;
+        }
+        if (Hangs)
+        {
+            return null;
         }
         IsRunning = true;
         var buffer = new float[SampleRate / 50 * 2];

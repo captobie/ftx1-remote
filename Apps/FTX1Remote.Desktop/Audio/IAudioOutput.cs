@@ -10,9 +10,11 @@ public interface IAudioOutput : IDisposable
 {
     /// The rate to give <see cref="Start"/> its audio at.
     int SampleRate { get; }
+    /// The device is open and playing: some time after <see cref="Start"/>, or never.
     bool IsRunning { get; }
 
-    /// Raised on a thread of its own when the device stops by itself, with why.
+    /// Raised on a thread of its own when the device can't be opened or stops by
+    /// itself, with why.
     event Action<string>? Stopped;
 
     /// Without the system default (<see cref="SystemDefault"/>) and the radio's own.
@@ -22,7 +24,8 @@ public interface IAudioOutput : IDisposable
     /// card then, and playing to it would feed the radio's transmit audio.
     bool RadioIsHere();
 
-    /// Plays a stereo stream until <see cref="Stop"/>. Null, or why it can't.
+    /// Plays a stereo stream until <see cref="Stop"/>. Null, or why it may not. Opens
+    /// the device on another thread: a stuck sound server can take half a minute.
     string? Start(string deviceId, ISampleProvider audio);
 
     void Stop();

@@ -97,7 +97,7 @@ public sealed class AudioTests : IDisposable
         _output.Unplug();
         await Ui.UntilAsync(() => _output.IsRunning, "the default instead");
         Assert.Equal("", _output.Started[^1]);
-        Assert.Contains("Desk speakers", window.Find<TextBlock>("AudioStateText").Text);
+        await Ui.UntilAsync(() => window.Find<TextBlock>("AudioStateText").Text!.Contains("Desk speakers"), "the note");
         Assert.Equal(desk.Id, DesktopSettings.Load(SettingsPath).OutputDevice);
     });
 
@@ -121,10 +121,45 @@ public sealed class AudioTests : IDisposable
         _output.Refuses = "Device or resource busy";
         await RunAsync(async window =>
         {
-            Assert.Contains("Device or resource busy", window.Find<TextBlock>("AudioStateText").Text);
+            await Ui.UntilAsync(() => window.Find<TextBlock>("AudioStateText").Text!.Contains("Device or resource busy"), "the reason");
             _output.Refuses = null;
             await HearAsync(0.4, 0.6, "it to play after all");
+            await Ui.UntilAsync(() => window.Find<TextBlock>("AudioStateText").Text == Loc.S("mainWindow.streaming"), "the reason to go");
         });
+    }
+
+    [Fact]
+    public async Task AnOutputThatHangsIsSaidAndNotTriedAgainBehindItself()
+    {
+        _output.Hangs = true;
+        await RunAsync(async window =>
+        {
+            await Ui.UntilAsync(() => window.Find<TextBlock>("AudioStateText").Text!.Contains(Loc.S("desktopAudio.notResponding")), "the reason");
+            Assert.Single(_output.Started);
+        });
+    }
+
+    /// A pipe nobody reads stands in for a sound server that hangs: opening it waits
+    /// for ever.
+    [Fact]
+    public async Task ADeviceThatHangsWhileOpeningHoldsNothingUp()
+    {
+        var pipe = Path.Combine(_folder, "pipe");
+        System.Diagnostics.Process.Start("mkfifo", pipe)!.WaitForExit();
+        using var output = new AlsaOutput();
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        Assert.Null(output.Start($"file:FILE={pipe},FORMAT=raw", new Counter()));
+        Assert.True(clock.ElapsedMilliseconds < 500, $"starting took {clock.Elapsed}");
+        await Task.Delay(500);
+        Assert.False(output.IsRunning);
+        clock.Restart();
+        output.Stop();
+        Assert.True(clock.ElapsedMilliseconds < 1000, $"stopping took {clock.Elapsed}");
+        // Another output works meanwhile.
+        Assert.Null(output.Start("null", new Counter()));
+        await Ui.UntilAsync(() => output.IsRunning, "the other output");
+        // Lets the stuck thread go.
+        using var reader = new FileStream(pipe, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
     }
 
     [Fact]
@@ -166,7 +201,10 @@ public sealed class AudioTests : IDisposable
         var after = Interlocked.Read(ref audio.Samples);
         await Task.Delay(50);
         Assert.Equal(after, Interlocked.Read(ref audio.Samples));
-        Assert.NotNull(output.Start("plughw:CARD=NoSuchCard,DEV=0", audio));
+        string? why = null;
+        output.Stopped += reason => why = reason;
+        Assert.Null(output.Start("plughw:CARD=NoSuchCard,DEV=0", audio));
+        await Ui.UntilAsync(() => why is not null, "the missing card to be reported");
         Assert.False(output.IsRunning);
         output.Devices();
     }

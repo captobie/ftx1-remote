@@ -4,14 +4,16 @@ using NAudio.Wave;
 
 namespace FTX1Remote.Desktop.Audio;
 
-/// Plays through ALSA from a thread of its own. Never waits longer than
-/// <see cref="StallLimit"/> for a device, so a sound server that hangs can't hold
-/// up the window.
+/// Plays through ALSA. Every call that can wait for the device, opening and closing
+/// too, is on the playback's own thread, so a sound server that hangs can't hold up
+/// the window.
 public sealed class AlsaOutput : IAudioOutput
 {
     private const int Channels = 2;
     private const uint LatencyMicroseconds = 80_000;
     private static readonly TimeSpan StallLimit = TimeSpan.FromSeconds(2);
+    /// Long enough for a working device to close, so it can be opened again.
+    private static readonly TimeSpan CloseLimit = TimeSpan.FromMilliseconds(300);
 
     private readonly object _lock = new();
     private Player? _player;
@@ -20,7 +22,7 @@ public sealed class AlsaOutput : IAudioOutput
 
     public bool IsRunning
     {
-        get { lock (_lock) return _player is not null; }
+        get { lock (_lock) return _player is { Playing: true }; }
     }
 
     public event Action<string>? Stopped;
@@ -56,33 +58,18 @@ public sealed class AlsaOutput : IAudioOutput
             {
                 return Loc.S("desktopAudio.thatIsTheRadio");
             }
-            var name = deviceId.Length == 0 ? "default" : deviceId;
-            var error = Alsa.Open(out var pcm, name, Alsa.Playback, Alsa.NonBlocking);
-            if (error < 0)
-            {
-                AppLog.Write($"audio-output: can't open {name}: {Alsa.Error(error)}");
-                return Alsa.Error(error);
-            }
-            error = Alsa.SetParameters(pcm, Alsa.FormatS16LittleEndian, Alsa.AccessInterleaved, Channels, (uint)SampleRate, 1, LatencyMicroseconds);
-            if (error < 0)
-            {
-                Alsa.Close(pcm);
-                AppLog.Write($"audio-output: {name} refused the format: {Alsa.Error(error)}");
-                return Alsa.Error(error);
-            }
-            var player = new Player(this, pcm, audio);
-            lock (_lock)
-            {
-                _player = player;
-            }
-            player.Start();
-            AppLog.Write($"audio-output: playing on {name}");
-            return null;
         }
-        catch (DllNotFoundException)
+        catch (IOException)
         {
-            return Loc.S("desktopAudio.noAlsa");
+            // The card went away while it was looked at: opening it will say so.
         }
+        var player = new Player(this, deviceId.Length == 0 ? "default" : deviceId, audio);
+        lock (_lock)
+        {
+            _player = player;
+        }
+        player.Start();
+        return null;
     }
 
     public void Stop()
@@ -99,11 +86,14 @@ public sealed class AlsaOutput : IAudioOutput
     public void Dispose() => Stop();
 
     /// One playback, from open to close. Its thread alone touches the device.
-    private sealed class Player(AlsaOutput owner, nint pcm, ISampleProvider audio)
+    private sealed class Player(AlsaOutput owner, string name, ISampleProvider audio)
     {
         private const int Frames = 480;   // 10 ms
         private Thread? _thread;
         private volatile bool _end;
+        private volatile bool _playing;
+
+        public bool Playing => _playing;
 
         public void Start()
         {
@@ -114,7 +104,7 @@ public sealed class AlsaOutput : IAudioOutput
         public void End()
         {
             _end = true;
-            _thread?.Join(StallLimit + TimeSpan.FromSeconds(1));
+            _thread?.Join(CloseLimit);
         }
 
         private void Run()
@@ -122,14 +112,17 @@ public sealed class AlsaOutput : IAudioOutput
             string? why = null;
             try
             {
-                why = Play();
+                why = OpenAndPlay();
+            }
+            catch (DllNotFoundException)
+            {
+                why = Loc.S("desktopAudio.noAlsa");
             }
             catch (Exception ex)
             {
                 why = ex.Message;
             }
-            Alsa.Drop(pcm);
-            Alsa.Close(pcm);
+            _playing = false;
             if (_end)
             {
                 return;
@@ -142,12 +135,40 @@ public sealed class AlsaOutput : IAudioOutput
                 }
                 owner._player = null;
             }
-            AppLog.Write($"audio-output: stopped by itself: {why}");
+            AppLog.Write($"audio-output: {name}: {why}");
             owner.Stopped?.Invoke(why ?? "");
         }
 
+        private string? OpenAndPlay()
+        {
+            var error = Alsa.Open(out var pcm, name, Alsa.Playback, Alsa.NonBlocking);
+            if (error < 0)
+            {
+                return Alsa.Error(error);
+            }
+            try
+            {
+                error = Alsa.SetParameters(pcm, Alsa.FormatS16LittleEndian, Alsa.AccessInterleaved, Channels, (uint)owner.SampleRate, 1, LatencyMicroseconds);
+                if (error < 0)
+                {
+                    return Alsa.Error(error);
+                }
+                if (!_end)
+                {
+                    _playing = true;
+                    AppLog.Write($"audio-output: playing on {name}");
+                }
+                return Play(pcm);
+            }
+            finally
+            {
+                Alsa.Drop(pcm);
+                Alsa.Close(pcm);
+            }
+        }
+
         /// Until <see cref="End"/> (null), or why it can't go on.
-        private string? Play()
+        private string? Play(nint pcm)
         {
             var samples = new float[Frames * Channels];
             var output = new short[Frames * Channels];

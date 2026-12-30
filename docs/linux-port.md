@@ -470,12 +470,14 @@ real Linux.
    - Transmit audio still plays one client at a time: a second one waits.
 4. Receive audio: Core's shared player, ALSA, controls. The Windows app is rebuilt
    and its audio tried again, since its player moves.
-   **Built 2026-12-29, not yet listened to by the user on either app.**
+   **Built 2026-12-29. Linux app: sound, volume, squelch and swap tested by the user
+   the same day on the PC (WSL).** Not yet: Mute, the Windows app.
    - Core: `ChannelPlayer` (buffer, squelch, volume, mute; it takes the squelch tail
      instead of reading the settings) and `AudioMix` (both receivers, resampled, in one
      stereo stream). Windows' `AudioPlayback` keeps only WASAPI.
-   - Desktop `Audio/`: `AlsaOutput` (S16 stereo at 48 kHz, 80 ms, its own thread; gives
-     up on a device that takes nothing for 2 s), `RigAudio` (stream, swap, output;
+   - Desktop `Audio/`: `AlsaOutput` (S16 stereo at 48 kHz, 80 ms, its own thread, which
+     also opens and closes the device: a stuck sound server once held the window up
+     for 28 s; gives up on a device that takes nothing for 2 s), `RigAudio` (stream, swap, output;
      tries the output again every 3 s), `ChannelAudioView`, `MainWindow.Audio.cs`. The
      audio runs from the first connection until Disconnect. No on/off switch.
    - **Never plays to the radio.** With the app on the radio's own computer, the
@@ -605,7 +607,10 @@ That Pi also runs `rtl-tcp` and the Docker containers `dxcluster` and
 
 Sound in WSL: PipeWire has no card there. `~/.config/pipewire/pipewire.conf.d/` needs
 a `libpipewire-module-pulse-tunnel` sink to `unix:/mnt/wslg/PulseServer` (set up on the
-user's PC 2026-12-29 as `wslg-speakers.conf`).
+user's PC 2026-12-29 as `wslg-speakers.conf`). WSLg's own PulseAudio can get stuck
+(seen the same day: no sound, clients hang on opening). To restart only that, from WSL:
+`wsl.exe --system -d Ubuntu -u root pkill -9 pulseaudio`, then
+`systemctl --user restart pipewire`.
 
 ## Results so far
 

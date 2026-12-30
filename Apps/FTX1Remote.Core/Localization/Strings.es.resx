@@ -774,6 +774,9 @@
   <data name="desktopAudio.noAlsa" xml:space="preserve">
     <value>la biblioteca de ALSA (libasound2) no está instalada</value>
   </data>
+  <data name="desktopAudio.notResponding" xml:space="preserve">
+    <value>el dispositivo de salida no responde</value>
+  </data>
   <data name="desktopAudio.systemDefault" xml:space="preserve">
     <value>Predeterminado del sistema</value>
   </data>
