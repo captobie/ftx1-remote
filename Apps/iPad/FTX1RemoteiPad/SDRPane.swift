@@ -27,7 +27,9 @@ struct KiwiSDRPaneContent: View {
     @State private var showingReceiver = false
     @State private var showingFrequencyEntry = false
 
-    private static let steps = [100, 1_000, 5_000]
+    /// The step of the arrows beside the frequency, picked from its label.
+    @AppStorage("ipad.sdrTuningStep") private var tuningStep = 1_000
+    private static let steps = [10, 100, 1_000, 5_000]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -107,8 +109,7 @@ struct KiwiSDRPaneContent: View {
             }
 
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) { stepButtons(Self.steps) }
-                HStack(spacing: 10) { stepButtons([1_000]) }
+                stepControl
                 EmptyView()
             }
 
@@ -125,18 +126,26 @@ struct KiwiSDRPaneContent: View {
         }
     }
 
-    private func stepButtons(_ steps: [Int]) -> some View {
-        ForEach(steps, id: \.self) { step in
-            HStack(spacing: 2) {
-                Button { model.step(byHz: -step) } label: { Image(systemName: "chevron.left") }
-                Text(verbatim: Self.stepLabel(step))
-                    .font(.caption.monospacedDigit())
-                    .frame(minWidth: 40)
-                Button { model.step(byHz: step) } label: { Image(systemName: "chevron.right") }
+    private var stepControl: some View {
+        HStack(spacing: 2) {
+            Button { model.step(byHz: -tuningStep) } label: { Image(systemName: "chevron.left") }
+            Menu {
+                Picker(selection: $tuningStep) {
+                    ForEach(Self.steps, id: \.self) { step in
+                        Text(verbatim: Self.stepLabel(step)).tag(step)
+                    }
+                } label: {
+                    EmptyView()
+                }
+            } label: {
+                Text(verbatim: Self.stepLabel(tuningStep))
+                    .font(.callout.monospacedDigit())
+                    .frame(minWidth: 56)
             }
-            .buttonStyle(.bordered)
-            .fixedSize()
+            Button { model.step(byHz: tuningStep) } label: { Image(systemName: "chevron.right") }
         }
+        .buttonStyle(.bordered)
+        .fixedSize()
     }
 
     private var meterAndAudioRow: some View {
