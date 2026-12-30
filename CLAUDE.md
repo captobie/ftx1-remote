@@ -5021,7 +5021,8 @@ beside Mute on TX and covers every waterfall, the main scope included. The
 - `Apps/FTX1Remote.Hub/` — `ftx1-hub`, the headless hub program for a Raspberry
   Pi (.NET 10): settings file, log and stopping around Core's `HubRunner`.
   `package/` + `Scripts/build-hub-deb.sh` make its `.deb`, with rigctld and the
-  audio scripts from `Pi/`. 0.1.0 is installed on `raspberrypi` (2026-12-29).
+  audio scripts from `Pi/`. 0.1.1 is installed on `raspberrypi`, tested by the user
+  (2026-12-29).
 - `Apps/FTX1Remote.Desktop/` — `ftx1-remote`, the Linux desktop app (Avalonia 12,
   .NET 10), on Core's `RigSession`/`RigConnection`; started 2026-12-29:
   VFO boxes, meters and controls for receiving, no audio or transmit yet. What a box

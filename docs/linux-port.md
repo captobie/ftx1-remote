@@ -16,7 +16,7 @@ session can pick up the work. Update this file as phases finish.
 |---|---|---|
 | 0 | Prove the Windows app's non-UI code runs on Linux x64 and arm64 | done, `7e0c474` |
 | 1 | Shared `FTX1Remote.Core` project + a UI-free `RigSession`; audio, serial, passwords and UI timers behind interfaces; move to .NET 10 | done 2026-12-29, apart from the neural CW decoder's check on the Pi |
-| 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | steps 1 to 4 done; step 5, the package, installed on `raspberrypi` 2026-12-29, its tests under way |
+| 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | done and tested on `raspberrypi` 2026-12-29 |
 | 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; steps 1 and 2 done |
 | 4 | Rig-control parity | |
 | 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | |
@@ -334,9 +334,14 @@ before the hub runs; until then the install says so and still succeeds.
    **Installed on `raspberrypi` 2026-12-29 by the user (0.1.0).** All four services
    came up at once under their sandbox, with no restarts; radio, both audio channels
    at full rate, APRS decoding, the hotspot, and silence through the transmit audio
-   path all checked. **Still to do**: PTT from the iPad, stopping while keyed,
-   replugging USB, a reboot, the update to 0.1.1, remove and reinstall. Install, update,
-   an update after the operator turned it off, remove, install again and purge were
+   path all checked. **Tested by the user from the iPad the same evening, all
+   passed**, and checked in the log: PTT into a dummy load (146.550 FM); `systemctl
+   stop` while keyed (unkey sent ~20 ms after SIGTERM, locked after the start); the
+   radio's USB out for 10 s (control back ~3 s after the replug, audio ~5 s, nothing
+   restarted by hand); a reboot; remove (settings kept), reinstall 0.1.0, update to
+   0.1.1. **Found**: a PTT the hub refuses (144.100 FM, outside US General) does
+   nothing on the iPad and says nothing; the reason is only in the hub's log. To do:
+   send the reason to the client. Before that, install, update, an update after the operator turned it off, remove, install again and purge were
    tried with the PC version in a throwaway system folder.
 
 **Decided by the user**: Enable Transmit off after every start; `Allow` is the home
@@ -422,7 +427,7 @@ real Linux.
      poll left each remaining read to its own timeout. Now three unanswered commands
      in a row are checked with "FA", and the poll ends (`RigSession.RigSilent`,
      noticed in ~4 s). The recordings still match. The Windows app and the hub don't
-     show it yet, and the installed hub 0.1.0 doesn't have it.
+     show it yet, and the installed hub (0.1.1) doesn't have it.
    - To run it here: `DOTNET_ROOT=~/.dotnet
      Apps/FTX1Remote.Desktop/bin/Debug/net10.0/ftx1-remote`.
 2. VFO boxes, tuning, modes, band, memory, split, swap; meters; power. Receive only.
@@ -455,7 +460,7 @@ real Linux.
 6. Settings window, languages, layout on small screens, a basic `.deb` for x64 and
    arm64.
 
-Phase 2's step 5 tests (see above) come before step 3, which changes that package.
+Phase 2's step 5 tests, which had to come before step 3, are done.
 
 ## Mac app as a hub client (started 2026-12-29)
 
