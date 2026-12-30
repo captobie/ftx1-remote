@@ -1,0 +1,50 @@
+# Radio checks for phase 4 of the Linux app
+
+On `raspberrypi`'s desktop, with version 0.8.0
+(`sudo apt install /tmp/ftx1-remote_0.8.0_arm64.deb`), Connection **Remote**, address
+`127.0.0.1`. If something fails, note the number and what you saw; the log is in
+`~/.local/share/ftx1-remote`.
+
+## Receiving: nothing here transmits
+
+1. **MENU**: change a value on each of the three pages. The radio follows, and a change made
+   at the radio shows up in the app.
+2. **Lamps**: switch LOCK, NB and ATT at the radio. The lamps follow.
+3. **HOME** goes to the frequency set in Settings.
+4. **FILTER**: WIDTH, SHIFT, NOTCH, CONTOUR and N/W, once for MAIN and once for SUB.
+5. **Clarifier**: RX CLAR on, move the offset, CLEAR.
+6. **Mem List**: Refresh, search, pick a channel for MAIN and one for SUB.
+7. **Scan** SUB, Skip, Stop. Afterwards TX is on the same side as before.
+8. **Deep Settings** (FM page): compare a few values with the radio, change a harmless one
+   and change it back. Give APRS BEACON TEXT a text with spaces.
+9. **Profiles**: save one, change a few settings at the radio, Apply, Undo Last Apply.
+10. **WPSD**: in Settings enter `100.75.175.9` and the admin password. A caller shows in the
+    C4FM box; link a reflector, Parrot, unlink.
+11. **SCOPE**: a signal is where it should be; the filter display shows it too.
+12. **RECORD** a minute on the CW page, then PLAY it.
+13. Sound, squelch, Mute, and the swap button.
+
+## Transmitting: dummy load, low power
+
+14. **PTT** with the microphone: the voice comes through, letting go unkeys.
+15. **PTT** held with the mouse: the scope's waterfall pauses.
+16. **TUNE**: stop it by hand once, let it run its 20 s once. Mode and power come back.
+17. **TUNE**, then in a terminal `pkill -9 ftx1-remote`: the radio unkeys within about 2 s.
+18. **MOX** on, then Disconnect: MOX goes off.
+19. **ANT TUNE** runs.
+20. **Split**: transmits on the TX frequency.
+21. **CW Key**: arm, send, disarm. Pull the key's USB plug while holding it down: the radio
+    unkeys.
+
+## Windows app: a short look, as code was moved
+
+22. MENU pages, Filter, TUNE (dummy load), Deep Settings, Profiles, WPSD, the scope and a
+    short recording. Local mode if the radio is ever on the PC again.
+
+## Another evening: the radio's USB on a Linux computer without the hub
+
+23. Settings → Connection → **Local (USB)**, Connect: frequency, both receivers' sound.
+24. Pull the USB cable while receiving and put it back: the app finds the radio again.
+25. Dummy load: PTT; then PTT held and, from another terminal, `pkill -9 ftx1-remote`: the
+    radio unkeys.
+26. Dummy load: CW Key. Watch for a short blip on arming.
