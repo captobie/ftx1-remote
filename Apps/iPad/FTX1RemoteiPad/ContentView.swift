@@ -295,15 +295,9 @@ struct HubControlView: View {
     /// and unlock both); the button follows the state the Mac echoes back.
     private var transmitEnabledIndicator: some View {
         let enabled = viewModel.rigState.transmitEnabled
-        return Button {
+        return TransmitLockButton(isEnabled: enabled) {
             viewModel.send(.setTransmitEnabled(!enabled))
-        } label: {
-            Image(systemName: enabled ? "lock.open.fill" : "lock.fill")
-                .foregroundStyle(enabled ? Color.white : Color.primary)
-                .frame(maxHeight: .infinity)
         }
-        .buttonStyle(.bordered)
-        .tint(enabled ? .red : nil)
         .accessibilityLabel(enabled ? "content.transmitEnabledOnThe" : "content.transmitDisabledOnThe")
     }
 

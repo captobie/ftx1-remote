@@ -174,15 +174,9 @@ struct PiDirectView: View {
     /// This route's Enable Transmit: locked (gray) blocks PTT; unlocked
     /// (red) allows it. Persisted by the model, off on first use.
     private var transmitEnableButton: some View {
-        Button {
+        TransmitLockButton(isEnabled: viewModel.transmitEnabled) {
             viewModel.transmitEnabled.toggle()
-        } label: {
-            Image(systemName: viewModel.transmitEnabled ? "lock.open.fill" : "lock.fill")
-                .foregroundStyle(viewModel.transmitEnabled ? Color.white : Color.primary)
-                .frame(maxHeight: .infinity)
         }
-        .buttonStyle(.bordered)
-        .tint(viewModel.transmitEnabled ? .red : nil)
         .accessibilityLabel(viewModel.transmitEnabled ? "common.transmitEnabledTapTo" : "common.transmitDisabledTapTo")
     }
 

@@ -31,3 +31,23 @@ struct TransmitRow<PTT: View, Lock: View, Tune: View>: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 }
+
+/// The transmit lock, the same shape as PTT and TUNE beside it. A dim red
+/// while transmit is enabled, so it doesn't read as transmitting.
+struct TransmitLockButton: View {
+    let isEnabled: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: isEnabled ? "lock.open.fill" : "lock.fill")
+                .font(.title3)
+                .frame(width: 64)
+                .frame(maxHeight: .infinity)
+                .background(isEnabled ? Color.red.opacity(0.35) : Color.gray.opacity(0.25))
+                .foregroundStyle(isEnabled ? Color.white : Color.primary)
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+        }
+        .buttonStyle(.plain)
+    }
+}
