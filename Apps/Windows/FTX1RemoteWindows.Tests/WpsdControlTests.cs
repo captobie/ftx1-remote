@@ -11,6 +11,13 @@ public class WpsdControlTests
 {
     private static byte[] Bytes(string s) => Encoding.UTF8.GetBytes(s);
 
+    [Theory]
+    [InlineData(" http://wpsd/ ", "wpsd")]
+    [InlineData("HTTP://100.75.175.9:80//", "100.75.175.9:80")]
+    [InlineData("wpsd.local", "wpsd.local")]
+    [InlineData("", "")]
+    public void APastedAddress(string typed, string host) => Assert.Equal(host, WpsdControlClient.NormalizeHost(typed));
+
     [Fact]
     public void LastHeardRows()
     {

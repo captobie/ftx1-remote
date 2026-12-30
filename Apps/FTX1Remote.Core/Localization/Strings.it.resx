@@ -795,6 +795,9 @@
   <data name="desktopSettings.dark" xml:space="preserve">
     <value>Scuro</value>
   </data>
+  <data name="desktopSettings.hotspotAdminHelp" xml:space="preserve">
+    <value>L'accesso di amministratore della dashboard, usato dal Pannello di controllo WPSD per collegare i reflector e riavviare l'hotspot o i suoi servizi. La password è conservata non cifrata in un file leggibile solo dal proprio account e viene inviata all'hotspot non cifrata, come da un browser.</value>
+  </data>
   <data name="desktopSettings.licenseHelp" xml:space="preserve">
     <value>PTT e tasto CW vengono rifiutati fuori da questi privilegi. Disattivato controlla solo le bande radioamatoriali.</value>
   </data>
@@ -803,6 +806,15 @@
   </data>
   <data name="desktopSettings.squelchTailHelp" xml:space="preserve">
     <value>Per quanto tempo lo squelch resta aperto dopo la fine di un segnale.</value>
+  </data>
+  <data name="desktopWpsd.noHost" xml:space="preserve">
+    <value>Nessun indirizzo dell'hotspot: impostarlo in Impostazioni.</value>
+  </data>
+  <data name="desktopWpsd.noPassword" xml:space="preserve">
+    <value>Nessuna password di amministratore: impostarla in Impostazioni.</value>
+  </data>
+  <data name="desktopWpsd.unauthorized" xml:space="preserve">
+    <value>L'hotspot ha rifiutato l'accesso di amministratore. Controllare utente e password in Impostazioni.</value>
   </data>
   <data name="digiLink.alreadyTransmitting" xml:space="preserve">
     <value>L'apparato sta già trasmettendo (pannello frontale, CW o un altro dispositivo)</value>

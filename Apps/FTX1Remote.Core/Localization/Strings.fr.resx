@@ -795,6 +795,9 @@
   <data name="desktopSettings.dark" xml:space="preserve">
     <value>Sombre</value>
   </data>
+  <data name="desktopSettings.hotspotAdminHelp" xml:space="preserve">
+    <value>La connexion d'administration du tableau de bord, utilisée par le Panneau de contrôle WPSD pour lier des réflecteurs et redémarrer le hotspot ou ses services. Le mot de passe est conservé non chiffré dans un fichier lisible par ce seul compte et envoyé non chiffré au hotspot, comme depuis un navigateur.</value>
+  </data>
   <data name="desktopSettings.licenseHelp" xml:space="preserve">
     <value>Le PTT et le manipulateur CW sont refusés hors de ces privilèges. Désactivé ne vérifie que les bandes radioamateurs.</value>
   </data>
@@ -803,6 +806,15 @@
   </data>
   <data name="desktopSettings.squelchTailHelp" xml:space="preserve">
     <value>Durée pendant laquelle le squelch reste ouvert après la fin d'un signal.</value>
+  </data>
+  <data name="desktopWpsd.noHost" xml:space="preserve">
+    <value>Aucune adresse de hotspot : la définir dans Paramètres.</value>
+  </data>
+  <data name="desktopWpsd.noPassword" xml:space="preserve">
+    <value>Aucun mot de passe d'administration : le définir dans Paramètres.</value>
+  </data>
+  <data name="desktopWpsd.unauthorized" xml:space="preserve">
+    <value>Le hotspot a refusé la connexion d'administration. Vérifier l'utilisateur et le mot de passe dans Paramètres.</value>
   </data>
   <data name="digiLink.alreadyTransmitting" xml:space="preserve">
     <value>Le poste émet déjà (face avant, CW ou un autre appareil)</value>

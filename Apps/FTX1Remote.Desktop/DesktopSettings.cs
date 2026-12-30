@@ -75,6 +75,16 @@ public sealed class DesktopSettings
         }
     }
 
+    /// The WPSD hotspot's name or address, "" for none; and whether the boxes show its
+    /// C4FM caller and reflector. The panel works either way.
+    public string HotspotHost { get; set; } = "";
+    public bool ShowsHotspotCaller { get; set; } = true;
+    public const string DefaultHotspotUser = "pi-star";
+    public string HotspotUser { get; set; } = "";
+    /// Not in this file, which may be shown to someone when looking for a fault.
+    [JsonIgnore]
+    public PrivateFile HotspotPassword => new(Path.Combine(Path.GetDirectoryName(_path) ?? "", "wpsd-password"));
+
     public CwKeySettings CwKey { get; set; } = new() { UseMidi = true };
 
     /// A newer version's settings survive being saved by this one.
@@ -118,6 +128,8 @@ public sealed class DesktopSettings
         }
         settings.Host ??= "";
         settings.HomeFrequencies ??= new();
+        settings.HotspotHost ??= "";
+        settings.HotspotUser ??= "";
         settings.MainAudio ??= new();
         settings.SubAudio ??= new();
         settings.CwKey ??= new() { UseMidi = true };

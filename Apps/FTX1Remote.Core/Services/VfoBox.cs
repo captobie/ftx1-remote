@@ -26,6 +26,9 @@ public sealed record VfoBox
     public required string? Scan { get; init; }
     public required string? RxClarifier { get; init; }
     public required string? TxClarifier { get; init; }
+    /// In C4FM: who is transmitting through the WPSD hotspot, and its reflector.
+    public required string? Caller { get; init; }
+    public required string? Reflector { get; init; }
     /// SUB while the radio shows a single receiver.
     public required bool Hidden { get; init; }
 
@@ -40,6 +43,7 @@ public sealed record VfoBox
         // channel, and always follows MAIN's mode.
         var splitTx = sub && split;
         var clarifier = sub && !split ? null : state.MainClarifier;
+        var c4fm = !splitTx && !scanning && (sub ? state.SubIsC4fm : state.MainIsC4fm) == true;
         return new VfoBox
         {
             Label = splitTx ? "SPLIT" : RigSession.SideName(sub),
@@ -64,6 +68,8 @@ public sealed record VfoBox
                 ? Loc.F("clarifierIndicator.rx", Clarifier.Label(clarifier.OffsetHz)) : null,
             TxClarifier = clarifier is { TxOn: true }
                 ? Loc.F("clarifierIndicator.tx", Clarifier.Label(clarifier.OffsetHz)) : null,
+            Caller = c4fm ? state.C4fmCallsign : null,
+            Reflector = c4fm ? state.C4fmReflector : null,
             Hidden = sub && !split && session.SingleReceive == true,
         };
     }

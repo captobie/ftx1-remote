@@ -23,7 +23,7 @@ session can pick up the work. Update this file as phases finish.
 | 1 | Shared `FTX1Remote.Core` project + a UI-free `RigSession`; audio, serial, passwords and UI timers behind interfaces; move to .NET 10 | done 2026-12-29, apart from the neural CW decoder's check on the Pi |
 | 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | done and tested on `raspberrypi` 2026-12-29 |
 | 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; all six steps built 2026-12-30; the Linux app's PTT and CW key not yet tried on the radio |
-| 4 | Rig-control parity | design approved 2026-12-30; steps 1 to 4 built, not yet tried on the radio |
+| 4 | Rig-control parity | design approved 2026-12-30; steps 1 to 5 built, not yet tried on the radio |
 | 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | |
 | 6 | SDR | |
 | 7 | Release: `.deb` for x64 and arm64, bundled rigctld 4.7 or later, updates, docs | |
@@ -782,6 +782,22 @@ touches the real radio.
     "Update from Radio" put it in the good one's place. It now fails instead.
 - **Tests**: `SettingWindowsTests` through the windows, `MenuItemTests` and `ProfileTests`
   for the fixes.
+
+### Step 5: the hotspot (built 2026-12-30; not yet tried against the real one)
+
+- **The boxes** show who is transmitting through the WPSD hotspot and its reflector on
+  the side in C4FM (`VfoBox.Caller`/`Reflector`, filled by Core's `WpsdFollower`), and
+  nothing while that side scans or in the split TX box. A long callsign shrinks; the
+  frequency never moves.
+- `WpsdWindow.cs`: the **WPSD** button beside CW Key, the Windows panel: link, unlink,
+  Parrot, last heard, system actions. Opening it only reads; every system action asks
+  first. Its words are shared through Core's `WpsdText`, except three that name a page of
+  the Windows Settings.
+- **Settings → WPSD hotspot**: address, whether to show the caller, admin user (empty =
+  pi-star) and password. The password is not in `settings.json` but in `wpsd-password`
+  beside it, unencrypted and readable by the user alone (`PrivateFile`): the Pi's desktop
+  runs no keyring. It goes to the hotspot unencrypted, as WPSD has no HTTPS.
+- **Tests**: `HotspotTests` against a stand-in (`FakeHotspot`).
 
 ## Mac app as a hub client (started 2026-12-29)
 

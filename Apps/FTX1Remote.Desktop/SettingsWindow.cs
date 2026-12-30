@@ -3,16 +3,18 @@ using Avalonia.Media;
 using FTX1Remote.Desktop.Audio;
 using FTX1RemoteWindows;
 using FTX1RemoteWindows.Models;
+using FTX1RemoteWindows.Services;
 
 namespace FTX1Remote.Desktop;
 
-public enum SettingsChange { Output, SquelchTail, License, Polling, Theme }
+public enum SettingsChange { Output, SquelchTail, License, Polling, Theme, Hotspot }
 
 /// What isn't needed while operating. Everything applies at once and is saved.
 public sealed class SettingsWindow : Window
 {
     private readonly DesktopSettings _settings;
     private readonly Action<SettingsChange> _changed;
+    private readonly Control _hotspotHeader;
     private bool _listing;
 
     internal ComboBox OutputBox { get; } = FormPanel.Names();
@@ -22,6 +24,11 @@ public sealed class SettingsWindow : Window
     internal ComboBox ThemeBox { get; } = new() { ItemsSource = new[] { Loc.S("themePresets.auto"), Loc.S("desktopSettings.light"), Loc.S("desktopSettings.dark") } };
     internal List<TextBox> HomeBoxes { get; } = [];
     internal TextBlock HomeError { get; } = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.OrangeRed, IsVisible = false };
+    internal TextBox HotspotHost { get; } = new() { PlaceholderText = "wpsd" };
+    internal CheckBox HotspotCaller { get; } = new() { Content = new TextBlock { Text = Loc.S("settings.showReceivedCallsignVia"), TextWrapping = TextWrapping.Wrap } };
+    internal TextBox HotspotUser { get; } = new() { PlaceholderText = DesktopSettings.DefaultHotspotUser };
+    internal TextBox HotspotPassword { get; } = new() { PasswordChar = '•', RevealPassword = false };
+    internal TextBlock HotspotError { get; } = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.OrangeRed, IsVisible = false };
     internal NumericUpDown PollInterval { get; } = FormPanel.Number(DesktopSettings.MinPollMs, DesktopSettings.MaxPollMs, 100);
     internal NumericUpDown SlowPollEvery { get; } = FormPanel.Number(1, DesktopSettings.MaxSlowPollEvery, 1);
 
@@ -56,6 +63,15 @@ public sealed class SettingsWindow : Window
             form.LabelledRow(band.Name, HomeBox(band), "MHz");
         }
         form.Children.Add(HomeError);
+        _hotspotHeader = form.Header("settings.wPSDHotspot");
+        form.Row("settings.hotspotAddress", HotspotHost);
+        form.Children.Add(HotspotError);
+        form.Children.Add(HotspotCaller);
+        form.Note("settings.whileAVFOIs");
+        form.Row("settings.devices.wpsdAdminUser", HotspotUser);
+        form.Row("settings.devices.wpsdAdminPassword", HotspotPassword);
+        form.Note("desktopSettings.hotspotAdminHelp");
+        InitHotspot();
         form.Header("settings.polling");
         form.Row("settings.vFOMetersIntervalMs", PollInterval);
         form.Row("settings.menuSettingsReadEvery", SlowPollEvery);
@@ -105,6 +121,84 @@ public sealed class SettingsWindow : Window
         OnNumber(SlowPollEvery, settings.SlowPollEvery, value => settings.SlowPollEvery = value);
     }
 
+    /// For the control panel's "Settings…".
+    public void ShowHotspot() => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+    {
+        // To the section's end first, so its head ends up at the top.
+        PollInterval.BringIntoView();
+        _hotspotHeader.BringIntoView();
+        (HotspotHost.Text?.Length > 0 ? HotspotPassword : HotspotHost).Focus();
+    }, Avalonia.Threading.DispatcherPriority.Background);
+
+    private void InitHotspot()
+    {
+        HotspotHost.Text = _settings.HotspotHost;
+        HotspotUser.Text = _settings.HotspotUser;
+        HotspotPassword.Text = _settings.HotspotPassword.Read();
+        HotspotCaller.IsChecked = _settings.ShowsHotspotCaller;
+        HotspotCaller.IsCheckedChanged += (_, _) =>
+        {
+            _settings.ShowsHotspotCaller = HotspotCaller.IsChecked == true;
+            Apply(SettingsChange.Hotspot);
+        };
+        WhenDone(HotspotHost, () =>
+        {
+            var text = HotspotHost.Text ?? "";
+            var host = WpsdControlClient.NormalizeHost(text);
+            var usable = host.Length == 0 || (host.IndexOfAny(['/', '@', '?', '#', ' ']) < 0 && Uri.TryCreate($"http://{host}/", UriKind.Absolute, out _));
+            ShowHotspotError(usable ? null : Loc.F("settings.xIsntAHostName", text.Trim()));
+            if (usable && host != _settings.HotspotHost)
+            {
+                _settings.HotspotHost = host;
+                Apply(SettingsChange.Hotspot);
+            }
+            HotspotHost.Text = _settings.HotspotHost;
+        });
+        WhenDone(HotspotUser, () =>
+        {
+            var user = HotspotUser.Text = (HotspotUser.Text ?? "").Trim();
+            if (user != _settings.HotspotUser)
+            {
+                _settings.HotspotUser = user;
+                Apply(SettingsChange.Hotspot);
+            }
+        });
+        WhenDone(HotspotPassword, () =>
+        {
+            var password = HotspotPassword.Text ?? "";
+            if (password == _settings.HotspotPassword.Read())
+            {
+                return;
+            }
+            try
+            {
+                _settings.HotspotPassword.Write(password);
+                ShowHotspotError(null);
+                _changed(SettingsChange.Hotspot);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                ShowHotspotError(ex.Message);
+            }
+        });
+
+        void ShowHotspotError(string? text) => (HotspotError.Text, HotspotError.IsVisible) = (text, text is not null);
+    }
+
+    /// On Enter, on leaving the field and on closing the window.
+    private void WhenDone(TextBox box, Action take)
+    {
+        box.LostFocus += (_, _) => take();
+        box.KeyDown += (_, e) =>
+        {
+            if (e.Key == Avalonia.Input.Key.Enter)
+            {
+                take();
+            }
+        };
+        Closing += (_, _) => take();
+    }
+
     private void Apply(SettingsChange change)
     {
         _settings.Save();
@@ -118,14 +212,7 @@ public sealed class SettingsWindow : Window
         var box = new TextBox { Text = MHz(_settings.HomeFrequencyHz(band)), PlaceholderText = MHz(band.FrequencyHz) };
         ToolTip.SetTip(box, Loc.F("settings.xXMHzFactory", MHz(band.LowHz), MHz(band.HighHz), MHz(band.FrequencyHz)));
         HomeBoxes.Add(box);
-        box.LostFocus += (_, _) => Take();
-        box.KeyDown += (_, e) =>
-        {
-            if (e.Key == Avalonia.Input.Key.Enter)
-            {
-                Take();
-            }
-        };
+        WhenDone(box, Take);
         return box;
 
         void Take()

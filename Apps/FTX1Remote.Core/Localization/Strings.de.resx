@@ -795,6 +795,9 @@
   <data name="desktopSettings.dark" xml:space="preserve">
     <value>Dunkel</value>
   </data>
+  <data name="desktopSettings.hotspotAdminHelp" xml:space="preserve">
+    <value>Die Admin-Anmeldung des Dashboards, für das WPSD-Bedienfeld zum Verbinden von Reflektoren und zum Neustarten des Hotspots oder seiner Dienste. Das Passwort liegt unverschlüsselt in einer Datei, die nur das eigene Benutzerkonto lesen kann, und geht wie aus einem Browser unverschlüsselt an den Hotspot.</value>
+  </data>
   <data name="desktopSettings.licenseHelp" xml:space="preserve">
     <value>PTT und CW-Taste werden außerhalb dieser Rechte abgelehnt. „Aus“ prüft nur die Amateurfunkbänder.</value>
   </data>
@@ -803,6 +806,15 @@
   </data>
   <data name="desktopSettings.squelchTailHelp" xml:space="preserve">
     <value>Wie lange die Rauschsperre nach dem Ende eines Signals offen bleibt.</value>
+  </data>
+  <data name="desktopWpsd.noHost" xml:space="preserve">
+    <value>Keine Hotspot-Adresse: in den Einstellungen festlegen.</value>
+  </data>
+  <data name="desktopWpsd.noPassword" xml:space="preserve">
+    <value>Kein Admin-Passwort: in den Einstellungen festlegen.</value>
+  </data>
+  <data name="desktopWpsd.unauthorized" xml:space="preserve">
+    <value>Der Hotspot hat die Admin-Anmeldung abgelehnt. Benutzer und Passwort in den Einstellungen prüfen.</value>
   </data>
   <data name="digiLink.alreadyTransmitting" xml:space="preserve">
     <value>Das Gerät sendet bereits (Frontplatte, CW oder ein anderes Gerät)</value>

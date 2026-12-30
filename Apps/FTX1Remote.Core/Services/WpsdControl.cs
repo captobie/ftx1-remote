@@ -291,6 +291,17 @@ public sealed class WpsdControlClient : IDisposable
         return string.Join("&", fields.Select(f => $"{Encode(f.Key)}={Encode(f.Value)}"));
     }
 
+    /// Without a pasted "http://" and trailing "/": the URLs are built from it.
+    public static string NormalizeHost(string text)
+    {
+        var host = text.Trim();
+        if (host.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
+        {
+            host = host["http://".Length..];
+        }
+        return host.TrimEnd('/');
+    }
+
     /// "YSF" or "FCS" followed by digits — what the manager accepts.
     public static bool IsReflectorId(string id) =>
         id.Length > 3 && (id.StartsWith("YSF", StringComparison.Ordinal) || id.StartsWith("FCS", StringComparison.Ordinal))

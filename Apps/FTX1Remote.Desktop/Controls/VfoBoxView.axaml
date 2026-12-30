@@ -36,12 +36,20 @@
         </StackPanel>
       </Grid>
       <!-- Its height is kept when empty, so nothing jumps. -->
-      <StackPanel Orientation="Horizontal" Spacing="10" Height="15">
-        <TextBlock x:Name="ScanText" FontSize="12" Foreground="LightGray" />
-        <TextBlock x:Name="RxClarifierText" FontSize="12" Foreground="LightGray" />
-        <TextBlock x:Name="TxClarifierText" FontSize="12" FontWeight="SemiBold" Foreground="DarkOrange" />
-      </StackPanel>
-      <Panel x:Name="FrequencyHost" HorizontalAlignment="Right" />
+      <DockPanel Height="15">
+        <TextBlock x:Name="ScanText" FontSize="12" Foreground="LightGray" Margin="0,0,10,0" />
+        <TextBlock x:Name="RxClarifierText" FontSize="12" Foreground="LightGray" Margin="0,0,10,0" />
+        <TextBlock x:Name="TxClarifierText" FontSize="12" FontWeight="SemiBold" Foreground="DarkOrange" Margin="0,0,10,0" />
+        <TextBlock x:Name="ReflectorText" FontSize="12" Foreground="LightGray" TextTrimming="CharacterEllipsis" />
+      </DockPanel>
+      <!-- The caller shrinks rather than move the frequency: its width is a little
+           under what is left, as a scaled one asks for half a pixel too much. -->
+      <DockPanel>
+        <Panel DockPanel.Dock="Right" x:Name="FrequencyHost" />
+        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" MaxHeight="34" MaxWidth="70">
+          <TextBlock x:Name="CallerText" FontSize="24" FontWeight="SemiBold" Foreground="White" />
+        </Viewbox>
+      </DockPanel>
     </StackPanel>
   </Border>
 </UserControl>

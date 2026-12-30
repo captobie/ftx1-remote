@@ -795,6 +795,9 @@
   <data name="desktopSettings.dark" xml:space="preserve">
     <value>Oscuro</value>
   </data>
+  <data name="desktopSettings.hotspotAdminHelp" xml:space="preserve">
+    <value>Inicio de sesión de administrador del panel, usado por el Panel de control de WPSD para enlazar reflectores y reiniciar el hotspot o sus servicios. La contraseña se guarda sin cifrar en un archivo que solo puede leer la cuenta propia y se envía al hotspot sin cifrar, como desde un navegador.</value>
+  </data>
   <data name="desktopSettings.licenseHelp" xml:space="preserve">
     <value>PTT y el manipulador de CW se rechazan fuera de estos privilegios. Desactivado solo comprueba las bandas de radioaficionado.</value>
   </data>
@@ -803,6 +806,15 @@
   </data>
   <data name="desktopSettings.squelchTailHelp" xml:space="preserve">
     <value>Cuánto tiempo sigue abierto el squelch cuando termina una señal.</value>
+  </data>
+  <data name="desktopWpsd.noHost" xml:space="preserve">
+    <value>Sin dirección del hotspot: configurarla en Ajustes.</value>
+  </data>
+  <data name="desktopWpsd.noPassword" xml:space="preserve">
+    <value>Sin contraseña de administrador: configurarla en Ajustes.</value>
+  </data>
+  <data name="desktopWpsd.unauthorized" xml:space="preserve">
+    <value>El hotspot rechazó el inicio de sesión de administrador. Comprobar el usuario y la contraseña en Ajustes.</value>
   </data>
   <data name="digiLink.alreadyTransmitting" xml:space="preserve">
     <value>El equipo ya está transmitiendo (panel frontal, CW u otro dispositivo)</value>

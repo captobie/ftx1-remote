@@ -131,6 +131,30 @@ public class RigTuningTests
         Assert.Equal("CW", VfoBox.ModeChoices(session, false).Single(choice => choice.Current).Name);
     });
 
+    /// Only on the side in C4FM, and nothing in the split TX box or from a scan's
+    /// random channel.
+    [Fact]
+    public Task TheHotspotsCallerIsInTheC4fmBox() => RunAsync(async (session, server) =>
+    {
+        (string?, string?) In(bool sub)
+        {
+            var box = VfoBox.For(session, sub);
+            return (box.Caller, box.Reflector);
+        }
+        (session.State.C4fmCallsign, session.State.C4fmReflector) = ("DO2EN", "US-KCWide");
+        Assert.Equal(((null, null), (null, null)), (In(false), In(true)));
+        server.Rig.FrontPanel("main c4fm");
+        await PollsAsync(session, 2);
+        Assert.Equal((("DO2EN", "US-KCWide"), (null, null)), (In(false), In(true)));
+        server.Rig.FrontPanel("split");
+        await PollsAsync(session, 2);
+        Assert.Equal((("DO2EN", "US-KCWide"), (null, null)), (In(false), In(true)));
+
+        session.State.MemoryScan = MemoryScanState.Scanning;
+        session.State.MemoryScanSub = false;
+        Assert.Equal((null, null), In(false));
+    });
+
     [Theory]
     [InlineData("14.074", 14_074_000)]
     [InlineData(" 7.0305 ", 7_030_500)]

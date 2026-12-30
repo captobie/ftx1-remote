@@ -62,6 +62,9 @@ public partial class VfoBoxView : UserControl
         Show(ScanText, box.Scan);
         Show(RxClarifierText, connected ? box.RxClarifier : null);
         Show(TxClarifierText, connected ? box.TxClarifier : null);
+        Show(CallerText, connected ? box.Caller : null);
+        Show(ReflectorText, connected ? box.Reflector : null);
+        ToolTip.SetTip(ReflectorText, box.Reflector);   // it may be cut off
         _frequency.Show(_session.State.MemoryScanOn(_sub) == MemoryScanState.Scanning ? null : _session.ShownFrequencyHz(_sub),
             VfoBox.CanTune(_session, _sub));
         // The last values stay while the link or the radio is gone, dimmed.

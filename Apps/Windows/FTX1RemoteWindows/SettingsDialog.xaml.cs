@@ -520,7 +520,7 @@ public sealed partial class SettingsDialog : Window
         }
 
         AppSettings.WpsdEnabled = WpsdEnabledCheckBox.IsChecked == true;
-        var wpsdHost = NormalizeWpsdHost(WpsdHostBox.Text);
+        var wpsdHost = WpsdControlClient.NormalizeHost(WpsdHostBox.Text);
         if (wpsdHost != AppSettings.WpsdHost)
         {
             AppSettings.WpsdHost = wpsdHost;
@@ -590,18 +590,6 @@ public sealed partial class SettingsDialog : Window
     {
         ShowTab(tab);
         ErrorText.Text = message;
-    }
-
-    /// Stripped of a pasted "http://" and trailing "/", since the monitor
-    /// builds the URL itself.
-    private static string NormalizeWpsdHost(string text)
-    {
-        var host = text.Trim();
-        if (host.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
-        {
-            host = host["http://".Length..];
-        }
-        return host.TrimEnd('/');
     }
 
     private static string FormatMHz(long hz) =>

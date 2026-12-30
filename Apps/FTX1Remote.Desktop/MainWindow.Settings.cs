@@ -54,6 +54,9 @@ public partial class MainWindow
             case SettingsChange.Polling:
                 _session.ApplyPollInterval();
                 break;
+            case SettingsChange.Hotspot:
+                HotspotChanged();
+                break;
             case SettingsChange.Theme:
                 ApplyTheme();
                 break;

@@ -17,10 +17,15 @@ internal sealed class FormPanel : StackPanel
         Spacing = 8;
     }
 
-    public void Header(string key) => Children.Add(new TextBlock
+    public Control Header(string key)
     {
-        Text = Loc.S(key), FontWeight = FontWeight.SemiBold, FontSize = 16, Margin = new Thickness(0, Children.Count == 0 ? 0 : 14, 0, 0),
-    });
+        var header = new TextBlock
+        {
+            Text = Loc.S(key), FontWeight = FontWeight.SemiBold, FontSize = 16, Margin = new Thickness(0, Children.Count == 0 ? 0 : 14, 0, 0),
+        };
+        Children.Add(header);
+        return header;
+    }
 
     public void Note(string key) => Children.Add(Secondary(Loc.S(key)));
 

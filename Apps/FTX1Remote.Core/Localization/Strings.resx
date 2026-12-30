@@ -795,6 +795,9 @@
   <data name="desktopSettings.dark" xml:space="preserve">
     <value>Dark</value>
   </data>
+  <data name="desktopSettings.hotspotAdminHelp" xml:space="preserve">
+    <value>The dashboard's admin login, used by the WPSD Control Panel to link reflectors and restart or reboot the hotspot. The password is kept unencrypted in a file only your account can read, and goes to the hotspot unencrypted, as it does from a browser.</value>
+  </data>
   <data name="desktopSettings.licenseHelp" xml:space="preserve">
     <value>PTT and the CW key are refused outside these privileges. Off checks the amateur bands only.</value>
   </data>
@@ -803,6 +806,15 @@
   </data>
   <data name="desktopSettings.squelchTailHelp" xml:space="preserve">
     <value>How long the squelch stays open after a signal ends.</value>
+  </data>
+  <data name="desktopWpsd.noHost" xml:space="preserve">
+    <value>No hotspot address: set it in Settings.</value>
+  </data>
+  <data name="desktopWpsd.noPassword" xml:space="preserve">
+    <value>No admin password: set it in Settings.</value>
+  </data>
+  <data name="desktopWpsd.unauthorized" xml:space="preserve">
+    <value>The hotspot refused the admin login. Check the user and password in Settings.</value>
   </data>
   <data name="digiLink.alreadyTransmitting" xml:space="preserve">
     <value>The rig is already transmitting (front panel, CW, or another device)</value>

@@ -42,6 +42,7 @@ public partial class MainWindow : Window
         InitMenu();
         InitMemory(dataFolder ?? DesktopFolders.Data);
         InitProfiles(dataFolder ?? DesktopFolders.Data);
+        InitHotspot();
         InitSettings();
         InitCwKey(key ?? CwKeyParts.Real());
         _connection = new RigConnection(_session, retry);
@@ -164,6 +165,7 @@ public partial class MainWindow : Window
         StopCwKey();   // unkeys
         StopMemory();
         StopSettingWindows();
+        StopHotspot();
         if (WindowState == WindowState.Normal && (Width != _settings.WindowWidth || Height != _settings.WindowHeight))
         {
             (_settings.WindowWidth, _settings.WindowHeight) = (Width, Height);
