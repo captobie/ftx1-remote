@@ -1,25 +1,27 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:l="using:FTX1Remote.Desktop"
-        xmlns:a="using:FTX1Remote.Desktop.Audio"
         x:Class="FTX1Remote.Desktop.MainWindow"
-        Title="FTX1 Remote"
-        MinWidth="960" MinHeight="420">
-  <Grid RowDefinitions="Auto,*,Auto" Margin="12" RowSpacing="12">
-    <StackPanel Orientation="Horizontal" Spacing="10">
+        Title="FTX1 Remote" Icon="avares://ftx1-remote/Assets/icon.png"
+        MinWidth="700" MinHeight="400">
+  <Grid RowDefinitions="Auto,*,Auto,Auto" Margin="12" RowSpacing="12">
+    <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto" ColumnSpacing="10">
       <TextBlock Text="{l:Str Key=connection.host}" VerticalAlignment="Center" />
-      <TextBox x:Name="HostBox" Width="240" PlaceholderText="raspberrypi"
+      <TextBox Grid.Column="1" x:Name="HostBox" Width="220" PlaceholderText="raspberrypi"
                ToolTip.Tip="{l:Str Key=connection.hostHelp}" />
-      <Button x:Name="ConnectButton" MinWidth="110" HorizontalContentAlignment="Center" />
-      <Ellipse x:Name="StateDot" Width="10" Height="10" VerticalAlignment="Center" />
-      <TextBlock x:Name="StateText" VerticalAlignment="Center" />
-    </StackPanel>
+      <Button Grid.Column="2" x:Name="ConnectButton" MinWidth="110" HorizontalContentAlignment="Center" />
+      <Ellipse Grid.Column="3" x:Name="StateDot" Width="10" Height="10" VerticalAlignment="Center" />
+      <TextBlock Grid.Column="4" x:Name="StateText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+      <Button Grid.Column="5" x:Name="SettingsButton" Content="{l:Str Key=mainWindow.settings}" />
+    </Grid>
 
     <!-- SUB left and MAIN right, as on the radio and in the other apps. -->
-    <Grid Grid.Row="1" x:Name="RigPanel" ColumnDefinitions="*,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
-          ColumnSpacing="12" RowSpacing="12">
+    <!-- Row 1 is the buttons' in a narrow window (ArrangeButtons). No RowSpacing: an
+         empty row would get some too. -->
+    <ScrollViewer Grid.Row="1">
+    <Grid x:Name="RigPanel" ColumnDefinitions="*,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12">
       <Panel x:Name="SubBoxHost" />
-      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+      <StackPanel Grid.Column="1" x:Name="SideButtons" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
         <ToggleButton x:Name="VfoMemoryButton" Content="V/M" ToolTip.Tip="{l:Str Key=mainWindow.switchMAINBetweenVFO}" />
         <Button x:Name="TxSideButton" Content="TX:MAIN" MinWidth="82" HorizontalContentAlignment="Center"
                 ToolTip.Tip="{l:Str Key=mainWindow.switchTheTransmitSide}" />
@@ -45,13 +47,13 @@
       </StackPanel>
       <Panel Grid.Column="2" x:Name="MainBoxHost" />
 
-      <Panel Grid.Row="1" x:Name="SubMeterHost" MaxWidth="280" HorizontalAlignment="Center" />
-      <Panel Grid.Row="1" Grid.Column="2" x:Name="MainMeterHost" MaxWidth="280" HorizontalAlignment="Center" />
+      <Panel Grid.Row="2" x:Name="SubMeterHost" Margin="0,12,0,0" MaxWidth="280" HorizontalAlignment="Center" />
+      <Panel Grid.Row="2" Grid.Column="2" x:Name="MainMeterHost" Margin="0,12,0,0" MaxWidth="280" HorizontalAlignment="Center" />
 
-      <Panel Grid.Row="2" x:Name="SubAudioHost" />
-      <Panel Grid.Row="2" Grid.Column="2" x:Name="MainAudioHost" />
+      <Panel Grid.Row="3" x:Name="SubAudioHost" Margin="0,12,0,0" />
+      <Panel Grid.Row="3" Grid.Column="2" x:Name="MainAudioHost" Margin="0,12,0,0" />
 
-      <StackPanel Grid.Row="3" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
+      <WrapPanel Grid.Row="4" Grid.ColumnSpan="3" ItemSpacing="10" LineSpacing="6" HorizontalAlignment="Center" Margin="0,12,0,0">
         <TextBlock Text="{l:Str Key=mainWindow.band}" VerticalAlignment="Center" />
         <ComboBox x:Name="BandBox" MinWidth="110" VerticalAlignment="Center" AutomationProperties.Name="{l:Str Key=mainWindow.band}" />
         <TextBlock Text="RF POWER" VerticalAlignment="Center" Margin="20,0,0,0" />
@@ -66,34 +68,26 @@
                 ToolTip.Tip="{l:Str Key=mainWindow.increaseRFPowerBy}" />
         <TextBlock x:Name="PowerText" Width="48" VerticalAlignment="Center" />
         <Button x:Name="CwKeyButton" Content="CW Key" Margin="20,0,0,0" ToolTip.Tip="{l:Str Key=cwKeyWindow.help}" />
-      </StackPanel>
+      </WrapPanel>
+    </Grid>
+    </ScrollViewer>
 
-      <StackPanel Grid.Row="4" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
-        <!-- Safety cutoff, applies at once. -->
-        <ToggleButton x:Name="TransmitButton" Content="{l:Str Key=mainWindow.enableTransmit}"
-                      ToolTip.Tip="{l:Str Key=mainWindow.whenOffPTTAnd}" />
-        <!-- Not a Button: its background shows the state, and a press must not be a click. -->
-        <Border x:Name="PttButton" MinWidth="150" Padding="16,8" CornerRadius="6" Background="#40808080"
-                AutomationProperties.Name="{l:Str Key=mainWindow.pushToTalk}">
-          <TextBlock x:Name="PttText" Text="PTT" FontWeight="SemiBold" HorizontalAlignment="Center" />
-        </Border>
-        <TextBlock Text="{l:Str Key=voicePtt.microphone}" VerticalAlignment="Center" Margin="10,0,0,0" />
-        <ComboBox x:Name="MicrophoneBox" Width="220" VerticalAlignment="Center" DisplayMemberBinding="{Binding Name, DataType=a:AudioDevice}"
-                  AutomationProperties.Name="{l:Str Key=voicePtt.microphone}" />
-        <TextBlock Text="{l:Str Key=settings.license}" VerticalAlignment="Center" Margin="10,0,0,0" />
-        <ComboBox x:Name="LicenseBox" Width="200" VerticalAlignment="Center" AutomationProperties.Name="{l:Str Key=settings.license}" />
+    <!-- Always in view, whatever the window's height. -->
+    <Grid Grid.Row="2" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="10">
+      <!-- Safety cutoff, applies at once. -->
+      <ToggleButton x:Name="TransmitButton" Content="{l:Str Key=mainWindow.enableTransmit}"
+                    ToolTip.Tip="{l:Str Key=mainWindow.whenOffPTTAnd}" />
+      <!-- Not a Button: its background shows the state, and a press must not be a click. -->
+      <Border Grid.Column="1" x:Name="PttButton" MinWidth="180" Padding="16,8" CornerRadius="6" Background="#40808080"
+              AutomationProperties.Name="{l:Str Key=mainWindow.pushToTalk}">
+        <TextBlock x:Name="PttText" Text="PTT" FontWeight="SemiBold" HorizontalAlignment="Center" />
+      </Border>
+      <StackPanel Grid.Column="2" x:Name="AudioLabel" VerticalAlignment="Center" Margin="10,0,0,0">
+        <TextBlock x:Name="AudioStateText" TextWrapping="Wrap" />
       </StackPanel>
-
-      <Grid Grid.Row="5" Grid.ColumnSpan="3" ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="10">
-        <TextBlock Text="{l:Str Key=settings.outputDevice}" VerticalAlignment="Center" />
-        <ComboBox Grid.Column="1" x:Name="OutputBox" Width="280" DisplayMemberBinding="{Binding Name, DataType=a:AudioDevice}"
-                  AutomationProperties.Name="{l:Str Key=settings.outputDevice}" />
-        <TextBlock Grid.Column="2" x:Name="AudioLabel" Text="{l:Str Key=mainWindow.audio}" VerticalAlignment="Center" Margin="10,0,0,0" />
-        <TextBlock Grid.Column="3" x:Name="AudioStateText" VerticalAlignment="Center" TextWrapping="Wrap" />
-      </Grid>
     </Grid>
 
-    <StackPanel Grid.Row="2" Spacing="2">
+    <StackPanel Grid.Row="3" Spacing="2">
       <TextBlock x:Name="MessageText" TextWrapping="Wrap" />
       <TextBlock x:Name="ProblemText" TextWrapping="Wrap" />
       <TextBlock x:Name="AdviceText" TextWrapping="Wrap" Opacity="0.7" />

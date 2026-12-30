@@ -139,11 +139,16 @@ public sealed partial class CwKeyTests : IDisposable
         await Ui.UntilAsync(() => _sidetone.Level > 0.1, "the sidetone");
         await Task.Delay(20);
         _midi.Note(CwMidiKeySource.TipNote, false);
-        await Ui.UntilAsync(() => _service.Keys.Length == 2, "one dit");
-        Assert.Equal(["down", "up"], _service.Keys);
+        // One dit, or a few when a busy computer releases the paddle late.
+        await Task.Delay(300);
+        await Ui.UntilAsync(() => _service.Keys.Length >= 2 && _service.Keys[^1] == "up", "the dit");
+        var dits = _service.Keys;
+        Assert.Equal(dits.Select((_, i) => i % 2 == 0 ? "down" : "up"), dits);
+        await Task.Delay(300);
+        Assert.Equal(dits.Length, _service.Keys.Length);
 
         _midi.Note(CwMidiKeySource.RingNote, true);
-        await Ui.UntilAsync(() => _service.Keys.Length > 2, "a dah");
+        await Ui.UntilAsync(() => _service.Keys.Length > dits.Length, "a dah");
         window.Find<ToggleButton>("TransmitButton").IsChecked = false;
         await Ui.UntilAsync(() => _service.Byes == 1, "the session's end");
         Assert.True(key.Cutoff.IsVisible);

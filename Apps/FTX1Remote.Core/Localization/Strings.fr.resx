@@ -792,6 +792,18 @@
   <data name="desktopAudio.xIsntConnected" xml:space="preserve">
     <value>« {0} » n'est pas connecté ; lecture sur la sortie par défaut du système</value>
   </data>
+  <data name="desktopSettings.dark" xml:space="preserve">
+    <value>Sombre</value>
+  </data>
+  <data name="desktopSettings.licenseHelp" xml:space="preserve">
+    <value>Le PTT et le manipulateur CW sont refusés hors de ces privilèges. Désactivé ne vérifie que les bandes radioamateurs.</value>
+  </data>
+  <data name="desktopSettings.light" xml:space="preserve">
+    <value>Clair</value>
+  </data>
+  <data name="desktopSettings.squelchTailHelp" xml:space="preserve">
+    <value>Durée pendant laquelle le squelch reste ouvert après la fin d'un signal.</value>
+  </data>
   <data name="digiLink.alreadyTransmitting" xml:space="preserve">
     <value>Le poste émet déjà (face avant, CW ou un autre appareil)</value>
   </data>

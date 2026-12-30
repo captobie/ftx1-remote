@@ -1,0 +1,20 @@
+ftx1-remote is part of FTX1Remote, https://github.com/captobie/ftx1-remote
+Copyright (c) 2026 Carl Obermeier. MIT License: see LICENSE in this folder.
+
+It comes with, each under its own license:
+
+The .NET and ASP.NET Core runtime, Copyright (c) .NET Foundation and
+  Contributors. MIT License: see dotnet/, with its third-party notices.
+
+Under the MIT License, whose text is the one in LICENSE:
+  Avalonia, Copyright 2013-2026 (c) The AvaloniaUI Project
+  MicroCom, Copyright 2021 (c) Nikita Tsukanov
+  Tmds.DBus.Protocol, Copyright (c) Tom Deseyn
+  NAudio.Core, Copyright (c) Mark Heath 2023
+
+SkiaSharp and HarfBuzzSharp, Copyright (c) Microsoft Corporation and Xamarin, Inc.
+  MIT License: see skiasharp/ and harfbuzzsharp/, with the notices of Skia, HarfBuzz
+  and what they contain.
+
+The Inter font, Copyright (c) 2016 The Inter Project Authors
+  (https://github.com/rsms/inter). SIL Open Font License 1.1: see OFL-Inter.txt.

@@ -86,7 +86,7 @@ public sealed class AudioTests : IDisposable
     [Fact]
     public Task AnotherOutputIsUsedAtOnceAndTheDefaultWhileItIsGone() => RunAsync(async window =>
     {
-        var box = window.Find<ComboBox>("OutputBox");
+        var box = window.OpenSettings().OutputBox;
         Assert.Equal([""], _output.Started);
         box.SelectedIndex = 1;
         Assert.Equal("plughw:CARD=Desk,DEV=0", _output.Started[^1]);
@@ -110,7 +110,7 @@ public sealed class AudioTests : IDisposable
             Assert.Empty(_output.Started);
             Assert.Contains(Loc.S("desktopAudio.chooseAnOutput"), window.Find<TextBlock>("AudioStateText").Text);
             window.Picture("audio-choose");
-            window.Find<ComboBox>("OutputBox").SelectedIndex = 1;
+            window.OpenSettings().OutputBox.SelectedIndex = 1;
             await HearAsync(0.4, 0.6, "the chosen one");
         });
     }

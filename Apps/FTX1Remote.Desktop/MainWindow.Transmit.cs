@@ -8,7 +8,7 @@ using FTX1RemoteWindows.Services;
 
 namespace FTX1Remote.Desktop;
 
-/// Enable Transmit, the license guardrail, and PTT with this computer's
+/// Enable Transmit, and PTT with this computer's
 /// microphone. The rules are Core's (TransmitGate, VoicePtt).
 public partial class MainWindow
 {
@@ -17,7 +17,6 @@ public partial class MainWindow
     private VoicePtt _voice = null!;
     private IMicrophoneList? _microphones;
     private bool _pttPressed;
-    private bool _listingMicrophones;
 
     internal VoicePtt Voice => _voice;
 
@@ -53,18 +52,6 @@ public partial class MainWindow
         PttButton.PointerCaptureLost += (_, _) => ReleasePtt();
         Deactivated += (_, _) => ReleasePtt();
 
-        InitLicense();
-        ListMicrophones();
-        MicrophoneBox.DropDownOpened += (_, _) => ListMicrophones();
-        MicrophoneBox.SelectionChanged += (_, _) =>
-        {
-            // Read at the next press.
-            if (!_listingMicrophones && MicrophoneBox.SelectedItem is AudioDevice device)
-            {
-                (_settings.MicrophoneDevice, _settings.MicrophoneDeviceName) = (device.Id, device.Name);
-                _settings.Save();
-            }
-        };
         ShowTransmit();
     }
 
@@ -75,41 +62,6 @@ public partial class MainWindow
             _pttPressed = false;
             await _voice.ReleaseAsync();
         }
-    }
-
-    private void InitLicense()
-    {
-        var choices = new List<(string Id, string Name)> { (PrivilegeChoice.Off, Loc.S("settings.license.offAmateurBandsOnly")) };
-        choices.AddRange(PrivilegePresets.All.OrderByDescending(p => p.IsUS).Select(p => (p.RawValue, p.DisplayName)));
-        LicenseBox.ItemsSource = choices.Select(choice => choice.Name).ToArray();
-        LicenseBox.SelectedIndex = Math.Max(0, choices.FindIndex(choice => choice.Id == _settings.License));
-        Apply();
-        LicenseBox.SelectionChanged += (_, _) =>
-        {
-            Apply();
-            _settings.Save();
-        };
-
-        void Apply()
-        {
-            _settings.License = choices[Math.Max(0, LicenseBox.SelectedIndex)].Id;
-            _session.Privileges = PrivilegeChoice.Profile(_settings.License, new PrivilegeProfile("", []));
-        }
-    }
-
-    /// As the outputs: the chosen one stays listed while it is unplugged.
-    private void ListMicrophones()
-    {
-        var devices = new List<AudioDevice> { new(IAudioOutput.SystemDefault, Loc.S("desktopAudio.systemDefault")) };
-        devices.AddRange(_microphones?.Devices() ?? []);
-        if (devices.All(d => d.Id != _settings.MicrophoneDevice))
-        {
-            devices.Add(new AudioDevice(_settings.MicrophoneDevice, _settings.MicrophoneDeviceName));
-        }
-        _listingMicrophones = true;
-        MicrophoneBox.ItemsSource = devices;
-        MicrophoneBox.SelectedItem = devices.First(d => d.Id == _settings.MicrophoneDevice);
-        _listingMicrophones = false;
     }
 
     /// Red while the radio transmits, whoever keyed it; dimmed while PTT would be

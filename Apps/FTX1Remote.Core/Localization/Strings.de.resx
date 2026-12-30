@@ -792,6 +792,18 @@
   <data name="desktopAudio.xIsntConnected" xml:space="preserve">
     <value>„{0}“ ist nicht verbunden, Wiedergabe über die Standardausgabe des Systems</value>
   </data>
+  <data name="desktopSettings.dark" xml:space="preserve">
+    <value>Dunkel</value>
+  </data>
+  <data name="desktopSettings.licenseHelp" xml:space="preserve">
+    <value>PTT und CW-Taste werden außerhalb dieser Rechte abgelehnt. „Aus“ prüft nur die Amateurfunkbänder.</value>
+  </data>
+  <data name="desktopSettings.light" xml:space="preserve">
+    <value>Hell</value>
+  </data>
+  <data name="desktopSettings.squelchTailHelp" xml:space="preserve">
+    <value>Wie lange die Rauschsperre nach dem Ende eines Signals offen bleibt.</value>
+  </data>
   <data name="digiLink.alreadyTransmitting" xml:space="preserve">
     <value>Das Gerät sendet bereits (Frontplatte, CW oder ein anderes Gerät)</value>
   </data>

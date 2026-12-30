@@ -1,5 +1,3 @@
-using Avalonia;
-using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
 using Avalonia.Layout;
@@ -18,11 +16,11 @@ public sealed class CwKeyWindow : Window
     private static readonly IBrush Unlit = new SolidColorBrush(Color.FromArgb(0x40, 128, 128, 128));
 
     private readonly CwKeyController _key;
-    private readonly StackPanel _panel = new() { Margin = new Thickness(16), Spacing = 8 };
+    private readonly FormPanel _panel = new();
 
     internal ComboBox InputKind { get; } = new() { ItemsSource = new[] { Loc.S("straightKey.interfaceSerial"), Loc.S("straightKey.interfaceMidi") } };
-    internal ComboBox InterfacePort { get; } = Names();
-    internal ComboBox MidiDevice { get; } = Names();
+    internal ComboBox InterfacePort { get; } = FormPanel.Names();
+    internal ComboBox MidiDevice { get; } = FormPanel.Names();
     internal ComboBox KeyType { get; } = new() { ItemsSource = new[] { Loc.S("straightKey.keyTypePaddle"), Loc.S("straightKey.keyTypeStraight") } };
     internal TextBlock LinkText { get; } = Wrapping();
     private readonly TextBlock _deviceText = Wrapping();
@@ -31,12 +29,12 @@ public sealed class CwKeyWindow : Window
 
     internal CheckBox Follow { get; } = new() { Content = Loc.S("straightKey.followTheRigsKeyer") };
     private readonly TextBlock _rigSpeed = Wrapping();
-    internal NumericUpDown Speed { get; } = Number(5, 50, 1);
+    internal NumericUpDown Speed { get; } = FormPanel.Number(5, 50, 1);
     private readonly ComboBox _iambic = new() { ItemsSource = new[] { "A", "B" } };
     private readonly CheckBox _reverse = new() { Content = Loc.S("straightKey.reversePaddleDitDah") };
     private readonly CheckBox _sidetone = new();
     private readonly Slider _volume = new() { Minimum = 0, Maximum = 100 };
-    private readonly TextBlock _keyerFooter = Secondary("");
+    private readonly TextBlock _keyerFooter = FormPanel.Secondary("");
 
     internal ToggleSwitch Armed { get; } = new() { Content = Loc.S("straightKey.armed"), OnContent = null, OffContent = null };
     private readonly TextBlock _refusal = Wrapping();
@@ -48,11 +46,11 @@ public sealed class CwKeyWindow : Window
     private readonly ComboBox _line = new() { ItemsSource = new[] { "RTS", "DTR" } };
     private readonly CheckBox _inverted = new() { Content = Loc.S("straightKey.invertedPolarityLineCleared") };
     private readonly TextBlock _invertedWarning = Wrapping();
-    private readonly TextBlock _portFooter = Secondary("");
+    private readonly TextBlock _portFooter = FormPanel.Secondary("");
 
-    private readonly NumericUpDown _delay = Number(20, 1000, 10);
-    private readonly NumericUpDown _maxKeyDown = Number(1, 60, 1);
-    private readonly NumericUpDown _heartbeat = Number(300, 5000, 100);
+    private readonly NumericUpDown _delay = FormPanel.Number(20, 1000, 10);
+    private readonly NumericUpDown _maxKeyDown = FormPanel.Number(1, 60, 1);
+    private readonly NumericUpDown _heartbeat = FormPanel.Number(300, 5000, 100);
 
     private readonly Control _serialRow;
     private readonly Control _midiRow;
@@ -74,42 +72,43 @@ public sealed class CwKeyWindow : Window
         MinWidth = 420;
         MinHeight = 300;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        FormPanel.FitScreen(this);
 
-        Header("straightKey.keyInterface");
-        Row("straightKey.interfaceType", InputKind);
-        _serialRow = Row("common.port", InterfacePort);
-        _midiRow = Row("straightKey.midiDevice", MidiDevice);
-        _keyTypeRow = Row("straightKey.keyType", KeyType);
-        Row("straightKey.link", LinkText);
-        Row("straightKey.device", _deviceText);
+        _panel.Header("straightKey.keyInterface");
+        _panel.Row("straightKey.interfaceType", InputKind);
+        _serialRow = _panel.Row("common.port", InterfacePort);
+        _midiRow = _panel.Row("straightKey.midiDevice", MidiDevice);
+        _keyTypeRow = _panel.Row("straightKey.keyType", KeyType);
+        _panel.Row("straightKey.link", LinkText);
+        _panel.Row("straightKey.device", _deviceText);
         _panel.Children.Add(new StackPanel
         {
             Orientation = Orientation.Horizontal, Spacing = 24,
             Children = { Indicator(_keyLamp, "straightKey.key"), Indicator(_lineLamp, "straightKey.line") },
         });
 
-        Header("straightKey.paddleKeyer");
+        _panel.Header("straightKey.paddleKeyer");
         _panel.Children.AddRange([Follow, _rigSpeed]);
-        _speedRow = Row("straightKey.speed", Speed);
-        Row("straightKey.iambicMode", _iambic);
+        _speedRow = _panel.Row("straightKey.speed", Speed);
+        _panel.Row("straightKey.iambicMode", _iambic);
         _panel.Children.AddRange([_reverse, _sidetone]);
-        _volumeRow = Row("straightKey.sidetoneVolume", _volume);
-        _panel.Children.AddRange([_keyerFooter, Secondary(Loc.S("straightKey.radioMonitorLags"))]);
+        _volumeRow = _panel.Row("straightKey.sidetoneVolume", _volume);
+        _panel.Children.AddRange([_keyerFooter, FormPanel.Secondary(Loc.S("straightKey.radioMonitorLags"))]);
 
-        Header("straightKey.keying");
+        _panel.Header("straightKey.keying");
         _panel.Children.AddRange([Armed, _refusal, _keyerError, Cutoff, _modeWarning]);
 
-        Header("straightKey.keyingPort");
-        Row("straightKey.piKeyer", _address);
-        Row("straightKey.line", _line);
+        _panel.Header("straightKey.keyingPort");
+        _panel.Row("straightKey.piKeyer", _address);
+        _panel.Row("straightKey.line", _line);
         _invertedWarning.Text = Loc.S("straightKey.invertedUnpluggingOrThe");
         _invertedWarning.Foreground = Brushes.Red;
         _panel.Children.AddRange([_inverted, _invertedWarning, _portFooter]);
 
-        Header("straightKey.timing");
-        Row("straightKey.playoutDelay", _delay, "ms");
-        Row("straightKey.maxKeyDown", _maxKeyDown, "s");
-        Row("straightKey.piKeysUpAfter", _heartbeat, "ms");
+        _panel.Header("straightKey.timing");
+        _panel.Row("straightKey.playoutDelay", _delay, "ms");
+        _panel.Row("straightKey.maxKeyDown", _maxKeyDown, "s");
+        _panel.Row("straightKey.piKeysUpAfter", _heartbeat, "ms");
 
         LoadSettings();
         ListPorts();
@@ -270,32 +269,6 @@ public sealed class CwKeyWindow : Window
             _ => "straightKey.deviceStatusReversedSidetoneOff",
         }, status.Wpm, status.IambicModeB ? "B" : "A");
 
-    private void Header(string key) => _panel.Children.Add(new TextBlock
-    {
-        Text = Loc.S(key), FontWeight = FontWeight.SemiBold, FontSize = 16, Margin = new Thickness(0, _panel.Children.Count == 0 ? 0 : 14, 0, 0),
-    });
-
-    private Control Row(string labelKey, Control control, string? unit = null)
-    {
-        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("170,*,Auto"), ColumnSpacing = 12 };
-        row.Children.Add(new TextBlock { Text = Loc.S(labelKey), TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
-        Grid.SetColumn(control, 1);
-        control.VerticalAlignment = VerticalAlignment.Center;
-        control.HorizontalAlignment = HorizontalAlignment.Stretch;
-        AutomationProperties.SetName(control, control is TextBlock ? null : Loc.S(labelKey));
-        row.Children.Add(control);
-        if (unit is not null)
-        {
-            var text = new TextBlock { Text = unit, VerticalAlignment = VerticalAlignment.Center };
-            Grid.SetColumn(text, 2);
-            row.Children.Add(text);
-        }
-        _panel.Children.Add(row);
-        return row;
-    }
-
-    private static ComboBox Names() => new() { DisplayMemberBinding = new Avalonia.Data.Binding(nameof(AudioDevice.Name)) };
-
     private static StackPanel Indicator(Ellipse lamp, string key) => new()
     {
         Orientation = Orientation.Horizontal, Spacing = 6,
@@ -305,13 +278,6 @@ public sealed class CwKeyWindow : Window
     private static Ellipse Lamp() => new() { Width = 14, Height = 14, VerticalAlignment = VerticalAlignment.Center };
 
     private static TextBlock Wrapping() => new() { TextWrapping = TextWrapping.Wrap };
-
-    private static TextBlock Secondary(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, FontSize = 12, Opacity = 0.7 };
-
-    private static NumericUpDown Number(int minimum, int maximum, int step) => new()
-    {
-        Minimum = minimum, Maximum = maximum, Increment = step, FormatString = "0", ParsingNumberStyle = System.Globalization.NumberStyles.Integer,
-    };
 
     private static void Message(TextBlock block, string? text, IBrush brush)
     {

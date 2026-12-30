@@ -183,7 +183,7 @@ public sealed class TransmitTests : IDisposable
         await window.Session.SetMainFrequencyAsync(14_160_000);
         await window.Session.SetMainModeAsync(FTX1RemoteWindows.Models.RigMode.Usb);
         await Ui.UntilAsync(() => window.Session.State is { FrequencyHz: 14_160_000, Mode: FTX1RemoteWindows.Models.RigMode.Usb } && Ptt(window).Opacity == 1, "the frequency");
-        var box = window.Find<ComboBox>("LicenseBox");
+        var box = window.OpenSettings().LicenseBox;
         box.SelectedItem = Loc.S("privilegePresets.uSGeneral");
         Assert.Equal(0.4, Ptt(window).Opacity);
         Assert.Equal("us.general", DesktopSettings.Load(Path.Combine(_folder, "settings.json")).License);
@@ -197,7 +197,7 @@ public sealed class TransmitTests : IDisposable
     [Fact]
     public Task TheMicrophoneChoiceIsKept() => RunAsync((window, _) =>
     {
-        window.Find<ComboBox>("MicrophoneBox").SelectedIndex = 1;
+        window.OpenSettings().MicrophoneBox.SelectedIndex = 1;
         Assert.Equal("plughw:CARD=Headset,DEV=0", DesktopSettings.Load(Path.Combine(_folder, "settings.json")).MicrophoneDevice);
         return Task.CompletedTask;
     });

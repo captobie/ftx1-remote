@@ -47,6 +47,12 @@ internal static class Ui
         window.MouseUp(at, Avalonia.Input.MouseButton.Left);
     }
 
+    public static SettingsWindow OpenSettings(this MainWindow window)
+    {
+        window.Click(window.Find<Button>("SettingsButton"));
+        return window.SettingsWindow!;
+    }
+
     /// FTX1_UI_PICTURES=<folder> saves what the window looks like, to look at.
     public static void Picture(this Window window, string name)
     {

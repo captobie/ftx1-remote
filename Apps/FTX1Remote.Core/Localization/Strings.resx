@@ -792,6 +792,18 @@
   <data name="desktopAudio.xIsntConnected" xml:space="preserve">
     <value>"{0}" isn't connected, playing on the system default</value>
   </data>
+  <data name="desktopSettings.dark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="desktopSettings.licenseHelp" xml:space="preserve">
+    <value>PTT and the CW key are refused outside these privileges. Off checks the amateur bands only.</value>
+  </data>
+  <data name="desktopSettings.light" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="desktopSettings.squelchTailHelp" xml:space="preserve">
+    <value>How long the squelch stays open after a signal ends.</value>
+  </data>
   <data name="digiLink.alreadyTransmitting" xml:space="preserve">
     <value>The rig is already transmitting (front panel, CW, or another device)</value>
   </data>

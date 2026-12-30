@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=FTX1 Remote
+GenericName=Radio remote control
+GenericName[de]=Funkgerät-Fernsteuerung
+GenericName[es]=Control remoto de la radio
+GenericName[it]=Controllo remoto della radio
+GenericName[fr]=Commande à distance de la radio
+Comment=Control a Yaesu FTX-1 on another computer
+Comment[de]=Ein Yaesu FTX-1 an einem anderen Computer steuern
+Comment[es]=Controlar un Yaesu FTX-1 conectado a otro ordenador
+Comment[it]=Controllare uno Yaesu FTX-1 collegato a un altro computer
+Comment[fr]=Commander un Yaesu FTX-1 relié à un autre ordinateur
+Exec=ftx1-remote
+Icon=ftx1-remote
+Categories=Network;HamRadio;
+Keywords=radio;ham;Yaesu;FTX-1;CW;
+StartupWMClass=ftx1-remote

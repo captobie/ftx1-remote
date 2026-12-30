@@ -1,0 +1,75 @@
+#!/bin/bash
+# Builds the ftx1-remote package, the Linux desktop app (docs/linux-port.md, phase 3),
+# with .NET inside. Writes build/ftx1-remote_<version>_<arch>.deb; installs nothing.
+#
+# Usage: Scripts/build-desktop-deb.sh [version]     (default: the project's version)
+#   ARCH=amd64 for a PC (the default), ARCH=arm64 for a Raspberry Pi.
+# Needs: the .NET 10 SDK (DOTNET=path, default ~/.dotnet/dotnet or dotnet), dpkg-deb.
+set -euo pipefail
+umask 022
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+APP="$ROOT/Apps/FTX1Remote.Desktop"; PKG="$APP/package"
+DOTNET="${DOTNET:-$([ -x ~/.dotnet/dotnet ] && echo ~/.dotnet/dotnet || command -v dotnet)}"
+ARCH="${ARCH:-amd64}"
+case "$ARCH" in
+  arm64) RID=linux-arm64 ;;
+  amd64) RID=linux-x64 ;;
+  *) echo "error: ARCH is arm64 or amd64" >&2; exit 1 ;;
+esac
+VERSION="${1:-$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$APP/FTX1Remote.Desktop.csproj")}"
+[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "error: version '$VERSION' isn't like 0.1.0" >&2; exit 1; }
+
+WORK="$(mktemp -d -t build-desktop-deb-XXXXXX)"
+trap 'rm -rf "$WORK"' EXIT
+T="$WORK/deb"; LIB="$T/usr/lib/ftx1-remote"; DOC="$T/usr/share/doc/ftx1-remote"
+
+"$DOTNET" publish "$APP" -c Release -r "$RID" --self-contained -p:Version="$VERSION" \
+  -p:DebugType=none -p:PublishReadyToRun=true -o "$WORK/app" --nologo -v quiet
+
+mkdir -p "$(dirname "$LIB")" "$DOC/dotnet" "$DOC/skiasharp" "$DOC/harfbuzzsharp" "$T/usr/bin" "$T/usr/share/applications" "$T/DEBIAN"
+cp -r "$WORK/app" "$LIB"
+find "$LIB" -type f -exec chmod 644 {} +
+chmod 755 "$LIB/ftx1-remote"
+[ ! -e "$LIB/createdump" ] || chmod 755 "$LIB/createdump"
+ln -s ../lib/ftx1-remote/ftx1-remote "$T/usr/bin/ftx1-remote"
+install -m 644 "$PKG/ftx1-remote.desktop" "$T/usr/share/applications/"
+for size in 16 32 128 256 512; do
+  install -D -m 644 "$ROOT/Apps/Mac/FTX1RemoteMac/Assets.xcassets/AppIcon.appiconset/icon_${size}x$size.png" \
+    "$T/usr/share/icons/hicolor/${size}x$size/apps/ftx1-remote.png"
+done
+
+install -m 644 "$PKG/README.md" "$PKG/copyright" "$PKG/OFL-Inter.txt" "$ROOT/LICENSE" "$DOC/"
+SDK="$(dirname "$(readlink -f "$DOTNET")")"
+install -m 644 "$SDK/LICENSE.txt" "$SDK/ThirdPartyNotices.txt" "$DOC/dotnet/"
+# The notices of the versions that were built in.
+version_of() { python3 -c 'import json,sys
+print(next(k.split("/")[1] for k in json.load(open(sys.argv[1]))["libraries"] if k.lower().startswith(sys.argv[2]+"/")))' "$LIB/ftx1-remote.deps.json" "$1"; }
+for name in skiasharp harfbuzzsharp; do
+  from="${NUGET_PACKAGES:-$HOME/.nuget/packages}/$name.nativeassets.linux/$(version_of "$name.nativeassets.linux")"
+  install -m 644 "$from/LICENSE.txt" "$from/THIRD-PARTY-NOTICES.txt" "$DOC/$name/"
+done
+
+# ICU: .NET needs it for the languages, any version. X11 and fontconfig: Avalonia.
+# pipewire-alsa: without it ALSA's default device isn't the desktop's.
+cat > "$T/DEBIAN/control" <<CONTROL
+Package: ftx1-remote
+Version: $VERSION
+Architecture: $ARCH
+Maintainer: FTX1Remote <https://github.com/captobie/ftx1-remote>
+Section: hamradio
+Priority: optional
+Installed-Size: $(du -sk "$T" | cut -f1)
+Depends: libc6 (>= 2.35), libgcc-s1, libstdc++6, libicu78 | libicu77 | libicu76 | libicu74 | libicu72 | libicu70, libfontconfig1, libx11-6, libice6, libsm6, libxext6, libxi6, libxrandr2, libxcursor1, libasound2t64 | libasound2
+Recommends: pipewire-alsa | pulseaudio | libasound2-plugins
+Homepage: https://github.com/captobie/ftx1-remote
+Description: Remote control for the Yaesu FTX-1
+ Controls a Yaesu FTX-1 connected to another computer over the network: both
+ receivers with audio, meters, split and memories, voice with this computer's
+ microphone, and CW with a key plugged into it.
+CONTROL
+find "$T" -type d -exec chmod 755 {} +
+mkdir -p "$ROOT/build"
+OUT="$ROOT/build/ftx1-remote_${VERSION}_$ARCH.deb"
+dpkg-deb --root-owner-group -Zxz --build "$T" "$OUT"
+ls -l "$OUT"

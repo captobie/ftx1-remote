@@ -1,0 +1,80 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Styling;
+using FTX1RemoteWindows.Models;
+
+namespace FTX1Remote.Desktop;
+
+/// The Settings window's effects, and the layout for narrow windows.
+public partial class MainWindow
+{
+    /// Below this the buttons between the boxes go to a line of their own.
+    private const double WideWidth = 960;
+
+    private SettingsWindow? _settingsWindow;
+
+    internal SettingsWindow? SettingsWindow => _settingsWindow;
+
+    private void InitSettings()
+    {
+        _session.Options.PollIntervalMs = () => _settings.PollIntervalMs;
+        _session.Options.SlowPollEvery = () => _settings.SlowPollEvery;
+        ApplyLicense();
+        ApplyTheme();
+        SettingsButton.Click += (_, _) => ShowSettings();
+        SizeChanged += (_, e) => ArrangeButtons(e.NewSize.Width >= WideWidth);
+        ArrangeButtons(Width >= WideWidth);
+        FormPanel.FitScreen(this);
+    }
+
+    private void ShowSettings()
+    {
+        if (_settingsWindow is null)
+        {
+            _settingsWindow = new SettingsWindow(_settings, _audio.OutputDevices, () => _microphones?.Devices() ?? [], SettingChanged);
+            _settingsWindow.Closed += (_, _) => _settingsWindow = null;
+            _settingsWindow.Show(this);
+        }
+        _settingsWindow.Activate();
+    }
+
+    private void SettingChanged(SettingsChange change)
+    {
+        switch (change)
+        {
+            case SettingsChange.Output:
+                _audio.RestartOutput();
+                break;
+            case SettingsChange.SquelchTail:
+                _audio.ApplySettings();
+                break;
+            case SettingsChange.License:
+                ApplyLicense();
+                break;
+            case SettingsChange.Polling:
+                _session.ApplyPollInterval();
+                break;
+            case SettingsChange.Theme:
+                ApplyTheme();
+                break;
+        }
+    }
+
+    private void ApplyLicense() => _session.Privileges = PrivilegeChoice.Profile(_settings.License, new PrivilegeProfile("", []));
+
+    private void ApplyTheme() => Application.Current!.RequestedThemeVariant = _settings.Theme switch
+    {
+        DesktopTheme.Light => ThemeVariant.Light,
+        DesktopTheme.Dark => ThemeVariant.Dark,
+        _ => ThemeVariant.Default,
+    };
+
+    private void ArrangeButtons(bool wide)
+    {
+        HostBox.Width = wide ? 220 : 140;
+        Grid.SetRow(SideButtons, wide ? 0 : 1);
+        Grid.SetColumn(SideButtons, wide ? 1 : 0);
+        Grid.SetColumnSpan(SideButtons, wide ? 1 : 3);
+        SideButtons.Margin = new Thickness(0, wide ? 0 : 12, 0, 0);
+    }
+}

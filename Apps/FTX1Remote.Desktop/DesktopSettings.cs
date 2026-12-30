@@ -14,6 +14,8 @@ public sealed class ChannelAudio
     public bool Muted { get; set; }
 }
 
+public enum DesktopTheme { System, Light, Dark }
+
 /// This app's settings, ~/.config/ftx1-remote/settings.json. Saved whenever one
 /// changes.
 public sealed class DesktopSettings
@@ -42,6 +44,14 @@ public sealed class DesktopSettings
     /// A PrivilegeChoice: "us.general", "itu.region1"…, or "off" for just the
     /// amateur bands. Enable Transmit isn't saved: it is off at every start.
     public string License { get; set; } = PrivilegeChoice.Off;
+
+    /// How long the squelch stays open after a signal ends.
+    public double SquelchTailSeconds { get; set; } = SquelchGate.DefaultHangSeconds;
+    public DesktopTheme Theme { get; set; }
+    /// The Windows app's ranges and defaults.
+    internal const int MinPollMs = 100, MaxPollMs = 5_000, MaxSlowPollEvery = 60;
+    public int PollIntervalMs { get; set; } = 500;
+    public int SlowPollEvery { get; set; } = 10;
 
     public CwKeySettings CwKey { get; set; } = new() { UseMidi = true };
 
@@ -92,6 +102,9 @@ public sealed class DesktopSettings
         settings.OutputDeviceName ??= "";
         settings.MicrophoneDevice ??= "";
         settings.MicrophoneDeviceName ??= "";
+        settings.SquelchTailSeconds = Math.Clamp(settings.SquelchTailSeconds, 0.3, 5);
+        settings.PollIntervalMs = Math.Clamp(settings.PollIntervalMs, MinPollMs, MaxPollMs);
+        settings.SlowPollEvery = Math.Clamp(settings.SlowPollEvery, 1, MaxSlowPollEvery);
         settings._path = path;
         return settings;
     }

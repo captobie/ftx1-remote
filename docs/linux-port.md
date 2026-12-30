@@ -22,7 +22,7 @@ session can pick up the work. Update this file as phases finish.
 | 0 | Prove the Windows app's non-UI code runs on Linux x64 and arm64 | done, `7e0c474` |
 | 1 | Shared `FTX1Remote.Core` project + a UI-free `RigSession`; audio, serial, passwords and UI timers behind interfaces; move to .NET 10 | done 2026-12-29, apart from the neural CW decoder's check on the Pi |
 | 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | done and tested on `raspberrypi` 2026-12-29 |
-| 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; steps 1 to 5 built, PTT tested on the radio from the Windows app, not yet from the Linux app |
+| 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; all six steps built 2026-12-30; the Linux app's PTT and CW key not yet tried on the radio |
 | 4 | Rig-control parity | |
 | 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | |
 | 6 | SDR | |
@@ -452,7 +452,6 @@ real Linux.
      mode menu; the transmit meter shows on the side that transmits, SUB included; the
      S-meter has only the lighted analog face; the audio swap button comes with the
      audio (step 4), though swaps are already remembered.
-   - The window needs 960 px of width until step 6.
    - On `raspberrypi`'s own (virtual) desktop, polling the real radio: 28% of one
      core, 214 MB; 1% while not connected.
 3. The Pi side: several audio clients, the opt-in ports; package 0.2.0.
@@ -492,13 +491,11 @@ real Linux.
      plays nothing and asks for another output.
    - With SQL at its left end the squelch is off, as on the Mac and iPad; not so on
      Windows, where static stays silent there.
-   - The squelch tail is the default 1.5 s until the Settings window (step 6).
    - Checked with the radio's own audio: PC (WSL) over Tailscale 25 s and
      `raspberrypi`'s headphone output 20 s, no dropouts, 2% and 4% of a core; the
      radio's card refused.
    - "default" is PipeWire only with `pipewire-alsa` installed. `raspberrypi` doesn't
-     have it, so its "default" is the first sound card: the `.deb` (step 6) should
-     recommend it.
+     have it, so its "default" is the first sound card: the `.deb` recommends it.
 5. Transmit: gate, PTT, microphone, unkeying on close, crash and lost link. Dummy
    load first.
    **Built 2026-12-29. Windows app (Remote mode, `raspberrypi`) tested on the radio by the
@@ -525,8 +522,7 @@ real Linux.
      taken 2 s) no longer loses the unkey, it goes out on a second connection.
    - Linux: `AlsaMicrophone` (S16 mono at 48 kHz, own thread; refuses the radio's own
      card, and the system default where that card is plugged in, so on `raspberrypi` a
-     microphone must be chosen). Enable Transmit is off at every start; license and
-     microphone are chosen in the window until step 6.
+     microphone must be chosen). Enable Transmit is off at every start.
    - Windows: Settings → Audio → PTT microphone (default: Windows' own default; "The
      radio's own microphone" = keys only, as before). In Local mode it needs the
      Transmit audio output, and without one PTT only keys, as before. The Integrated
@@ -535,6 +531,22 @@ real Linux.
      audio, no gaps in 10 s), never with a real one.
 6. Settings window, languages, layout on small screens, a basic `.deb` for x64 and
    arm64.
+   **Built 2026-12-30; the package not yet installed anywhere.** 45 window tests on the
+   Pi (44 on WSL, which has no ALSA MIDI), 950 shared ones on all three machines.
+   - `SettingsWindow`: output, microphone, squelch tail, license, theme (Auto, Light,
+     Dark), polling (the Windows app's ranges). All apply at once. The radio's computer
+     stays in the main window. No custom license table. Callsign and grid come with the
+     first feature that uses them (phase 5).
+   - Small screens: 700 x 400 at least (it was 960 x 420). Below 960 px the buttons
+     between the boxes go under them; the middle scrolls; Enable Transmit and PTT stay
+     in view. `SettingsWindowTests.FitsSmallScreens` checks three sizes in all five
+     languages. No touch screen tried.
+   - `Scripts/build-desktop-deb.sh` (`ARCH=amd64` or `arm64`, about 45 MB): menu entry,
+     icons, licenses. Checked: a simulated install on Ubuntu 24.04 and on the Pi, and the
+     packaged program started on both (on the Pi's desktop, in German, not connected).
+     Installing the arm64 one on `raspberrypi` also brings `pipewire-alsa`, so ALSA's
+     default there becomes PipeWire.
+   - Language: the desktop's. An empty `LC_ALL` in the environment gives English.
 
 Phase 2's step 5 tests, which had to come before step 3, are done.
 

@@ -38,6 +38,7 @@ public partial class MainWindow : Window
         InitRig();
         InitAudio(output ?? new AlsaOutput(), audioPort);
         InitTransmit(microphone ?? new AlsaMicrophone(() => _settings.MicrophoneDevice), txAudioPort);
+        InitSettings();
         InitCwKey(key ?? CwKeyParts.Real());
         _connection = new RigConnection(_session, retry);
         _connection.Changed += ShowConnection;

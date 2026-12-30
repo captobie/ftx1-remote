@@ -24,6 +24,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <AvaloniaResource Include="..\Mac\FTX1RemoteMac\Assets.xcassets\AppIcon.appiconset\icon_256x256.png" Link="Assets\icon.png" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Avalonia: MIT. Keep the versions equal, the tests' too. -->
     <PackageReference Include="Avalonia" Version="12.2.2" />
     <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />

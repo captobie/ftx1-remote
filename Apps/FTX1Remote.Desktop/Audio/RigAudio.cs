@@ -50,8 +50,8 @@ public sealed class RigAudio : IDisposable
 
     public bool IsRunning => _source is not null;
 
-    private static ChannelPlayer NewPlayer(ChannelAudio audio) =>
-        new((float)audio.Volume, Threshold(audio), audio.Muted, SquelchGate.DefaultHangSeconds);
+    private ChannelPlayer NewPlayer(ChannelAudio audio) =>
+        new((float)audio.Volume, Threshold(audio), audio.Muted, _settings.SquelchTailSeconds);
 
     /// The slider's left end is off: static never dips far enough to open the
     /// squelch at any threshold (as on the Mac and iPad).
@@ -72,6 +72,7 @@ public sealed class RigAudio : IDisposable
             player.Volume = (float)audio.Volume;
             player.SquelchThreshold = Threshold(audio);
             player.IsMuted = audio.Muted;
+            player.SquelchHangSeconds = _settings.SquelchTailSeconds;
         }
     }
 
