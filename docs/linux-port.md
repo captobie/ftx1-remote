@@ -470,6 +470,28 @@ real Linux.
    - Transmit audio still plays one client at a time: a second one waits.
 4. Receive audio: Core's shared player, ALSA, controls. The Windows app is rebuilt
    and its audio tried again, since its player moves.
+   **Built 2026-12-29, not yet listened to by the user on either app.**
+   - Core: `ChannelPlayer` (buffer, squelch, volume, mute; it takes the squelch tail
+     instead of reading the settings) and `AudioMix` (both receivers, resampled, in one
+     stereo stream). Windows' `AudioPlayback` keeps only WASAPI.
+   - Desktop `Audio/`: `AlsaOutput` (S16 stereo at 48 kHz, 80 ms, its own thread; gives
+     up on a device that takes nothing for 2 s), `RigAudio` (stream, swap, output;
+     tries the output again every 3 s), `ChannelAudioView`, `MainWindow.Audio.cs`. The
+     audio runs from the first connection until Disconnect. No on/off switch.
+   - **Never plays to the radio.** With the app on the radio's own computer, the
+     desktop's default output can be the radio's USB audio, its transmit input: it is
+     on `raspberrypi`. `RadioSoundCard` finds that card (the USB sound card on the same
+     hub as the radio's CP2105); it isn't offered, and with it present "System default"
+     plays nothing and asks for another output.
+   - With SQL at its left end the squelch is off, as on the Mac and iPad; not so on
+     Windows, where static stays silent there.
+   - The squelch tail is the default 1.5 s until the Settings window (step 6).
+   - Checked with the radio's own audio: PC (WSL) over Tailscale 25 s and
+     `raspberrypi`'s headphone output 20 s, no dropouts, 2% and 4% of a core; the
+     radio's card refused.
+   - "default" is PipeWire only with `pipewire-alsa` installed. `raspberrypi` doesn't
+     have it, so its "default" is the first sound card: the `.deb` (step 6) should
+     recommend it.
 5. Transmit: gate, PTT, microphone, unkeying on close, crash and lost link. Dummy
    load first.
 6. Settings window, languages, layout on small screens, a basic `.deb` for x64 and
@@ -580,6 +602,10 @@ nice -n 5 $B/dotnet/dotnet test --no-build
 
 That Pi also runs `rtl-tcp` and the Docker containers `dxcluster` and
 `filebrowser`. Leave them alone.
+
+Sound in WSL: PipeWire has no card there. `~/.config/pipewire/pipewire.conf.d/` needs
+a `libpipewire-module-pulse-tunnel` sink to `unix:/mnt/wslg/PulseServer` (set up on the
+user's PC 2026-12-29 as `wslg-speakers.conf`).
 
 ## Results so far
 

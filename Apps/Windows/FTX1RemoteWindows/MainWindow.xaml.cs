@@ -352,8 +352,8 @@ public sealed partial class MainWindow : Window
             subAudio.Muted = false;
             AppSettings.SaveAudio();
         }
-        _mainPlayer = new ChannelPlayer((float)mainAudio.Volume, (float)mainAudio.SquelchThreshold, mainAudio.Muted);
-        _subPlayer = new ChannelPlayer((float)subAudio.Volume, (float)subAudio.SquelchThreshold, subAudio.Muted);
+        _mainPlayer = new ChannelPlayer((float)mainAudio.Volume, (float)mainAudio.SquelchThreshold, mainAudio.Muted, AppSettings.SquelchHangSeconds);
+        _subPlayer = new ChannelPlayer((float)subAudio.Volume, (float)subAudio.SquelchThreshold, subAudio.Muted, AppSettings.SquelchHangSeconds);
         _playback = new AudioPlayback(_mainPlayer, _subPlayer, DispatcherQueue);
         _playback.StoppedUnexpectedly += () =>
         {

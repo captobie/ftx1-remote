@@ -768,6 +768,21 @@
   <data name="deepSettingsDialog.xNotSentX" xml:space="preserve">
     <value>{0} : non envoyé ({1})</value>
   </data>
+  <data name="desktopAudio.chooseAnOutput" xml:space="preserve">
+    <value>le poste est relié à cet ordinateur et la sortie par défaut pourrait être son propre audio USB : choisir le périphérique de sortie</value>
+  </data>
+  <data name="desktopAudio.noAlsa" xml:space="preserve">
+    <value>la bibliothèque d'ALSA (libasound2) n'est pas installée</value>
+  </data>
+  <data name="desktopAudio.systemDefault" xml:space="preserve">
+    <value>Par défaut du système</value>
+  </data>
+  <data name="desktopAudio.thatIsTheRadio" xml:space="preserve">
+    <value>c'est l'audio USB du poste lui-même, qui alimenterait son entrée d'émission</value>
+  </data>
+  <data name="desktopAudio.xIsntConnected" xml:space="preserve">
+    <value>« {0} » n'est pas connecté ; lecture sur la sortie par défaut du système</value>
+  </data>
   <data name="digiLink.alreadyTransmitting" xml:space="preserve">
     <value>Le poste émet déjà (face avant, CW ou un autre appareil)</value>
   </data>

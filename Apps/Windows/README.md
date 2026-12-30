@@ -684,7 +684,7 @@ downstream (squelch, swap routing, playback, levels) is shared.
   stream up as soon as the other client disconnects (tested against the
   fake Pi). The window's **Audio** switch (persisted) closes the link, so
   the Mac can have the stream while this app keeps rig control.
-- `Services/ChannelPlayer.cs`: one per receiver. A 120 ms prime jitter
+- `Services/ChannelPlayer.cs` (in Core): one per receiver. A 120 ms prime jitter
   buffer (it re-primes after an underrun and caps at 500 ms, dropping the
   oldest audio, since the Pi's and this PC's sound-card clocks drift), the
   quieting-dip squelch (`Services/SquelchGate.cs`, a straight port of
@@ -2997,9 +2997,10 @@ Apps/Windows/FTX1RemoteWindows/
     RigctldProcessController.cs  Local mode: spawns/adopts rigctld.exe (port of the Mac's)
     RigctldBinary.cs             which rigctld.exe to spawn: Automatic/Built-in/path — RigctldBinary.swift
     RemoteAudioStreamClient.cs   (Core) TCP client for ftx1-audiostream.py (:8532), Main/Sub split
-    ChannelPlayer.cs             per-receiver jitter buffer + squelch/volume/mute
+    ChannelPlayer.cs             (Core) per-receiver jitter buffer + squelch/volume/mute
     SquelchGate.cs               (Core) port of SquelchGate.swift
-    AudioPlayback.cs             NAudio WASAPI output mixing Main + Sub
+    AudioMix.cs                  (Core) both receivers in one resampled stereo stream
+    AudioPlayback.cs             NAudio WASAPI output for AudioMix
     WpsdCallsignMonitor.cs       (Core, run by WpsdFollower) C4FM caller/reflector from a WPSD hotspot (port of WPSDCallsignMonitor.swift)
     ScopeProcessor.cs            FFT + auto-gain for the scope and filter spectrum (AudioCaptureEngine's DSP)
     AfskDemodulator.cs           Bell 202 AFSK demodulator — APRS/AFSKDemodulator.swift

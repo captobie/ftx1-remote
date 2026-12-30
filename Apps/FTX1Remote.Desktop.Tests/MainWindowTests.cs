@@ -21,7 +21,7 @@ public sealed class MainWindowTests : IDisposable
     {
         var settings = DesktopSettings.Load(SettingsPath);
         settings.Host = host;
-        var window = new MainWindow(settings, port, TimeSpan.FromMilliseconds(100));
+        var window = new MainWindow(settings, port, TimeSpan.FromMilliseconds(100), new FakeOutput(), audioPort: 9);
         window.Show();
         return window;
     }

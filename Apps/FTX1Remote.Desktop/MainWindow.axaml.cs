@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using FTX1Remote.Desktop.Audio;
 using FTX1RemoteWindows;
 using FTX1RemoteWindows.Services;
 
@@ -22,8 +23,9 @@ public partial class MainWindow : Window
     /// For the XAML previewer.
     public MainWindow() : this(new DesktopSettings()) { }
 
-    /// The tests pass their fake rigctld's port.
-    public MainWindow(DesktopSettings settings, int port = RigConnection.DefaultPort, TimeSpan? retry = null)
+    /// The tests pass their fake rigctld's port, and their own audio.
+    public MainWindow(DesktopSettings settings, int port = RigConnection.DefaultPort, TimeSpan? retry = null,
+        IAudioOutput? output = null, int audioPort = RemoteAudioStreamClient.DefaultPort)
     {
         _settings = settings;
         _port = port;
@@ -32,8 +34,10 @@ public partial class MainWindow : Window
         Height = Math.Max(MinHeight, settings.WindowHeight);
         _session = new RigSession(new RigSessionOptions(), settings.AudioChannelsSwapped);
         InitRig();
+        InitAudio(output ?? new AlsaOutput(), audioPort);
         _connection = new RigConnection(_session, retry);
         _connection.Changed += ShowConnection;
+        _connection.Changed += FollowConnection;
         HostBox.Text = settings.Host;
         HostBox.KeyDown += (_, e) =>
         {
@@ -160,6 +164,9 @@ public partial class MainWindow : Window
         {
             AppLog.Write("app: closing without waiting for the radio any longer");
         }
+        SaveAudio();
+        await _audio.StopAsync();
+        _audio.Dispose();
         _session.Dispose();
         AppLog.Write("app: closed");
         _mayClose = true;

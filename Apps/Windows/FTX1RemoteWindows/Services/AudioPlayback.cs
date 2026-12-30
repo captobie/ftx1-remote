@@ -2,7 +2,6 @@ using System.Diagnostics;
 using Microsoft.UI.Dispatching;
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
-using NAudio.Wave.SampleProviders;
 
 namespace FTX1RemoteWindows.Services;
 
@@ -122,19 +121,7 @@ public sealed class AudioPlayback : IDisposable
             }
             var mixRate = _device.AudioClient.MixFormat.SampleRate;
 
-            var mixer = new MixingSampleProvider(WaveFormat.CreateIeeeFloatWaveFormat(sampleRate, 1))
-            {
-                ReadFully = true,
-            };
-            mixer.AddMixerInput(Main);
-            mixer.AddMixerInput(Sub);
-
-            ISampleProvider chain = mixer;
-            if (mixRate != sampleRate)
-            {
-                chain = new WdlResamplingSampleProvider(chain, mixRate);
-            }
-            chain = new MonoToStereoSampleProvider(chain);
+            var chain = AudioMix.Create(Main, Sub, mixRate);
 
             var output = new WasapiOut(_device, AudioClientShareMode.Shared, useEventSync: true, latency: 60);
             output.Init(chain);

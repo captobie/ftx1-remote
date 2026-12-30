@@ -1,4 +1,3 @@
-using FTX1RemoteWindows.Settings;
 using NAudio.Wave;
 
 namespace FTX1RemoteWindows.Services;
@@ -6,11 +5,11 @@ namespace FTX1RemoteWindows.Services;
 /// One receiver's playback path (Main or Sub): a small jitter buffer, the
 /// virtual squelch, volume and mute. The Windows counterpart of one of the
 /// Mac's two AudioPlaybackEngine instances (HubService.mainAudioPlayback/
-/// subAudioPlayback), but as an NAudio sample provider so
-/// <see cref="AudioPlayback"/> can mix both into a single output.
+/// subAudioPlayback), but as an NAudio sample provider so <see cref="AudioMix"/>
+/// can mix both into a single output, on Windows and Linux.
 ///
 /// <see cref="Push"/> runs on the network thread, <see cref="Read"/> on
-/// NAudio's playback thread; everything shared between them is under
+/// the output's playback thread; everything shared between them is under
 /// <see cref="_lock"/>.
 public sealed class ChannelPlayer : ISampleProvider
 {
@@ -41,12 +40,12 @@ public sealed class ChannelPlayer : ISampleProvider
     private bool _muted;
     private float _currentGain;
 
-    public ChannelPlayer(float volume, float squelchThreshold, bool muted)
+    public ChannelPlayer(float volume, float squelchThreshold, bool muted, double squelchHangSeconds)
     {
         Configure(RemoteAudioStreamClient.StreamSampleRate);
         _gate = new SquelchGate(squelchThreshold)
         {
-            ReleaseDuration = TimeSpan.FromSeconds(AppSettings.SquelchHangSeconds),
+            ReleaseDuration = TimeSpan.FromSeconds(squelchHangSeconds),
         };
         _volume = volume;
         _muted = muted;
@@ -56,7 +55,7 @@ public sealed class ChannelPlayer : ISampleProvider
 
     /// Sets the rate of the samples <see cref="Push"/> will receive — 44.1
     /// kHz from the Pi, the device's own rate for a local input. Call only
-    /// while not playing (<see cref="AudioPlayback.Start"/> does); clears
+    /// while not playing (starting the output does); clears
     /// the buffer.
     public void Configure(int sampleRate)
     {

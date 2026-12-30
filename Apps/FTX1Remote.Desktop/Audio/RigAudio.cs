@@ -1,0 +1,194 @@
+using Avalonia.Threading;
+using FTX1RemoteWindows;
+using FTX1RemoteWindows.Services;
+
+namespace FTX1Remote.Desktop.Audio;
+
+/// The radio's MAIN and SUB audio while connected: from the audio stream on the
+/// radio's computer, through each side's squelch, volume and mute, to the output.
+/// Belongs to the UI thread; only <see cref="Route"/> runs on the network's.
+public sealed class RigAudio : IDisposable
+{
+    /// The SQL sliders' range: they show this less the threshold, as in the other
+    /// apps, so that further right is tighter.
+    public const double SquelchRange = 0.05;
+
+    private static readonly TimeSpan RetryOutput = TimeSpan.FromSeconds(3);
+
+    private readonly DesktopSettings _settings;
+    private readonly AudioChannelSwapTracker _swap;
+    private readonly IAudioOutput _output;
+    private readonly int _port;
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(250) };
+    private RemoteAudioStreamClient? _source;
+    private DateTime? _retryAt;
+    private string? _outputError;
+    private string? _outputNote;
+    private volatile bool _swapped;
+
+    public RigAudio(DesktopSettings settings, AudioChannelSwapTracker swap, IAudioOutput output, int port)
+    {
+        _settings = settings;
+        _swap = swap;
+        _output = output;
+        _port = port;
+        Main = NewPlayer(settings.MainAudio);
+        Sub = NewPlayer(settings.SubAudio);
+        _swapped = swap.Swapped;
+        swap.Changed += _ => _swapped = swap.Swapped;
+        output.Stopped += why => Dispatcher.UIThread.Post(() => OutputStopped(why));
+        _timer.Tick += (_, _) => Tick();
+    }
+
+    public ChannelPlayer Main { get; }
+    public ChannelPlayer Sub { get; }
+
+    /// The status or a level changed: about four times a second while it runs.
+    public event Action? Changed;
+
+    public bool IsRunning => _source is not null;
+
+    private static ChannelPlayer NewPlayer(ChannelAudio audio) =>
+        new((float)audio.Volume, Threshold(audio), audio.Muted, SquelchGate.DefaultHangSeconds);
+
+    /// The slider's left end is off: static never dips far enough to open the
+    /// squelch at any threshold (as on the Mac and iPad).
+    private static float Threshold(ChannelAudio audio) =>
+        audio.SquelchThreshold >= SquelchRange - 0.0005 ? float.MaxValue : (float)audio.SquelchThreshold;
+
+    /// Takes over what the settings say now.
+    public void ApplySettings()
+    {
+        foreach (var (player, audio) in new[] { (Main, _settings.MainAudio), (Sub, _settings.SubAudio) })
+        {
+            player.Volume = (float)audio.Volume;
+            player.SquelchThreshold = Threshold(audio);
+            player.IsMuted = audio.Muted;
+        }
+    }
+
+    public void Start(string host)
+    {
+        if (_source is not null)
+        {
+            return;
+        }
+        _source = new RemoteAudioStreamClient(host, Route, _port);
+        StartOutput();
+        _source.Start();
+        _timer.Start();
+        Changed?.Invoke();
+    }
+
+    public async Task StopAsync()
+    {
+        if (_source is not { } source)
+        {
+            return;
+        }
+        _source = null;
+        _timer.Stop();
+        _retryAt = null;
+        _outputError = _outputNote = null;
+        _output.Stop();
+        Changed?.Invoke();
+        await source.StopAsync();
+    }
+
+    /// The output device chosen in the window changed.
+    public void RestartOutput()
+    {
+        if (_source is not null)
+        {
+            StartOutput();
+            Changed?.Invoke();
+        }
+    }
+
+    public IReadOnlyList<AudioDevice> OutputDevices() => _output.Devices();
+
+    private void StartOutput()
+    {
+        _output.Stop();
+        _retryAt = null;
+        _outputNote = null;
+        Main.Configure(RemoteAudioStreamClient.StreamSampleRate);
+        Sub.Configure(RemoteAudioStreamClient.StreamSampleRate);
+        var device = _settings.OutputDevice;
+        if (device.Length > 0 && _output.Devices().All(d => d.Id != device))
+        {
+            device = IAudioOutput.SystemDefault;
+            _outputNote = Loc.F("desktopAudio.xIsntConnected", _settings.OutputDeviceName);
+        }
+        if (device.Length == 0 && _output.RadioIsHere())
+        {
+            _outputNote = null;
+            _outputError = Loc.S("desktopAudio.chooseAnOutput");
+        }
+        else
+        {
+            _outputError = _output.Start(device, AudioMix.Create(Main, Sub, _output.SampleRate));
+        }
+        if (_outputError is not null)
+        {
+            _retryAt = DateTime.UtcNow + RetryOutput;
+        }
+    }
+
+    private void OutputStopped(string why)
+    {
+        if (_source is null || _output.IsRunning)
+        {
+            return;
+        }
+        _outputError = why.Length > 0 ? why : Loc.S("audioPlayback.outputDeviceStoppedRetrying");
+        _retryAt = DateTime.UtcNow + RetryOutput;
+        Changed?.Invoke();
+    }
+
+    private void Tick()
+    {
+        if (_retryAt is { } at && DateTime.UtcNow >= at)
+        {
+            StartOutput();
+        }
+        Changed?.Invoke();
+    }
+
+    private void Route(float[] left, float[] right)
+    {
+        // The channels stay with the receivers when MAIN and SUB are swapped.
+        var swapped = _swapped;
+        Main.Push(swapped ? right : left);
+        Sub.Push(swapped ? left : right);
+    }
+
+    public bool IsStreaming => _source?.GetStatus().Phase == AudioLinkPhase.Streaming;
+
+    /// What to say about it, and whether all is well.
+    public (string Text, bool Good) Describe()
+    {
+        if (_source?.GetStatus() is not { } status)
+        {
+            return ("", true);
+        }
+        var (text, good) = status.Phase switch
+        {
+            AudioLinkPhase.Streaming => (Loc.S("mainWindow.streaming"), true),
+            AudioLinkPhase.Unreachable => (Loc.F("mainWindow.cantReachThePis", status.Detail), false),
+            AudioLinkPhase.WaitingForStream => (Loc.S("mainWindow.connectedNoAudioAnother"), false),
+            _ => (Loc.S("mainWindow.connectingTo8532"), false),
+        };
+        if (_outputError is not null)
+        {
+            return (text + Loc.F("mainWindow.noAudioOutputX", _outputError), false);
+        }
+        return (_outputNote is null ? text : $"{text} · {_outputNote}", good);
+    }
+
+    public void Dispose()
+    {
+        _timer.Stop();
+        _output.Dispose();
+    }
+}

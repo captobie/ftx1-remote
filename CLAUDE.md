@@ -5025,7 +5025,7 @@ beside Mute on TX and covers every waterfall, the main scope included. The
   Tailscale devices (`sudo ftx1-hub-ports open`; 2026-12-29).
 - `Apps/FTX1Remote.Desktop/` — `ftx1-remote`, the Linux desktop app (Avalonia 12,
   .NET 10), on Core's `RigSession`/`RigConnection`; started 2026-12-29:
-  VFO boxes, meters and controls for receiving, no audio or transmit yet. What a box
+  VFO boxes, meters, controls and audio (ALSA) for receiving, no transmit yet. What a box
   shows is Core's `VfoBox`, shared with the Windows window. Tests: `Apps/FTX1Remote.Desktop.Tests/`.
 - `Apps/Windows/` — Windows app (C# + WinUI 3, Remote direct to the
   Pi, or Local via a spawned `rigctld.exe`). `FTX1RemoteWindows/` has a

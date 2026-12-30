@@ -27,7 +27,7 @@ public sealed class RigPanelTests : IDisposable
         using var server = new FakeRigctld();
         var settings = Settings();
         settings.Host = "127.0.0.1";
-        var window = new MainWindow(settings, server.Port, TimeSpan.FromMilliseconds(100));
+        var window = new MainWindow(settings, server.Port, TimeSpan.FromMilliseconds(100), new FakeOutput(), audioPort: 9);
         window.Session.Options.PollIntervalMs = () => 50;
         window.Session.Options.SlowPollEvery = () => 2;
         window.Show();

@@ -5,6 +5,14 @@ using FTX1RemoteWindows.Services;
 
 namespace FTX1Remote.Desktop;
 
+/// One receiver's sound. The defaults are the Windows app's.
+public sealed class ChannelAudio
+{
+    public double Volume { get; set; } = 0.8;
+    public double SquelchThreshold { get; set; } = 0.015;
+    public bool Muted { get; set; }
+}
+
 /// This app's settings, ~/.config/ftx1-remote/settings.json. Saved whenever one
 /// changes.
 public sealed class DesktopSettings
@@ -21,6 +29,12 @@ public sealed class DesktopSettings
     /// The radio's left and right audio against MAIN and SUB: it can't be read
     /// back, so what the swaps did is remembered.
     public bool AudioChannelsSwapped { get; set; }
+    public ChannelAudio MainAudio { get; set; } = new();
+    public ChannelAudio SubAudio { get; set; } = new();
+    /// ALSA's name for the chosen output, "" for the system default; and what it is
+    /// called, to show while it is unplugged.
+    public string OutputDevice { get; set; } = "";
+    public string OutputDeviceName { get; set; } = "";
 
     /// A newer version's settings survive being saved by this one.
     [JsonExtensionData]
@@ -62,6 +76,10 @@ public sealed class DesktopSettings
             AppLog.Write($"settings: can't read {path}: {ex.Message}");
         }
         settings.Host ??= "";
+        settings.MainAudio ??= new();
+        settings.SubAudio ??= new();
+        settings.OutputDevice ??= "";
+        settings.OutputDeviceName ??= "";
         settings._path = path;
         return settings;
     }

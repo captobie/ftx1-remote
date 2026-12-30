@@ -768,6 +768,21 @@
   <data name="deepSettingsDialog.xNotSentX" xml:space="preserve">
     <value>{0}: non inviato ({1})</value>
   </data>
+  <data name="desktopAudio.chooseAnOutput" xml:space="preserve">
+    <value>l'apparato è collegato a questo computer e l'uscita predefinita potrebbe essere il suo audio USB: scegliere il dispositivo di uscita</value>
+  </data>
+  <data name="desktopAudio.noAlsa" xml:space="preserve">
+    <value>la libreria di ALSA (libasound2) non è installata</value>
+  </data>
+  <data name="desktopAudio.systemDefault" xml:space="preserve">
+    <value>Predefinito di sistema</value>
+  </data>
+  <data name="desktopAudio.thatIsTheRadio" xml:space="preserve">
+    <value>è l'audio USB dell'apparato stesso, che ne alimenterebbe l'ingresso di trasmissione</value>
+  </data>
+  <data name="desktopAudio.xIsntConnected" xml:space="preserve">
+    <value>«{0}» non è connesso; riproduzione sull'uscita predefinita di sistema</value>
+  </data>
   <data name="digiLink.alreadyTransmitting" xml:space="preserve">
     <value>L'apparato sta già trasmettendo (pannello frontale, CW o un altro dispositivo)</value>
   </data>

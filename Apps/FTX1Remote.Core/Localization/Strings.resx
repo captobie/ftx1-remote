@@ -768,6 +768,21 @@
   <data name="deepSettingsDialog.xNotSentX" xml:space="preserve">
     <value>{0}: not sent ({1})</value>
   </data>
+  <data name="desktopAudio.chooseAnOutput" xml:space="preserve">
+    <value>the radio is connected to this computer, and the system default could be its own USB audio: choose the output device</value>
+  </data>
+  <data name="desktopAudio.noAlsa" xml:space="preserve">
+    <value>ALSA's library (libasound2) isn't installed</value>
+  </data>
+  <data name="desktopAudio.systemDefault" xml:space="preserve">
+    <value>System default</value>
+  </data>
+  <data name="desktopAudio.thatIsTheRadio" xml:space="preserve">
+    <value>that is the radio's own USB audio, which would feed its transmit input</value>
+  </data>
+  <data name="desktopAudio.xIsntConnected" xml:space="preserve">
+    <value>"{0}" isn't connected, playing on the system default</value>
+  </data>
   <data name="digiLink.alreadyTransmitting" xml:space="preserve">
     <value>The rig is already transmitting (front panel, CW, or another device)</value>
   </data>
