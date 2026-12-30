@@ -21,8 +21,8 @@ import SwiftUI
 /// lock button beside it — this route's own Enable Transmit (off by
 /// default), since the Mac's toggle isn't in the path.
 ///
-/// The hub screen's `MenuPageView` (2026-10-09) sits at the bottom,
-/// running on `PiDirectViewModel` (a `RigController`): the same three
+/// The hub screen's `MenuPageView` (2026-10-09) is in a floating window
+/// opened by the top row's MENU button (`menuWindow`), running on `PiDirectViewModel` (a `RigController`): the same three
 /// pages, with MOX/ANT TUNE behind this route's lock and RECORD/PLAY
 /// unavailable as on the hub route; power is
 /// the grid's RF POWER, as on the hub screen. MAIN's frequency popover has
@@ -30,11 +30,11 @@ import SwiftUI
 /// `PiDirectViewModel.send`).
 ///
 /// APRS (2026-10-14): S.LIST/M.LIST show `APRSListPane` in place of the
-/// grid, with this iPad's own decode (`PiDirectViewModel.aprsStore`); its
+/// grid in that window, with this iPad's own decode (`PiDirectViewModel.aprsStore`); its
 /// gear button turns decoding on and sets the frequency.
 ///
-/// The filter block (`FilterPanel`, 2026-10-11) sits between the strips
-/// and the grid, as on the hub screen, with the spectrum computed from this
+/// The filter block (`FilterPanel`, 2026-10-11) sits is under the
+/// strips, as on the hub screen, with the spectrum computed from this
 /// route's own audio (`PiDirectViewModel.filterSpectrum`).
 ///
 /// Unlike the iPhone's `PiDirectView` (single focused VFO, Main audio
@@ -72,6 +72,8 @@ struct PiDirectView: View {
     /// The SDR pane's split screen (`SDRSplitLayout`), shared with the hub
     /// screen.
     @AppStorage("ipad.sdrSplit") private var sdrSplit = false
+    /// The MENU grid's floating window (`menuWindow`).
+    @State private var showingMenu = false
 
     private var isSplit: Bool {
         showingSDR && sdrSplit && viewModel.connectionState == .connected
@@ -108,6 +110,7 @@ struct PiDirectView: View {
         }
         .sdrSession(isShowing: $showingSDR, routeConnected: viewModel.connectionState == .connected,
                     model: sdrModels.piDirect, webModel: sdrModels.piDirectWeb, sdrModels: sdrModels)
+        .menuWindow(isShowing: $showingMenu, isConnected: viewModel.connectionState == .connected) { menuGrid }
         // A press can't be released from the background; don't stay keyed.
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { viewModel.stopTransmit() }
@@ -184,7 +187,7 @@ struct PiDirectView: View {
         vfoBoxes(stacked: false)
         channelStrips(stacked: false)
         audioWaitingLine
-        filterAndGrid
+        filterArea
     }
 
     /// SUB | MAIN, or stacked in the split screen's landscape column.
@@ -296,32 +299,30 @@ struct PiDirectView: View {
         }
     }
 
-    /// The filter block and MENU grid, under the APRS, CW and SDR panes.
+    /// The MENU window's content. S.LIST/M.LIST swap the APRS lists in for
+    /// the grid, inside the window.
     @ViewBuilder
-    private var filterAndGrid: some View {
-        Group {
-            if let store = viewModel.aprsStore {
-                ObservingAPRSStore(store: store) { store in
-                    // The APRS pane covers the filter block and the grid both.
-                    VStack(alignment: .leading, spacing: 16) {
-                        FilterPanel<PiDirectViewModel>(spectrumStore: viewModel.filterSpectrum, isActive: viewModel.connectionState == .connected && aprsListKind == nil && !showingCW && !showingSDR)
-                        MenuPageView<PiDirectViewModel>(showsPagePicker: false, onShowAPRSList: { aprsListKind = $0 })
-                    }
+    private var menuGrid: some View {
+        if let store = viewModel.aprsStore {
+            ObservingAPRSStore(store: store) { store in
+                MenuPageView<PiDirectViewModel>(showsPagePicker: false, onShowAPRSList: { aprsListKind = $0 })
+                    .frame(minHeight: aprsListKind == nil ? nil : 520, alignment: .top)
                     .aprsListPane(
                         kind: $aprsListKind,
                         stations: store.stations,
                         messages: store.messages,
                         onClearHistory: store.clearHistory
                     )
-                }
-            } else {
-                VStack(alignment: .leading, spacing: 16) {
-                    FilterPanel<PiDirectViewModel>(spectrumStore: viewModel.filterSpectrum, isActive: viewModel.connectionState == .connected && !showingCW && !showingSDR)
-                    MenuPageView<PiDirectViewModel>(showsPagePicker: false)
-                }
             }
+        } else {
+            MenuPageView<PiDirectViewModel>(showsPagePicker: false)
         }
-        // Over the APRS pane's area too; the CW button closes the lists.
+    }
+
+    /// The filter block, under the CW and SDR panes.
+    @ViewBuilder
+    private var filterArea: some View {
+        FilterPanel<PiDirectViewModel>(spectrumStore: viewModel.filterSpectrum, isActive: viewModel.connectionState == .connected && !showingCW && !showingSDR)
         .cwPane(
             isShowing: $showingCW,
             isConnected: viewModel.connectionState == .connected,
@@ -347,6 +348,7 @@ struct PiDirectView: View {
         let state = viewModel.rigState
         let scanning = state.memoryScan == .scanning || state.memoryScan == .paused
         return HStack(spacing: 8) {
+            MenuWindowButton(isShowing: $showingMenu)
             if !isDemo {
                 SDRPaneButton(isShowing: $showingSDR, showingCW: $showingCW, aprsListKind: $aprsListKind)
             }

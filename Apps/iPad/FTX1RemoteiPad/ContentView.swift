@@ -81,8 +81,9 @@ struct ContentView: View {
 
 /// Dense multi-pane control UI, modeled on the Mac's `ContentView` rather
 /// than iPhone's single-focus flow (see repo root CLAUDE.md) — VFO A/B and
-/// meters visible together, plus the numbered `MenuPageView` grid (whose
-/// S.LIST/M.LIST swap in `APRSListPane` with the Mac's lists). Band
+/// meters visible together; the numbered `MenuPageView` grid is in a floating
+/// window behind the top row's MENU button (`menuWindow`; its S.LIST/M.LIST
+/// swap in `APRSListPane` with the Mac's lists). Band
 /// (MAIN only, VFO mode) and mode are picked in each VFO box's frequency
 /// popover. Unlike the Mac, this is a WebSocket client only
 /// (`RigClientViewModel`), never touches `RigctldClient` directly.
@@ -106,6 +107,8 @@ struct HubControlView: View {
     /// The SDR pane's split screen (`SDRSplitLayout`), shared with the
     /// Pi-direct screen.
     @AppStorage("ipad.sdrSplit") private var sdrSplit = false
+    /// The MENU grid's floating window (`menuWindow`).
+    @State private var showingMenu = false
 
     private var isSplit: Bool {
         showingSDR && sdrSplit && viewModel.connectionState == .connected
@@ -133,7 +136,7 @@ struct HubControlView: View {
                         topSection
                         vfoBoxes(stacked: false)
                         channelStrips(stacked: false)
-                        filterAndGrid
+                        filterArea
                     }
                     .padding(32)
                 }
@@ -141,6 +144,7 @@ struct HubControlView: View {
         }
         .sdrSession(isShowing: $showingSDR, routeConnected: viewModel.connectionState == .connected,
                     model: sdrModels.hub, webModel: sdrModels.hubWeb, sdrModels: sdrModels)
+        .menuWindow(isShowing: $showingMenu, isConnected: viewModel.connectionState == .connected) { menuGrid }
         // A press can't be released from the background; don't stay keyed.
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { viewModel.stopTransmit() }
@@ -223,19 +227,22 @@ struct HubControlView: View {
         }
     }
 
-    /// The filter block and MENU grid, under the APRS, CW and SDR panes.
-    private var filterAndGrid: some View {
-        // The APRS pane covers the filter block and the grid both.
-        VStack(alignment: .leading, spacing: 16) {
-            FilterPanel<RigClientViewModel>(spectrumStore: viewModel.filterSpectrum, isActive: viewModel.connectionState == .connected && aprsListKind == nil && !showingCW && !showingSDR)
-            MenuPageView<RigClientViewModel>(showsPagePicker: false, onShowAPRSList: { aprsListKind = $0 })
-        }
-        .aprsListPane(
-            kind: $aprsListKind,
-            stations: viewModel.aprsList?.stations ?? [],
-            messages: viewModel.aprsList?.messages ?? [],
-            onClearHistory: nil
-        )
+    /// The MENU window's content. S.LIST/M.LIST swap the Mac's APRS lists
+    /// in for the grid, inside the window.
+    private var menuGrid: some View {
+        MenuPageView<RigClientViewModel>(showsPagePicker: false, onShowAPRSList: { aprsListKind = $0 })
+            .frame(minHeight: aprsListKind == nil ? nil : 520, alignment: .top)
+            .aprsListPane(
+                kind: $aprsListKind,
+                stations: viewModel.aprsList?.stations ?? [],
+                messages: viewModel.aprsList?.messages ?? [],
+                onClearHistory: nil
+            )
+    }
+
+    /// The filter block, under the CW and SDR panes.
+    private var filterArea: some View {
+        FilterPanel<RigClientViewModel>(spectrumStore: viewModel.filterSpectrum, isActive: viewModel.connectionState == .connected && !showingCW && !showingSDR)
         .cwPane(
             isShowing: $showingCW,
             isConnected: viewModel.connectionState == .connected,
@@ -276,6 +283,7 @@ struct HubControlView: View {
         let state = viewModel.rigState
         let audioSwapped = state.audioChannelsSwapped == true
         return HStack(spacing: 8) {
+            MenuWindowButton(isShowing: $showingMenu)
             SDRPaneButton(isShowing: $showingSDR, showingCW: $showingCW, aprsListKind: $aprsListKind)
             CWPaneButton(isShowing: $showingCW, aprsListKind: $aprsListKind, showingSDR: $showingSDR)
 

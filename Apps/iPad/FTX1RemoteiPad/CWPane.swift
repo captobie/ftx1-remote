@@ -139,7 +139,7 @@ private struct CWDecodedText: View {
 }
 
 /// The top row's CW button: shows or hides `CWPane`. Turning it on closes
-/// the APRS lists and the SDR pane, which use the same area.
+/// the APRS lists and the SDR pane.
 struct CWPaneButton: View {
     @Binding var isShowing: Bool
     @Binding var aprsListKind: APRSListKind?
@@ -164,7 +164,7 @@ struct CWPaneButton: View {
 }
 
 extension View {
-    /// Shows `CWPane` over this view (the filter block + MENU grid) while
+    /// Shows `CWPane` over this view (the filter block) while
     /// `isShowing`, hiding — not removing — the view underneath, as
     /// `aprsListPane` does. Also runs the decoder: on while the pane shows
     /// on a connected route (`isConnected`), off otherwise, and keeps it

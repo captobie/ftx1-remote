@@ -1026,6 +1026,16 @@ passes `"com.ftx1remote.ios"` and neither option, the iPad
   band picker (the hub screen's power slider is gone too, 2026-10-11 —
   RF POWER in the grid does it). Not yet tried on a real iPad or on air.
 
+## iPad MENU window (2026-12-30, Simulator-checked in Demo Mode; not on a real iPad or the hub route)
+
+First step of a user-led rethink of the iPad interface (some of it may
+move to the iPhone). The MENU grid left the screen: a **MENU** button,
+first of the top row's rig buttons on both routes, opens it in a floating
+window (`MenuWindow.swift`, `.menuWindow`), draggable by its title bar,
+with the screen behind still live. S.LIST/M.LIST now open inside that
+window. The CW and SDR panes cover only the filter block. Where sections
+below say the grid sits under the filter block, this replaces that.
+
 ## iPad filter controls (2026-10-11, complete)
 
 The Mac's Filter block on the iPad, always visible between the meter
