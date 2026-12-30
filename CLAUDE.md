@@ -1054,7 +1054,7 @@ audio service unkeys if the iPad vanishes. Not yet keyed on the air. The CW and 
 Where sections below describe PTT in the top row or the filter block and
 grid on the screen, this replaces that.
 
-## iPad filter window layout (2026-12-30, Simulator-checked in Demo Mode)
+## iPad filter window layout (2026-12-30, Simulator-checked in Demo Mode, then tested on a real iPad by the user the same day, working)
 
 `FilterPanel` is now three boxes (MAIN/SUB + a full-width display; the
 filter controls one per line; the clarifier), lined up by `FilterColumns`
