@@ -80,7 +80,13 @@
         <TextBlock x:Name="PowerText" Width="48" VerticalAlignment="Center" />
         <!-- Wide enough for the countdown. -->
         <Button x:Name="TuneButton" Content="TUNE" MinWidth="82" HorizontalContentAlignment="Center" ToolTip.ShowOnDisabled="True" />
-        <Button x:Name="CwKeyButton" Content="CW Key" Margin="20,0,0,0" ToolTip.Tip="{l:Str Key=cwKeyWindow.help}" />
+        <!-- Wrap to the next line together. -->
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Button x:Name="CwKeyButton" Content="CW Key" ToolTip.Tip="{l:Str Key=cwKeyWindow.help}" />
+          <Button x:Name="MemoryListButton" Content="{l:Str Key=mainWindow.memList}" ToolTip.Tip="{l:Str Key=mainWindow.listTheRigsMemory}" />
+          <Button x:Name="ScanButton" ToolTip.Tip="{l:Str Key=mainWindow.scanMAINsOrSUBs}" ToolTip.ShowOnDisabled="True" />
+          <Button x:Name="SkipButton" Content="{l:Str Key=mainWindow.skip}" ToolTip.Tip="{l:Str Key=mainWindow.resumeThePausedScan}" ToolTip.ShowOnDisabled="True" />
+        </StackPanel>
       </WrapPanel>
 
       <Panel Grid.Row="5" Grid.ColumnSpan="3" x:Name="StatusHost" HorizontalAlignment="Center" Margin="0,12,0,0" />

@@ -68,7 +68,15 @@ public class HubLocalKeyTests
         public async Task SetModeAsync(Models.RigMode mode)
         {
             await Hub.DoAsync((session, _) => session.SetMainModeAsync(mode));
-            // The gate follows within the hub's 100 ms tick.
+            // The hub knows once a poll has read it, and the gate follows within its 100 ms tick.
+            for (var known = false; !known; await Task.Delay(20))
+            {
+                await Hub.DoAsync((session, _) =>
+                {
+                    known = session.State.Mode == mode;
+                    return Task.CompletedTask;
+                });
+            }
             await Task.Delay(400);
         }
 

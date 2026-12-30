@@ -111,14 +111,18 @@ public sealed class MemoryListStore
             }
             catch (Exception ex)
             {
-                // A timed-out read (the client has already reconnected)
-                // counts as blank; a session that's gone ends the scan.
+                // A timed-out read (the client has already reconnected) keeps
+                // what was known of the channel; a session that's gone ends the scan.
                 if (!ReferenceEquals(clientProvider(), client) || ex.Message.StartsWith("Not connected", StringComparison.Ordinal)
                     || ex.Message.StartsWith("Connection closed", StringComparison.Ordinal))
                 {
                     ScanError = Loc.F("memoryListStore.lostTheRigConnection", channel);
                     AppLog.Write($"memory-list: scan stopped at channel {channel}: {ex.Message}");
                     return;
+                }
+                if (Entries.FirstOrDefault(e => e.Channel == channel) is { } known)
+                {
+                    found.Add(known);
                 }
                 blankRun++;
             }

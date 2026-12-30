@@ -27,7 +27,8 @@ public partial class MainWindow : Window
     /// The tests pass their fake rigctld's port, and their own audio.
     public MainWindow(DesktopSettings settings, int port = RigConnection.DefaultPort, TimeSpan? retry = null,
         IAudioOutput? output = null, int audioPort = RemoteAudioStreamClient.DefaultPort,
-        IMicrophone? microphone = null, int txAudioPort = RemoteTxAudioClient.DefaultPort, CwKeyParts? key = null)
+        IMicrophone? microphone = null, int txAudioPort = RemoteTxAudioClient.DefaultPort, CwKeyParts? key = null,
+        string? dataFolder = null)
     {
         _settings = settings;
         _port = port;
@@ -39,6 +40,7 @@ public partial class MainWindow : Window
         InitAudio(output ?? new AlsaOutput(), audioPort);
         InitTransmit(microphone ?? new AlsaMicrophone(() => _settings.MicrophoneDevice), txAudioPort);
         InitMenu();
+        InitMemory(dataFolder ?? DesktopFolders.Data);
         InitSettings();
         InitCwKey(key ?? CwKeyParts.Real());
         _connection = new RigConnection(_session, retry);
@@ -159,6 +161,7 @@ public partial class MainWindow : Window
         }
         _closing = true;
         StopCwKey();   // unkeys
+        StopMemory();
         if (WindowState == WindowState.Normal && (Width != _settings.WindowWidth || Height != _settings.WindowHeight))
         {
             (_settings.WindowWidth, _settings.WindowHeight) = (Width, Height);

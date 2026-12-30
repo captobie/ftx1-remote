@@ -23,7 +23,7 @@ session can pick up the work. Update this file as phases finish.
 | 1 | Shared `FTX1Remote.Core` project + a UI-free `RigSession`; audio, serial, passwords and UI timers behind interfaces; move to .NET 10 | done 2026-12-29, apart from the neural CW decoder's check on the Pi |
 | 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | done and tested on `raspberrypi` 2026-12-29 |
 | 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; all six steps built 2026-12-30; the Linux app's PTT and CW key not yet tried on the radio |
-| 4 | Rig-control parity | design approved 2026-12-30; steps 1 and 2 built, not yet tried on the radio |
+| 4 | Rig-control parity | design approved 2026-12-30; steps 1 to 3 built, not yet tried on the radio |
 | 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | |
 | 6 | SDR | |
 | 7 | Release: `.deb` for x64 and arm64, bundled rigctld 4.7 or later, updates, docs | |
@@ -747,6 +747,21 @@ touches the real radio.
   compares what the fake radio got; five TUNE guard tests in `RigSessionTransmitTests`,
   one through the window. 964 shared tests pass on WSL, Windows and the Pi, and the
   Windows recordings match. Package 0.3.0.
+
+### Step 3: memory list, scan, skip (built 2026-12-30; not yet tried on the radio)
+
+- `MemoryListWindow.cs`, `MainWindow.Memory.cs`: **Mem List**, **Scan** and **Skip** beside
+  CW Key. The list, its search, MAIN/SUB recall and the scan controls are the Windows
+  window's, over Core's `MemoryListStore` and `RigSession.MemoryScan`; no Core change.
+- The channels are kept in `~/.local/share/ftx1-remote/memory-channels.json`: read by
+  itself the first time, then only on Refresh. Reading stops when the radio goes silent
+  or the link drops.
+- **Core fix**, so Windows and the hub too: a channel the radio didn't answer for was
+  dropped from the list as if it were blank; now it keeps its last known entry.
+- Only the rows on screen are built, so several hundred channels cost nothing.
+- **Tests**: `MemoryTests` through the windows, `MemoryListStoreTests` for the fix. Found on
+  the way: `HubLocalKeyTests` waited a fixed time for a mode the hub learns by polling
+  (failed once on the Pi, reproduced with a slow poll); it now waits for the mode.
 
 ## Mac app as a hub client (started 2026-12-29)
 

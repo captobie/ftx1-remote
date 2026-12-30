@@ -140,6 +140,7 @@ public partial class MainWindow
         _subBox.Refresh();
         ShowBand();
         ShowControls();
+        ShowMemory();
         ShowTransmit();
         ShowStatus();
         _filter?.Refresh();   // made after the first drawing
