@@ -1050,7 +1050,14 @@ the lock sit below the meter strips with the status lamps (two rows,
 the lamps' settings too. **TUNE** sits after the lock (`TuneCarrier` in
 `FTX1Core`, the Mac `TuneTone`'s rules on both iPad routes): CW carrier at
 15 W for 20 s, with silence streamed while keyed so a hub or the Pi's TX
-audio service unkeys if the iPad vanishes. Not yet keyed on the air. The CW and SDR panes open in the empty area below.
+audio service unkeys if the iPad vanishes. Not yet keyed on the air.
+**CW and SDR are floating windows too** (2026-12-30): all four live in one
+layer (`.floatingWindows { FloatingWindow(…) }`), the last opened or
+touched on top; CW and SDR build their content only while open, have a set
+height shrunk to the screen, and can be open together. The SDR window is
+suppressed during the SDR split screen; portrait split now gives the SDR at
+least its content's height (`SDROnTop`; a connected Kiwi used to spill over
+the top row). Nothing opens in the area below the meter strips any more.
 Where sections below describe PTT in the top row or the filter block and
 grid on the screen, this replaces that.
 

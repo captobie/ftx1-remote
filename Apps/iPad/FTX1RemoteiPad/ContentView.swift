@@ -99,9 +99,9 @@ struct HubControlView: View {
     @Environment(\.scenePhase) private var scenePhase
     /// S.LIST/M.LIST shown in place of the MENU grid (`APRSListPane`).
     @State private var aprsListKind: APRSListKind?
-    /// The CW decoder shown in place of the MENU grid (`CWPane`).
+    /// The CW decoder's floating window.
     @State private var showingCW = false
-    /// MyKiwiSDR shown in place of the MENU grid (`SDRPane`).
+    /// The SDR's floating window (or split screen).
     @State private var showingSDR = false
     @EnvironmentObject private var sdrModels: SDRModels
     /// The SDR pane's split screen (`SDRSplitLayout`), shared with the
@@ -140,7 +140,6 @@ struct HubControlView: View {
                         vfoBoxes(stacked: false)
                         channelStrips(stacked: false)
                         transmitRow(stacked: false)
-                        paneArea
                     }
                     .padding(32)
                 }
@@ -148,13 +147,30 @@ struct HubControlView: View {
         }
         .sdrSession(isShowing: $showingSDR, routeConnected: viewModel.connectionState == .connected,
                     model: sdrModels.hub, webModel: sdrModels.hubWeb, sdrModels: sdrModels)
-        .floatingWindow(title: "FILTER", isShowing: $showingFilters,
-                        isConnected: viewModel.connectionState == .connected, lift: showingMenu ? 400 : 0) {
-            FilterPanel<RigClientViewModel>(spectrumStore: viewModel.filterSpectrum,
-                                      isActive: showingFilters && viewModel.connectionState == .connected)
+        .floatingWindows {
+            FloatingWindow(title: "SDR", isShowing: $showingSDR,
+                           isConnected: viewModel.connectionState == .connected, height: 820,
+                           keepsContent: false, isSuppressed: sdrSplit) {
+                SDRPane(model: sdrModels.hub, webModel: sdrModels.hubWeb, directory: sdrModels.directory,
+                        isShowing: $showingSDR, isSplit: $sdrSplit, inWindow: true)
+            }
+            FloatingWindow(title: "CW", isShowing: $showingCW,
+                           isConnected: viewModel.connectionState == .connected, height: 700,
+                           keepsContent: false) {
+                CWPane(singleReceive: viewModel.rigState.singleReceive == true,
+                       sendSection: CWSendSection<RigClientViewModel>())
+            }
+            FloatingWindow(title: "FILTER", isShowing: $showingFilters,
+                           isConnected: viewModel.connectionState == .connected, lift: showingMenu ? 400 : 0) {
+                FilterPanel<RigClientViewModel>(spectrumStore: viewModel.filterSpectrum,
+                    isActive: showingFilters && viewModel.connectionState == .connected)
+            }
+            FloatingWindow(title: "MENU", isShowing: $showingMenu,
+                           isConnected: viewModel.connectionState == .connected) { menuGrid }
         }
-        .floatingWindow(title: "MENU", isShowing: $showingMenu,
-                        isConnected: viewModel.connectionState == .connected) { menuGrid }
+        .cwDecoding(isActive: showingCW && viewModel.connectionState == .connected,
+                    rigInfo: CWRigInfo(state: viewModel.rigState, connected: viewModel.connectionState == .connected,
+                                       transmitting: viewModel.isTransmitting))
         // A press can't be released from the background; don't stay keyed.
         .onChange(of: scenePhase) { _, phase in
             if phase != .active {
@@ -272,22 +288,6 @@ struct HubControlView: View {
         }
     }
 
-    /// Where the CW and SDR panes open; empty until one does.
-    private var paneArea: some View {
-        Color.clear
-            .frame(height: 0)
-        .cwPane(
-            isShowing: $showingCW,
-            isConnected: viewModel.connectionState == .connected,
-            rigInfo: CWRigInfo(state: viewModel.rigState, connected: viewModel.connectionState == .connected, transmitting: viewModel.isTransmitting),
-            singleReceive: viewModel.rigState.singleReceive == true
-        ) {
-            CWSendSection<RigClientViewModel>()
-        }
-        .sdrPane(isShowing: $showingSDR, isSplit: $sdrSplit, model: sdrModels.hub, webModel: sdrModels.hubWeb,
-                 directory: sdrModels.directory)
-    }
-
     /// The Mac's Enable Transmit, where the Pi-direct screen has its own
     /// lock button: locked (gray) blocks PTT, MOX, ANT TUNE and CW sending
     /// for every client; unlocked (red) allows them. Tapping it sets the
@@ -315,8 +315,10 @@ struct HubControlView: View {
                          showLabel: "menuWindow.show", hideLabel: "menuWindow.hide")
             WindowButton(title: "FILTER", isShowing: $showingFilters,
                          showLabel: "filterWindow.show", hideLabel: "filterWindow.hide")
-            SDRPaneButton(isShowing: $showingSDR, showingCW: $showingCW, aprsListKind: $aprsListKind)
-            CWPaneButton(isShowing: $showingCW, aprsListKind: $aprsListKind, showingSDR: $showingSDR)
+            WindowButton(title: "SDR", isShowing: $showingSDR,
+                         showLabel: "sdrPane.show", hideLabel: "sdrPane.hide")
+            WindowButton(title: "CW", isShowing: $showingCW,
+                         showLabel: "common.showTheCwDecoder", hideLabel: "common.hideTheCwDecoder")
 
             MemoryScanButtons(state: state, isConnected: true, send: viewModel.send)
 

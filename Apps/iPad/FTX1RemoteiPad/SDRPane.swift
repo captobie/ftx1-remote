@@ -269,8 +269,7 @@ struct KiwiSDRPaneContent: View {
     }
 }
 
-/// The iPad's SDR pane, in the area the CW pane and the APRS lists use (or
-/// the split screen): one SDR view (`WebSDRPaneContent`, as the Mac's SDR
+/// The iPad's SDR pane, in its floating window (or the split screen): one SDR view (`WebSDRPaneContent`, as the Mac's SDR
 /// window) — a KiwiSDR in the native view, or a web page. Until 2026-12 the
 /// pane had separate MyKiwiSDR and WebSDR sides. The header has the
 /// operator's own Kiwi (MyKiwiSDR, pinned first in Favorites — the iPad
@@ -283,13 +282,17 @@ struct SDRPane: View {
     @Binding var isShowing: Bool
     /// The split screen (`SDRSplitLayout`) instead of the overlay.
     @Binding var isSplit: Bool
+    /// In its floating window, which has the title and the close button.
+    var inWindow = false
     @State private var showingMyKiwi = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
-                Text(verbatim: "SDR")
-                    .font(.headline)
+                if !inWindow {
+                    Text(verbatim: "SDR")
+                        .font(.headline)
+                }
                 Spacer(minLength: 0)
                 Button {
                     showingMyKiwi = true
@@ -304,12 +307,14 @@ struct SDRPane: View {
                     Image(systemName: isSplit ? "rectangle.inset.filled" : "rectangle.split.2x1")
                 }
                 .accessibilityLabel(isSplit ? "sdrPane.leaveSplit" : "sdrPane.split")
-                Button {
-                    isShowing = false
-                } label: {
-                    Label("common.close", systemImage: "xmark")
+                if !inWindow {
+                    Button {
+                        isShowing = false
+                    } label: {
+                        Label("common.close", systemImage: "xmark")
+                    }
+                    .labelStyle(.iconOnly)
                 }
-                .labelStyle(.iconOnly)
             }
             .buttonStyle(.bordered)
             .padding(12)
@@ -404,30 +409,6 @@ private struct SDRPaneMeter: View {
     }
 }
 
-/// The top row's SDR button: shows or hides `SDRPane`. Turning it on
-/// closes the CW pane and the APRS lists, which use the same area.
-struct SDRPaneButton: View {
-    @Binding var isShowing: Bool
-    @Binding var showingCW: Bool
-    @Binding var aprsListKind: APRSListKind?
-
-    var body: some View {
-        Button {
-            isShowing.toggle()
-            if isShowing {
-                showingCW = false
-                aprsListKind = nil
-            }
-        } label: {
-            Text(verbatim: "SDR")
-                .fontWeight(isShowing ? .bold : .regular)
-                .foregroundStyle(isShowing ? Color.white : Color.primary)
-        }
-        .tint(isShowing ? .accentColor : nil)
-        .accessibilityLabel(isShowing ? "sdrPane.hide" : "sdrPane.show")
-    }
-}
-
 /// The two routes' SDR models, made once for the app (each needs its
 /// route's view model as its rig side): the native Kiwi client and the SDR
 /// view that owns it.
@@ -450,43 +431,5 @@ final class SDRModels: ObservableObject {
         self.piDirect = LocalSDRModel(rigHost: piDirect, logSubsystem: "com.ftx1remote.ipad")
         hubWeb = WebSDRFollowModel(rigHost: hub, native: self.hub)
         piDirectWeb = WebSDRFollowModel(rigHost: piDirect, native: self.piDirect)
-    }
-}
-
-extension View {
-    /// Shows `SDRPane` over this view (the filter block + MENU grid, under
-    /// the CW pane and APRS lists) while `isShowing`, hiding — not removing
-    /// — the view underneath, as `cwPane` does; the area grows to fit the
-    /// waterfall. The connection's lifetime is `sdrSession`'s.
-    func sdrPane(isShowing: Binding<Bool>, isSplit: Binding<Bool>, model: LocalSDRModel,
-                 webModel: WebSDRFollowModel, directory: KiwiSDRDirectory) -> some View {
-        modifier(SDRPaneModifier(isShowing: isShowing, isSplit: isSplit, model: model, webModel: webModel,
-                                 directory: directory))
-    }
-}
-
-/// The waterfall wants more than the ~490 pt the filter block + MENU grid
-/// take in portrait.
-private let sdrMinHeight: CGFloat = 700
-
-private struct SDRPaneModifier: ViewModifier {
-    @Binding var isShowing: Bool
-    @Binding var isSplit: Bool
-    let model: LocalSDRModel
-    let webModel: WebSDRFollowModel
-    let directory: KiwiSDRDirectory
-
-    func body(content: Content) -> some View {
-        content
-            .frame(minHeight: isShowing ? sdrMinHeight : nil, alignment: .top)
-            .opacity(isShowing ? 0 : 1)
-            .allowsHitTesting(!isShowing)
-            .accessibilityHidden(isShowing)
-            .overlay {
-                if isShowing {
-                    SDRPane(model: model, webModel: webModel, directory: directory, isShowing: $isShowing,
-                            isSplit: $isSplit)
-                }
-            }
     }
 }

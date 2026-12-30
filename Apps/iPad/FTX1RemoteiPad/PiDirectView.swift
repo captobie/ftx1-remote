@@ -63,10 +63,10 @@ struct PiDirectView: View {
     @Environment(\.scenePhase) private var scenePhase
     /// S.LIST/M.LIST shown in place of the MENU grid (`APRSListPane`).
     @State private var aprsListKind: APRSListKind?
-    /// The CW decoder shown in place of the MENU grid (`CWPane`).
+    /// The CW decoder's floating window.
     @State private var showingCW = false
-    /// MyKiwiSDR shown in place of the MENU grid (`SDRPane`); not in Demo
-    /// Mode (there's no simulated Kiwi).
+    /// The SDR's floating window (or split screen); not in Demo Mode
+    /// (there's no simulated Kiwi).
     @State private var showingSDR = false
     @EnvironmentObject private var sdrModels: SDRModels
     /// The SDR pane's split screen (`SDRSplitLayout`), shared with the hub
@@ -113,13 +113,30 @@ struct PiDirectView: View {
         }
         .sdrSession(isShowing: $showingSDR, routeConnected: viewModel.connectionState == .connected,
                     model: sdrModels.piDirect, webModel: sdrModels.piDirectWeb, sdrModels: sdrModels)
-        .floatingWindow(title: "FILTER", isShowing: $showingFilters,
-                        isConnected: viewModel.connectionState == .connected, lift: showingMenu ? 400 : 0) {
-            FilterPanel<PiDirectViewModel>(spectrumStore: viewModel.filterSpectrum,
-                                     isActive: showingFilters && viewModel.connectionState == .connected)
+        .floatingWindows {
+            FloatingWindow(title: "SDR", isShowing: $showingSDR,
+                           isConnected: viewModel.connectionState == .connected, height: 820,
+                           keepsContent: false, isSuppressed: sdrSplit) {
+                SDRPane(model: sdrModels.piDirect, webModel: sdrModels.piDirectWeb, directory: sdrModels.directory,
+                        isShowing: $showingSDR, isSplit: $sdrSplit, inWindow: true)
+            }
+            FloatingWindow(title: "CW", isShowing: $showingCW,
+                           isConnected: viewModel.connectionState == .connected, height: 700,
+                           keepsContent: false) {
+                CWPane(singleReceive: viewModel.rigState.singleReceive == true,
+                       sendSection: CWSendSection<PiDirectViewModel>())
+            }
+            FloatingWindow(title: "FILTER", isShowing: $showingFilters,
+                           isConnected: viewModel.connectionState == .connected, lift: showingMenu ? 400 : 0) {
+                FilterPanel<PiDirectViewModel>(spectrumStore: viewModel.filterSpectrum,
+                    isActive: showingFilters && viewModel.connectionState == .connected)
+            }
+            FloatingWindow(title: "MENU", isShowing: $showingMenu,
+                           isConnected: viewModel.connectionState == .connected) { menuGrid }
         }
-        .floatingWindow(title: "MENU", isShowing: $showingMenu,
-                        isConnected: viewModel.connectionState == .connected) { menuGrid }
+        .cwDecoding(isActive: showingCW && viewModel.connectionState == .connected,
+                    rigInfo: CWRigInfo(state: viewModel.rigState, connected: viewModel.connectionState == .connected,
+                                       transmitting: viewModel.isTransmitting))
         // A press can't be released from the background; don't stay keyed.
         .onChange(of: scenePhase) { _, phase in
             if phase != .active {
@@ -186,7 +203,7 @@ struct PiDirectView: View {
         channelStrips(stacked: false)
         transmitRow(stacked: false)
         audioWaitingLine
-        paneArea
+        routeNote
     }
 
     /// SUB | MAIN, or stacked in the split screen's landscape column.
@@ -346,22 +363,7 @@ struct PiDirectView: View {
         }
     }
 
-    /// Where the CW and SDR panes open; empty until one does.
-    @ViewBuilder
-    private var paneArea: some View {
-        Color.clear
-            .frame(height: 0)
-        .cwPane(
-            isShowing: $showingCW,
-            isConnected: viewModel.connectionState == .connected,
-            rigInfo: CWRigInfo(state: viewModel.rigState, connected: viewModel.connectionState == .connected, transmitting: viewModel.isTransmitting),
-            singleReceive: viewModel.rigState.singleReceive == true
-        ) {
-            CWSendSection<PiDirectViewModel>()
-        }
-        .sdrPane(isShowing: $showingSDR, isSplit: $sdrSplit, model: sdrModels.piDirect, webModel: sdrModels.piDirectWeb,
-                 directory: sdrModels.directory)
-
+    private var routeNote: some View {
         Text(isDemo
              ? "piDirect.demoModeASimulated"
              : "piDirect.directToRigctldOn")
@@ -381,9 +383,11 @@ struct PiDirectView: View {
             WindowButton(title: "FILTER", isShowing: $showingFilters,
                          showLabel: "filterWindow.show", hideLabel: "filterWindow.hide")
             if !isDemo {
-                SDRPaneButton(isShowing: $showingSDR, showingCW: $showingCW, aprsListKind: $aprsListKind)
+                WindowButton(title: "SDR", isShowing: $showingSDR,
+                         showLabel: "sdrPane.show", hideLabel: "sdrPane.hide")
             }
-            CWPaneButton(isShowing: $showingCW, aprsListKind: $aprsListKind, showingSDR: $showingSDR)
+            WindowButton(title: "CW", isShowing: $showingCW,
+                         showLabel: "common.showTheCwDecoder", hideLabel: "common.hideTheCwDecoder")
 
             MemoryScanButtons(state: state, isConnected: true, send: viewModel.send)
 

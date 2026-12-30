@@ -3,12 +3,11 @@ import FTX1CW
 import FTX1Core
 import SwiftUI
 
-/// The iPad's CW decoder: shown in place of the filter block and the MENU
-/// grid — the same area as `APRSListPane` — while the top row's CW button
-/// is on, on both routes. The shared `CWReceiver` (`FTX1CW`, the Mac's
+/// The iPad's CW decoder, in a floating window behind the top row's CW
+/// button, on both routes. The shared `CWReceiver` (`FTX1CW`, the Mac's
 /// Tools → CW decoder) is fed the route's 8 kHz MAIN/SUB audio
-/// (`onReceiveAudio`), and decodes only while this pane is showing on a
-/// connected route.
+/// (`onReceiveAudio`), and decodes only while the window is showing on a
+/// connected route (`cwDecoding`).
 ///
 /// Sending: `CWSendSection` under the tuning row, on the shared
 /// `CWSender` (pointed at the route in use), which pauses the decoder
@@ -16,7 +15,6 @@ import SwiftUI
 /// phase 2, the hub route since phase 3.
 struct CWPane<SendSection: View>: View {
     @EnvironmentObject private var receiver: CWReceiver
-    @Binding var isShowing: Bool
     /// The rig is in single-receive display: no SUB.
     let singleReceive: Bool
     let sendSection: SendSection
@@ -79,12 +77,6 @@ struct CWPane<SendSection: View>: View {
                 Label("common.clear", systemImage: "trash")
             }
             .disabled(receiver.decodedText.isEmpty)
-
-            Button {
-                isShowing = false
-            } label: {
-                Label("common.close", systemImage: "xmark")
-            }
         }
         .lineLimit(1)
     }
@@ -138,76 +130,23 @@ private struct CWDecodedText: View {
     }
 }
 
-/// The top row's CW button: shows or hides `CWPane`. Turning it on closes
-/// the APRS lists and the SDR pane.
-struct CWPaneButton: View {
-    @Binding var isShowing: Bool
-    @Binding var aprsListKind: APRSListKind?
-    /// The SDR pane, which uses the same area too.
-    @Binding var showingSDR: Bool
-
-    var body: some View {
-        Button {
-            isShowing.toggle()
-            if isShowing {
-                aprsListKind = nil
-                showingSDR = false
-            }
-        } label: {
-            Text("CW")
-                .fontWeight(isShowing ? .bold : .regular)
-                .foregroundStyle(isShowing ? Color.white : Color.primary)
-        }
-        .tint(isShowing ? .accentColor : nil)
-        .accessibilityLabel(isShowing ? "common.hideTheCwDecoder" : "common.showTheCwDecoder")
-    }
-}
-
 extension View {
-    /// Shows `CWPane` over this view (the screen's empty lower area) while
-    /// `isShowing`, hiding — not removing — the view underneath, as
-    /// `aprsListPane` does. Also runs the decoder: on while the pane shows
-    /// on a connected route (`isConnected`), off otherwise, and keeps it
-    /// told about TX, the CW pitch and the modes (`rigInfo`).
-    /// `sendSection` goes under the tuning row (`CWSendSection` on Pi
-    /// direct); with one, the area is given at least `sendingMinHeight` so
-    /// the decoded text keeps room.
-    func cwPane<SendSection: View>(
-        isShowing: Binding<Bool>, isConnected: Bool, rigInfo: CWRigInfo, singleReceive: Bool,
-        @ViewBuilder sendSection: () -> SendSection = { EmptyView() }
-    ) -> some View {
-        modifier(CWPaneModifier(isShowing: isShowing, isConnected: isConnected, rigInfo: rigInfo,
-                                singleReceive: singleReceive, sendSection: sendSection()))
+    /// Runs the CW decoder while its window shows on a connected route
+    /// (`isActive`), and keeps it told about TX, the CW pitch and the modes
+    /// (`rigInfo`).
+    func cwDecoding(isActive: Bool, rigInfo: CWRigInfo) -> some View {
+        modifier(CWDecodingModifier(isActive: isActive, rigInfo: rigInfo))
     }
 }
 
-/// With the send section the pane needs this much: decoded text, tuning
-/// row, then keyer controls, macros, the send log and the input line. Below
-/// the PTT row it still fits an 11-inch iPad in portrait.
-private let sendingMinHeight: CGFloat = 690
-
-private struct CWPaneModifier<SendSection: View>: ViewModifier {
+private struct CWDecodingModifier: ViewModifier {
     @EnvironmentObject private var receiver: CWReceiver
-    @Binding var isShowing: Bool
-    let isConnected: Bool
+    let isActive: Bool
     let rigInfo: CWRigInfo
-    let singleReceive: Bool
-    let sendSection: SendSection
-
-    private var hasSendSection: Bool { SendSection.self != EmptyView.self }
 
     func body(content: Content) -> some View {
         content
-            .frame(minHeight: isShowing && hasSendSection ? sendingMinHeight : nil, alignment: .top)
-            .opacity(isShowing ? 0 : 1)
-            .allowsHitTesting(!isShowing)
-            .accessibilityHidden(isShowing)
-            .overlay {
-                if isShowing {
-                    CWPane(isShowing: $isShowing, singleReceive: singleReceive, sendSection: sendSection)
-                }
-            }
-            .onChange(of: isShowing && isConnected, initial: true) { _, decoding in
+            .onChange(of: isActive, initial: true) { _, decoding in
                 if decoding { receiver.start() } else { receiver.stop() }
             }
             .onChange(of: rigInfo, initial: true) { _, info in
