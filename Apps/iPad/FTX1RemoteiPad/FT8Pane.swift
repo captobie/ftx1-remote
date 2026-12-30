@@ -4,21 +4,41 @@ import FTX1Core
 import os
 import SwiftUI
 
-/// The iPad's FT8 decoder: the Mac's (`FT8Kit`) fed the route's 8 kHz
-/// MAIN/SUB audio (`onReceiveAudio`), with its PSK Reporter upload. Owned by
-/// the app, so the decoded list outlives the window; decoding runs only
-/// while the window shows.
+/// The app's two decoders, sharing one PSK Reporter upload (one switch for
+/// both, as on the Mac).
+@MainActor
+struct DigitalSessions {
+    let ft8: FT8Session
+    let ft4: FT8Session
+
+    init(ptt: AnyPublisher<Bool, Never>) {
+        let uploader = PSKReporterUploader(ptt: ptt, logSubsystem: "com.ftx1remote.ipad")
+        ft8 = FT8Session(mode: .ft8, uploader: uploader)
+        ft4 = FT8Session(mode: .ft4, uploader: uploader)
+    }
+
+    func ingest(pcm: Data, channel: ReceiveAudioChannel) {
+        ft8.ingest(pcm: pcm, channel: channel)
+        ft4.ingest(pcm: pcm, channel: channel)
+    }
+}
+
+/// The iPad's FT8 or FT4 decoder: the Mac's (`FT8Kit`) fed the route's
+/// 8 kHz MAIN/SUB audio (`onReceiveAudio`). Owned by the app, so the decoded
+/// list outlives the window; decoding runs only while the window shows.
 @MainActor
 final class FT8Session {
-    let store = FT8Store(mode: .ft8, channels: ReceiveAudioChannel.rigReceivers)
+    let store: FT8Store
     let uploader: PSKReporterUploader
-    private let coordinator = FT8DecodeCoordinator(mode: .ft8, logSubsystem: "com.ftx1remote.ipad")
+    private let coordinator: FT8DecodeCoordinator
     /// MAIN's and SUB's frequencies, read by the decoder on its own queue
     /// at the start of each slot.
     private let dials = OSAllocatedUnfairLock(initialState: (main: 0, sub: 0))
 
-    init(ptt: AnyPublisher<Bool, Never>) {
-        uploader = PSKReporterUploader(ptt: ptt, logSubsystem: "com.ftx1remote.ipad")
+    init(mode: FT8Kit.Mode, uploader: PSKReporterUploader) {
+        store = FT8Store(mode: mode, channels: ReceiveAudioChannel.rigReceivers)
+        coordinator = FT8DecodeCoordinator(mode: mode, logSubsystem: "com.ftx1remote.ipad")
+        self.uploader = uploader
         let dials = dials
         coordinator.dialFrequencyProvider = { @Sendable channel in
             dials.withLock { channel == .sub ? $0.sub : $0.main }
@@ -54,17 +74,17 @@ final class FT8Session {
     func start() {
         store.isRunning = true
         coordinator.start()
-        uploader.start(.ft8)
+        uploader.start(store.mode)
     }
 
     func stop() {
         store.isRunning = false
         coordinator.stop()
-        uploader.stop(.ft8)
+        uploader.stop(store.mode)
     }
 }
 
-/// The FT8 floating window's content, on both routes.
+/// The FT8 or FT4 floating window's content, on both routes.
 struct FT8Pane: View {
     let session: FT8Session
     let mainHz: Int

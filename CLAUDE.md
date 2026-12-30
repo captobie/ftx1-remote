@@ -1096,8 +1096,10 @@ window on both routes (not Demo Mode): `FT8Pane.swift`. The Mac's
 audio; no SDR source on the iPad. Decodes only while the window is open; the
 list is kept. PSK Reporter upload with this iPad's own call/grid (the
 window's Station sheet, shared with the CW macros) and its own toggle — a
-Mac hub uploading the same band would report the same spots too. FT4 would
-be the same pane with a second mode. Paths under "Digital modes — FT8" for
+Mac hub uploading the same band would report the same spots too. **FT4**
+(added the same day) is the same pane with its own button, window and
+store (`DigitalSessions`); one upload switch serves both. FT4 decoding live on 14.080 through the hub seen
+in the Simulator (DT +0.4 to +0.5); not on a real iPad. Paths under "Digital modes — FT8" for
 those files are out of date.
 
 ## iPad filter window layout (2026-12-30, Simulator-checked in Demo Mode, then tested on a real iPad by the user the same day, working)
