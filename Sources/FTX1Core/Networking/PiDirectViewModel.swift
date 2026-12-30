@@ -191,6 +191,12 @@ public final class PiDirectViewModel: ObservableObject {
         return TransmitGate.blockReason(transmitEnabled: transmitEnabled, state: rigState)
     }
 
+    /// Re-reads the hotspot's reflector now, after the WPSD window changed
+    /// the link (else it's picked up on the monitor's slow poll).
+    public func refreshWPSDReflector() {
+        wpsdMonitor.refreshReflector()
+    }
+
     private var endpoint = PiEndpoint(host: "")
     #if os(iOS)
     private lazy var microphone = MicrophoneTransmitter(logSubsystem: logSubsystem)

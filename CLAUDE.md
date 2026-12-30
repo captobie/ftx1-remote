@@ -1075,6 +1075,17 @@ front; never remembered. Gate: the route's `TransmitGate` (Pi direct's
 `transmitBlockReason`). Polarity normal, heartbeat 1 s and max key-down
 fixed; settings use the Mac's `cw.straightKey.*` names.
 
+## iPad window buttons and WPSD (2026-12-30; built; layout and WPSD window seen in the Simulator)
+
+The window buttons moved to their own line under PTT (`windowButtons`,
+`WindowButtonRow`): **FILTER, SDR, CW, WPSD** — MENU stays in the top row.
+User plan: port FT8, FT4, RTTY/PSK and FreeDV to the iPad one by one, each
+with a button there. **WPSD** (`WPSDPane.swift`) is the Mac's control panel
+(see "WPSD Control Panel") in a floating window on both routes, not in Demo
+Mode; `WPSDControlPanelModel` moved to `FTX1Core/WPSD/`. Its gear has the
+hotspot address (`wpsd.host`, shared with Pi direct's field), admin user and
+password (keychain). Supersedes "The iPad" under "Not yet" in that section.
+
 ## iPad filter window layout (2026-12-30, Simulator-checked in Demo Mode, then tested on a real iPad by the user the same day, working)
 
 `FilterPanel` is now three boxes (MAIN/SUB + a full-width display; the

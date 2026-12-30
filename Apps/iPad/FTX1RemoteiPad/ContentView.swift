@@ -99,6 +99,8 @@ struct HubControlView: View {
     @Environment(\.scenePhase) private var scenePhase
     /// S.LIST/M.LIST shown in place of the MENU grid (`APRSListPane`).
     @State private var aprsListKind: APRSListKind?
+    /// The WPSD window (the C4FM hotspot's control panel).
+    @State private var showingWPSD = false
     /// The CW decoder's floating window.
     @State private var showingCW = false
     /// The CW KEY window (a HaliKey), opened from the CW window.
@@ -130,6 +132,7 @@ struct HubControlView: View {
                         vfoBoxes(stacked: narrow)
                         channelStrips(stacked: narrow)
                         transmitRow(stacked: narrow)
+                        windowButtons
                     }
                 }
                 .padding(32)
@@ -143,6 +146,7 @@ struct HubControlView: View {
                         vfoBoxes(stacked: false)
                         channelStrips(stacked: false)
                         transmitRow(stacked: false)
+                        windowButtons
                     }
                     .padding(32)
                 }
@@ -168,6 +172,11 @@ struct HubControlView: View {
                            isConnected: viewModel.connectionState == .connected, height: 620,
                            keepsContent: false) {
                 CWKeyPanel()
+            }
+            FloatingWindow(title: "WPSD", isShowing: $showingWPSD,
+                           isConnected: viewModel.connectionState == .connected, height: 660,
+                           keepsContent: false) {
+                WPSDPane(onLinkChanged: {})
             }
             FloatingWindow(title: "FILTER", isShowing: $showingFilters,
                            isConnected: viewModel.connectionState == .connected, lift: showingMenu ? 400 : 0) {
@@ -274,6 +283,20 @@ struct HubControlView: View {
             )
     }
 
+    /// The buttons for the floating windows, on their own line under PTT.
+    private var windowButtons: some View {
+        WindowButtonRow {
+            WindowButton(title: "FILTER", isShowing: $showingFilters,
+                         showLabel: "filterWindow.show", hideLabel: "filterWindow.hide")
+            WindowButton(title: "SDR", isShowing: $showingSDR,
+                         showLabel: "sdrPane.show", hideLabel: "sdrPane.hide")
+            WindowButton(title: "CW", isShowing: $showingCW,
+                         showLabel: "common.showTheCwDecoder", hideLabel: "common.hideTheCwDecoder")
+            WindowButton(title: "WPSD", isShowing: $showingWPSD,
+                         showLabel: "wpsdPane.show", hideLabel: "wpsdPane.hide")
+        }
+    }
+
     @ViewBuilder
     private func transmitRow(stacked: Bool) -> some View {
         TransmitRow(stacked: stacked, state: viewModel.rigState) {
@@ -327,13 +350,6 @@ struct HubControlView: View {
         return HStack(spacing: 8) {
             WindowButton(title: "MENU", isShowing: $showingMenu,
                          showLabel: "menuWindow.show", hideLabel: "menuWindow.hide")
-            WindowButton(title: "FILTER", isShowing: $showingFilters,
-                         showLabel: "filterWindow.show", hideLabel: "filterWindow.hide")
-            WindowButton(title: "SDR", isShowing: $showingSDR,
-                         showLabel: "sdrPane.show", hideLabel: "sdrPane.hide")
-            WindowButton(title: "CW", isShowing: $showingCW,
-                         showLabel: "common.showTheCwDecoder", hideLabel: "common.hideTheCwDecoder")
-
             MemoryScanButtons(state: state, isConnected: true, send: viewModel.send)
 
             // V/M for either receiver: a MAIN/SUB menu, as on the Mac.

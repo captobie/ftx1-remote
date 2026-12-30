@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A top-row button (MENU, FILTER, SDR, CW): shows or hides its floating window.
+/// A top-row button (MENU, FILTER, SDR, CW, WPSD): shows or hides its floating window.
 struct WindowButton: View {
     /// The rig's own word, not localized.
     let title: String
@@ -21,8 +21,30 @@ struct WindowButton: View {
     }
 }
 
+/// The window buttons' line, smaller (then scrolling) where they don't fit:
+/// the split screen's narrow column.
+struct WindowButtonRow<Buttons: View>: View {
+    @ViewBuilder let buttons: Buttons
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            row
+            row.controlSize(.small)
+            ScrollView(.horizontal, showsIndicators: false) {
+                row.controlSize(.small)
+            }
+        }
+    }
+
+    private var row: some View {
+        HStack(spacing: 8) { buttons }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+    }
+}
+
 extension View {
-    /// The screen's floating windows (MENU, FILTER, SDR, CW), in one layer
+    /// The screen's floating windows (MENU, FILTER, SDR, CW, WPSD), in one layer
     /// over it. The one opened or touched last is on top.
     func floatingWindows<Windows: View>(@ViewBuilder _ windows: () -> Windows) -> some View {
         modifier(FloatingWindowLayer(windows: windows()))
