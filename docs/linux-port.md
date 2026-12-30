@@ -22,7 +22,7 @@ session can pick up the work. Update this file as phases finish.
 | 0 | Prove the Windows app's non-UI code runs on Linux x64 and arm64 | done, `7e0c474` |
 | 1 | Shared `FTX1Remote.Core` project + a UI-free `RigSession`; audio, serial, passwords and UI timers behind interfaces; move to .NET 10 | done 2026-12-29, apart from the neural CW decoder's check on the Pi |
 | 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | done and tested on `raspberrypi` 2026-12-29 |
-| 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; steps 1 to 5 built, transmitting not yet tried on the radio |
+| 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; steps 1 to 5 built, PTT tested on the radio from the Windows app, not yet from the Linux app |
 | 4 | Rig-control parity | |
 | 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | |
 | 6 | SDR | |
@@ -501,7 +501,12 @@ real Linux.
      recommend it.
 5. Transmit: gate, PTT, microphone, unkeying on close, crash and lost link. Dummy
    load first.
-   **Built 2026-12-29, never yet keyed a real radio.** 938 shared tests on WSL,
+   **Built 2026-12-29. Windows app (Remote mode, `raspberrypi`) tested on the radio by the
+   user the same day:** voice, release, Enable Transmit off while keyed, closing the
+   window while keyed, and killing the program while keyed (the Pi unkeys) all work.
+   Keyed about 0.1 s after the microphone started. Alt+F4 does nothing while PTT is held
+   with the mouse (cause not found, nothing in our code handles it). **Not yet: the Linux
+   app on the radio, Windows' Local mode.** 938 shared tests on WSL,
    Windows and the Pi, 34 window tests on WSL and the Pi, the Windows app's recordings
    match (one earlier check, run beside a build, was one poll off).
    - `VoicePtt` (Core, both apps). On a press: gate, microphone on, wait for its first

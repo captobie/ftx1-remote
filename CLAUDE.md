@@ -5026,7 +5026,7 @@ beside Mute on TX and covers every waterfall, the main scope included. The
 - `Apps/FTX1Remote.Desktop/` — `ftx1-remote`, the Linux desktop app (Avalonia 12,
   .NET 10), on Core's `RigSession`/`RigConnection`; started 2026-12-29:
   VFO boxes, meters, controls, audio (ALSA), and PTT with the computer's microphone
-  (Core's `VoicePtt`, the Windows PTT's too; not yet tried on the radio). What a box
+  (Core's `VoicePtt`, the Windows PTT's too, tested on the radio there; the Linux app's not yet). What a box
   shows is Core's `VfoBox`, shared with the Windows window. Tests: `Apps/FTX1Remote.Desktop.Tests/`.
 - `Apps/Windows/` — Windows app (C# + WinUI 3, Remote direct to the
   Pi, or Local via a spawned `rigctld.exe`). `FTX1RemoteWindows/` has a

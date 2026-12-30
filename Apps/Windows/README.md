@@ -392,7 +392,7 @@ License's privileges (below). The off direction is never gated.
 - Switching it off sends PTT off and MOX off ("MX0") straight away,
   unconditionally, rather than only if the last poll saw them on.
 - PTT sends this PC's microphone since 2026-12-29 (Core's `VoicePtt`; Settings → Audio →
-  PTT microphone, or the radio's own = keys only; not yet tried on the radio). See
+  PTT microphone, or the radio's own = keys only; tested on the radio by the user the same day in Remote mode, not in Local). See
   `docs/linux-port.md`, phase 3's step 5.
 - PTT is momentary (hold to transmit, release to unkey), like the Mac and
   iPad — it was a click-on/click-off toggle before. A `Border`, not a
