@@ -20,11 +20,11 @@ session can pick up the work. Update this file as phases finish.
 | Phase | What | Status |
 |---|---|---|
 | 0 | Prove the Windows app's non-UI code runs on Linux x64 and arm64 | done, `7e0c474` |
-| 1 | Shared `FTX1Remote.Core` project + a UI-free `RigSession`; audio, serial, passwords and UI timers behind interfaces; move to .NET 10 | done 2026-12-29, apart from the neural CW decoder's check on the Pi |
+| 1 | Shared `FTX1Remote.Core` project + a UI-free `RigSession`; audio, serial, passwords and UI timers behind interfaces; move to .NET 10 | done 2026-12-29 |
 | 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | done and tested on `raspberrypi` 2026-12-29 |
 | 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; all six steps built 2026-12-30; the Linux app's PTT and CW key not yet tried on the radio |
 | 4 | Rig-control parity | design approved 2026-12-30; all seven steps built the same day, not yet tried on the radio |
-| 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | |
+| 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | design proposed 2026-12-30 |
 | 5b | Hub mode for the Linux and Windows apps | design approved 2026-12-30 |
 | 6 | SDR | |
 | 7 | Release: `.deb` for x64 and arm64, bundled rigctld 4.7 or later, updates, docs | |
@@ -65,8 +65,7 @@ test project drops its `<Compile Include>` link for each one.
   with `GetExecutingAssembly()`, which would be Core's version if they moved.
   Files such as `memory-channels.json` go to a folder named
   `FTX1RemoteWindows` under local application data; the hub needs its own.
-- Still to do: check the neural CW decoder (ONNX Runtime) on the Pi, including
-  its CPU use.
+- The neural CW decoder (ONNX Runtime) works on the Pi: about 20% of a core (2026-12-30).
 
 ## `RigSession` design (approved by the user 2026-12-28)
 
@@ -853,6 +852,82 @@ touches the real radio.
   address. Before a *release*, attach the Hamlib source as for the other apps.
 - **Tests**: `LocalModeTests`, with the real rigctld and guard; the radio is a
   pseudo-terminal (`StandInRadio`).
+
+## Phase 5 design: the audio modes (proposed 2026-12-30, awaiting the user)
+
+CW, RTTY/PSK, FT8/FT4, FreeDV and APRS in the Linux app, with logging: what the Windows
+app's windows do, on the radio's MAIN and SUB sound, in Remote and Local mode.
+
+**Measured first (2026-12-30)**: the neural CW decoder (ONNX Runtime 1.30) runs on Linux.
+31 s of synthesized 20 WPM CW with light noise came out without a mistake on both machines,
+from both decoders. Load, as part of one core:
+
+| | this PC (WSL) | `raspberrypi` (Pi 4) |
+|---|---|---|
+| Neural | 3.4% | 20%, loads in 0.4 s |
+| Classic | 1.1% | 2.7% |
+
+So neural is the default on the Pi too. This also closes phase 1's last open check. FT8's
+and FreeDV's load on the Pi hasn't been measured; step 3 and step 5 begin with that.
+
+**What there is.** The demodulators, modulators and senders for RTTY/PSK, FT8/FT4, FreeDV
+and APRS are in Core and tested on Linux and the Pi. Still in the Windows app: the CW
+decoders and sender, the RTTY/PSK receiver, the PSK Reporter uploader, the logbooks and the
+players for decoded speech and the CW monitor tone. They hang on Windows' UI timers and
+sound devices; they move to Core behind the interfaces phase 1 made, unchanged otherwise.
+The windows are written anew, as in phase 4.
+
+**The windows**
+- One window per mode, as in the other apps, opened from a **Modes** menu beside CW Key:
+  five more buttons wouldn't fit a small screen.
+- Sources are MAIN and SUB. The SDR comes with phase 6.
+- Settings gains **Station** (callsign, grid), **Logbook** and **APRS**.
+- A decoder costs nothing while its window is closed. APRS is the exception: it decodes in
+  the background once it is switched on, as elsewhere.
+- Decoding a WAV file (CW, RTTY/PSK, FreeDV) is in, from the Recordings window's folder.
+
+**Transmit**: RTTY/PSK, FreeDV and APRS send their sound where PTT's voice goes: the Pi's port
+8533, or the radio's own card in Local mode. So the same watchdog, or the guard process,
+unkeys if the app dies. All pass the same Enable Transmit, band and License gate, and only
+one of them, PTT or TUNE can transmit at a time. CW is sent by the radio's own keyer: if the
+app dies, the radio finishes the line it has (50 characters at most), as with Windows. In
+Local mode the guard will stop that too.
+
+**Logbook.** HRD and Log4OM are Windows programs, so on Linux:
+- **Wavelog**, as in the other apps: Log QSO, Retry, the frequency and mode for Wavelog's
+  pages, and tuning from its spots. The token goes in a file only the user can read, like the
+  hotspot password.
+- **An ADIF file of the app's own** (`log.adi`), always written, so a QSO isn't lost when
+  Wavelog can't be reached. "Worked before" is read from it; an existing log can be imported
+  once from an ADIF export.
+
+**The APRS map** is drawn by the app itself from OpenStreetMap's tiles. The Windows app shows
+a web page for it, which on Linux needs a browser component that isn't on every system.
+Whether the SDR's web pages need one is phase 6's question.
+
+**Not in it**: FT8/FT4 transmit and the PSK signal browser (Windows has neither), a voice
+keyer, and MAIN/SUB decoding at the same time in one window.
+
+**Steps**, each with all tests, pictures in five languages, and a package:
+1. CW receive, the Modes menu, Settings → Station, decoding files.
+2. CW sending with macros and the monitor tone; the log, Wavelog, worked before. Dummy load.
+3. FT8/FT4 and PSK Reporter. Nothing transmits.
+4. RTTY/PSK, receive and send, with logging. Dummy load.
+5. FreeDV, receive, send and FreeDV Reporter. Dummy load.
+6. APRS: lists, map, beacon and messages.
+
+**Tests**: the decoders' known recordings through the whole app (stand-in stream, resampler,
+window), the senders decoded again by the receivers from what arrives at port 8533, the
+keyer on the stand-in radio, and Wavelog and PSK Reporter against stand-ins. Code that moves
+to Core also has to pass on Windows with the recordings unchanged. Automated tests send
+nothing to the real sites and never key the real radio.
+
+**To decide**
+1. The order above? *Recommended: yes. CW comes first because it sets up what the others
+   share, and FT8 is the easiest to check on the air without transmitting.*
+2. The logbook: Wavelog and the app's own ADIF file? *Recommended: yes. Sending QSOs to
+   Log4OM or HRD on another PC could be added if wanted.*
+3. The map drawn by the app? *Recommended: yes.*
 
 ## Hub mode design (approved by the user 2026-12-30; built after phase 5)
 
