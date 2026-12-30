@@ -24,8 +24,8 @@ session can pick up the work. Update this file as phases finish.
 | 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | done and tested on `raspberrypi` 2026-12-29 |
 | 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; all six steps built 2026-12-30; the Linux app's PTT and CW key not yet tried on the radio |
 | 4 | Rig-control parity | design approved 2026-12-30; all seven steps built the same day, not yet tried on the radio |
-| 4b | Hub mode for the Linux and Windows apps | design proposed 2026-12-30 |
 | 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | |
+| 5b | Hub mode for the Linux and Windows apps | design approved 2026-12-30 |
 | 6 | SDR | |
 | 7 | Release: `.deb` for x64 and arm64, bundled rigctld 4.7 or later, updates, docs | |
 
@@ -854,7 +854,7 @@ touches the real radio.
 - **Tests**: `LocalModeTests`, with the real rigctld and guard; the radio is a
   pseudo-terminal (`StandInRadio`).
 
-## Hub mode design (proposed 2026-12-30, awaiting the user)
+## Hub mode design (approved by the user 2026-12-30; built after phase 5)
 
 A third choice in Settings → Connection, after Remote and Local: **Hub**. The Linux and
 Windows apps connect to `ftx1-hub`, the Windows app or a Mac on port 8765, as the iPad does.
@@ -921,12 +921,8 @@ the Windows app being a hub for others while it is a client itself.
 stand-in radio, and the wire fixtures the Swift apps made. A Mac as hub can only be tried by
 the user.
 
-**To decide**
-1. Order: Hub mode now, or phase 5 (CW, RTTY/PSK, FT8/FT4, FreeDV and APRS in the Linux app)
-   first? *Recommended: phase 5 first.* The radio stays on `raspberrypi`, where Remote does
-   everything Hub would and more.
-2. The two protocol additions? *Recommended: yes.*
-3. If Hub mode comes now: Windows as its last step, as above? *Recommended: yes.*
+**Decided by the user 2026-12-30:** phase 5 first; both protocol additions; Windows as the
+last step.
 
 ## Mac app as a hub client (started 2026-12-29)
 
