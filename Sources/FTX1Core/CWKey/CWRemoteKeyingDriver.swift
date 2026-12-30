@@ -51,12 +51,12 @@ public final class CWRemoteKeyingDriver: CWKeyingDriving, @unchecked Sendable {
 
     private let queue = DispatchQueue(label: "com.ftx1remote.cw-remote-keying", qos: .userInteractive)
     private let source: CWKeySource
-    private let route: Route
     private let clientID: String
     private let onSnapshot: @Sendable (CWKeyingDriver.Snapshot) -> Void
     private let logger: Logger
 
     // Queue-confined.
+    private var route: Route
     private var settings: Settings
     private var link: CWKeyLinkState = .closed
     private var armed = false
@@ -120,6 +120,19 @@ public final class CWRemoteKeyingDriver: CWKeyingDriving, @unchecked Sendable {
     public func setBlockReason(_ reason: String?) {
         queue.async { [self] in
             blockReason = reason
+            reconcile()
+        }
+    }
+
+    /// Points the driver somewhere else (the iPad's two routes): ends the
+    /// session, if any, and disarms.
+    public func setRoute(_ route: Route) {
+        queue.async { [self] in
+            guard route != self.route else { return }
+            closeSession(reason: "route changed")
+            armed = false
+            connectionError = nil
+            self.route = route
             reconcile()
         }
     }

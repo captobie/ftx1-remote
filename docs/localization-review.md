@@ -233,3 +233,13 @@ the rig's own menus.
 Judgment calls: "snapshot" is Momentaufnahme/instantánea; "Apply" is used
 for writing a profile to the radio. The counted strings are worded as
 "Settings written: N" rather than with plural forms.
+
+## iPad CW key (2026-12-30)
+
+| Key | German | Spanish | Italian | French |
+|---|---|---|---|---|
+| Key (button) | Taste | Manipulador | Tasto | Manip |
+| Sidetone | Mithörton | Tono local | Nota di ascolto | Tonalité locale |
+
+Also new: the button's VoiceOver label and the window's footer
+(`cwKey.open`, `cwKey.footer`). Rig menu names stay English.

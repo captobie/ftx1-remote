@@ -17,6 +17,8 @@ struct CWPane<SendSection: View>: View {
     @EnvironmentObject private var receiver: CWReceiver
     /// The rig is in single-receive display: no SUB.
     let singleReceive: Bool
+    /// Opens the CW KEY window; nil where there's none (Demo Mode).
+    var showingKey: Binding<Bool>?
     let sendSection: SendSection
 
     var body: some View {
@@ -64,6 +66,15 @@ struct CWPane<SendSection: View>: View {
 
     private var actionButtons: some View {
         HStack(spacing: 12) {
+            if let showingKey {
+                Button {
+                    showingKey.wrappedValue.toggle()
+                } label: {
+                    Label("cwKey.button", systemImage: "pianokeys")
+                }
+                .accessibilityLabel("cwKey.open")
+            }
+
             Button {
                 UIPasteboard.general.string = receiver.decodedText
             } label: {

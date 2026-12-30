@@ -1061,6 +1061,20 @@ the top row). Nothing opens in the area below the meter strips any more.
 Where sections below describe PTT in the top row or the filter block and
 grid on the screen, this replaces that.
 
+## iPad CW key — HaliKey MIDI (2026-12-30; built, window seen in the Simulator with no device; not yet tried with a HaliKey or keyed)
+
+A **Key** button in the CW window's header opens a **CW KEY** floating
+window (both routes, not Demo Mode): `CWKeyController`/`CWKeyPanel`
+(`Apps/iPad/`) over the Mac's `CWMIDIKeySource` and `CWSidetone` (both now
+build for iOS; the sidetone plays through `SharedAudioSession`) and
+`CWRemoteKeyingDriver` — Pi direct to `ftx1-cwkey.py` (8534), Desktop hub
+through the hub's `/cw-key` (`setRoute`; the Mac app's hub has none, so it
+reports the hub as too old). No Arduino (no serial ports on iPadOS).
+Armed only while the window is open on a connected route with the app in
+front; never remembered. Gate: the route's `TransmitGate` (Pi direct's
+`transmitBlockReason`). Polarity normal, heartbeat 1 s and max key-down
+fixed; settings use the Mac's `cw.straightKey.*` names.
+
 ## iPad filter window layout (2026-12-30, Simulator-checked in Demo Mode, then tested on a real iPad by the user the same day, working)
 
 `FilterPanel` is now three boxes (MAIN/SUB + a full-width display; the

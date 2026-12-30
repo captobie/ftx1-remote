@@ -14,6 +14,8 @@ struct FTX1RemoteiPadApp: App {
     @StateObject private var cwSender: CWSender
     /// The send section's Monitor sidetone, fed by `cwSender`.
     @StateObject private var cwMonitor = CWMonitor(logSubsystem: "com.ftx1remote.ipad")
+    /// The CW KEY window's HaliKey, on whichever route is in use.
+    @StateObject private var cwKey = CWKeyController()
     /// Demo Mode on the Pi-direct tab (`DemoSession`).
     @StateObject private var demoSession = DemoSession()
     /// Each route's MyKiwiSDR (`SDRPane`).
@@ -44,6 +46,7 @@ struct FTX1RemoteiPadApp: App {
                 .environmentObject(cwReceiver)
                 .environmentObject(cwSender)
                 .environmentObject(cwMonitor)
+                .environmentObject(cwKey)
                 .environmentObject(demoSession)
                 .environmentObject(sdrModels)
                 // Both routes' 8 kHz receive audio to the CW decoder, which

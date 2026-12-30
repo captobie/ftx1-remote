@@ -65,6 +65,9 @@ struct PiDirectView: View {
     @State private var aprsListKind: APRSListKind?
     /// The CW decoder's floating window.
     @State private var showingCW = false
+    /// The CW KEY window (a HaliKey), opened from the CW window.
+    @State private var showingCWKey = false
+    @EnvironmentObject private var cwKey: CWKeyController
     /// The SDR's floating window (or split screen); not in Demo Mode
     /// (there's no simulated Kiwi).
     @State private var showingSDR = false
@@ -124,7 +127,13 @@ struct PiDirectView: View {
                            isConnected: viewModel.connectionState == .connected, height: 700,
                            keepsContent: false) {
                 CWPane(singleReceive: viewModel.rigState.singleReceive == true,
+                       showingKey: isDemo ? nil : $showingCWKey,
                        sendSection: CWSendSection<PiDirectViewModel>())
+            }
+            FloatingWindow(title: "CW KEY", isShowing: $showingCWKey,
+                           isConnected: viewModel.connectionState == .connected, height: 620,
+                           keepsContent: false) {
+                CWKeyPanel()
             }
             FloatingWindow(title: "FILTER", isShowing: $showingFilters,
                            isConnected: viewModel.connectionState == .connected, lift: showingMenu ? 400 : 0) {
@@ -134,6 +143,10 @@ struct PiDirectView: View {
             FloatingWindow(title: "MENU", isShowing: $showingMenu,
                            isConnected: viewModel.connectionState == .connected) { menuGrid }
         }
+        .modifier(CWKeyRoute(key: cwKey, isDemo: isDemo, isOpen: showingCWKey && !isDemo && viewModel.connectionState == .connected,
+                             context: CWKeyContext(route: .pi(host: host), state: viewModel.rigState,
+                               connected: viewModel.connectionState == .connected,
+                               blockReason: viewModel.transmitBlockReason)))
         .cwDecoding(isActive: showingCW && viewModel.connectionState == .connected,
                     rigInfo: CWRigInfo(state: viewModel.rigState, connected: viewModel.connectionState == .connected,
                                        transmitting: viewModel.isTransmitting))
