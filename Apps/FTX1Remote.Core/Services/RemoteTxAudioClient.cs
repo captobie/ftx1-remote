@@ -20,7 +20,7 @@ namespace FTX1RemoteWindows.Services;
 ///
 /// <see cref="Send"/>/<see cref="Finish"/> may be called from any thread
 /// and never block on the network: writes go out from one background task.
-public sealed class RemoteTxAudioClient : ITxAudioSink
+public sealed class RemoteTxAudioClient : ITxAudioLink
 {
     public const int DefaultPort = 8533;
     /// Half a second of 8 kHz Int16 audio — more than a Tailscale connect.
@@ -37,6 +37,8 @@ public sealed class RemoteTxAudioClient : ITxAudioSink
     private bool _finished;
     private long _bytesSent;
     private Task _run = Task.CompletedTask;
+    private readonly TaskCompletionSource<string?> _connected = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private volatile string? _failure;
 
     public RemoteTxAudioClient(string host, int port = DefaultPort)
     {
@@ -47,6 +49,9 @@ public sealed class RemoteTxAudioClient : ITxAudioSink
     /// Tests only: awaited before connecting, so frames sent meanwhile take
     /// the pending path.
     internal Func<Task>? BeforeConnectForTests { get; set; }
+
+    public Task<string?> Connected => _connected.Task;
+    public string? Failure => _failure;
 
     /// Done once the connection is closed (or failed, or was dropped).
     public Task Completion => _run;
@@ -128,6 +133,7 @@ public sealed class RemoteTxAudioClient : ITxAudioSink
                 pending = _pending!.ToArray();
                 _pending = null;
             }
+            _connected.TrySetResult(null);
             AppLog.Write($"tx-audio: connected to {_host}:{_port}");
             var stream = tcp.GetStream();
             if (pending.Length > 0)
@@ -155,7 +161,12 @@ public sealed class RemoteTxAudioClient : ITxAudioSink
                 _finished = true;
             }
             _writes.Writer.TryComplete();
+            _failure = ex is OperationCanceledException ? Loc.F("remoteAudioStreamClient.timedOutConnectingTo", _host, _port) : ex.Message;
             AppLog.Write($"tx-audio: connection to {_host}:{_port} failed: {ex.Message}");
+        }
+        finally
+        {
+            _connected.TrySetResult(_failure ?? "");
         }
     }
 }

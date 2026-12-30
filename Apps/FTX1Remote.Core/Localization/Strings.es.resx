@@ -2640,6 +2640,12 @@
   <data name="settings.privileges" xml:space="preserve">
     <value>Privilegios</value>
   </data>
+  <data name="settings.pttMicrophone" xml:space="preserve">
+    <value>Micrófono de PTT</value>
+  </data>
+  <data name="settings.pttMicrophoneHelp" xml:space="preserve">
+    <value>Lo que transmite el botón PTT. Para el micrófono de este PC, MOD SOURCE del modo debe estar en USB y, en modo local, hay que elegir arriba la salida de audio de transmisión. Con el micrófono del equipo, PTT solo activa la transmisión.</value>
+  </data>
   <data name="settings.qSOsGoToX" xml:space="preserve">
     <value>Los QSO van a {0}:{1} (otro ordenador; no comprobado)</value>
   </data>
@@ -2771,6 +2777,9 @@
   </data>
   <data name="settings.thePortInWavelogs" xml:space="preserve">
     <value>El puerto de la URL CAT de Wavelog para esta radio (Wavelog → Radio → la URL CAT de la radio; vacía allí significa 54321)</value>
+  </data>
+  <data name="settings.theRadiosOwnMicrophone" xml:space="preserve">
+    <value>Micrófono del equipo</value>
   </data>
   <data name="settings.theRadiosUSBAudio" xml:space="preserve">
     <value>La entrada de audio USB del equipo</value>
@@ -3168,6 +3177,24 @@
   </data>
   <data name="vfoEntryFlyout.stepUp" xml:space="preserve">
     <value>Paso arriba</value>
+  </data>
+  <data name="voicePtt.audioLinkFailed" xml:space="preserve">
+    <value>No se puede enviar el micrófono al ordenador del equipo: {0}</value>
+  </data>
+  <data name="voicePtt.micIsRigInput" xml:space="preserve">
+    <value>El micrófono es la propia entrada de audio del equipo: elegir otro</value>
+  </data>
+  <data name="voicePtt.micNotConnected" xml:space="preserve">
+    <value>El micrófono no está conectado: elegir otro</value>
+  </data>
+  <data name="voicePtt.microphone" xml:space="preserve">
+    <value>Micrófono</value>
+  </data>
+  <data name="voicePtt.modSourceWarning" xml:space="preserve">
+    <value>MOD SOURCE es {1}: el equipo transmite eso, no el micrófono de este ordenador. Ponerlo en USB (RADIO SETTING → MODE {0} → MOD SOURCE).</value>
+  </data>
+  <data name="voicePtt.noSound" xml:space="preserve">
+    <value>El micrófono no entrega audio</value>
   </data>
   <data name="wavelog.couldntReachWavelogX" xml:space="preserve">
     <value>No se pudo contactar con Wavelog: {0}</value>

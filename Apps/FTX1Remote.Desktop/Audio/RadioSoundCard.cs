@@ -4,6 +4,10 @@ namespace FTX1Remote.Desktop.Audio;
 /// radio's CP2105 (10c4:ea70) on the same USB hub, the one inside the radio.
 internal static class RadioSoundCard
 {
+    /// Whether an ALSA device name leads to one of these cards.
+    public static bool Is(string device, IReadOnlyList<string> cards) =>
+        cards.Any(card => device.Contains($"CARD={card},", StringComparison.Ordinal) || device.EndsWith($"CARD={card}", StringComparison.Ordinal));
+
     /// The card ids (as in "plughw:CARD=id"); usually none.
     public static IReadOnlyList<string> Find(string sys = "/sys")
     {

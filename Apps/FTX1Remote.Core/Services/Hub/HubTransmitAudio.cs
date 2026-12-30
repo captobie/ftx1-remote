@@ -13,6 +13,15 @@ public interface ITxAudioSink
     void Finish();
 }
 
+/// A sink that takes a moment to open, or can fail later.
+public interface ITxAudioLink : ITxAudioSink
+{
+    /// Null once it is open, otherwise why it isn't. Always completes.
+    Task<string?> Connected { get; }
+    /// Why it broke, after having been open.
+    string? Failure { get; }
+}
+
 /// What a TX audio frame from a hub client did, for the log and the tests.
 public enum TxFrameResult
 {

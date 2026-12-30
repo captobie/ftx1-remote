@@ -9,6 +9,7 @@ internal static partial class Alsa
     private const string Library = "libasound.so.2";
 
     public const int Playback = 0;
+    public const int Capture = 1;
     public const int NonBlocking = 1;
     public const int FormatS16LittleEndian = 2;
     public const int AccessInterleaved = 3;
@@ -29,6 +30,12 @@ internal static partial class Alsa
     /// Frames are the C long, as wide as a pointer on Linux.
     [LibraryImport(Library, EntryPoint = "snd_pcm_writei")]
     public static partial nint Write(nint pcm, in short samples, nuint frames);
+
+    [LibraryImport(Library, EntryPoint = "snd_pcm_readi")]
+    public static partial nint Read(nint pcm, ref short samples, nuint frames);
+
+    [LibraryImport(Library, EntryPoint = "snd_pcm_start")]
+    public static partial int Start(nint pcm);
 
     [LibraryImport(Library, EntryPoint = "snd_pcm_recover")]
     public static partial int Recover(nint pcm, int error, int silent);
@@ -53,10 +60,10 @@ internal static partial class Alsa
     [LibraryImport("libc", EntryPoint = "free")]
     private static partial void Free(nint memory);
 
-    /// ALSA's PCM devices: name, description, and whether they can play.
-    public static List<(string Name, string Description, bool Plays)> Devices()
+    /// ALSA's PCM devices: name, description, and whether they can play or record.
+    public static List<(string Name, string Description, bool Plays, bool Records)> Devices()
     {
-        var devices = new List<(string, string, bool)>();
+        var devices = new List<(string, string, bool, bool)>();
         if (Hints(-1, "pcm", out var hints) < 0)
         {
             return devices;
@@ -65,7 +72,8 @@ internal static partial class Alsa
         {
             if (Take(hint, "NAME") is { } name)
             {
-                devices.Add((name, Take(hint, "DESC") ?? name, Take(hint, "IOID") is null or "Output"));
+                var direction = Take(hint, "IOID");
+                devices.Add((name, Take(hint, "DESC") ?? name, direction is null or "Output", direction is null or "Input"));
             }
         }
         FreeHints(hints);

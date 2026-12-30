@@ -35,7 +35,7 @@ public sealed class AlsaOutput : IAudioOutput
             // "plughw" is the hardware with ALSA's conversions; the other names
             // lead to the same outputs.
             return [.. Alsa.Devices()
-                .Where(d => d.Plays && d.Name.StartsWith("plughw:", StringComparison.Ordinal) && !IsRadio(d.Name, radio))
+                .Where(d => d.Plays && d.Name.StartsWith("plughw:", StringComparison.Ordinal) && !RadioSoundCard.Is(d.Name, radio))
                 .Select(d => new AudioDevice(d.Name, d.Description.Split('\n')[0]))];
         }
         catch (DllNotFoundException)
@@ -46,15 +46,12 @@ public sealed class AlsaOutput : IAudioOutput
 
     public bool RadioIsHere() => RadioSoundCard.Find().Count > 0;
 
-    private static bool IsRadio(string device, IReadOnlyList<string> cards) =>
-        cards.Any(card => device.Contains($"CARD={card},", StringComparison.Ordinal) || device.EndsWith($"CARD={card}", StringComparison.Ordinal));
-
     public string? Start(string deviceId, ISampleProvider audio)
     {
         Stop();
         try
         {
-            if (IsRadio(deviceId, RadioSoundCard.Find()))
+            if (RadioSoundCard.Is(deviceId, RadioSoundCard.Find()))
             {
                 return Loc.S("desktopAudio.thatIsTheRadio");
             }

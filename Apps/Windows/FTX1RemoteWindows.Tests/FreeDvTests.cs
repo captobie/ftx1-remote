@@ -413,7 +413,7 @@ public class FreeDvTests(ITestOutputHelper output)
         }
     }
 
-    private sealed class FakeMicrophone : IFreeDvMicrophone
+    private sealed class FakeMicrophone : IMicrophone
     {
         public bool Running;
         public string? Failure;

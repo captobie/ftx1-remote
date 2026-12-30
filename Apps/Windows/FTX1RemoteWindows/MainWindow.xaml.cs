@@ -355,6 +355,7 @@ public sealed partial class MainWindow : Window
         _mainPlayer = new ChannelPlayer((float)mainAudio.Volume, (float)mainAudio.SquelchThreshold, mainAudio.Muted, AppSettings.SquelchHangSeconds);
         _subPlayer = new ChannelPlayer((float)subAudio.Volume, (float)subAudio.SquelchThreshold, subAudio.Muted, AppSettings.SquelchHangSeconds);
         _playback = new AudioPlayback(_mainPlayer, _subPlayer, DispatcherQueue);
+        InitVoicePtt();
         _playback.StoppedUnexpectedly += () =>
         {
             if (_audioSource is null)
@@ -1258,7 +1259,7 @@ public sealed partial class MainWindow : Window
         PttButton.CapturePointer(e.Pointer);
         _pttPointerDown = true;
         e.Handled = true;
-        await _session.PressPttAsync();
+        await _voicePtt.PressAsync();
     }
 
     /// Release, cancel and capture loss all end the press. The T 0 queues
@@ -1274,7 +1275,7 @@ public sealed partial class MainWindow : Window
         PttButton.ReleasePointerCaptures();
         // The release unkeys the rig whoever keyed it, an iPad included.
         _hub.EndTransmit("PTT released on this PC");
-        await _session.ReleasePttAsync();
+        await _voicePtt.ReleaseAsync();
     }
 
     /// Whatever keys the rig through the session besides its own PTT and TUNE,

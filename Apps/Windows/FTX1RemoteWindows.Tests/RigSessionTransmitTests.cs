@@ -366,4 +366,18 @@ public class RigSessionTransmitTests
             await Task.Delay(20);
         }
     }
+
+    /// The program closes while a poll waits for a slow answer: the unkey doesn't
+    /// wait behind it.
+    [Fact]
+    public Task ClosingUnkeysPastACommandThatIsStuck() => RunAsync(async b =>
+    {
+        await b.Session.PressPttAsync();
+        b.Server.SlowCommand = "f Sub";
+        var stuck = b.Session.Client!.GetSubFrequencyAsync();
+        b.Session.UnkeyBeforeDetach();
+        Assert.Contains("T currVFO 0", b.Sets);
+        Assert.False(stuck.IsCompleted);
+        await stuck;
+    });
 }

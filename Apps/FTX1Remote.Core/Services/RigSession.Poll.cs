@@ -94,6 +94,7 @@ public sealed partial class RigSession
             {
                 var hz = await client.GetMainFrequencyAsync();
                 ShowRigSilent(client, false);
+                SendOwedUnkey();
                 return hz;
             }
             catch (Exception ex)

@@ -25,7 +25,8 @@ public partial class MainWindow : Window
 
     /// The tests pass their fake rigctld's port, and their own audio.
     public MainWindow(DesktopSettings settings, int port = RigConnection.DefaultPort, TimeSpan? retry = null,
-        IAudioOutput? output = null, int audioPort = RemoteAudioStreamClient.DefaultPort)
+        IAudioOutput? output = null, int audioPort = RemoteAudioStreamClient.DefaultPort,
+        IMicrophone? microphone = null, int txAudioPort = RemoteTxAudioClient.DefaultPort)
     {
         _settings = settings;
         _port = port;
@@ -35,6 +36,7 @@ public partial class MainWindow : Window
         _session = new RigSession(new RigSessionOptions(), settings.AudioChannelsSwapped);
         InitRig();
         InitAudio(output ?? new AlsaOutput(), audioPort);
+        InitTransmit(microphone ?? new AlsaMicrophone(() => _settings.MicrophoneDevice), txAudioPort);
         _connection = new RigConnection(_session, retry);
         _connection.Changed += ShowConnection;
         _connection.Changed += FollowConnection;

@@ -16,7 +16,7 @@
     </StackPanel>
 
     <!-- SUB left and MAIN right, as on the radio and in the other apps. -->
-    <Grid Grid.Row="1" x:Name="RigPanel" ColumnDefinitions="*,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+    <Grid Grid.Row="1" x:Name="RigPanel" ColumnDefinitions="*,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
           ColumnSpacing="12" RowSpacing="12">
       <Panel x:Name="SubBoxHost" />
       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -67,7 +67,23 @@
         <TextBlock x:Name="PowerText" Width="48" VerticalAlignment="Center" />
       </StackPanel>
 
-      <Grid Grid.Row="4" Grid.ColumnSpan="3" ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="10">
+      <StackPanel Grid.Row="4" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
+        <!-- Safety cutoff, applies at once. -->
+        <ToggleButton x:Name="TransmitButton" Content="{l:Str Key=mainWindow.enableTransmit}"
+                      ToolTip.Tip="{l:Str Key=mainWindow.whenOffPTTAnd}" />
+        <!-- Not a Button: its background shows the state, and a press must not be a click. -->
+        <Border x:Name="PttButton" MinWidth="150" Padding="16,8" CornerRadius="6" Background="#40808080"
+                AutomationProperties.Name="{l:Str Key=mainWindow.pushToTalk}">
+          <TextBlock x:Name="PttText" Text="PTT" FontWeight="SemiBold" HorizontalAlignment="Center" />
+        </Border>
+        <TextBlock Text="{l:Str Key=voicePtt.microphone}" VerticalAlignment="Center" Margin="10,0,0,0" />
+        <ComboBox x:Name="MicrophoneBox" Width="220" VerticalAlignment="Center" DisplayMemberBinding="{Binding Name, DataType=a:AudioDevice}"
+                  AutomationProperties.Name="{l:Str Key=voicePtt.microphone}" />
+        <TextBlock Text="{l:Str Key=settings.license}" VerticalAlignment="Center" Margin="10,0,0,0" />
+        <ComboBox x:Name="LicenseBox" Width="200" VerticalAlignment="Center" AutomationProperties.Name="{l:Str Key=settings.license}" />
+      </StackPanel>
+
+      <Grid Grid.Row="5" Grid.ColumnSpan="3" ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="10">
         <TextBlock Text="{l:Str Key=settings.outputDevice}" VerticalAlignment="Center" />
         <ComboBox Grid.Column="1" x:Name="OutputBox" Width="280" DisplayMemberBinding="{Binding Name, DataType=a:AudioDevice}"
                   AutomationProperties.Name="{l:Str Key=settings.outputDevice}" />

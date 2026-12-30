@@ -136,6 +136,7 @@ public partial class MainWindow
         _subBox.Refresh();
         ShowBand();
         ShowControls();
+        ShowTransmit();
     }
 
     private void ShowControls()

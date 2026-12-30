@@ -9,6 +9,11 @@ session can pick up the work. Update this file as phases finish.
 2. Build both a **headless hub** and a **desktop app**, the headless hub first.
 3. Target a **64-bit Pi 4 or higher**. Test on `raspberrypi` (Pi 4B, 4 GB,
    Debian 13 arm64), not on `ftx1pi` (a 32-bit Pi 2B, unsuitable as a hub).
+4. **PTT sends the computer's microphone in the Windows app too** (2026-12-29), not
+   only in the Linux one: one class in Core for both (phase 3, step 5).
+5. **The HaliKey works from anywhere in the system** (2026-12-29): plugged into
+   `raspberrypi`, the Mac, the Windows PC or a Linux computer, through the hub as well.
+   Not directly on the iPad for now. See "HaliKey from anywhere".
 
 ## Roadmap
 
@@ -17,7 +22,7 @@ session can pick up the work. Update this file as phases finish.
 | 0 | Prove the Windows app's non-UI code runs on Linux x64 and arm64 | done, `7e0c474` |
 | 1 | Shared `FTX1Remote.Core` project + a UI-free `RigSession`; audio, serial, passwords and UI timers behind interfaces; move to .NET 10 | done 2026-12-29, apart from the neural CW decoder's check on the Pi |
 | 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | done and tested on `raspberrypi` 2026-12-29 |
-| 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; steps 1 to 3 done |
+| 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; steps 1 to 5 built, transmitting not yet tried on the radio |
 | 4 | Rig-control parity | |
 | 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | |
 | 6 | SDR | |
@@ -496,10 +501,49 @@ real Linux.
      recommend it.
 5. Transmit: gate, PTT, microphone, unkeying on close, crash and lost link. Dummy
    load first.
+   **Built 2026-12-29, never yet keyed a real radio.** 938 shared tests on WSL,
+   Windows and the Pi, 34 window tests on WSL and the Pi, the Windows app's recordings
+   match (one earlier check, run beside a build, was one poll off).
+   - `VoicePtt` (Core, both apps). On a press: gate, microphone on, wait for its first
+     audio, connect to 8533 and send silence, key, then the voice. So nothing is keyed
+     for a microphone or connection that doesn't work, and the Pi's watchdog guards
+     the transmission from its first moment. The key comes a little later for it.
+     On release: 100 ms more microphone, 300 ms to play out, unkey.
+   - It unkeys by itself when the microphone fails or is quiet for 1 s, the audio
+     link or rigctld is lost, three polls in a row find the rig unkeyed, or the lock or
+     the license says so. A hung window sends no more audio after 1 s, so the Pi unkeys.
+     Letting go while the window isn't in front also ends it (Linux).
+   - Receive audio is silent while the microphone is on (`ChannelPlayer.IsSilenced`).
+     Another MOD SOURCE than USB or AUTO is warned about, not refused.
+   - For every program (`RigSession`): an unkey that failed is sent again once the
+     radio answers; and closing while a command waits for its answer (polls have
+     taken 2 s) no longer loses the unkey, it goes out on a second connection.
+   - Linux: `AlsaMicrophone` (S16 mono at 48 kHz, own thread; refuses the radio's own
+     card, and the system default where that card is plugged in, so on `raspberrypi` a
+     microphone must be chosen). Enable Transmit is off at every start; license and
+     microphone are chosen in the window until step 6.
+   - Windows: Settings → Audio → PTT microphone (default: Windows' own default; "The
+     radio's own microphone" = keys only, as before). In Local mode it needs the
+     Transmit audio output, and without one PTT only keys, as before. The Integrated
+     View's PTT does the same.
+   - ALSA capture checked with a virtual microphone in WSL only (39 ms to the first
+     audio, no gaps in 10 s), never with a real one.
 6. Settings window, languages, layout on small screens, a basic `.deb` for x64 and
    arm64.
 
 Phase 2's step 5 tests, which had to come before step 3, are done.
+
+### HaliKey from anywhere (decided 2026-12-29, not started; right after step 5)
+
+Works today: the Mac and Windows CW Key windows, in Local mode and in Remote mode with
+a computer that runs `Pi/ftx1-cwkey.py` (`ftx1pi`; `raspberrypi` doesn't have it).
+1. `ftx1-cwkey` in the hub package, and port 8534 in `ftx1-hub-ports`: Mac and Windows
+   key the radio on `raspberrypi`.
+2. The CW Key window in the Linux app, with ALSA MIDI and Linux serial input in place
+   of `CwMidiKeySource` and `CwSerialPort`; the rest is already in Core.
+3. A key plugged into `raspberrypi` itself, keyed there by the hub.
+4. Key events through the hub's WebSocket (written down in `docs/cw-protocol.md`), for
+   the Mac's Hub mode.
 
 ## Mac app as a hub client (started 2026-12-29)
 
@@ -611,6 +655,8 @@ user's PC 2026-12-29 as `wslg-speakers.conf`). WSLg's own PulseAudio can get stu
 (seen the same day: no sound, clients hang on opening). To restart only that, from WSL:
 `wsl.exe --system -d Ubuntu -u root pkill -9 pulseaudio`, then
 `systemctl --user restart pipewire`.
+The Windows microphone, only while it runs: `pipewire -c wslg-mic.conf` (same folder's
+parent, a `source` tunnel to the same server; not tried with a real microphone yet).
 
 ## Results so far
 

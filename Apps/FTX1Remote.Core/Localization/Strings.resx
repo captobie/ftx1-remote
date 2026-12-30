@@ -2640,6 +2640,12 @@
   <data name="settings.privileges" xml:space="preserve">
     <value>Privileges</value>
   </data>
+  <data name="settings.pttMicrophone" xml:space="preserve">
+    <value>PTT microphone</value>
+  </data>
+  <data name="settings.pttMicrophoneHelp" xml:space="preserve">
+    <value>What the PTT button transmits. For this PC's microphone, MOD SOURCE for the mode has to be USB, and in Local mode the transmit audio output above has to be set. With the radio's own microphone, PTT only keys the radio.</value>
+  </data>
   <data name="settings.qSOsGoToX" xml:space="preserve">
     <value>QSOs go to {0}:{1} (another computer; not checked)</value>
   </data>
@@ -2771,6 +2777,9 @@
   </data>
   <data name="settings.thePortInWavelogs" xml:space="preserve">
     <value>The port in Wavelog's CAT URL for this radio (Wavelog → Radio → the radio's CAT URL; empty there means 54321)</value>
+  </data>
+  <data name="settings.theRadiosOwnMicrophone" xml:space="preserve">
+    <value>The radio's own microphone</value>
   </data>
   <data name="settings.theRadiosUSBAudio" xml:space="preserve">
     <value>The radio's USB audio input</value>
@@ -3168,6 +3177,24 @@
   </data>
   <data name="vfoEntryFlyout.stepUp" xml:space="preserve">
     <value>Step up</value>
+  </data>
+  <data name="voicePtt.audioLinkFailed" xml:space="preserve">
+    <value>Can't send the microphone to the radio's computer: {0}</value>
+  </data>
+  <data name="voicePtt.micIsRigInput" xml:space="preserve">
+    <value>The microphone is the radio's own audio input: pick another one</value>
+  </data>
+  <data name="voicePtt.micNotConnected" xml:space="preserve">
+    <value>The microphone isn't connected: pick another one</value>
+  </data>
+  <data name="voicePtt.microphone" xml:space="preserve">
+    <value>Microphone</value>
+  </data>
+  <data name="voicePtt.modSourceWarning" xml:space="preserve">
+    <value>MOD SOURCE is {1}: the radio transmits that, not this computer's microphone. Set it to USB (RADIO SETTING → MODE {0} → MOD SOURCE).</value>
+  </data>
+  <data name="voicePtt.noSound" xml:space="preserve">
+    <value>The microphone delivers no audio</value>
   </data>
   <data name="wavelog.couldntReachWavelogX" xml:space="preserve">
     <value>Couldn't reach Wavelog: {0}</value>

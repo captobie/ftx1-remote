@@ -21,7 +21,7 @@ public sealed partial class MainWindow
         {
             SetTransmitEnabledAsync = SetTransmitEnabledAsync,
             OpenTransmitSink = OpenHubTxSink,
-            DropsTransmitAudio = () => _freeDvSender.IsActive,
+            DropsTransmitAudio = () => _freeDvSender.IsActive || _voicePtt.IsActive,
             AprsTags = () => _aprsReceiver.Tags,
         });
         hub.Message += message => StatusText.Text = message;
@@ -65,18 +65,24 @@ public sealed partial class MainWindow
     /// default output). Null (logged) when there's nowhere to send it.
     private ITxAudioSink? OpenHubTxSink()
     {
+        var (sink, error) = OpenTxSink();
+        if (sink is null)
+        {
+            AppLog.Write($"tx-audio: dropped: {error}");
+        }
+        return sink;
+    }
+
+    private (ITxAudioSink? Sink, string? Error) OpenTxSink()
+    {
         if (_connectedMode == ConnectionMode.Remote)
         {
             var remote = new RemoteTxAudioClient(_connectedHost);
             remote.Start();
-            AppLog.Write($"hub: transmit audio → Pi {_connectedHost}:{RemoteTxAudioClient.DefaultPort}");
-            return remote;
+            AppLog.Write($"tx-audio: → Pi {_connectedHost}:{RemoteTxAudioClient.DefaultPort}");
+            return (remote, null);
         }
         var local = LocalTxAudioPlayer.Open(AppSettings.TxAudioOutputDeviceId, AppSettings.TxAudioOutputDeviceName, out var error);
-        if (local is null)
-        {
-            AppLog.Write($"hub: transmit audio dropped: {error}");
-        }
-        return local;
+        return (local, error);
     }
 }

@@ -153,6 +153,7 @@ public sealed partial class SettingsDialog : Window
         RefreshAudioInputs();
         RefreshAudioOutputs();
         RefreshTxAudioOutputs();
+        RefreshPttMicrophones();
         RefreshFreeDvMicrophones();
         SquelchHangSlider.Value = AppSettings.SquelchHangSeconds;
         UpdateSquelchHangText();
@@ -478,6 +479,12 @@ public sealed partial class SettingsDialog : Window
         {
             // Read on each transmission's first frame, so no restart needed.
             AppSettings.SetTxAudioOutputDevice(txOutputId, txOutputId.Length == 0 ? "" : (string)txOutput.Content);
+        }
+        if (PttMicrophoneComboBox.SelectedItem is ComboBoxItem { Tag: string pttMicId } pttMic
+            && pttMicId != AppSettings.PttMicrophoneDeviceId)
+        {
+            // Read at each press.
+            AppSettings.SetPttMicrophone(pttMicId, pttMicId.Length == 0 ? "" : (string)pttMic.Content);
         }
         if (FreeDvMicrophoneComboBox.SelectedItem is ComboBoxItem { Tag: string micId } mic
             && micId != AppSettings.FreeDv.MicrophoneDeviceId)
@@ -1910,21 +1917,36 @@ public sealed partial class SettingsDialog : Window
 
     private void FreeDvMicrophoneComboBox_DropDownOpened(object sender, object e) => RefreshFreeDvMicrophones();
 
+    private void RefreshFreeDvMicrophones() =>
+        RefreshMicrophones(FreeDvMicrophoneComboBox, AppSettings.FreeDv.MicrophoneDeviceId, AppSettings.FreeDv.MicrophoneDeviceName, offersRadio: false);
+
+    private void PttMicrophoneComboBox_DropDownOpened(object sender, object e) => RefreshPttMicrophones();
+
+    private void RefreshPttMicrophones() =>
+        RefreshMicrophones(PttMicrophoneComboBox, AppSettings.PttMicrophoneDeviceId, AppSettings.PttMicrophoneDeviceName, offersRadio: true);
+
     /// "Windows default" first, then the active recording devices; a saved
     /// device that isn't plugged in stays listed, marked.
-    private void RefreshFreeDvMicrophones()
+    private static void RefreshMicrophones(ComboBox box, string savedId, string savedName, bool offersRadio)
     {
-        var keepId = FreeDvMicrophoneComboBox.SelectedItem is ComboBoxItem { Tag: string current }
-            ? current
-            : AppSettings.FreeDv.MicrophoneDeviceId;
-        FreeDvMicrophoneComboBox.Items.Clear();
+        var keepId = box.SelectedItem is ComboBoxItem { Tag: string current } ? current : savedId;
+        box.Items.Clear();
         var defaultItem = new ComboBoxItem { Content = Loc.S("settings.windowsDefault"), Tag = "" };
-        FreeDvMicrophoneComboBox.Items.Add(defaultItem);
+        box.Items.Add(defaultItem);
         var selected = defaultItem;
+        if (offersRadio)
+        {
+            var radio = new ComboBoxItem { Content = Loc.S("settings.theRadiosOwnMicrophone"), Tag = AppSettings.RadioMicrophone };
+            box.Items.Add(radio);
+            if (keepId == AppSettings.RadioMicrophone)
+            {
+                selected = radio;
+            }
+        }
         foreach (var (id, name) in LocalAudioCapture.ListDevices())
         {
             var item = new ComboBoxItem { Content = name, Tag = id };
-            FreeDvMicrophoneComboBox.Items.Add(item);
+            box.Items.Add(item);
             if (id == keepId)
             {
                 selected = item;
@@ -1932,11 +1954,11 @@ public sealed partial class SettingsDialog : Window
         }
         if (keepId.Length > 0 && ReferenceEquals(selected, defaultItem))
         {
-            var name = keepId == AppSettings.FreeDv.MicrophoneDeviceId ? AppSettings.FreeDv.MicrophoneDeviceName : keepId;
+            var name = keepId == savedId ? savedName : keepId;
             selected = new ComboBoxItem { Content = Loc.F("settings.xNotConnected", name), Tag = keepId };
-            FreeDvMicrophoneComboBox.Items.Add(selected);
+            box.Items.Add(selected);
         }
-        FreeDvMicrophoneComboBox.SelectedItem = selected;
+        box.SelectedItem = selected;
     }
 
     // Polling tab.

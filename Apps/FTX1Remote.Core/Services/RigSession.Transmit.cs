@@ -243,6 +243,19 @@ public sealed partial class RigSession
         }
     }
 
+    /// An unkey didn't get through: sent again as soon as the radio answers.
+    private bool _unkeyOwed;
+
+    private void SendOwedUnkey()
+    {
+        if (_unkeyOwed && !PttHeld)
+        {
+            _unkeyOwed = false;
+            AppLog.Write("ptt: the radio answers again — sending the unkey that failed");
+            _ = SendPttOffAsync();
+        }
+    }
+
     /// PTT off, for whoever keyed it. Never gated.
     public async Task SendPttOffAsync()
     {
@@ -253,11 +266,13 @@ public sealed partial class RigSession
         try
         {
             await client.SetPttAsync(false);
+            _unkeyOwed = false;
             State.Ptt = false;
             TransmitChanged();
         }
         catch (Exception ex)
         {
+            _unkeyOwed = true;
             Say(Loc.F("mainWindow.unkeyFailedCheckThe", ex.Message));
         }
     }
@@ -276,11 +291,13 @@ public sealed partial class RigSession
         try
         {
             await client.SetPttAsync(false);
+            _unkeyOwed = false;
             PttHeld = false;
             State.Ptt = false;
         }
         catch (Exception ex)
         {
+            _unkeyOwed = true;
             Say(Loc.F("mainWindow.unkeyFailedCheckThe", ex.Message));
         }
         try
@@ -313,12 +330,17 @@ public sealed partial class RigSession
         PttHeld = false;
         try
         {
-            client.SetPttAsync(false).Wait(TimeSpan.FromSeconds(1));
+            if (client.SetPttAsync(false).Wait(TimeSpan.FromSeconds(1)))
+            {
+                return;
+            }
+            AppLog.Write("ptt: unkey before disconnect is stuck behind another command");
         }
         catch (Exception ex)
         {
             AppLog.Write($"ptt: unkey before disconnect failed: {ex.Message}");
         }
+        client.UnkeyOnItsOwnConnection(TimeSpan.FromSeconds(1));
     }
 
     // TX side

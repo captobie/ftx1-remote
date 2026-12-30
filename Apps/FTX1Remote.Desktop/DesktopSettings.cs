@@ -35,6 +35,12 @@ public sealed class DesktopSettings
     /// called, to show while it is unplugged.
     public string OutputDevice { get; set; } = "";
     public string OutputDeviceName { get; set; } = "";
+    /// The same for the PTT's microphone.
+    public string MicrophoneDevice { get; set; } = "";
+    public string MicrophoneDeviceName { get; set; } = "";
+    /// A PrivilegeChoice: "us.general", "itu.region1"…, or "off" for just the
+    /// amateur bands. Enable Transmit isn't saved: it is off at every start.
+    public string License { get; set; } = PrivilegeChoice.Off;
 
     /// A newer version's settings survive being saved by this one.
     [JsonExtensionData]
@@ -80,6 +86,8 @@ public sealed class DesktopSettings
         settings.SubAudio ??= new();
         settings.OutputDevice ??= "";
         settings.OutputDeviceName ??= "";
+        settings.MicrophoneDevice ??= "";
+        settings.MicrophoneDeviceName ??= "";
         settings._path = path;
         return settings;
     }

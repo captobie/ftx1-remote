@@ -19,17 +19,6 @@ public interface IFreeDvTransmitLink
     void SendAudio(byte[] pcm);
 }
 
-/// The microphone the sender runs while it transmits (FreeDvMicrophone).
-public interface IFreeDvMicrophone
-{
-    /// Starts capture; throws with a message for the window if it can't.
-    /// Both callbacks may come on any thread: samples are mono, ±1, at the
-    /// given rate; <paramref name="onFailed"/> reports capture ending by
-    /// itself.
-    void Start(Action<float[], int> onSamples, Action<string> onFailed);
-    void Stop();
-}
-
 /// Tools → FreeDV's transmitter — the Mac's FreeDVSender: keys the rig,
 /// encodes the microphone with <see cref="RadeEncoder"/> and sends the modem
 /// audio through the app's transmit audio path; RX (or releasing the space
@@ -82,7 +71,7 @@ public sealed class FreeDvSender
     public const double MicFloorDb = -60;
 
     private readonly IFreeDvTransmitLink _link;
-    private readonly IFreeDvMicrophone _microphone;
+    private readonly IMicrophone _microphone;
     private readonly Func<string> _callsign;
     private readonly Action<Action> _post;
     private readonly IDigiSenderClock _clock;
@@ -113,7 +102,7 @@ public sealed class FreeDvSender
     /// <param name="callsign">The station callsign for the end-of-over, read
     /// at each over's end (Settings → Station).</param>
     /// <param name="post">Runs an action on the UI thread.</param>
-    public FreeDvSender(IFreeDvTransmitLink link, IFreeDvMicrophone microphone, Func<string> callsign,
+    public FreeDvSender(IFreeDvTransmitLink link, IMicrophone microphone, Func<string> callsign,
         Action<Action> post, double levelDb, Action<string>? log = null, IDigiSenderClock? clock = null)
     {
         _link = link;

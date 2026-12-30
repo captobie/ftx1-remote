@@ -38,6 +38,7 @@ public sealed class ChannelPlayer : ISampleProvider
     private readonly SquelchGate _gate;
     private float _volume;
     private bool _muted;
+    private bool _silenced;
     private float _currentGain;
 
     public ChannelPlayer(float volume, float squelchThreshold, bool muted, double squelchHangSeconds)
@@ -99,6 +100,13 @@ public sealed class ChannelPlayer : ISampleProvider
         set { lock (_lock) _muted = value; }
     }
 
+    /// Quiet while the computer's microphone is on, whatever the operator's Mute says.
+    public bool IsSilenced
+    {
+        get { lock (_lock) return _silenced; }
+        set { lock (_lock) _silenced = value; }
+    }
+
     public bool IsSquelchOpen
     {
         get { lock (_lock) return _gate.IsOpen; }
@@ -149,7 +157,7 @@ public sealed class ChannelPlayer : ISampleProvider
             {
                 _primed = true;
             }
-            var target = _muted || !_gate.IsOpen ? 0f : _volume;
+            var target = _muted || _silenced || !_gate.IsOpen ? 0f : _volume;
             for (var i = 0; i < count; i++)
             {
                 float sample = 0;

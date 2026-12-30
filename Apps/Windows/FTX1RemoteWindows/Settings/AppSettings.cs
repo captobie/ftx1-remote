@@ -72,6 +72,8 @@ public static class AppSettings
         public string AudioOutputDeviceName { get; set; } = "";
         public string TxAudioOutputDeviceId { get; set; } = "";
         public string TxAudioOutputDeviceName { get; set; } = "";
+        public string PttMicrophoneDeviceId { get; set; } = "";
+        public string PttMicrophoneDeviceName { get; set; } = "";
         public bool AudioChannelsSwapped { get; set; }
         public ChannelAudio MainAudio { get; set; } = new();
         public ChannelAudio SubAudio { get; set; } = new();
@@ -496,6 +498,22 @@ public static class AppSettings
     public static string TxAudioOutputDeviceId => _cache.TxAudioOutputDeviceId;
 
     public static string TxAudioOutputDeviceName => _cache.TxAudioOutputDeviceName;
+
+    /// The PTT microphone that isn't this PC's: PTT only keys the radio.
+    public const string RadioMicrophone = "radio";
+
+    /// What the PTT button transmits: "" = Windows' default recording device,
+    /// <see cref="RadioMicrophone"/>, or a device.
+    public static string PttMicrophoneDeviceId => _cache.PttMicrophoneDeviceId;
+
+    public static string PttMicrophoneDeviceName => _cache.PttMicrophoneDeviceName;
+
+    public static void SetPttMicrophone(string id, string name)
+    {
+        _cache.PttMicrophoneDeviceId = id;
+        _cache.PttMicrophoneDeviceName = name;
+        Save();
+    }
 
     /// What each S-meter's lower scale shows while transmitting (see
     /// Controls/SMeter). PO by default, like the rig; Main and Sub are

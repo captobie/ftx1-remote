@@ -22,7 +22,8 @@ internal sealed class FakeRigctld : IDisposable
         _listener = new TcpListener(address ?? IPAddress.Loopback, port);
         _listener.Start();
         Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
-        _ = AcceptAsync();
+        // Never on the test's own thread: a window that blocks would wait for itself.
+        _ = Task.Run(AcceptAsync);
     }
 
     public int Count
@@ -47,6 +48,9 @@ internal sealed class FakeRigctld : IDisposable
     /// The radio is off or unplugged: rigctld goes on taking connections and
     /// naming its model, and answers nothing else.
     public volatile bool RigSilent;
+
+    /// A command that takes 2.5 s, holding up its connection.
+    public string? SlowCommand { get; set; }
 
     public TimeSpan Quiet => Stopwatch.GetElapsedTime(Volatile.Read(ref _lastLineAt));
 
@@ -99,6 +103,10 @@ internal sealed class FakeRigctld : IDisposable
             while (await reader.ReadLineAsync() is { } line)
             {
                 Record(line);
+                if (line == SlowCommand)
+                {
+                    await Task.Delay(2500);
+                }
                 if (RigSilent && line != "\\dump_caps")
                 {
                     continue;

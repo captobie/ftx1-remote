@@ -45,7 +45,7 @@ public sealed partial class MainWindow
             path => new MediaFoundationReader(path),
             AppLog.Write);
         _freeDvSender = new FreeDvSender(new FreeDvTransmitLink(this),
-            new FreeDvMicrophone(() => AppSettings.FreeDv.MicrophoneDeviceId),
+            new WasapiMicrophone(() => AppSettings.FreeDv.MicrophoneDeviceId, () => Loc.S("freeDvMic.notConnected")),
             () => AppSettings.Callsign, post, AppSettings.FreeDv.TxLevelDb, AppLog.Write);
         _freeDvSender.StateChanged += state => _freeDvReceiver.SetSenderActive(state != FreeDvSender.SenderState.Idle);
 
@@ -349,7 +349,7 @@ public sealed partial class MainWindow
             {
                 return Loc.S("digiLink.noTransmitAudioOutput");
             }
-            if (FreeDvMicrophone.Resolve(AppSettings.FreeDv.MicrophoneDeviceId) is not { } microphone)
+            if (WasapiMicrophone.Resolve(AppSettings.FreeDv.MicrophoneDeviceId) is not { } microphone)
             {
                 return Loc.S("freeDvMic.notConnected");
             }

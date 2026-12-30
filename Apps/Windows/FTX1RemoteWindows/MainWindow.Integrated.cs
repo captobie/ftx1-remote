@@ -133,7 +133,7 @@ public sealed partial class MainWindow : IIntegratedRigHost
     /// button's press, through the same gate and scan stop.
     async Task IIntegratedRigHost.PressPttAsync()
     {
-        if (_integratedKeying || _pttHeld || !IsConnected)
+        if (_integratedKeying || _pttHeld || _voicePtt.IsActive || !IsConnected)
         {
             return;
         }
@@ -143,7 +143,7 @@ public sealed partial class MainWindow : IIntegratedRigHost
             return;
         }
         _integratedKeying = true;
-        await _session.PressPttAsync();
+        await _voicePtt.PressAsync();
     }
 
     /// Unkeys only what the Integrated View keyed.
@@ -154,6 +154,6 @@ public sealed partial class MainWindow : IIntegratedRigHost
             return;
         }
         _integratedKeying = false;
-        await _session.ReleasePttAsync();
+        await _voicePtt.ReleaseAsync();
     }
 }

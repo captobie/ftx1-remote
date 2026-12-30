@@ -366,6 +366,31 @@ public sealed class RigctldClient : IAsyncDisposable
         _ = await SendAsync($"T {CurrentVfoArg} {(on ? 1 : 0)}", cancellationToken).ConfigureAwait(false);
     }
 
+    /// The last resort when the program is about to let go of the rig: a command
+    /// waiting for its reply (polls have taken 2 s on the real radio) would hold up an
+    /// unkey on this client's connection. rigctld takes several, and carries out what
+    /// it has received even if the program is gone by then. Blocks.
+    public void UnkeyOnItsOwnConnection(TimeSpan limit)
+    {
+        try
+        {
+            using var tcp = new TcpClient { NoDelay = true, ReceiveTimeout = (int)limit.TotalMilliseconds };
+            if (!tcp.ConnectAsync(_host, _port).Wait(limit))
+            {
+                throw new TimeoutException("no connection");
+            }
+            var stream = tcp.GetStream();
+            stream.Write(System.Text.Encoding.ASCII.GetBytes($"T {CurrentVfoArg} 0\n"));
+            var reply = new byte[64];
+            var read = stream.Read(reply);
+            AppLog.Write($"ptt: unkeyed on a connection of its own: {System.Text.Encoding.ASCII.GetString(reply, 0, read).Trim()}");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write($"ptt: unkey on a connection of its own: {(ex.InnerException ?? ex).Message}");
+        }
+    }
+
     /// Raw CAT "MX" (MOX), same as CommandQueue.swift's .setMox. Set-only,
     /// no reply. Used by the force-unkey when Enable Transmit is switched
     /// off and by the MENU grid's MOX button; an "on" caller must pass

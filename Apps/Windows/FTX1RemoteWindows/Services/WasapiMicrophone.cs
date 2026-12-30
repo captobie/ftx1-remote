@@ -1,15 +1,17 @@
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
 
-namespace FTX1RemoteWindows.Services.FreeDv;
+namespace FTX1RemoteWindows.Services;
 
-/// The FreeDV sender's microphone — the Mac's FreeDVMicrophone: WASAPI
-/// shared-mode capture of Settings → Audio → FreeDV microphone ("" =
-/// Windows' default recording device), running only while the sender
-/// transmits (so Windows' microphone indicator is on only then). Opened afresh
+/// The FreeDV sender's and the PTT button's microphone — the Mac's
+/// FreeDVMicrophone: WASAPI shared-mode capture of the device chosen in
+/// Settings → Audio ("" = Windows' default recording device), running only
+/// while something transmits from it (so Windows' microphone indicator is on only then). Opened afresh
 /// for each over, so a device change applies at the next one. Delivers the
 /// first channel, at the device's rate, on the capture thread.
-public sealed class FreeDvMicrophone(Func<string> deviceId) : IFreeDvMicrophone
+/// <paramref name="refuse"/> gets the device about to be used and says why it
+/// may not be.
+public sealed class WasapiMicrophone(Func<string> deviceId, Func<string> notConnected, Func<string, string?>? refuse = null) : IMicrophone
 {
     private MMDevice? _device;
     private WasapiCapture? _capture;
@@ -38,7 +40,11 @@ public sealed class FreeDvMicrophone(Func<string> deviceId) : IFreeDvMicrophone
     public void Start(Action<float[], int> onSamples, Action<string> onFailed)
     {
         Stop();
-        var id = Resolve(deviceId()) ?? throw new InvalidOperationException(Loc.S("freeDvMic.notConnected"));
+        var id = Resolve(deviceId()) ?? throw new InvalidOperationException(notConnected());
+        if (refuse?.Invoke(id) is { } reason)
+        {
+            throw new InvalidOperationException(reason);
+        }
         try
         {
             using (var enumerator = new MMDeviceEnumerator())
@@ -70,13 +76,13 @@ public sealed class FreeDvMicrophone(Func<string> deviceId) : IFreeDvMicrophone
                 // app didn't ask for.
                 if (ReferenceEquals(capture, _capture))
                 {
-                    var reason = e.Exception is { } ex ? LocalAudioCapture.Describe(ex) : Loc.S("localAudioCapture.captureStopped");
-                    AppLog.Write($"freedv-tx: microphone stopped: {reason}");
-                    onFailed(Loc.F("freeDvMic.couldntStart", reason));
+                    var why = e.Exception is { } ex ? LocalAudioCapture.Describe(ex) : Loc.S("localAudioCapture.captureStopped");
+                    AppLog.Write($"microphone: stopped: {why}");
+                    onFailed(Loc.F("freeDvMic.couldntStart", why));
                 }
             };
             capture.StartRecording();
-            AppLog.Write($"freedv-tx: microphone started: {_device.FriendlyName} {format}");
+            AppLog.Write($"microphone: started: {_device.FriendlyName} {format}");
         }
         catch (Exception ex)
         {
@@ -98,7 +104,7 @@ public sealed class FreeDvMicrophone(Func<string> deviceId) : IFreeDvMicrophone
             }
             catch (Exception ex)
             {
-                AppLog.Write($"freedv-tx: microphone stop: {ex.Message}");
+                AppLog.Write($"microphone: stop: {ex.Message}");
             }
         }
         _device?.Dispose();

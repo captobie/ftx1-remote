@@ -58,6 +58,12 @@ public sealed class RigAudio : IDisposable
     private static float Threshold(ChannelAudio audio) =>
         audio.SquelchThreshold >= SquelchRange - 0.0005 ? float.MaxValue : (float)audio.SquelchThreshold;
 
+    /// Quiet while the computer's microphone is on.
+    public bool IsSilenced
+    {
+        set => Main.IsSilenced = Sub.IsSilenced = value;
+    }
+
     /// Takes over what the settings say now.
     public void ApplySettings()
     {
