@@ -1054,6 +1054,15 @@ audio service unkeys if the iPad vanishes. Not yet keyed on the air. The CW and 
 Where sections below describe PTT in the top row or the filter block and
 grid on the screen, this replaces that.
 
+## iPad filter window layout (2026-12-30, Simulator-checked in Demo Mode)
+
+`FilterPanel` is now three boxes (MAIN/SUB + a full-width display; the
+filter controls one per line; the clarifier), lined up by `FilterColumns`
+(`FTX1Core/UI/`, an environment value: name, value and trailing column
+widths). The shared Filter views only change when it's set, so the Mac is
+as it was. Narrower columns, and the CLAR row's parts wrapping, under
+~520 pt (the SDR split screen).
+
 ## iPad filter controls (2026-10-11, complete)
 
 The Mac's Filter block on the iPad, always visible between the meter

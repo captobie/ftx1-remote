@@ -16,6 +16,7 @@ import SwiftUI
 /// goes single-receive while SUB is selected.)
 public struct FilterSideSelector<Controller: RigController>: View {
     @EnvironmentObject private var hub: Controller
+    @Environment(\.filterColumns) private var columns
 
     public init() {}
 
@@ -26,6 +27,7 @@ public struct FilterSideSelector<Controller: RigController>: View {
             sideButton(.sub, selected: selected)
         }
         .frame(width: 58)
+        .frame(width: columns?.label)
     }
 
     @ViewBuilder

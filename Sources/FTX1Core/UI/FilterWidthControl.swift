@@ -20,6 +20,7 @@ import SwiftUI
 /// there; C4FM/unknown, which have no width at all, render nothing.
 public struct FilterWidthControl<Controller: RigController>: View {
     @EnvironmentObject private var hub: Controller
+    @Environment(\.filterColumns) private var columns
 
     public init() {}
 
@@ -28,6 +29,10 @@ public struct FilterWidthControl<Controller: RigController>: View {
         let entries = FilterWidthTable.entries(for: mode)
         if !entries.isEmpty {
             HStack(spacing: 6) {
+                if let columns {
+                    Text("filterWidthControl.width", bundle: .module)
+                        .frame(width: columns.label)
+                }
                 Picker(String(localized: "filterWidthControl.width", bundle: .module), selection: selection(entries: entries)) {
                     // Right after a mode change `filterWidthIndex` still
                     // holds the previous mode's index until the next
@@ -46,7 +51,11 @@ public struct FilterWidthControl<Controller: RigController>: View {
                     }
                 }
                 .pickerStyle(.menu)
-                .frame(width: 150)
+                .frame(width: columns == nil ? 150 : 120, alignment: columns == nil ? .center : .leading)
+
+                if columns != nil {
+                    Spacer(minLength: 0)
+                }
 
                 stepButton(systemImage: "minus", help: "Narrower", narrower: true, mode: mode)
                 stepButton(systemImage: "plus", help: "Wider", narrower: false, mode: mode)
@@ -80,6 +89,8 @@ public struct FilterWidthControl<Controller: RigController>: View {
             if let target { hub.send(.setFilterWidth(target)) }
         } label: {
             Image(systemName: systemImage)
+                // Columns: − and + the same size (the minus glyph is flat).
+                .frame(width: columns == nil ? nil : 20, height: columns == nil ? nil : 20)
         }
         .buttonStyle(ThemedButtonStyle())
         .disabled(target == nil)

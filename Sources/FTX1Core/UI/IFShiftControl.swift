@@ -19,6 +19,7 @@ import SwiftUI
 /// `IFShift.isSupported`).
 public struct IFShiftControl<Controller: RigController>: View {
     @EnvironmentObject private var hub: Controller
+    @Environment(\.filterColumns) private var columns
     @State private var dragValue: Double?
 
     public init() {}
@@ -28,6 +29,7 @@ public struct IFShiftControl<Controller: RigController>: View {
         if mode != .c4fm && mode != .unknown {
             HStack(spacing: 6) {
                 Text("ifShiftControl.shift", bundle: .module)
+                    .frame(width: columns?.label)
 
                 Slider(
                     value: sliderValue,
@@ -40,11 +42,14 @@ public struct IFShiftControl<Controller: RigController>: View {
                         }
                     }
                 )
-                .frame(width: 180)
+                .filterSliderWidth(180, columns: columns)
 
                 Text(IFShift.label(displayedHz))
                     .monospacedDigit()
-                    .frame(minWidth: 64, alignment: .trailing)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .frame(width: columns?.value, alignment: .trailing)
+                    .frame(minWidth: columns == nil ? 64 : nil, alignment: .trailing)
 
                 Button {
                     hub.send(.setIFShift(hz: 0))
@@ -54,6 +59,7 @@ public struct IFShiftControl<Controller: RigController>: View {
                 .buttonStyle(ThemedButtonStyle())
                 .disabled(hub.rigState.ifShiftHz == nil || hub.rigState.ifShiftHz == 0)
                 .help(String(localized: "ifShiftControl.center", bundle: .module))
+                .frame(width: columns?.trailing, alignment: .trailing)
             }
             .disabled(!IFShift.isSupported(mode: mode))
         }

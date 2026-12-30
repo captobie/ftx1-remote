@@ -22,6 +22,7 @@ import SwiftUI
 /// SHIFT (`IFNotch.isSupported`), pending hardware confirmation.
 public struct IFNotchControl<Controller: RigController>: View {
     @EnvironmentObject private var hub: Controller
+    @Environment(\.filterColumns) private var columns
     @State private var dragValue: Double?
 
     public init() {}
@@ -47,11 +48,17 @@ public struct IFNotchControl<Controller: RigController>: View {
                         }
                     }
                 )
-                .frame(width: 160)
+                .filterSliderWidth(160, columns: columns)
 
                 Text(IFNotch.label(displayedHz))
                     .monospacedDigit()
-                    .frame(minWidth: 58, alignment: .trailing)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .frame(width: columns?.value, alignment: .trailing)
+                    .frame(minWidth: columns == nil ? 58 : nil, alignment: .trailing)
+                if let columns {
+                    Color.clear.frame(width: columns.trailing, height: 1)
+                }
             }
             .opacity(isOn ? 1 : 0.7)
             .disabled(!IFNotch.isSupported(mode: mode))
@@ -62,15 +69,19 @@ public struct IFNotchControl<Controller: RigController>: View {
     /// on — `ThemedButtonStyle(isOn:)`.
     @ViewBuilder
     private func toggleButton(isOn: Bool) -> some View {
-        let button = Button(String(localized: "ifNotchControl.notch", bundle: .module)) {
+        let button = Button {
             hub.send(.setNotch(!isOn))
+        } label: {
+            Text("ifNotchControl.notch", bundle: .module)
+                .frame(maxWidth: columns == nil ? nil : .infinity)
         }
         .disabled(hub.rigState.notchEnabled == nil)
         .help(String(localized: "ifNotchControl.manualNotchOnOff", bundle: .module))
         // Fixed: a theme's face, unlike the system's bordered button,
         // would otherwise give up width to the slider beside it.
         button.buttonStyle(ThemedButtonStyle(isOn: isOn))
-            .fixedSize()
+            .fixedSize(horizontal: columns == nil, vertical: true)
+            .frame(width: columns?.label)
     }
 
     /// Mid-drag the local value wins; otherwise the rig's last-known one
