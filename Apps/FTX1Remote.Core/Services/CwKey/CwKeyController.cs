@@ -1,8 +1,32 @@
-using FTX1RemoteWindows.Services.CwKey;
-using FTX1RemoteWindows.Settings;
-using Microsoft.UI.Dispatching;
+namespace FTX1RemoteWindows.Services.CwKey;
 
-namespace FTX1RemoteWindows.Services;
+/// The sidetone for a key interface that has none of its own.
+public interface ICwSidetone
+{
+    /// From any thread; heard at once.
+    void SetKey(bool down);
+    void SetPitch(int hz);
+    /// 0…1.
+    void SetLevel(double level);
+    /// Called again every 2 s while wanted, to follow a changed or re-plugged output.
+    void SetRunning(bool running);
+}
+
+/// What the controller needs from the app it runs in.
+public sealed class CwKeyControllerOptions
+{
+    public required CwKeySettings Settings { get; init; }
+    public required Action SaveSettings { get; init; }
+    /// Runs an action on the UI thread, later.
+    public required Action<Action> Post { get; init; }
+    public required ICwMidiInput Midi { get; init; }
+    public required Func<string, ICwSerialPort> MakeSerialPort { get; init; }
+    public required ICwSidetone Sidetone { get; init; }
+    /// Local mode's keyer on this computer's port; null = this app has no Local mode.
+    public Func<string, CwKeyingLine, bool, ICwKeyer>? MakeKeyer { get; init; }
+    /// Local mode's rigctld port, never to be keyed.
+    public Func<string> CatPort { get; init; } = () => "";
+}
 
 /// Tools → CW Key (the Mac's StraightKeyController): owns the key sources and
 /// the driver — CwKeyingDriver in Local mode, CwRemoteKeyingDriver (keying on
@@ -11,19 +35,18 @@ namespace FTX1RemoteWindows.Services;
 /// Arming is never remembered. Everything here runs on the UI thread.
 public sealed class CwKeyController
 {
-    private readonly DispatcherQueue _dispatcher;
-    private readonly Func<string?> _sidetoneOutput;
+    private readonly CwKeyControllerOptions _options;
     private readonly SerialCwKeySource _serialSource;
     private readonly CwMidiKeySource _midiSource;
     /// Whichever of the two is picked; what the driver reads.
     private readonly CwSelectableKeySource _source;
-    private readonly CwSidetone _sidetone = new();
-    private readonly DispatcherQueueTimer _sidetoneTimer;
+    private readonly ICwSidetone _sidetone;
+    private readonly Timer _sidetoneTimer;
 
     private ICwKeyingDriver? _driver;
     private CwRemoteKeyingDriver? _remoteDriver;
-    private ConnectionMode _mode;
     private string _host = "";
+    private int _port = CwRemoteKeyingDriver.DefaultPort;
     private int _generation;
     private bool _started;
     private bool _shutDown;
@@ -45,48 +68,47 @@ public sealed class CwKeyController
 
     public event Action? Changed;
 
-    public bool IsRemote => _mode == ConnectionMode.Remote;
-    public string PiKeyerAddress => $"{_host}:{CwRemoteKeyingDriver.DefaultPort}";
-    private static AppSettings.CwKeyData Settings => AppSettings.CwKey;
+    public bool IsRemote { get; private set; }
+    public string PiKeyerAddress => $"{_host}:{_port}";
+    public CwKeySettings Settings => _options.Settings;
+    public IReadOnlyList<string> MidiDevices() => _options.Midi.Devices();
 
-    /// sidetoneOutput gives the audio device for the sidetone (null = none).
-    public CwKeyController(DispatcherQueue dispatcher, Func<string?> sidetoneOutput)
+    public CwKeyController(CwKeyControllerOptions options)
     {
-        _dispatcher = dispatcher;
-        _sidetoneOutput = sidetoneOutput;
+        _options = options;
+        _sidetone = options.Sidetone;
         _sidetone.SetLevel(Settings.SidetoneLevel);
-        _serialSource = new SerialCwKeySource(Settings.InterfacePort);
-        _midiSource = new CwMidiKeySource(Settings.MidiDevice, down => _sidetone.SetKey(down));
+        _serialSource = new SerialCwKeySource(Settings.InterfacePort, options.MakeSerialPort);
+        _midiSource = new CwMidiKeySource(options.Midi, Settings.MidiDevice, down => _sidetone.SetKey(down));
         _midiSource.SetKeyType(Settings.KeyType);
         _source = new CwSelectableKeySource([_serialSource, _midiSource], Settings.UseMidi ? 1 : 0);
         // A changed or re-plugged output device.
-        _sidetoneTimer = dispatcher.CreateTimer();
-        _sidetoneTimer.Interval = TimeSpan.FromSeconds(2);
-        _sidetoneTimer.Tick += (_, _) => UpdateSidetone();
+        _sidetoneTimer = new Timer(_ => options.Post(UpdateSidetone));
     }
 
     /// The connection mode and Pi host, which pick the driver. A change
     /// replaces it (disarmed).
-    public void Configure(ConnectionMode mode, string host)
+    public void Configure(bool remote, string host, int port = CwRemoteKeyingDriver.DefaultPort)
     {
-        if (_shutDown || (_driver is not null && mode == _mode && (mode == ConnectionMode.Local || host == _host)))
+        if (_shutDown || (_driver is not null && remote == IsRemote && (!remote || (host == _host && port == _port))))
         {
             return;
         }
         _driver?.Shutdown();
-        _mode = mode;
+        IsRemote = remote;
         _host = host;
+        _port = port;
         var generation = ++_generation;
-        void OnSnapshot(CwKeySnapshot snapshot) => _dispatcher.TryEnqueue(() =>
+        void OnSnapshot(CwKeySnapshot snapshot) => _options.Post(() =>
         {
             if (generation == _generation)
             {
                 SnapshotChanged(snapshot);
             }
         });
-        if (mode == ConnectionMode.Remote)
+        if (remote)
         {
-            _remoteDriver = new CwRemoteKeyingDriver(_source, host, Environment.MachineName, RemoteSettings(), OnSnapshot);
+            _remoteDriver = new CwRemoteKeyingDriver(_source, host, Environment.MachineName, RemoteSettings(), OnSnapshot, port);
             _driver = _remoteDriver;
         }
         else
@@ -94,8 +116,8 @@ public sealed class CwKeyController
             _remoteDriver = null;
             _driver = new CwKeyingDriver(_source, () =>
             {
-                var port = Settings.KeyingPort;
-                return port.Length == 0 ? null : new ModemLineCwKeyer(port, Settings.KeyingLine, Settings.InvertedPolarity);
+                var keyingPort = Settings.KeyingPort;
+                return keyingPort.Length == 0 ? null : _options.MakeKeyer?.Invoke(keyingPort, Settings.KeyingLine, Settings.InvertedPolarity);
             }, OnSnapshot, new CwStraightKeyEngine(Settings.PlayoutDelayMs / 1000.0, maxKeyDown: Settings.MaxKeyDownSeconds));
         }
         Snapshot = new CwKeySnapshot();
@@ -115,7 +137,7 @@ public sealed class CwKeyController
         }
         _started = true;
         _driver?.Start();
-        _sidetoneTimer.Start();
+        _sidetoneTimer.Change(TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(2));
     }
 
     /// App close: unkeys and closes the ports before returning.
@@ -126,7 +148,7 @@ public sealed class CwKeyController
             return;
         }
         _shutDown = true;
-        _sidetoneTimer.Stop();
+        _sidetoneTimer.Dispose();
         _driver?.Shutdown();
         _driver = null;
         _midiSource.Dispose();
@@ -196,7 +218,7 @@ public sealed class CwKeyController
         {
             return Loc.S("straightKeyController.pickTheRigsKeying");
         }
-        if (SameDevice(keyingPort, AppSettings.ComPort))
+        if (SameDevice(keyingPort, _options.CatPort()))
         {
             return Loc.F("straightKeyController.isRigctldsPortPick", keyingPort);
         }
@@ -268,14 +290,14 @@ public sealed class CwKeyController
 
     /// A different port, line or polarity applies at the next arm; never swap
     /// the keyer under a live line.
-    public void SetKeying(Action<AppSettings.CwKeyData> change)
+    public void SetKeying(Action<CwKeySettings> change)
     {
         Save(change);
         _remoteDriver?.SetSettings(RemoteSettings());
         DisarmForSettingsChange();
     }
 
-    public void SetTiming(Action<AppSettings.CwKeyData> change)
+    public void SetTiming(Action<CwKeySettings> change)
     {
         Save(change);
         if (_remoteDriver is not null)
@@ -290,7 +312,7 @@ public sealed class CwKeyController
         Changed?.Invoke();
     }
 
-    public void SetKeyer(Action<AppSettings.CwKeyData> change)
+    public void SetKeyer(Action<CwKeySettings> change)
     {
         Save(change);
         _lastKeyerSync = long.MinValue;   // the operator's change goes out at once
@@ -299,13 +321,13 @@ public sealed class CwKeyController
         Changed?.Invoke();
     }
 
-    private static void Save(Action<AppSettings.CwKeyData> change)
+    private void Save(Action<CwKeySettings> change)
     {
         change(Settings);
-        AppSettings.SaveCwKey();
+        _options.SaveSettings();
     }
 
-    private static CwRemoteSettings RemoteSettings() => new(
+    private CwRemoteSettings RemoteSettings() => new(
         Settings.KeyingLine, Settings.InvertedPolarity,
         Settings.RemotePlayoutDelayMs / 1000.0, Settings.RemoteHeartbeatTimeoutMs / 1000.0,
         Settings.MaxKeyDownSeconds);
@@ -342,7 +364,7 @@ public sealed class CwKeyController
         {
             _sidetone.SetKey(false);
         }
-        _sidetone.SetRunning(wanted, wanted ? _sidetoneOutput() : null);
+        _sidetone.SetRunning(wanted);
     }
 
     /// Sends the keyer settings the interface doesn't report yet: on connect,
@@ -370,7 +392,7 @@ public sealed class CwKeyController
             if (!_keyerSyncRetryPending)
             {
                 _keyerSyncRetryPending = true;
-                _ = Task.Delay(1000).ContinueWith(_ => _dispatcher.TryEnqueue(() =>
+                _ = Task.Delay(1000).ContinueWith(_ => _options.Post(() =>
                 {
                     _keyerSyncRetryPending = false;
                     SyncKeyerSettings();

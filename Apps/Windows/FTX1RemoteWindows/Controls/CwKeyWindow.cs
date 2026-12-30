@@ -67,7 +67,7 @@ public sealed class CwKeyWindow : Window
     /// the value straight back.
     private bool _updating = true;
 
-    private static AppSettings.CwKeyData Settings => AppSettings.CwKey;
+    private CwKeySettings Settings => _key.Settings;
 
     public CwKeyWindow(CwKeyController key)
     {
@@ -223,7 +223,7 @@ public sealed class CwKeyWindow : Window
     {
         var wasUpdating = _updating;
         _updating = true;
-        FillNames(_midiDevice, Loc.S("straightKey.midiAutomatic"), CwMidiKeySource.AvailableDevices(), Settings.MidiDevice);
+        FillNames(_midiDevice, Loc.S("straightKey.midiAutomatic"), [.. _key.MidiDevices()], Settings.MidiDevice);
         _updating = wasUpdating;
     }
 

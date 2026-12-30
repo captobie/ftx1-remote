@@ -538,7 +538,7 @@ real Linux.
 
 Phase 2's step 5 tests, which had to come before step 3, are done.
 
-### HaliKey from anywhere (decided 2026-12-29; parts 1 and 4 built and tested 2026-12-30)
+### HaliKey from anywhere (decided 2026-12-29; parts 1, 2 and 4 built 2026-12-30; 1 and 4 tested)
 
 Works today: the Mac and Windows CW Key windows, in Local mode and in Remote mode with
 a computer that runs `Pi/ftx1-cwkey.py` (`ftx1pi`; `raspberrypi` doesn't have it).
@@ -552,6 +552,14 @@ a computer that runs `Pi/ftx1-cwkey.py` (`ftx1pi`; `raspberrypi` doesn't have it
    at most 0.3 ms, or 6.4 ms with all four cores busy.
 2. The CW Key window in the Linux app, with ALSA MIDI and Linux serial input in place
    of `CwMidiKeySource` and `CwSerialPort`; the rest is already in Core.
+   **Built 2026-12-30, not yet tried with a real key.** Straight to `ftx1-cwkey` on port
+   8534 behind this app's own transmit gate, as its PTT goes, not through the hub's
+   WebSocket. The controller, the MIDI key logic, the Arduino reader and the sidetone's
+   oscillator moved from the Windows app to Core (`ICwMidiInput`, `ICwSerialPort`,
+   `ICwSidetone`); Linux's are in `FTX1Remote.Desktop/CwKeying/`. MIDI is ALSA's
+   sequencer (WSL has none). The serial list leaves out the radio's CP2105, and opening
+   it is refused: Linux sets RTS and DTR on opening, which would key the radio.
+   Tested on the Pi with a virtual MIDI key, a pseudo-terminal and a stand-in service.
 3. A key plugged into `raspberrypi` itself, keyed there by the hub.
 4. Key events through the hub's WebSocket (`docs/cw-protocol.md`), for the Mac's Hub mode.
    **Built 2026-12-30 in hub 0.3.1, before part 2 at the user's request; keyed by the user

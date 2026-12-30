@@ -372,6 +372,12 @@
   <data name="cwKeyingSafety.notArmed" xml:space="preserve">
     <value>Nicht scharf</value>
   </data>
+  <data name="cwKeyWindow.help" xml:space="preserve">
+    <value>CW mit einem Paddle oder einer Handtaste an diesem Computer tasten</value>
+  </data>
+  <data name="cwKeyWindow.xIsTheRadios" xml:space="preserve">
+    <value>{0} ist ein Port des Funkgeräts. Den Port des Tasten-Interfaces wählen.</value>
+  </data>
   <data name="cwLogPane.alreadyInWavelog" xml:space="preserve">
     <value>schon in Wavelog</value>
   </data>

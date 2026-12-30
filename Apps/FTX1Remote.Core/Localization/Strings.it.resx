@@ -372,6 +372,12 @@
   <data name="cwKeyingSafety.notArmed" xml:space="preserve">
     <value>Non armato</value>
   </data>
+  <data name="cwKeyWindow.help" xml:space="preserve">
+    <value>Manipolare in CW con un paddle o un tasto verticale su questo computer</value>
+  </data>
+  <data name="cwKeyWindow.xIsTheRadios" xml:space="preserve">
+    <value>{0} è una porta dell'apparato. Scegliere quella dell'interfaccia del tasto.</value>
+  </data>
   <data name="cwLogPane.alreadyInWavelog" xml:space="preserve">
     <value>già in Wavelog</value>
   </data>

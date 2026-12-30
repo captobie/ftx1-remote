@@ -1,9 +1,19 @@
-using System.Runtime.InteropServices;
-
 namespace FTX1RemoteWindows.Services.CwKey;
 
+/// The system's MIDI inputs, and at most one open one.
+public interface ICwMidiInput : IDisposable
+{
+    /// The names of the inputs that are there now. From any thread.
+    IReadOnlyList<string> Devices();
+    /// Null, or why it can't be opened. onNote gets the note, down (Note On, whatever
+    /// its velocity) and when it came (ICwHostClock seconds), on a thread of the
+    /// input's; it may only hand the note over.
+    string? Open(string name, Action<byte, bool, double> onNote);
+    void Close();
+}
+
 /// A contact-only MIDI key interface (HaliKey MIDI, or anything speaking
-/// MoMIDI) as a key source — Swift's CWMIDIKeySource, on winmm. The iambic
+/// MoMIDI) as a key source — Swift's CWMIDIKeySource. The iambic
 /// keyer (CwSoftKeyer) runs here and its output is reported as the same lines
 /// the Arduino interface sends, and it takes the same host commands, so the
 /// playout, safety, feedback check and the Pi's keyer don't change.
@@ -19,71 +29,35 @@ public sealed class CwMidiKeySource : ICwKeySource, IDisposable
     public const string AutomaticName = "HaliKey";
     public const double HeartbeatInterval = 0.25;
 
-    private const int CallbackFunction = 0x30000;
-    private const uint MimData = 0x3C3;
-
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct MidiInCaps
-    {
-        public ushort Manufacturer, Product;
-        public uint DriverVersion;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Name;
-        public uint Support;
-    }
-
-    private delegate void MidiInProc(IntPtr handle, uint message, IntPtr instance, IntPtr param1, IntPtr param2);
-
-    [DllImport("winmm.dll")] private static extern uint midiInGetNumDevs();
-    [DllImport("winmm.dll", CharSet = CharSet.Unicode, EntryPoint = "midiInGetDevCapsW")]
-    private static extern int midiInGetDevCaps(IntPtr device, out MidiInCaps caps, int size);
-    [DllImport("winmm.dll")]
-    private static extern int midiInOpen(out IntPtr handle, uint device, MidiInProc callback, IntPtr instance, int flags);
-    [DllImport("winmm.dll")] private static extern int midiInStart(IntPtr handle);
-    [DllImport("winmm.dll")] private static extern int midiInReset(IntPtr handle);
-    [DllImport("winmm.dll")] private static extern int midiInClose(IntPtr handle);
-
     public event Action<CwKeySourceEvent>? Event;
 
     private readonly Action<bool> _onKey;
     private readonly ICwHostClock _clock = CwMonotonicClock.Shared;
     private readonly CwKeyThread _thread;
-    /// Kept alive for winmm.
-    private readonly MidiInProc _callback;
+    private readonly ICwMidiInput _input;
 
     // Thread-confined.
     private readonly CwSoftKeyer _keyer = new();
     private string _deviceName;
     private bool _running;
     private bool _sidetoneOn = true;
-    private IntPtr _handle;
-    private string _connectedName = "";
-    private double _startedAt;
+    /// The open device, null for none; and which opening it is, so a note from an
+    /// earlier one is dropped.
+    private string? _connectedName;
+    private int _opening;
+    private string? _loggedError;
     private CwKeyLinkState _link = CwKeyLinkState.Closed;
     private double _nextHeartbeat;
 
     /// deviceName is a device's name, or "" for the first that looks like a
     /// HaliKey. onKey gets the keyer's own output at once (for the sidetone),
     /// on the source's thread.
-    public CwMidiKeySource(string deviceName, Action<bool>? onKey = null)
+    public CwMidiKeySource(ICwMidiInput input, string deviceName, Action<bool>? onKey = null)
     {
+        _input = input;
         _deviceName = deviceName;
         _onKey = onKey ?? (_ => { });
-        _callback = OnMidi;
         _thread = new CwKeyThread("cw-midi-key", TimerFired);
-    }
-
-    /// The names of the MIDI inputs that are there now.
-    public static List<string> AvailableDevices()
-    {
-        var names = new List<string>();
-        for (var index = 0u; index < midiInGetNumDevs(); index++)
-        {
-            if (midiInGetDevCaps((IntPtr)index, out var caps, Marshal.SizeOf<MidiInCaps>()) == 0)
-            {
-                names.Add(caps.Name);
-            }
-        }
-        return names;
     }
 
     public void Start() => _thread.Post(() =>
@@ -160,29 +134,12 @@ public sealed class CwMidiKeySource : ICwKeySource, IDisposable
             Disconnect();
         });
         _thread.Dispose();
+        _input.Dispose();
     }
 
-    /// winmm's thread: no winmm calls here, just hand the note over.
-    private void OnMidi(IntPtr handle, uint message, IntPtr instance, IntPtr param1, IntPtr param2)
+    private void Received(int opening, byte note, bool down, double time)
     {
-        if (message != MimData)
-        {
-            return;
-        }
-        var data = (uint)param1.ToInt64();
-        var status = data & 0xF0;
-        if (status is not (0x90 or 0x80))
-        {
-            return;
-        }
-        var note = (byte)((data >> 8) & 0x7F);
-        var timestampMs = (uint)param2.ToInt64();
-        _thread.Post(() => Received(handle, note, status == 0x90, timestampMs));
-    }
-
-    private void Received(IntPtr handle, byte note, bool down, uint timestampMs)
-    {
-        if (!_running || !_link.IsConnected || handle != _handle)
+        if (!_running || !_link.IsConnected || opening != _opening)
         {
             return;
         }
@@ -195,8 +152,7 @@ public sealed class CwMidiKeySource : ICwKeySource, IDisposable
             default: return;
         }
         var now = _clock.Now();
-        // winmm counts from midiInStart; anything implausible is taken as now.
-        var time = _startedAt + timestampMs / 1000.0;
+        // Anything implausible is taken as now.
         if (time > now || now - time > 1)
         {
             time = now;
@@ -236,32 +192,40 @@ public sealed class CwMidiKeySource : ICwKeySource, IDisposable
     /// Connects to the wanted device, or notices it has gone.
     private void Look(double now)
     {
-        var names = AvailableDevices();
-        var index = names.FindIndex(name => _deviceName.Length == 0
+        var name = _input.Devices().FirstOrDefault(name => _deviceName.Length == 0
             ? name.Contains(AutomaticName, StringComparison.OrdinalIgnoreCase)
             : name == _deviceName);
-        if (_handle != IntPtr.Zero && index >= 0 && names[index] == _connectedName)
+        if (_connectedName is not null)
         {
-            return;
-        }
-        if (_handle != IntPtr.Zero)
-        {
+            if (name == _connectedName)
+            {
+                return;
+            }
             Disconnect();
             Report(CwKeyLinkState.Failed(Loc.S("cwMidiKeySource.disconnected")));
             AppLog.Write("cw-key: MIDI key disconnected");
         }
-        if (index < 0 || midiInOpen(out var handle, (uint)index, _callback, IntPtr.Zero, CallbackFunction) != 0)
+        string? error = null;
+        if (name is not null)
         {
+            var opening = ++_opening;
+            error = _input.Open(name, (note, down, time) => _thread.Post(() => Received(opening, note, down, time)));
+        }
+        if (name is null || error is not null)
+        {
+            if (error is not null && error != _loggedError)
+            {
+                AppLog.Write($"cw-key: can't open the MIDI key {name}: {error}");
+            }
+            _loggedError = error;
             if (_link.Phase == CwKeyLinkPhase.Opening)
             {
                 Report(CwKeyLinkState.Failed(Loc.S("cwMidiKeySource.notFound")));
             }
             return;
         }
-        _handle = handle;
-        _connectedName = names[index];
-        _startedAt = _clock.Now();
-        midiInStart(handle);
+        _connectedName = name;
+        _loggedError = null;
         AppLog.Write($"cw-key: MIDI key connected: {_connectedName}");
         Report(CwKeyLinkState.Connected(_connectedName, 1));
         Event?.Invoke(CwKeySourceEvent.Received(CwKeyLine.Banner("MIDI", 1), now));
@@ -270,13 +234,12 @@ public sealed class CwMidiKeySource : ICwKeySource, IDisposable
 
     private void Disconnect()
     {
-        if (_handle != IntPtr.Zero)
+        if (_connectedName is not null)
         {
-            midiInReset(_handle);
-            midiInClose(_handle);
+            _input.Close();
         }
-        _handle = IntPtr.Zero;
-        _connectedName = "";
+        _connectedName = null;
+        _opening++;
         Emit(_keyer.Reset(_clock.Now()));
     }
 

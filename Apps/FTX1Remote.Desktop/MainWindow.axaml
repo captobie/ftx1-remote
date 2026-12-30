@@ -65,6 +65,7 @@
                 AutomationProperties.Name="{l:Str Key=mainWindow.increaseRFPowerBy}"
                 ToolTip.Tip="{l:Str Key=mainWindow.increaseRFPowerBy}" />
         <TextBlock x:Name="PowerText" Width="48" VerticalAlignment="Center" />
+        <Button x:Name="CwKeyButton" Content="CW Key" Margin="20,0,0,0" ToolTip.Tip="{l:Str Key=cwKeyWindow.help}" />
       </StackPanel>
 
       <StackPanel Grid.Row="4" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">

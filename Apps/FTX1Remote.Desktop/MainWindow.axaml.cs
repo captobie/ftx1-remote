@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using FTX1Remote.Desktop.Audio;
+using FTX1Remote.Desktop.CwKeying;
 using FTX1RemoteWindows;
 using FTX1RemoteWindows.Services;
 
@@ -26,7 +27,7 @@ public partial class MainWindow : Window
     /// The tests pass their fake rigctld's port, and their own audio.
     public MainWindow(DesktopSettings settings, int port = RigConnection.DefaultPort, TimeSpan? retry = null,
         IAudioOutput? output = null, int audioPort = RemoteAudioStreamClient.DefaultPort,
-        IMicrophone? microphone = null, int txAudioPort = RemoteTxAudioClient.DefaultPort)
+        IMicrophone? microphone = null, int txAudioPort = RemoteTxAudioClient.DefaultPort, CwKeyParts? key = null)
     {
         _settings = settings;
         _port = port;
@@ -37,6 +38,7 @@ public partial class MainWindow : Window
         InitRig();
         InitAudio(output ?? new AlsaOutput(), audioPort);
         InitTransmit(microphone ?? new AlsaMicrophone(() => _settings.MicrophoneDevice), txAudioPort);
+        InitCwKey(key ?? CwKeyParts.Real());
         _connection = new RigConnection(_session, retry);
         _connection.Changed += ShowConnection;
         _connection.Changed += FollowConnection;
@@ -63,6 +65,7 @@ public partial class MainWindow : Window
         Closing += OnClosing;
         Say("");
         ShowConnection();
+        StartCwKey();
     }
 
     internal RigSession Session => _session;
@@ -153,6 +156,7 @@ public partial class MainWindow : Window
             return;
         }
         _closing = true;
+        StopCwKey();   // unkeys
         if (WindowState == WindowState.Normal && (Width != _settings.WindowWidth || Height != _settings.WindowHeight))
         {
             (_settings.WindowWidth, _settings.WindowHeight) = (Width, Height);

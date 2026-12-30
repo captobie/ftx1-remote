@@ -372,6 +372,12 @@
   <data name="cwKeyingSafety.notArmed" xml:space="preserve">
     <value>Non armé</value>
   </data>
+  <data name="cwKeyWindow.help" xml:space="preserve">
+    <value>Manipuler en CW avec un manipulateur à palettes ou droit sur cet ordinateur</value>
+  </data>
+  <data name="cwKeyWindow.xIsTheRadios" xml:space="preserve">
+    <value>{0} est un port du poste. Choisir celui de l'interface du manipulateur.</value>
+  </data>
   <data name="cwLogPane.alreadyInWavelog" xml:space="preserve">
     <value>déjà dans Wavelog</value>
   </data>

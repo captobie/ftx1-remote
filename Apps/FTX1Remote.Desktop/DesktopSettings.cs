@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using FTX1RemoteWindows.Models;
 using FTX1RemoteWindows.Services;
+using FTX1RemoteWindows.Services.CwKey;
 
 namespace FTX1Remote.Desktop;
 
@@ -41,6 +42,8 @@ public sealed class DesktopSettings
     /// A PrivilegeChoice: "us.general", "itu.region1"…, or "off" for just the
     /// amateur bands. Enable Transmit isn't saved: it is off at every start.
     public string License { get; set; } = PrivilegeChoice.Off;
+
+    public CwKeySettings CwKey { get; set; } = new() { UseMidi = true };
 
     /// A newer version's settings survive being saved by this one.
     [JsonExtensionData]
@@ -84,6 +87,7 @@ public sealed class DesktopSettings
         settings.Host ??= "";
         settings.MainAudio ??= new();
         settings.SubAudio ??= new();
+        settings.CwKey ??= new() { UseMidi = true };
         settings.OutputDevice ??= "";
         settings.OutputDeviceName ??= "";
         settings.MicrophoneDevice ??= "";

@@ -7,10 +7,10 @@ namespace FTX1Remote.Desktop.Audio;
 /// Plays through ALSA. Every call that can wait for the device, opening and closing
 /// too, is on the playback's own thread, so a sound server that hangs can't hold up
 /// the window.
-public sealed class AlsaOutput : IAudioOutput
+public sealed class AlsaOutput(uint latencyMicroseconds = 80_000) : IAudioOutput
 {
     private const int Channels = 2;
-    private const uint LatencyMicroseconds = 80_000;
+    private readonly uint _latency = latencyMicroseconds;
     private static readonly TimeSpan StallLimit = TimeSpan.FromSeconds(2);
     /// Long enough for a working device to close, so it can be opened again.
     private static readonly TimeSpan CloseLimit = TimeSpan.FromMilliseconds(300);
@@ -85,7 +85,7 @@ public sealed class AlsaOutput : IAudioOutput
     /// One playback, from open to close. Its thread alone touches the device.
     private sealed class Player(AlsaOutput owner, string name, ISampleProvider audio)
     {
-        private const int Frames = 480;   // 10 ms
+        private readonly int Frames = (int)Math.Min(480, owner._latency * 48 / 1000 / 4);   // at most 10 ms
         private Thread? _thread;
         private volatile bool _end;
         private volatile bool _playing;
@@ -145,7 +145,7 @@ public sealed class AlsaOutput : IAudioOutput
             }
             try
             {
-                error = Alsa.SetParameters(pcm, Alsa.FormatS16LittleEndian, Alsa.AccessInterleaved, Channels, (uint)owner.SampleRate, 1, LatencyMicroseconds);
+                error = Alsa.SetParameters(pcm, Alsa.FormatS16LittleEndian, Alsa.AccessInterleaved, Channels, (uint)owner.SampleRate, 1, owner._latency);
                 if (error < 0)
                 {
                     return Alsa.Error(error);

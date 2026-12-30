@@ -372,6 +372,12 @@
   <data name="cwKeyingSafety.notArmed" xml:space="preserve">
     <value>Not armed</value>
   </data>
+  <data name="cwKeyWindow.help" xml:space="preserve">
+    <value>Key CW with a paddle or straight key at this computer</value>
+  </data>
+  <data name="cwKeyWindow.xIsTheRadios" xml:space="preserve">
+    <value>{0} is the radio's own port. Pick the key interface's.</value>
+  </data>
   <data name="cwLogPane.alreadyInWavelog" xml:space="preserve">
     <value>already in Wavelog</value>
   </data>

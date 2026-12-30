@@ -1,6 +1,7 @@
 using FTX1RemoteWindows.Controls;
 using FTX1RemoteWindows.Models;
 using FTX1RemoteWindows.Services;
+using FTX1RemoteWindows.Services.CwKey;
 using FTX1RemoteWindows.Settings;
 using Microsoft.UI.Xaml;
 
@@ -17,13 +18,23 @@ public sealed partial class MainWindow
 
     private CwKeyController CreateCwKeyController()
     {
-        var controller = new CwKeyController(DispatcherQueue, () =>
+        var controller = new CwKeyController(new CwKeyControllerOptions
         {
-            var outputId = AudioPlayback.ResolveOutputId(AppSettings.AudioOutputDeviceId);
-            // Never into the rig's own USB audio (its transmit input).
-            var captureId = AppSettings.LocalAudioDeviceId;
-            return outputId is null || (captureId.Length > 0 && LocalAudioCapture.IsSameAdapter(captureId, outputId))
-                ? null : outputId;
+            Settings = AppSettings.CwKey,
+            SaveSettings = AppSettings.SaveCwKey,
+            Post = action => DispatcherQueue.TryEnqueue(() => action()),
+            Midi = new WinMmMidiInput(),
+            MakeSerialPort = path => new CwSerialPort(path),
+            MakeKeyer = (port, line, inverted) => new ModemLineCwKeyer(port, line, inverted),
+            CatPort = () => AppSettings.ComPort,
+            Sidetone = new CwSidetone(() =>
+            {
+                var outputId = AudioPlayback.ResolveOutputId(AppSettings.AudioOutputDeviceId);
+                // Never into the rig's own USB audio (its transmit input).
+                var captureId = AppSettings.LocalAudioDeviceId;
+                return outputId is null || (captureId.Length > 0 && LocalAudioCapture.IsSameAdapter(captureId, outputId))
+                    ? null : outputId;
+            }),
         });
         // Once the window is built (the settings the driver needs are read then).
         DispatcherQueue.TryEnqueue(() =>
@@ -41,7 +52,7 @@ public sealed partial class MainWindow
         {
             return;
         }
-        _cwKey.Configure(IsConnected ? _connectedMode : AppSettings.ConnectionMode, AppSettings.PiHost);
+        _cwKey.Configure((IsConnected ? _connectedMode : AppSettings.ConnectionMode) == ConnectionMode.Remote, AppSettings.PiHost);
         if (!IsConnected)
         {
             _cwKey.RigChanged(Loc.S("straightKeyController.rigNotConnected"), null,
