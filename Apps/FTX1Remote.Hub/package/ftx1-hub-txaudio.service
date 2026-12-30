@@ -1,0 +1,28 @@
+[Unit]
+Description=Transmit audio to the FTX-1 (ftx1-hub)
+After=sound.target ftx1-hub-rigctld.service
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/lib/ftx1-hub/ftx1-txaudio.py
+Restart=always
+RestartSec=2
+TimeoutStopSec=5
+Environment=ALSA_CONFIG_PATH=/usr/lib/ftx1-hub/asound.conf FTX1_BIND=127.0.0.1
+DynamicUser=yes
+SupplementaryGroups=audio
+DevicePolicy=closed
+DeviceAllow=char-alsa rw
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+# Only this computer; ftx1-hub-ports adds Tailscale.
+IPAddressDeny=any
+IPAddressAllow=localhost
+CapabilityBoundingSet=
+SystemCallArchitectures=native

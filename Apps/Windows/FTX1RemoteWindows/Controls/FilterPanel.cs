@@ -16,8 +16,8 @@ namespace FTX1RemoteWindows.Controls;
 
 /// Port of the Mac's two Filter rows (Sources/FTX1Core/UI/
 /// FilterWidthControl, IFShiftControl, ContourAPFControl, NarrowControl,
-/// IFNotchControl, FilterSideSelector and FilterDisplayView), with the CAT
-/// side of HubService/CommandQueue that drives them:
+/// IFNotchControl, FilterSideSelector and FilterDisplayView), over
+/// RigFilterControls (Core), which has the commands and reads:
 ///
 ///   WIDTH (picker + narrower/wider)   SHIFT (slider + center)   MAIN   ┌display┐
 ///   CONTOUR or APF   N/W   NOTCH                                 SUB    └───────┘
@@ -41,15 +41,9 @@ namespace FTX1RemoteWindows.Controls;
 /// Built in code like MenuGrid.
 public sealed class FilterPanel : UserControl
 {
+    /// What the controls send and where their values are read.
+    public RigFilterControls Controls { get; }
     private readonly RigState _state;
-    private RigctldClient? _client;
-
-    /// Bumped around every command and on a side switch; a read that saw it
-    /// change is dropped rather than overwriting newer values — the Mac's
-    /// commandGeneration, as in MenuGrid.
-    private int _generation;
-    private bool _refreshInFlight;
-    private bool _refreshPending;
 
     private bool _suppressWidthEvents;
     /// The width picker's items are rebuilt only when this changes.
@@ -87,22 +81,10 @@ public sealed class FilterPanel : UserControl
 
     private readonly FilterDisplay _display = new();
 
-    /// "FR" single-receive display, from MainWindow's slow tier; null
-    /// until read (treated as dual, like the Mac).
-    private bool? _singleReceive;
-
-    /// A command or read failed; MainWindow shows it on its status line.
-    public event Action<string>? StatusMessage;
-
-    /// Whether this app is keying the rig right now (MainWindow's PTT and
-    /// transmit senders); with the rig's own PTT/MOX it locks the
-    /// clarifier's offset and TX CLAR, which would move the transmit
-    /// frequency after the gate checked it.
-    public Func<bool>? IsTransmitting { get; set; }
-
-    public FilterPanel(RigState state)
+    public FilterPanel(RigFilterControls controls)
     {
-        _state = state;
+        Controls = controls;
+        _state = controls.State;
 
         AutomationProperties.SetName(_widthBox, Loc.S("filterPanel.filterWidth"));
         _widthBox.SelectionChanged += (_, _) => OnWidthPicked();
@@ -116,8 +98,8 @@ public sealed class FilterPanel : UserControl
         _shiftSlider = new CommitSlider(IFShift.Min, IFShift.Max, IFShift.StepHz, 180, Loc.S("filterPanel.iFShift"),
             rigValue: () => _state.IfShiftHz is { } hz ? IFShift.Snapped(hz) : null,
             onChanging: hz => _shiftLabel.Text = IFShift.Label(IFShift.Snapped(hz)),
-            onCommit: hz => _ = SetShiftAsync(hz));
-        _shiftCenterButton.Click += (_, _) => _ = SetShiftAsync(0);
+            onCommit: hz => _ = Controls.SetShiftAsync(hz));
+        _shiftCenterButton.Click += (_, _) => _ = Controls.SetShiftAsync(0);
         _shiftGroup.Children.Add(Caption(Loc.S("common.shift")));
         _shiftGroup.Children.Add(_shiftSlider.Slider);
         _shiftGroup.Children.Add(_shiftLabel);
@@ -129,41 +111,41 @@ public sealed class FilterPanel : UserControl
             valueHz: () => _state.ContourHz,
             label: IFContour.ContourLabel,
             snap: IFContour.SnappedContourHz,
-            onToggle: on => _ = SetContourAsync(on),
-            onCommit: hz => _ = CommitToggleSliderAsync(IFContour.Face.Contour,
-                () => SetContourFrequencyAsync(hz), () => _state.ContourEnabled, () => SetContourAsync(true)));
+            onToggle: on => _ = Controls.SetContourAsync(on),
+            onCommit: hz => _ = Controls.CommitToggleSliderAsync(IFContour.Face.Contour,
+                () => Controls.SetContourFrequencyAsync(hz), () => _state.ContourEnabled, () => Controls.SetContourAsync(true)));
         _apfRow = new ToggleSliderRow("APF", Loc.S("filterPanel.audioPeakFilterOn"), IFContour.ApfMinHz, IFContour.ApfMaxHz,
             IFContour.StepHz, idleHz: 0,
             isOn: () => _state.ApfEnabled,
             valueHz: () => _state.ApfHz,
             label: IFContour.ApfLabel,
             snap: IFContour.SnappedApfHz,
-            onToggle: on => _ = SetApfAsync(on),
-            onCommit: hz => _ = CommitToggleSliderAsync(IFContour.Face.Apf,
-                () => SetApfOffsetAsync(hz), () => _state.ApfEnabled, () => SetApfAsync(true)));
+            onToggle: on => _ = Controls.SetApfAsync(on),
+            onCommit: hz => _ = Controls.CommitToggleSliderAsync(IFContour.Face.Apf,
+                () => Controls.SetApfOffsetAsync(hz), () => _state.ApfEnabled, () => Controls.SetApfAsync(true)));
         _notchRow = new ToggleSliderRow("Notch", Loc.S("filterPanel.manualNotchOnOff"), IFNotch.MinHz, IFNotch.MaxHz,
             IFNotch.StepHz, idleHz: IFNotch.MinHz,
             isOn: () => _state.NotchEnabled,
             valueHz: () => _state.NotchHz,
             label: IFNotch.Label,
             snap: IFNotch.SnappedHz,
-            onToggle: on => _ = SetNotchAsync(on),
-            onCommit: hz => _ = CommitToggleSliderAsync(null,
-                () => SetNotchFrequencyAsync(hz), () => _state.NotchEnabled, () => SetNotchAsync(true)));
+            onToggle: on => _ = Controls.SetNotchAsync(on),
+            onCommit: hz => _ = Controls.CommitToggleSliderAsync(null,
+                () => Controls.SetNotchFrequencyAsync(hz), () => _state.NotchEnabled, () => Controls.SetNotchAsync(true)));
 
         ToolTipService.SetToolTip(_narrowToggle, Loc.S("filterPanel.narrowFilterOnOff"));
-        _narrowToggle.Click += (_, _) => _ = SetNarrowAsync(_state.NarrowEnabled != true);
+        _narrowToggle.Click += (_, _) => _ = Controls.SetNarrowAsync(_state.NarrowEnabled != true);
 
         _clarSlider = new CommitSlider(-Clarifier.SliderMaxHz, Clarifier.SliderMaxHz, Clarifier.StepHz, 160, Loc.S("filterPanel.clarifierOffset"),
             rigValue: () => _state.ClarifierFor(Clarifier.Side)?.OffsetHz,
             onChanging: hz => _clarLabel.Text = Clarifier.Label(Clarifier.Clamped(hz)),
-            onCommit: hz => _ = SetClarifierOffsetAsync(Clarifier.Side, hz));
+            onCommit: hz => _ = Controls.SetClarifierOffsetAsync(Clarifier.Side, hz));
         ToolTipService.SetToolTip(_clarRxToggle, Loc.S("filterPanel.clarifierRxHelp"));
         ToolTipService.SetToolTip(_clarTxToggle, Loc.S("filterPanel.clarifierTxHelp"));
         ToolTipService.SetToolTip(_clarClearButton, Loc.S("filterPanel.clarifierClearHelp"));
-        _clarRxToggle.Click += (_, _) => _ = SetClarifierRxAsync(Clarifier.Side, _state.ClarifierFor(Clarifier.Side)?.RxOn != true);
-        _clarTxToggle.Click += (_, _) => _ = SetClarifierTxAsync(Clarifier.Side, _state.ClarifierFor(Clarifier.Side)?.TxOn != true);
-        _clarClearButton.Click += (_, _) => _ = SetClarifierOffsetAsync(Clarifier.Side, 0);
+        _clarRxToggle.Click += (_, _) => _ = Controls.SetClarifierRxAsync(Clarifier.Side, _state.ClarifierFor(Clarifier.Side)?.RxOn != true);
+        _clarTxToggle.Click += (_, _) => _ = Controls.SetClarifierTxAsync(Clarifier.Side, _state.ClarifierFor(Clarifier.Side)?.TxOn != true);
+        _clarClearButton.Click += (_, _) => _ = Controls.SetClarifierOffsetAsync(Clarifier.Side, 0);
         _clarifierGroup.Children.Add(Caption("CLAR"));
         _clarifierGroup.Children.Add(_clarMainTag);
         _clarifierGroup.Children.Add(_clarRxToggle);
@@ -180,8 +162,8 @@ public sealed class FilterPanel : UserControl
         _clarifierGroup.Children.Add(_clarLabel);
         _clarifierGroup.Children.Add(_clarClearButton);
 
-        _mainSideButton.Click += (_, _) => SelectSide(FilterSide.Main);
-        _subSideButton.Click += (_, _) => SelectSide(FilterSide.Sub);
+        _mainSideButton.Click += (_, _) => Controls.SelectSide(FilterSide.Main);
+        _subSideButton.Click += (_, _) => Controls.SelectSide(FilterSide.Sub);
 
         var row1 = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 20, Children = { _widthGroup, _shiftGroup } };
         var row2 = new StackPanel
@@ -210,259 +192,16 @@ public sealed class FilterPanel : UserControl
         layout.Children.Add(_display);
         Content = layout;
 
-        IsEnabled = false;
+        controls.Changed += RefreshUI;
+        controls.ClientChanged += OnClientChanged;
+        OnClientChanged();
+    }
+
+    /// The panel is disabled while there's no client.
+    private void OnClientChanged()
+    {
+        IsEnabled = Controls.Client is not null;
         RefreshUI();
-    }
-
-    /// Set on connect, null on disconnect; the panel is disabled without one.
-    public RigctldClient? Client
-    {
-        get => _client;
-        set
-        {
-            _client = value;
-            IsEnabled = value is not null;
-            RefreshUI();
-        }
-    }
-
-    /// From MainWindow's "FR" read. Going single-receive while SUB is
-    /// selected falls back to MAIN.
-    public bool? SingleReceive
-    {
-        get => _singleReceive;
-        set
-        {
-            _singleReceive = value;
-            if (value == true && _state.FilterSide == FilterSide.Sub)
-            {
-                AppLog.Write("filter: single-receive display while SUB selected — falling back to MAIN");
-                SelectSide(FilterSide.Main);
-            }
-            RefreshUI();
-        }
-    }
-
-    /// A new session starts from unread values; the selected side is kept.
-    public void ClearState()
-    {
-        ClearFilterFields();
-        _state.MainClarifier = null;
-        _state.SubClarifier = null;
-        _state.SubMode = null;
-        _singleReceive = null;
-        RefreshUI();
-    }
-
-    private void ClearFilterFields()
-    {
-        _state.FilterWidthIndex = null;
-        _state.IfShiftHz = null;
-        _state.NotchEnabled = null;
-        _state.NotchHz = null;
-        _state.ContourEnabled = null;
-        _state.ContourHz = null;
-        _state.ApfEnabled = null;
-        _state.ApfHz = null;
-        _state.NarrowEnabled = null;
-        _state.NarrowWidthHz = null;
-    }
-
-    // Reads
-
-    /// MAIN's clarifier ("IF"; MAIN only, Clarifier.Side), every fast
-    /// poll — a TX CLAR change on the front panel moves the transmit
-    /// frequency, so the gate and the VFO box's warning should see it at
-    /// once. A read that straddled a clarifier command is dropped; a failed
-    /// one keeps the last value.
-    public async Task RefreshClarifiersAsync(RigctldClient client)
-    {
-        var generationAtStart = _generation;
-        ClarifierState? main = null;
-        try
-        {
-            main = await client.GetClarifierAsync(FilterSide.Main);
-        }
-        catch (Exception ex)
-        {
-            AppLog.Write($"poll: clarifier read failed: {ex.Message}");
-        }
-        if (generationAtStart != _generation || !ReferenceEquals(client, _client))
-        {
-            return;
-        }
-        _state.MainClarifier = main ?? _state.MainClarifier;
-    }
-
-    /// Reads the selected side's filter state — the slow poll tier, and the
-    /// fast paths below. Same in-flight/pending shape as MenuGrid's: a
-    /// request mid-read runs again when that one finishes.
-    public async Task RefreshFromRigAsync(RigctldClient client)
-    {
-        if (_refreshInFlight)
-        {
-            _refreshPending = true;
-            return;
-        }
-        _refreshInFlight = true;
-        try
-        {
-            do
-            {
-                _refreshPending = false;
-                var generationAtStart = _generation;
-                var side = _state.FilterSide;
-                var apply = await ReadFilterStateAsync(client, side);
-                if (generationAtStart == _generation && side == _state.FilterSide && ReferenceEquals(client, _client))
-                {
-                    apply();
-                    RefreshUI();
-                }
-            }
-            while (_refreshPending && ReferenceEquals(client, _client));
-        }
-        finally
-        {
-            _refreshInFlight = false;
-        }
-    }
-
-    /// Re-reads the selected side soon, rather than at the next slow tier:
-    /// after a MAIN/SUB switch, or a VFO swap (whether a receiver's filter
-    /// travels with the VFO or stays put, the read shows what's there now).
-    public void RequestRefresh(TimeSpan delay)
-    {
-        if (_client is not { } client)
-        {
-            return;
-        }
-        _ = RefreshAfterDelayAsync(client, delay);
-    }
-
-    private async Task RefreshAfterDelayAsync(RigctldClient client, TimeSpan delay)
-    {
-        await Task.Delay(delay);
-        if (ReferenceEquals(client, _client))
-        {
-            await RefreshFromRigAsync(client);
-        }
-    }
-
-    /// One read of <paramref name="side"/>'s filter fields (HubService.
-    /// readFilterState), each best-effort: a failed read keeps the last
-    /// known value when applied. For SUB, "MD1" comes first — the NAR WIDTH
-    /// preset is per mode, and the slow tier's Sub mode can be ~5 s old.
-    private async Task<Action> ReadFilterStateAsync(RigctldClient client, FilterSide side)
-    {
-        var p1 = side.P1();
-        char? subModeCode = null;
-        var mode = _state.FilterModeFor(side);
-        if (side == FilterSide.Sub)
-        {
-            subModeCode = await ReadOrNull(() => client.GetModeCodeAsync(sub: true));
-            if (subModeCode is { } code)
-            {
-                mode = code is 'H' or 'I' ? null : RigModeExtensions.FromCatModeCode(code) ?? _state.SubMode;
-            }
-        }
-
-        // "SH<p1>": the reply's P2 ("0") lands as the value's leading digit,
-        // dropped for free by the int parse.
-        var width = await ReadOrNull(() => client.GetRawIntAsync($"SH{p1}"));
-        var shift = await ReadOrNull(() => client.GetIFShiftHzAsync((int)side));
-        // 3- and 4-digit on/off fields, so ints (!= 0), never GetRawBoolAsync.
-        var notchRaw = await ReadOrNull(() => client.GetRawIntAsync($"BP{p1}0"));
-        var notchCode = await ReadOrNull(() => client.GetRawIntAsync($"BP{p1}1"));
-        var contourRaw = await ReadOrNull(() => client.GetRawIntAsync($"CO{p1}0"));
-        var contourHz = await ReadOrNull(() => client.GetRawIntAsync($"CO{p1}1"));
-        var apfRaw = await ReadOrNull(() => client.GetRawIntAsync($"CO{p1}2"));
-        var apfCode = await ReadOrNull(() => client.GetRawIntAsync($"CO{p1}3"));
-        var narrow = await ReadOrNull(() => client.GetRawBoolAsync($"NA{p1}"));
-        int? narrowWidth = null;
-        if (NarrowWidthPreset.Item(mode) is { } item
-            && await ReadStringOrNull(() => client.GetMenuItemAsync(item.P1, item.P2, item.P3)) is { } raw)
-        {
-            narrowWidth = NarrowWidthPreset.Hz(raw, mode);
-        }
-        // The CW pitch places the passband and the APF peak. The MENU grid
-        // reads it too, but only while its CW page is showing.
-        var pitchCode = mode == RigMode.Cw ? await ReadOrNull(() => client.GetRawIntAsync("KP")) : null;
-
-        return () =>
-        {
-            if (subModeCode is { } code)
-            {
-                _state.SubIsC4fm = code is 'H' or 'I';
-                _state.SubMode = RigModeExtensions.FromCatModeCode(code) ?? _state.SubMode;
-            }
-            _state.FilterWidthIndex = width ?? _state.FilterWidthIndex;
-            _state.IfShiftHz = shift ?? _state.IfShiftHz;
-            _state.NotchEnabled = notchRaw is { } n ? n != 0 : _state.NotchEnabled;
-            _state.NotchHz = notchCode is { } nc ? IFNotch.HzForCode(nc) ?? _state.NotchHz : _state.NotchHz;
-            _state.ContourEnabled = contourRaw is { } c ? c != 0 : _state.ContourEnabled;
-            _state.ContourHz = contourHz is { } ch and >= IFContour.ContourMinHz and <= IFContour.ContourMaxHz ? ch : _state.ContourHz;
-            _state.ApfEnabled = apfRaw is { } a ? a != 0 : _state.ApfEnabled;
-            _state.ApfHz = apfCode is { } ac ? IFContour.ApfHzForCode(ac) ?? _state.ApfHz : _state.ApfHz;
-            _state.NarrowEnabled = narrow ?? _state.NarrowEnabled;
-            // Cleared (not held over) in a mode without a preset, so AM/FM
-            // never inherit an SSB value.
-            _state.NarrowWidthHz = NarrowWidthPreset.Item(mode) is null ? null : narrowWidth ?? _state.NarrowWidthHz;
-            _state.CwPitchHz = pitchCode is { } p ? 300 + p * 10 : _state.CwPitchHz;
-        };
-    }
-
-    private static async Task<T?> ReadOrNull<T>(Func<Task<T?>> read) where T : struct
-    {
-        try
-        {
-            return await read();
-        }
-        catch (Exception ex)
-        {
-            AppLog.Write($"filter: read failed: {ex.Message}");
-            return null;
-        }
-    }
-
-    private static async Task<string?> ReadStringOrNull(Func<Task<string?>> read)
-    {
-        try
-        {
-            return await read();
-        }
-        catch (Exception ex)
-        {
-            AppLog.Write($"filter: read failed: {ex.Message}");
-            return null;
-        }
-    }
-
-    // Commands
-
-    /// Applies <paramref name="applyOptimistic"/> and sends <paramref
-    /// name="command"/> to the selected side (its P1 digit is passed in).
-    /// The side is read here, on the UI thread, so a MAIN/SUB switch just
-    /// before can't be overtaken.
-    private async Task SendAsync(string what, Action applyOptimistic, Func<RigctldClient, string, Task> command)
-    {
-        if (_client is not { } client)
-        {
-            RefreshUI();
-            return;
-        }
-        var p1 = _state.FilterSide.P1();
-        _generation++;
-        applyOptimistic();
-        RefreshUI();
-        try
-        {
-            await command(client, p1);
-        }
-        catch (Exception ex)
-        {
-            StatusMessage?.Invoke(Loc.F("filterPanel.xFailedY", what, ex.Message));
-        }
-        _generation++;
     }
 
     private void OnWidthPicked()
@@ -478,200 +217,16 @@ public sealed class FilterPanel : UserControl
         {
             return;
         }
-        _ = SetWidthAsync(index);
+        _ = Controls.SetWidthAsync(index);
     }
 
     private void StepWidth(bool narrower)
     {
         if (FilterWidthTable.NeighborIndex(_state.FilterWidthIndex ?? 0, _state.FilterMode, narrower) is { } target)
         {
-            _ = SetWidthAsync(target);
+            _ = Controls.SetWidthAsync(target);
         }
     }
-
-    // The selected side's filter settings. The controls above act through
-    // these, and so does the iPad's Desktop hub (Services/Hub/
-    // RigCommandDispatcher.cs), so the two can't drift apart. Frequencies
-    // are snapped to the rig's grid here, as the Mac's CommandQueue does.
-
-    /// 3 digits: P2 ("0") + the 2-digit index, e.g. "SH0017".
-    public Task SetWidthAsync(int index) =>
-        SendAsync("Filter width", () => _state.FilterWidthIndex = index, (c, p1) => c.SetRawIntAsync($"SH{p1}", index, 3));
-
-    public Task SetShiftAsync(int hz)
-    {
-        var snapped = IFShift.Snapped(hz);
-        return SendAsync("IF shift", () => _state.IfShiftHz = snapped, (c, p1) => c.SetIFShiftHzAsync(int.Parse(p1), snapped));
-    }
-
-    public Task SetNotchAsync(bool on) =>
-        SendAsync("Notch", () => _state.NotchEnabled = on, (c, p1) => c.SetRawIntAsync($"BP{p1}0", on ? 1 : 0, 3));
-
-    public Task SetNotchFrequencyAsync(int hz)
-    {
-        var snapped = IFNotch.SnappedHz(hz);
-        return SendAsync("Notch", () => _state.NotchHz = snapped, (c, p1) => c.SetRawIntAsync($"BP{p1}1", IFNotch.Code(snapped), 3));
-    }
-
-    public Task SetContourAsync(bool on) =>
-        SendAsync("Contour", () => _state.ContourEnabled = on, (c, p1) => c.SetRawIntAsync($"CO{p1}0", on ? 1 : 0, 4));
-
-    public Task SetContourFrequencyAsync(int hz)
-    {
-        var snapped = IFContour.SnappedContourHz(hz);
-        return SendAsync("Contour", () => _state.ContourHz = snapped, (c, p1) => c.SetRawIntAsync($"CO{p1}1", snapped, 4));
-    }
-
-    public Task SetApfAsync(bool on) =>
-        SendAsync("APF", () => _state.ApfEnabled = on, (c, p1) => c.SetRawIntAsync($"CO{p1}2", on ? 1 : 0, 4));
-
-    public Task SetApfOffsetAsync(int hz)
-    {
-        var snapped = IFContour.SnappedApfHz(hz);
-        return SendAsync("APF", () => _state.ApfHz = snapped, (c, p1) => c.SetRawIntAsync($"CO{p1}3", IFContour.ApfCode(snapped), 4));
-    }
-
-    /// A slider released on notch/contour/APF: the frequency, then "on" if
-    /// it was off, so it appears where it was dropped. Dropped if a mode
-    /// change switched CONTOUR ↔ APF mid-drag, so a contour frequency is
-    /// never sent as an APF offset.
-    private async Task CommitToggleSliderAsync(IFContour.Face? face, Func<Task> setValue, Func<bool?> isOn, Func<Task> turnOn)
-    {
-        if (face is { } f && IFContour.FaceFor(_state.FilterMode) != f)
-        {
-            RefreshUI();
-            return;
-        }
-        await setValue();
-        if (isOn() != true)
-        {
-            await turnOn();
-        }
-    }
-
-    /// NARROW moves the passband to the mode's narrow preset, so re-read
-    /// the width right behind the write instead of waiting for the slow
-    /// tier (HubService.refreshWidthAfterNarrow).
-    public async Task SetNarrowAsync(bool on)
-    {
-        await SendAsync("Narrow", () => _state.NarrowEnabled = on, (c, p1) => c.SetRawBoolAsync($"NA{p1}", on));
-        if (_client is not { } client)
-        {
-            return;
-        }
-        var side = _state.FilterSide;
-        var mode = _state.FilterMode;
-        for (var attempt = 0; attempt < 2; attempt++)
-        {
-            await Task.Delay(300);
-            if (await ReadOrNull(() => client.GetRawIntAsync($"SH{side.P1()}")) is not { } width)
-            {
-                continue;
-            }
-            // In SSB/CW/RTTY/DATA "SH" doesn't move with NARROW — the
-            // narrowed bandwidth is the mode's NAR WIDTH preset.
-            int? presetHz = null;
-            if (NarrowWidthPreset.Item(mode) is { } item
-                && await ReadStringOrNull(() => client.GetMenuItemAsync(item.P1, item.P2, item.P3)) is { } raw)
-            {
-                presetHz = NarrowWidthPreset.Hz(raw, mode);
-            }
-            if (_state.FilterSide != side || !ReferenceEquals(client, _client))
-            {
-                return;
-            }
-            _generation++;
-            _state.FilterWidthIndex = width;
-            if (presetHz is { } hz)
-            {
-                _state.NarrowWidthHz = hz;
-            }
-            RefreshUI();
-            return;
-        }
-    }
-
-    /// MAIN/SUB. False (and nothing changes) for SUB in single-receive
-    /// display, where the SUB receiver isn't shown.
-    public bool SelectSide(FilterSide side)
-    {
-        if (side == FilterSide.Sub && _singleReceive == true)
-        {
-            RefreshUI();
-            return false;
-        }
-        if (side != _state.FilterSide)
-        {
-            AppLog.Write($"filter: {side.DisplayName()} selected");
-            _generation++;
-            _state.FilterSide = side;
-            ClearFilterFields();
-            RequestRefresh(TimeSpan.FromMilliseconds(200));
-        }
-        RefreshUI();
-        return true;
-    }
-
-    // The clarifier — per side, given explicitly (the hub's commands name
-    // theirs); this row passes the selected filter side.
-
-    private bool ClarifierLocked => IsTransmitting?.Invoke() == true || _state.Ptt || _state.MoxEnabled == true;
-
-    public Task SetClarifierOffsetAsync(FilterSide side, int hz)
-    {
-        if (ClarifierLocked)
-        {
-            StatusMessage?.Invoke(Loc.S("filterPanel.clarifierLocked"));
-            return Task.CompletedTask;
-        }
-        var value = Clarifier.Clamped(hz);
-        return SendClarifierAsync(
-            () => _state.SetClarifier(side, (_state.ClarifierFor(side) ?? new ClarifierState(0, false, false)) with { OffsetHz = value }),
-            c => c.SetClarifierOffsetAsync(side, value));
-    }
-
-    public Task SetClarifierRxAsync(FilterSide side, bool on) =>
-        SendClarifierAsync(
-            () => { if (_state.ClarifierFor(side) is { } c) _state.SetClarifier(side, c with { RxOn = on }); },
-            c => c.SetClarifierEnableAsync(side, rx: on));
-
-    public Task SetClarifierTxAsync(FilterSide side, bool on)
-    {
-        if (ClarifierLocked)
-        {
-            StatusMessage?.Invoke(Loc.S("filterPanel.clarifierLocked"));
-            return Task.CompletedTask;
-        }
-        return SendClarifierAsync(
-            () => { if (_state.ClarifierFor(side) is { } c) _state.SetClarifier(side, c with { TxOn = on }); },
-            c => c.SetClarifierEnableAsync(side, tx: on));
-    }
-
-    private async Task SendClarifierAsync(Action applyOptimistic, Func<RigctldClient, Task> command)
-    {
-        if (_client is not { } client)
-        {
-            RefreshUI();
-            return;
-        }
-        _generation++;
-        applyOptimistic();
-        RefreshUI();
-        ClarifierChanged?.Invoke();
-        try
-        {
-            await command(client);
-        }
-        catch (Exception ex)
-        {
-            StatusMessage?.Invoke(Loc.F("filterPanel.xFailedY", Loc.S("filterPanel.clarifier"), ex.Message));
-        }
-        _generation++;
-    }
-
-    /// A clarifier command was applied here (optimistically): MainWindow
-    /// re-checks the transmit controls and the VFO boxes' warning.
-    public event Action? ClarifierChanged;
 
     private Button NudgeButton(int delta)
     {
@@ -682,7 +237,7 @@ public sealed class FilterPanel : UserControl
         };
         AutomationProperties.SetName(button, Loc.F("filterPanel.clarifierNudge", Clarifier.Label(delta)));
         button.Click += (_, _) =>
-            _ = SetClarifierOffsetAsync(Clarifier.Side, (_state.ClarifierFor(Clarifier.Side)?.OffsetHz ?? 0) + delta);
+            _ = Controls.SetClarifierOffsetAsync(Clarifier.Side, (_state.ClarifierFor(Clarifier.Side)?.OffsetHz ?? 0) + delta);
         _clarNudges.Add(button);
         return button;
     }
@@ -754,7 +309,7 @@ public sealed class FilterPanel : UserControl
 
         // CLAR, the selected side's.
         var clarifier = _state.ClarifierFor(Clarifier.Side);
-        var clarLocked = ClarifierLocked;
+        var clarLocked = Controls.ClarifierLocked;
         _clarMainTag.Visibility = _state.FilterSide == Clarifier.Side ? Visibility.Collapsed : Visibility.Visible;
         _clarRxToggle.IsChecked = clarifier?.RxOn == true;
         _clarRxToggle.IsEnabled = clarifier is not null;
@@ -783,12 +338,12 @@ public sealed class FilterPanel : UserControl
         // MAIN / SUB
         _mainSideButton.IsChecked = _state.FilterSide == FilterSide.Main;
         _subSideButton.IsChecked = _state.FilterSide == FilterSide.Sub;
-        _subSideButton.IsEnabled = _singleReceive != true;
-        ToolTipService.SetToolTip(_subSideButton, _singleReceive == true
+        _subSideButton.IsEnabled = Controls.SingleReceive != true;
+        ToolTipService.SetToolTip(_subSideButton, Controls.SingleReceive == true
             ? Loc.S("filterPanel.sUBReceiverIsntShown")
             : Loc.S("filterPanel.applyTheFilterControls2"));
 
-        _display.Update(new FilterPassbandModel(_state), isActive: _client is not null);
+        _display.Update(new FilterPassbandModel(_state), isActive: Controls.Client is not null);
     }
 
     /// The live spectrum for the display (see FilterDisplay.UpdateSpectrum):

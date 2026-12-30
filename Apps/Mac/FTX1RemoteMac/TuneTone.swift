@@ -78,6 +78,7 @@ final class TuneTone: ObservableObject {
         if previousPower != nil { hub.send(.setPowerLevel(Self.tunePowerLevel)) }
         hub.send(.setPTT(true))
         logger.notice("tune started (was \(self.previousMode?.displayName ?? "?", privacy: .public), power \(self.previousPower.map { "\(Int(($0 * 100).rounded())) W" } ?? (hub.rigState.powerLevel == nil ? "unknown, left alone" : "already 15 W"), privacy: .public))")
+        feedHubSilence()
         loop = Task { [weak self] in await self?.run() }
     }
 
@@ -103,6 +104,13 @@ final class TuneTone: ObservableObject {
         previousPower = nil
     }
 
+    /// A hub unkeys a transmission that sends no audio, so as a hub client
+    /// TUNE sends silence (which CW ignores).
+    private func feedHubSilence() {
+        guard RigctldSettings.isHubClient else { return }
+        hub?.routeTXAudio(Data(count: Int(AudioStreamFormat.sampleRate * Self.tick) * 2))
+    }
+
     private func run() async {
         let start = ProcessInfo.processInfo.systemUptime
         var keyLostAt: TimeInterval?
@@ -113,6 +121,7 @@ final class TuneTone: ObservableObject {
                 stop(reason: String(localized: "tune.timeout \(Int(Self.timeout))"))
                 return
             }
+            feedHubSilence()
             let left = Int((Self.timeout - elapsed).rounded(.up))
             if left != secondsLeft { secondsLeft = left }
             if hub.connectionState != .connected {

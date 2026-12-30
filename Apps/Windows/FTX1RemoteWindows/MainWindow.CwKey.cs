@@ -68,7 +68,7 @@ public sealed partial class MainWindow
             // Speed/pitch now rather than at the next slow poll.
             if (_client is { } client)
             {
-                _ = _menuGrid.RefreshKeyerAsync(client);
+                _ = _menu.RefreshKeyerAsync(client);
             }
         }
         _cwKeyWindow.Activate();

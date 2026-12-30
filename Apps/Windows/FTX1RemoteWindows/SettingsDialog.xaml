@@ -123,6 +123,10 @@
                               ToolTipService.ToolTip="{l:Str Key=settings.theFTX1sUSB2}" />
                     <TextBlock Text="{l:Str Key=settings.whereAnIPadsMicrophone}"
                                Foreground="Gray" FontSize="12" TextWrapping="Wrap" />
+                    <ComboBox x:Name="PttMicrophoneComboBox" Header="{l:Str Key=settings.pttMicrophone}" Width="440" HorizontalAlignment="Left"
+                              DropDownOpened="PttMicrophoneComboBox_DropDownOpened" />
+                    <TextBlock Text="{l:Str Key=settings.pttMicrophoneHelp}"
+                               Foreground="Gray" FontSize="12" TextWrapping="Wrap" />
                     <ComboBox x:Name="FreeDvMicrophoneComboBox" Header="{l:Str Key=settings.freeDVMicrophone}" Width="440" HorizontalAlignment="Left"
                               DropDownOpened="FreeDvMicrophoneComboBox_DropDownOpened" />
                     <TextBlock Text="{l:Str Key=settings.freeDVMicrophoneHelp}"

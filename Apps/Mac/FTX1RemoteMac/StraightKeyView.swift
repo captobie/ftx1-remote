@@ -110,7 +110,7 @@ struct StraightKeyView: View {
 
             Section {
                 if StraightKeyController.isRemote {
-                    LabeledContent("straightKey.piKeyer", value: key.piKeyerAddress)
+                    LabeledContent(RigctldSettings.isHubClient ? "straightKey.hub" : "straightKey.piKeyer", value: key.keyerAddress)
                 } else {
                     portPicker(String(localized: "straightKey.rigKeyingPort"), selection: $key.keyingPort)
                 }
@@ -125,8 +125,8 @@ struct StraightKeyView: View {
             } header: {
                 Text("straightKey.keyingPort")
             } footer: {
-                Text(StraightKeyController.isRemote
-                     ? "straightKey.remoteModeThePis \(key.keyingLine.rawValue)"
+                Text(RigctldSettings.isHubClient ? "straightKey.hubModeTheHub \(key.keyingLine.rawValue)"
+                     : StraightKeyController.isRemote ? "straightKey.remoteModeThePis \(key.keyingLine.rawValue)"
                      : "straightKey.theRigsSecondUsb \(key.keyingLine.rawValue)")
                     .foregroundStyle(.secondary)
             }

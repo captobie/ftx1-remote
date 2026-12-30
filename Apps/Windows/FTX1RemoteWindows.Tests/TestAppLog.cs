@@ -1,13 +1,15 @@
 using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
+using FTX1RemoteWindows.Services;
 
-namespace FTX1RemoteWindows.Services;
+namespace FTX1RemoteWindows.Tests;
 
-/// Stands in for the app's AppLog (Services/AppLog.cs) in the linked hub
-/// files, so the tests don't write to the user's
-/// %LOCALAPPDATA%\FTX1RemoteWindows\app.log.
-public static class AppLog
+/// Keeps AppLog's lines in memory, so the tests can read them and don't write
+/// to the user's app.log.
+internal static class TestAppLog
 {
     public static ConcurrentQueue<string> Lines { get; } = new();
 
-    public static void Write(string message) => Lines.Enqueue(message);
+    [ModuleInitializer]
+    internal static void Install() => AppLog.SetDestination(Lines.Enqueue);
 }

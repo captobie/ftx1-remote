@@ -1,0 +1,101 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:FTX1Remote.Desktop"
+        xmlns:a="using:FTX1Remote.Desktop.Audio"
+        x:Class="FTX1Remote.Desktop.MainWindow"
+        Title="FTX1 Remote"
+        MinWidth="960" MinHeight="420">
+  <Grid RowDefinitions="Auto,*,Auto" Margin="12" RowSpacing="12">
+    <StackPanel Orientation="Horizontal" Spacing="10">
+      <TextBlock Text="{l:Str Key=connection.host}" VerticalAlignment="Center" />
+      <TextBox x:Name="HostBox" Width="240" PlaceholderText="raspberrypi"
+               ToolTip.Tip="{l:Str Key=connection.hostHelp}" />
+      <Button x:Name="ConnectButton" MinWidth="110" HorizontalContentAlignment="Center" />
+      <Ellipse x:Name="StateDot" Width="10" Height="10" VerticalAlignment="Center" />
+      <TextBlock x:Name="StateText" VerticalAlignment="Center" />
+    </StackPanel>
+
+    <!-- SUB left and MAIN right, as on the radio and in the other apps. -->
+    <Grid Grid.Row="1" x:Name="RigPanel" ColumnDefinitions="*,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
+          ColumnSpacing="12" RowSpacing="12">
+      <Panel x:Name="SubBoxHost" />
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+        <ToggleButton x:Name="VfoMemoryButton" Content="V/M" ToolTip.Tip="{l:Str Key=mainWindow.switchMAINBetweenVFO}" />
+        <Button x:Name="TxSideButton" Content="TX:MAIN" MinWidth="82" HorizontalContentAlignment="Center"
+                ToolTip.Tip="{l:Str Key=mainWindow.switchTheTransmitSide}" />
+        <StackPanel Orientation="Horizontal" Spacing="2">
+          <ToggleButton x:Name="SplitButton" Content="SPLIT" ToolTip.Tip="{l:Str Key=mainWindow.splitHelp}" />
+          <Button x:Name="QuickSplitButton" Padding="6,5" VerticalAlignment="Stretch" VerticalContentAlignment="Center"
+                  AutomationProperties.Name="{l:Str Key=mainWindow.quickSplit}"
+                  ToolTip.Tip="{l:Str Key=mainWindow.quickSplitHelp}">
+            <Path Data="M 0,0 L 4,4 L 8,0" Stroke="{DynamicResource ButtonForeground}" StrokeThickness="1.2" />
+          </Button>
+        </StackPanel>
+        <Button x:Name="SwapButton" AutomationProperties.Name="{l:Str Key=mainWindow.swapMainAndSub}"
+                ToolTip.Tip="{l:Str Key=mainWindow.swapMainAndSub}" VerticalAlignment="Stretch">
+          <Path Data="M 4,0 L 0,4 L 4,8 M 0,4 L 16,4 M 12,8 L 16,12 L 12,16 M 16,12 L 0,12"
+                Stroke="{DynamicResource ButtonForeground}" StrokeThickness="1.4" />
+        </Button>
+        <!-- A speaker: which audio channel is whose. -->
+        <ToggleButton x:Name="AudioSwapButton" VerticalAlignment="Stretch"
+                      AutomationProperties.Name="{l:Str Key=mainWindow.swapWhichAudioChannel}">
+          <Path Data="M 0,5 L 3,5 L 8,1 L 8,15 L 3,11 L 0,11 Z M 11,5 Q 13,8 11,11 M 13,2 Q 18,8 13,14"
+                Stroke="{Binding $parent[ToggleButton].Foreground}" StrokeThickness="1.3" />
+        </ToggleButton>
+      </StackPanel>
+      <Panel Grid.Column="2" x:Name="MainBoxHost" />
+
+      <Panel Grid.Row="1" x:Name="SubMeterHost" MaxWidth="280" HorizontalAlignment="Center" />
+      <Panel Grid.Row="1" Grid.Column="2" x:Name="MainMeterHost" MaxWidth="280" HorizontalAlignment="Center" />
+
+      <Panel Grid.Row="2" x:Name="SubAudioHost" />
+      <Panel Grid.Row="2" Grid.Column="2" x:Name="MainAudioHost" />
+
+      <StackPanel Grid.Row="3" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
+        <TextBlock Text="{l:Str Key=mainWindow.band}" VerticalAlignment="Center" />
+        <ComboBox x:Name="BandBox" MinWidth="110" VerticalAlignment="Center" AutomationProperties.Name="{l:Str Key=mainWindow.band}" />
+        <TextBlock Text="RF POWER" VerticalAlignment="Center" Margin="20,0,0,0" />
+        <Button x:Name="PowerDownButton" Content="−" Width="36" HorizontalContentAlignment="Center"
+                AutomationProperties.Name="{l:Str Key=mainWindow.decreaseRFPowerBy}"
+                ToolTip.Tip="{l:Str Key=mainWindow.decreaseRFPowerBy}" />
+        <Slider x:Name="PowerSlider" Width="220" Minimum="5" Maximum="100" SmallChange="1" LargeChange="5"
+                TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                AutomationProperties.Name="RF POWER" />
+        <Button x:Name="PowerUpButton" Content="+" Width="36" HorizontalContentAlignment="Center"
+                AutomationProperties.Name="{l:Str Key=mainWindow.increaseRFPowerBy}"
+                ToolTip.Tip="{l:Str Key=mainWindow.increaseRFPowerBy}" />
+        <TextBlock x:Name="PowerText" Width="48" VerticalAlignment="Center" />
+      </StackPanel>
+
+      <StackPanel Grid.Row="4" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
+        <!-- Safety cutoff, applies at once. -->
+        <ToggleButton x:Name="TransmitButton" Content="{l:Str Key=mainWindow.enableTransmit}"
+                      ToolTip.Tip="{l:Str Key=mainWindow.whenOffPTTAnd}" />
+        <!-- Not a Button: its background shows the state, and a press must not be a click. -->
+        <Border x:Name="PttButton" MinWidth="150" Padding="16,8" CornerRadius="6" Background="#40808080"
+                AutomationProperties.Name="{l:Str Key=mainWindow.pushToTalk}">
+          <TextBlock x:Name="PttText" Text="PTT" FontWeight="SemiBold" HorizontalAlignment="Center" />
+        </Border>
+        <TextBlock Text="{l:Str Key=voicePtt.microphone}" VerticalAlignment="Center" Margin="10,0,0,0" />
+        <ComboBox x:Name="MicrophoneBox" Width="220" VerticalAlignment="Center" DisplayMemberBinding="{Binding Name, DataType=a:AudioDevice}"
+                  AutomationProperties.Name="{l:Str Key=voicePtt.microphone}" />
+        <TextBlock Text="{l:Str Key=settings.license}" VerticalAlignment="Center" Margin="10,0,0,0" />
+        <ComboBox x:Name="LicenseBox" Width="200" VerticalAlignment="Center" AutomationProperties.Name="{l:Str Key=settings.license}" />
+      </StackPanel>
+
+      <Grid Grid.Row="5" Grid.ColumnSpan="3" ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="10">
+        <TextBlock Text="{l:Str Key=settings.outputDevice}" VerticalAlignment="Center" />
+        <ComboBox Grid.Column="1" x:Name="OutputBox" Width="280" DisplayMemberBinding="{Binding Name, DataType=a:AudioDevice}"
+                  AutomationProperties.Name="{l:Str Key=settings.outputDevice}" />
+        <TextBlock Grid.Column="2" x:Name="AudioLabel" Text="{l:Str Key=mainWindow.audio}" VerticalAlignment="Center" Margin="10,0,0,0" />
+        <TextBlock Grid.Column="3" x:Name="AudioStateText" VerticalAlignment="Center" TextWrapping="Wrap" />
+      </Grid>
+    </Grid>
+
+    <StackPanel Grid.Row="2" Spacing="2">
+      <TextBlock x:Name="MessageText" TextWrapping="Wrap" />
+      <TextBlock x:Name="ProblemText" TextWrapping="Wrap" />
+      <TextBlock x:Name="AdviceText" TextWrapping="Wrap" Opacity="0.7" />
+    </StackPanel>
+  </Grid>
+</Window>

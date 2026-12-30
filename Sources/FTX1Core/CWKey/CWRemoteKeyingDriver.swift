@@ -1,5 +1,4 @@
 import Foundation
-import Network
 import os
 
 /// Straight key in Remote mode: the rig's keying port is on the Pi, so
@@ -16,6 +15,9 @@ import os
 /// heartbeat timeout. Events that arrive before the Pi has the session
 /// (`cw_hello`) are dropped, so a key held while connecting never keys
 /// — the Pi waits for a fresh key-down, like the local latch.
+///
+/// In Hub mode (`Route.hub`) the same messages go to the hub instead, which
+/// applies its own transmit gate and passes them on to its Pi.
 public final class CWRemoteKeyingDriver: CWKeyingDriving, @unchecked Sendable {
     public struct Settings: Sendable {
         public var line: CWKeyingLine
@@ -34,13 +36,22 @@ public final class CWRemoteKeyingDriver: CWKeyingDriving, @unchecked Sendable {
         }
     }
 
+    public enum Route: Sendable, Equatable {
+        /// The computer the rig is on, running `ftx1-cwkey.py`.
+        case pi(host: String, port: UInt16 = CWRemoteKeyingDriver.defaultPort)
+        /// A hub's own port (8765).
+        case hub(host: String, port: UInt16)
+    }
+
     public static let defaultPort: UInt16 = 8534
+    /// Connected but no `cw_status` in answer to `cw_hello`: another Mac as
+    /// the hub takes the connection for an ordinary client's.
+    static let answerLimit: Double = 4
     public var retryInterval: Double = 2.0
 
     private let queue = DispatchQueue(label: "com.ftx1remote.cw-remote-keying", qos: .userInteractive)
     private let source: CWKeySource
-    private let host: String
-    private let port: UInt16
+    private let route: Route
     private let clientID: String
     private let onSnapshot: @Sendable (CWKeyingDriver.Snapshot) -> Void
     private let logger: Logger
@@ -52,7 +63,7 @@ public final class CWRemoteKeyingDriver: CWKeyingDriving, @unchecked Sendable {
     private var blockReason: String?
     private var operatorKeyDown = false
     private var deviceStatus: CWKeyDeviceStatus?
-    private var connection: NWConnection?
+    private var connection: CWKeyTransport?
     private var connectionReady = false
     private var connectionError: String?
     private var piStatus: CWKeyWire.Status?
@@ -68,12 +79,11 @@ public final class CWRemoteKeyingDriver: CWKeyingDriving, @unchecked Sendable {
     private var feedback: CWFeedbackDetector
     private var feedbackMessage: String?
 
-    public init(source: CWKeySource, host: String, port: UInt16 = defaultPort, clientID: String,
+    public init(source: CWKeySource, route: Route, clientID: String,
                 settings: Settings, logSubsystem: String,
                 onSnapshot: @escaping @Sendable (CWKeyingDriver.Snapshot) -> Void) {
         self.source = source
-        self.host = host
-        self.port = port
+        self.route = route
         self.clientID = clientID
         self.settings = settings
         self.onSnapshot = onSnapshot
@@ -102,7 +112,7 @@ public final class CWRemoteKeyingDriver: CWKeyingDriving, @unchecked Sendable {
                 feedback.reset()
                 feedbackMessage = nil
             }
-            logger.notice("\(armed ? "armed" : "disarmed", privacy: .public) (Pi keyer \(self.host, privacy: .public))")
+            logger.notice("\(armed ? "armed" : "disarmed", privacy: .public) (keying at \(self.routeName, privacy: .public))")
             reconcile()
         }
     }
@@ -168,41 +178,69 @@ public final class CWRemoteKeyingDriver: CWKeyingDriving, @unchecked Sendable {
         publish()
     }
 
+    private var isHub: Bool {
+        if case .hub = route { return true }
+        return false
+    }
+
+    private var routeName: String {
+        switch route {
+        case .pi(let host, let port): "\(host):\(port)"
+        case .hub(let host, let port): "hub \(host):\(port)"
+        }
+    }
+
+    private func problem(_ why: String?) -> String {
+        switch (isHub, why) {
+        case (false, let why?): String(localized: "cwRemoteKeyingDriver.piKeyer \(why)", bundle: .module)
+        case (false, nil): String(localized: "cwRemoteKeyingDriver.piKeyerClosedThe", bundle: .module)
+        case (true, let why?): String(localized: "cwRemoteKeyingDriver.hub \(why)", bundle: .module)
+        case (true, nil): String(localized: "cwRemoteKeyingDriver.hubClosedThe", bundle: .module)
+        }
+    }
+
     private func connect() {
-        guard let nwPort = NWEndpoint.Port(rawValue: port) else { return }
-        let tcp = NWProtocolTCP.Options()
-        tcp.noDelay = true
-        tcp.connectionTimeout = 5
-        let parameters = NWParameters(tls: nil, tcp: tcp)
-        let newConnection = NWConnection(host: NWEndpoint.Host(host), port: nwPort, using: parameters)
-        connection = newConnection
+        let transport: CWKeyTransport? = switch route {
+        case .pi(let host, let port): CWKeyTCPTransport(host: host, port: port)
+        case .hub(let host, let port): CWKeyWebSocketTransport(host: host, port: port)
+        }
+        guard let transport else { return }
+        connection = transport
         connectionReady = false
         connectionError = nil
         piStatus = nil
-        newConnection.stateUpdateHandler = { [weak self, weak newConnection] state in
-            guard let self, let newConnection else { return }
-            self.connectionStateChanged(newConnection, state)
+        receiveBuffer.removeAll()
+        logger.info("connecting to \(self.routeName, privacy: .public)")
+        transport.start(on: queue) { [weak self, weak transport] event in
+            guard let self, let transport, transport === self.connection else { return }
+            self.transportEvent(event)
         }
-        newConnection.start(queue: queue)
-        logger.info("connecting to \(self.host, privacy: .public):\(self.port)")
     }
 
-    private func connectionStateChanged(_ changed: NWConnection, _ state: NWConnection.State) {
-        guard changed === connection else { return }
-        switch state {
+    private func transportEvent(_ event: CWKeyTransportEvent) {
+        switch event {
         case .ready:
             connectionReady = true
-            logger.notice("connected to the Pi keyer")
+            logger.notice("connected to \(self.routeName, privacy: .public)")
             sendHello()
-            receive(on: changed)
-        case .waiting(let error), .failed(let error):
-            dropped(String(localized: "cwRemoteKeyingDriver.piKeyer \(error.localizedDescription)", bundle: .module))
-        case .cancelled:
-            break
-        default:
-            break
+            expectAnswer()
+        case .received(let data):
+            receiveBuffer.append(data)
+            parseStatuses()
+        case .closed(let why):
+            dropped(problem(why))
+        case .notSupported:
+            dropped(String(localized: "cwRemoteKeyingDriver.hubTooOld", bundle: .module))
         }
         publish()
+    }
+
+    private func expectAnswer() {
+        guard isHub, let waiting = connection else { return }
+        queue.asyncAfter(deadline: .now() + Self.answerLimit) { [weak self, weak waiting] in
+            guard let self, let waiting, waiting === self.connection, self.piStatus == nil else { return }
+            self.transportEvent(.notSupported)
+        }
     }
 
     private func dropped(_ message: String) {
@@ -218,22 +256,6 @@ public final class CWRemoteKeyingDriver: CWKeyingDriving, @unchecked Sendable {
             guard let self else { return }
             self.retryPending = false
             self.reconcile()
-        }
-    }
-
-    private func receive(on receiving: NWConnection) {
-        receiving.receive(minimumIncompleteLength: 1, maximumLength: 4096) { [weak self] data, _, isComplete, error in
-            guard let self, receiving === self.connection else { return }
-            if let data, !data.isEmpty {
-                self.receiveBuffer.append(data)
-                self.parseStatuses()
-            }
-            if isComplete || error != nil {
-                self.dropped(error.map { String(localized: "cwRemoteKeyingDriver.piKeyer \($0.localizedDescription)", bundle: .module) } ?? String(localized: "cwRemoteKeyingDriver.piKeyerClosedThe", bundle: .module))
-                self.publish()
-                return
-            }
-            self.receive(on: receiving)
         }
     }
 
@@ -268,10 +290,7 @@ public final class CWRemoteKeyingDriver: CWKeyingDriving, @unchecked Sendable {
 
     private func send<Message: Encodable>(_ message: Message) {
         guard let connection, connectionReady else { return }
-        connection.send(content: CWKeyWire.line(message), completion: .contentProcessed { [weak self] error in
-            guard let error else { return }
-            self?.queue.async { self?.dropped(String(localized: "cwRemoteKeyingDriver.piKeyer \(error.localizedDescription)", bundle: .module)) }
-        })
+        connection.send(CWKeyWire.line(message))
     }
 
     /// Ends the session: `cw_bye` as the stream's last data (a FIN follows
@@ -290,11 +309,7 @@ public final class CWRemoteKeyingDriver: CWKeyingDriving, @unchecked Sendable {
         }
         connectionReady = false
         let sent = DispatchSemaphore(value: 0)
-        connection.send(content: CWKeyWire.line(CWKeyWire.Bye(seq: nextSeq())), isComplete: true,
-                        completion: .contentProcessed { _ in
-                            connection.cancel()
-                            sent.signal()
-                        })
+        connection.finish(CWKeyWire.line(CWKeyWire.Bye(seq: nextSeq()))) { sent.signal() }
         return sent
     }
 
@@ -355,7 +370,9 @@ public final class CWRemoteKeyingDriver: CWKeyingDriving, @unchecked Sendable {
         } else if let blockReason {
             snapshot.cutoff = .blocked(blockReason)
         } else if !connectionReady || piStatus == nil {
-            snapshot.cutoff = .remote(connectionError ?? String(localized: "cwRemoteKeyingDriver.connectingToThePi", bundle: .module))
+            snapshot.cutoff = .remote(connectionError ?? (isHub
+                ? String(localized: "cwRemoteKeyingDriver.connectingToTheHub", bundle: .module)
+                : String(localized: "cwRemoteKeyingDriver.connectingToThePi", bundle: .module)))
         } else if let cutoff = piStatus?.cutoff {
             snapshot.cutoff = .remote(cutoff)
         }

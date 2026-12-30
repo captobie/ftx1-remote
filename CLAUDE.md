@@ -233,6 +233,16 @@ over Tailscale, without needing to be physically near the rig.
   (ad-hoc signed Sparkle fails library validation); re-sign a copy with
   `codesign --force --deep -s -` to measure Release locally.
 
+## Mac as a hub client (`linux-port`, 2026-12-29)
+
+A third connection mode, **Hub**, beside Local and Remote: the Mac connects
+to another hub (`ftx1-hub`, Windows, another Mac) instead of rigctld.
+It transmits too (PTT with the Mac's microphone, CW, RTTY/PSK, FreeDV,
+TUNE, CW Key through the hub's `/cw-key`, `HubCwKeyRelay`; not APRS); `hubKeyed` marks what this Mac keyed. Where a rule below says the Mac's UI calls
+`HubService` directly, `HubService.send` forwards to the hub in this mode.
+Anything new that keys or talks to rigctld directly must check
+`RigctldSettings.isHubClient`. See `docs/linux-port.md`.
+
 ## Remote rigctld (Option A) — in progress
 
 Moving the FTX-1's USB/serial connection off the Mac and onto a headless
@@ -1581,7 +1591,7 @@ Settings `cw.straightKey.inputKind`/`midiDevice` (empty = first "HaliKey")/
 
 **Windows port (2026-12-24; unit-tested and built, then straight key and
 paddle on the serial interface tested by the user the same day, working;
-MIDI not tried)**: both sections above, as the **CW Key**
+the HaliKey MIDI too, reported 2026-12-28)**: both sections above, as the **CW Key**
 button; `Services/CwKey/` (Swift stays the source of truth). See
 `Apps/Windows/README.md`'s "CW Key window".
 
@@ -1829,9 +1839,10 @@ serves the Mac hub's WebSocket protocol on 8765 (`Services/Hub/`,
 Kestrel), so the iPad's "Desktop hub" route can show its state and,
 since phase 2, drive the rig: `RigCommandWire` parses all 72
 `RigCommand`s, `RigCommandDispatcher` runs them through one FIFO on the
-UI thread via the *same* methods the window's controls use (MainWindow
-through `IHubRigHost`, `MenuGrid`/`FilterPanel` public setters — put a
-new control's action there, not in its click handler), after
+UI thread via the *same* Core methods the window's controls use (`RigSession`,
+`RigMenuControls`/`RigFilterControls` setters — put a
+new control's action there, not in its click handler; the hub itself is Core's
+`HubHost`), after
 `HubCommandPolicy`'s transmit gate, value checks and memory-scan
 stop-before rule. Since phase 3 it relays MAIN/SUB receive audio
 (`HubAudioEncoder`: WDL sinc resampler to 8 kHz, tapped after the swap
@@ -2030,7 +2041,7 @@ meters and status colours are deliberately not themeable. Phase 2
 (custom themes: edit, save by name, JSON import/export) is planned. See
 the README's "Themes".
 The memory scan (MAIN and SUB, Scan/Skip next to Mem List) was ported
-2026-10-06 (`MainWindow.MemoryScan.cs`, `Models/MemoryScan.cs`), with the
+2026-10-06 (Core's `RigSession.MemoryScan.cs`, `Models/MemoryScan.cs`), with the
 same read-by-side poll fix as the Mac (the boxes traded places with TX on
 SUB); built and rig-tested by the user on Windows the same day, working.
 See the README's "Memory scan".
@@ -3280,7 +3291,7 @@ User decisions: a profile holds **settings + operating state**, and applying
   mic gain in CW) and are left out.
 - **Speed**: ~400 reads, ~21 s over the Pi on their own, ~70 s with the
   app's polling in between, so while a profile reads or writes the slow tier
-  (and the Mac's frequency lane) stand aside (`isProfileBusy`/`_profileBusy`;
+  (and the Mac's frequency lane) stand aside (`isProfileBusy`/`ProfileBusy`;
   the in-app time with that wasn't measured). `profileDidApply` re-primes
   the slow tier and forgets the remembered VFO/TX side/swap baseline.
 - **Files**: one JSON per profile (`format` 1, `id`, `name`, `created`
@@ -3309,7 +3320,7 @@ per-second update doesn't re-render `ContentView`.
 
 **Windows (2026-11-11; built, localization tests pass, then tested on the
 rig by the user the same day, working)**: the same button right of the mode
-picker (`MainWindow.Tune.cs`, a DispatcherQueueTimer at 100 ms for the
+picker (Core's `RigSession.Tune.cs`, a timer at 100 ms for the
 countdown and the stop rules), same rules and the same `tune.*` strings,
 through `TransmitGate` judged as CW; disconnect/close unkeys and restores
 the mode. A greyed button is usually the License guardrail (US General
@@ -3376,7 +3387,7 @@ order as one task. Both refused while PTT/MOX is on or a memory scan runs
 - **Windows (2026-11-01; unit-tested, checked in the built app against a
   stand-in rigctld, then on the rig over the Pi; keyed and tested on the
   rig by the user the same day, working)**: the same button, quick split
-  and left box (`MainWindow.Split.cs`); the hub's `set_split` runs the
+  and left box (Core's `RigSession.Transmit.cs`); the hub's `set_split` runs the
   button's method, so it's refused while transmitting or scanning too.
   `TransmitGate.Transmitter` is the `transmitFrequencyHz`/`transmitMode`
   rule there. See `Apps/Windows/README.md`'s "Split".
@@ -4766,7 +4777,7 @@ native speaker — `docs/localization-review.md` has the it/fr term table.
   — that's the pseudolanguage, not a bug.
 - **Windows (2026-10-27; key checks run by script, not yet built or
   run in Spanish/German on the PC)**: the same es/de wording, ported from
-  the Mac/iPad catalogs. `Apps/Windows/FTX1RemoteWindows/Localization/`:
+  the Mac/iPad catalogs. `Apps/FTX1Remote.Core/Localization/`:
   `Strings.resx` (English) + `.es`/`.de` (same keys, sorted), `Loc.S/F/P`
   in code (`P` = `.one`/`.other`), `{l:Str Key=…}` in XAML. Same
   namespaced keys and same "stays English" list; `Loc.ApplyNumberFormat`
@@ -4805,7 +4816,7 @@ satellite, Bluetooth link, the memory-group icons. Not on the iPad.
 user the same day, working)**: the same lamps under
 the scope (`Controls/RigStatusStrip.cs`, `Models/RigStatusItem.cs`, lamp
 styles in `App.xaml`). Its MENU grid only reads the page on screen, so
-`MenuGrid.RefreshStatusAsync` reads the strip's settings every slow poll.
+`RigMenuControls.RefreshStatusAsync` reads the strip's settings every slow poll.
 
 **Receive lamps (2026-12-22; seen on both apps by the user, the Mac's
 single row included)**: more lamps
@@ -5017,6 +5028,21 @@ beside Mute on TX and covers every waterfall, the main scope included. The
   shared `VFODisplayBox`, PTT — no power slider since 2026-10-11, the MENU grid's RF POWER covers it; the band picker moved into MAIN's frequency popover the same day) plus the shared
   `MenuPageView` grid, whose FM page opens `DeepSettingsView` on both
   routes (see Architecture).
+- `Apps/FTX1Remote.Core/` — .NET code shared by the Windows app and the coming
+  Linux/Raspberry Pi hub: no Windows APIs or UI. The Windows app's
+  `Models/*.cs`, its strings (`Localization/`) and `RigSession` (connection,
+  poll loop, commands, PTT and the transmit gate; `MainWindow` draws from its `Changed`
+  event) and the iPad's hub (`HubHost`) are here. See `docs/linux-port.md`.
+- `Apps/FTX1Remote.Hub/` — `ftx1-hub`, the headless hub program for a Raspberry
+  Pi (.NET 10): settings file, log and stopping around Core's `HubRunner`.
+  `package/` + `Scripts/build-hub-deb.sh` make its `.deb`, with rigctld and the
+  audio and CW keying scripts from `Pi/`. 0.3.0 (2026-12-30, adds `ftx1-hub-cwkey` on 8534) is installed; 0.3.1 (CW key through the hub) isn't yet. It runs on `raspberrypi`, its ports open to
+  Tailscale devices (`sudo ftx1-hub-ports open`; 2026-12-29).
+- `Apps/FTX1Remote.Desktop/` — `ftx1-remote`, the Linux desktop app (Avalonia 12,
+  .NET 10), on Core's `RigSession`/`RigConnection`; started 2026-12-29:
+  VFO boxes, meters, controls, audio (ALSA), and PTT with the computer's microphone
+  (Core's `VoicePtt`, the Windows PTT's too, tested on the radio there; the Linux app's not yet). What a box
+  shows is Core's `VfoBox`, shared with the Windows window. Tests: `Apps/FTX1Remote.Desktop.Tests/`.
 - `Apps/Windows/` — Windows app (C# + WinUI 3, Remote direct to the
   Pi, or Local via a spawned `rigctld.exe`). `FTX1RemoteWindows/` has a
   build-verified v1 skeleton (core rig control only; Local mode added

@@ -1,0 +1,7 @@
+#!/bin/sh
+set -e
+# On an update too: the new files mustn't change underneath a running hub.
+# In one command, so systemd stops the hub first and it can unkey the radio.
+if [ -d /run/systemd/system ]; then
+    systemctl stop ftx1-hub.service ftx1-hub-cwkey.service ftx1-hub-txaudio.service ftx1-hub-audio.service ftx1-hub-rigctld.service || true
+fi

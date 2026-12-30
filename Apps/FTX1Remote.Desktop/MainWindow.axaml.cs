@@ -1,0 +1,177 @@
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Media;
+using FTX1Remote.Desktop.Audio;
+using FTX1RemoteWindows;
+using FTX1RemoteWindows.Services;
+
+namespace FTX1Remote.Desktop;
+
+/// The main window. Draws what RigSession and RigConnection say, and calls them;
+/// everything here runs on the UI thread, which is also the session's.
+public partial class MainWindow : Window
+{
+    private static readonly TimeSpan CloseLimit = TimeSpan.FromSeconds(3);
+
+    private readonly DesktopSettings _settings;
+    private readonly int _port;
+    private readonly RigSession _session;
+    private readonly RigConnection _connection;
+    private bool _closing;
+    private bool _mayClose;
+
+    /// For the XAML previewer.
+    public MainWindow() : this(new DesktopSettings()) { }
+
+    /// The tests pass their fake rigctld's port, and their own audio.
+    public MainWindow(DesktopSettings settings, int port = RigConnection.DefaultPort, TimeSpan? retry = null,
+        IAudioOutput? output = null, int audioPort = RemoteAudioStreamClient.DefaultPort,
+        IMicrophone? microphone = null, int txAudioPort = RemoteTxAudioClient.DefaultPort)
+    {
+        _settings = settings;
+        _port = port;
+        InitializeComponent();
+        Width = Math.Max(MinWidth, settings.WindowWidth);
+        Height = Math.Max(MinHeight, settings.WindowHeight);
+        _session = new RigSession(new RigSessionOptions(), settings.AudioChannelsSwapped);
+        InitRig();
+        InitAudio(output ?? new AlsaOutput(), audioPort);
+        InitTransmit(microphone ?? new AlsaMicrophone(() => _settings.MicrophoneDevice), txAudioPort);
+        _connection = new RigConnection(_session, retry);
+        _connection.Changed += ShowConnection;
+        _connection.Changed += FollowConnection;
+        HostBox.Text = settings.Host;
+        HostBox.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter && _connection.State == RigConnectionState.Disconnected)
+            {
+                e.Handled = true;
+                Connect();
+            }
+        };
+        ConnectButton.Click += async (_, _) =>
+        {
+            if (_connection.State == RigConnectionState.Disconnected)
+            {
+                Connect();
+                return;
+            }
+            ConnectButton.IsEnabled = false;
+            await _connection.StopAsync();
+            ConnectButton.IsEnabled = true;
+        };
+        Closing += OnClosing;
+        Say("");
+        ShowConnection();
+    }
+
+    internal RigSession Session => _session;
+    internal RigConnection Connection => _connection;
+
+    private void Connect()
+    {
+        var host = (HostBox.Text ?? "").Trim();
+        if (host.Length == 0)
+        {
+            ShowProblem(Loc.S("connection.setTheHost"), "");
+            HostBox.Focus();
+            return;
+        }
+        if (Uri.CheckHostName(host) == UriHostNameType.Unknown)
+        {
+            ShowProblem(Loc.F("settings.xIsntAHostName", host), "");
+            HostBox.Focus();
+            return;
+        }
+        HostBox.Text = host;
+        if (host != _settings.Host)
+        {
+            _settings.Host = host;
+            _settings.Save();
+        }
+        _connection.Start(host, _port);
+    }
+
+    private void ShowConnection()
+    {
+        var state = _connection.State;
+        var problem = _connection.Problem;
+        HostBox.IsEnabled = state == RigConnectionState.Disconnected;
+        ConnectButton.Content = Loc.S(state == RigConnectionState.Disconnected ? "common.connect" : "common.disconnect");
+        StateText.Text = state switch
+        {
+            RigConnectionState.Disconnected => Loc.S("mainWindow.disconnected"),
+            RigConnectionState.Connecting => Loc.F("connection.connectingToX", _connection.Host),
+            _ => Loc.F("mainWindow.connectedToX", _connection.Host),
+        };
+        StateDot.Fill = (state, problem) switch
+        {
+            (RigConnectionState.Disconnected, _) => Brushes.Gray,
+            (RigConnectionState.Connected, null) => Brushes.LimeGreen,
+            (_, RigLinkProblem.HostNotFound or RigLinkProblem.HostUnreachable) => Brushes.Red,
+            _ => Brushes.Orange,
+        };
+        var (text, advice) = Describe(problem);
+        ShowProblem(text, advice);
+    }
+
+    private (string Text, string Advice) Describe(RigLinkProblem? problem)
+    {
+        var host = _connection.Host;
+        return problem switch
+        {
+            RigLinkProblem.HostNotFound => (Loc.F("connection.hostNotFoundX", host), Loc.S("connection.hostNotFoundAdvice")),
+            RigLinkProblem.HostUnreachable => (Loc.F("connection.hostUnreachableX", host), Loc.S("connection.hostUnreachableAdvice")),
+            RigLinkProblem.RigctldNotRunning => (Loc.F("connection.rigctldNotRunningX", host), Loc.S("connection.rigctldNotRunningAdvice")),
+            RigLinkProblem.WrongRadio => (Loc.F("connection.wrongRadioX", host, _connection.Detail), ""),
+            RigLinkProblem.RigNotResponding => (Loc.F("connection.rigNotRespondingX", host), Loc.S("connection.rigNotRespondingAdvice")),
+            RigLinkProblem.ConnectionLost => (Loc.S("connection.connectionLost"), ""),
+            RigLinkProblem.Other => (Loc.F("mainWindow.connectFailedX", _connection.Detail), ""),
+            _ => ("", ""),
+        };
+    }
+
+    private void ShowProblem(string text, string advice)
+    {
+        ProblemText.Text = text;
+        ProblemText.IsVisible = text.Length > 0;
+        AdviceText.Text = advice;
+        AdviceText.IsVisible = advice.Length > 0;
+    }
+
+    /// Holds the window open until the radio is let go of: once the program has
+    /// ended nothing can unkey it.
+    private async void OnClosing(object? sender, WindowClosingEventArgs e)
+    {
+        if (_mayClose)
+        {
+            return;
+        }
+        e.Cancel = true;
+        if (_closing)
+        {
+            return;
+        }
+        _closing = true;
+        if (WindowState == WindowState.Normal && (Width != _settings.WindowWidth || Height != _settings.WindowHeight))
+        {
+            (_settings.WindowWidth, _settings.WindowHeight) = (Width, Height);
+            _settings.Save();
+        }
+        try
+        {
+            await _connection.StopAsync().WaitAsync(CloseLimit);
+        }
+        catch (TimeoutException)
+        {
+            AppLog.Write("app: closing without waiting for the radio any longer");
+        }
+        SaveAudio();
+        await _audio.StopAsync();
+        _audio.Dispose();
+        _session.Dispose();
+        AppLog.Write("app: closed");
+        _mayClose = true;
+        Close();
+    }
+}

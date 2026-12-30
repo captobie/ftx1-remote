@@ -111,13 +111,13 @@ final class IntegratedRigControl {
     func pressPTT() {
         guard !isKeying, canTransmit else { return }
         isKeying = true
-        hub.send(.setPTT(true))
+        hub.setVoicePTT(true)
     }
 
     /// Unkeys only what this window keyed.
     func releasePTT() {
         guard isKeying else { return }
         isKeying = false
-        hub.send(.setPTT(false))
+        hub.setVoicePTT(false)
     }
 }

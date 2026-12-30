@@ -1,0 +1,763 @@
+# Linux and Raspberry Pi port
+
+Working notes for the `linux-port` branch, written 2026-12-28 so a new
+session can pick up the work. Update this file as phases finish.
+
+## Decisions (user)
+
+1. **Share the core** with the Windows C# app; don't copy it.
+2. Build both a **headless hub** and a **desktop app**, the headless hub first.
+3. Target a **64-bit Pi 4 or higher**. Test on `raspberrypi` (Pi 4B, 4 GB,
+   Debian 13 arm64), not on `ftx1pi` (a 32-bit Pi 2B, unsuitable as a hub).
+4. **PTT sends the computer's microphone in the Windows app too** (2026-12-29), not
+   only in the Linux one: one class in Core for both (phase 3, step 5).
+5. **The HaliKey works from anywhere in the system** (2026-12-29): plugged into
+   `raspberrypi`, the Mac, the Windows PC or a Linux computer, through the hub as well.
+   Not directly on the iPad for now. See "HaliKey from anywhere".
+
+## Roadmap
+
+| Phase | What | Status |
+|---|---|---|
+| 0 | Prove the Windows app's non-UI code runs on Linux x64 and arm64 | done, `7e0c474` |
+| 1 | Shared `FTX1Remote.Core` project + a UI-free `RigSession`; audio, serial, passwords and UI timers behind interfaces; move to .NET 10 | done 2026-12-29, apart from the neural CW decoder's check on the Pi |
+| 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | done and tested on `raspberrypi` 2026-12-29 |
+| 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; steps 1 to 5 built, PTT tested on the radio from the Windows app, not yet from the Linux app |
+| 4 | Rig-control parity | |
+| 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | |
+| 6 | SDR | |
+| 7 | Release: `.deb` for x64 and arm64, bundled rigctld 4.7 or later, updates, docs | |
+
+### Phase 1 progress
+
+Approved by the user 2026-12-28. `Apps/FTX1Remote.Core/` is referenced by the Windows app and its test project. Moved
+files keep the `FTX1RemoteWindows.*` namespaces, so nothing else changes; the
+test project drops its `<Compile Include>` link for each one.
+
+- **Moved**: all of `Models/`, and `Localization/` (`Loc.cs` and the `.resx`
+  files; `Str.cs`, the XAML markup extension, stays in the Windows app).
+  `LocalizationTests` scans the Windows app and Core for keys, and checks that
+  every language's satellite assembly loads.
+- `AppLog` is in Core with a destination each program sets at startup
+  (`AppLog.SetDestination`): the Windows app a `FileLog` on its usual
+  `app.log`, the tests memory (`TestAppLog`), the hub standard output, which
+  systemd puts in the journal.
+- **Services moved**: APRS (decode, encode, transmit, messaging, store),
+  RTTY/PSK (all but `DigiReceiver`, which uses `DispatcherQueue` and
+  `AppSettings`) and `TransmitGate`. Core shares its internals with the app
+  and the tests, so `internal` types move unchanged.
+- **Also moved**: `RigctldClient`, `MemoryListStore`, and the hub's network code
+  (`Services/Hub/`: server, wire types, command policy, keyer, audio, lists;
+  plus `RemoteTxAudioClient`). Core therefore references ASP.NET Core.
+- **Still in the Windows app** from the hub: only `HubNetworkProbe`, which is
+  Windows-only (firewall). The dispatcher moved in `RigSession`'s step 5.
+- **Also moved**: KiwiSDR, RTL-SDR and DX cluster; Wavelog, WPSD and profiles;
+  FT8 and FreeDV, with the native-library loader (`NativeDlls`; each program
+  still copies the libraries next to itself); and the CW Key logic, in its own
+  commit (`6a75fa1`) as it is the one to look at first if keying timing is off.
+- **Also still in the Windows app**: whatever uses `AppSettings`, a
+  `DispatcherQueue`, audio devices, Credential Manager, the serial port or
+  MIDI; the CW decoders (`CwClassicDecoder`, `CwNeuralDecoder`) wait for the
+  ONNX check below.
+- **Next**: `RigSession`, step by step (below).
+- **Watch for**: `UpdateChecker` and `KiwiSdrDirectory` read the app's version
+  with `GetExecutingAssembly()`, which would be Core's version if they moved.
+  Files such as `memory-channels.json` go to a folder named
+  `FTX1RemoteWindows` under local application data; the hub needs its own.
+- Still to do: check the neural CW decoder (ONNX Runtime) on the Pi, including
+  its CPU use.
+
+## `RigSession` design (approved by the user 2026-12-28)
+
+**What it is.** A class in Core that owns the connection, the `RigState`, the
+poll loop and every rig command, with no UI. The Windows window, menu grid and
+filter panel become views: they call its methods and redraw when it says the
+state changed. The Pi hub runs the same class with no window.
+
+**Today** that logic is spread over `MainWindow*.cs`, `MenuGrid` and
+`FilterPanel`, mixed with drawing: one poll step reads a value, stores it and
+sets a text box. Some rig state isn't in `RigState` at all but in window fields
+(split, TX side, single receive, the audio swap, the last VFO).
+
+**Threading.** All of today's logic assumes one thread. `RigSession` keeps that:
+it runs on the `SynchronizationContext` it was created on, and never locks.
+- Windows app: the UI thread, exactly as now.
+- Hub: a small single-thread context in Core that runs everything in order.
+
+The alternative, a thread of its own in every program, would make the Windows
+app copy state between threads for no gain, and risk new timing bugs there.
+
+**Parts**
+- `RigSession`: connect, link recovery, poll tiers, VFO, mode, band, memory,
+  split, swap, scan, transmit. Raises `Changed` after a poll or a command and
+  `Message` for the status line.
+- `RigMenuControls`, `RigFilterControls`: the reads and setters now in
+  `MenuGrid` and `FilterPanel`.
+- `RigSessionOptions`: what it needs from settings (poll intervals, Enable
+  Transmit, license privileges, WPSD), supplied by each program. Core never
+  sees `AppSettings`.
+- `HubHost`: what `MainWindow.Hub.cs` does (state and list pushes, transmit
+  audio, watchdogs). `RigCommandDispatcher` then moves and talks to the session.
+
+**Steps**, each its own commits, with all tests, a Windows build and a run on the
+radio before the next:
+1. Tests first: a fake rigctld that records what the app sends, to pin down
+   today's order of reads and commands.
+   **Done 2026-12-28**: `Tests/RigRecordings/` (its README says how), 17
+   scenarios covering every hub command, with the state the app pushes after
+   each step. Recorded from the real app on Windows against `FakeRig`. The
+   window's own buttons (PTT, TUNE, quick split, Disconnect), Local mode and
+   the audio-keyed senders aren't in them: steps 3 and 4 need their own check.
+   Two things to keep as they are for now, then decide on: a slow poll reads
+   about ten settings twice, and a SUB clarifier command shows as set in the
+   pushed state though the rig refuses it.
+2. Menu and filter controls.
+   **Done 2026-12-28, not yet run on the radio**: `RigMenuControls` and
+   `RigFilterControls` (Core) hold the commands and reads; `MenuGrid` and
+   `FilterPanel` only draw, following their `Changed` event. The code moved
+   word for word, and the app still matches the recordings. The Integrated View
+   has its own pair on the same state, as before.
+3. Connect and poll, receive-side commands (VFO, mode, band, memory, scan).
+   **Done 2026-12-28, run on the radio by the user the same day** (receive only,
+   over the Pi: tuning, app swap, V/M on both sides, a SUB scan, reconnecting;
+   log clean; changes made at the radio not yet tried): `RigSession` (Core, four
+   files: connection and state, `.Poll`, `.Commands`, `.MemoryScan`), with the
+   audio swap tracker. The code moved as it was; where it set a control it now
+   raises `Changed(RigChange)`, which `MainWindow.OnRigChanged` turns into the
+   same redraw. The app still matches the recordings.
+   - `RigSessionTests` run it with no window, on `SingleThreadContext` (Core:
+     the hub's own thread) against the fake radio, disconnecting included.
+   - A changed poll interval counts from the next tick, as WinUI's timer did
+     (`RigPollTimer`): the recordings showed the first version polling sooner.
+   - Still in the window: starting or adopting `rigctld.exe` and opening the
+     first connection (`ConnectButton_Click`), which then calls `Attach`; the
+     WPSD lookup.
+   - Found on the way and fixed on its own: when rigctld became unreachable
+     halfway through a poll, each read left in it tried to reconnect (up to 2 s
+     each) before the window said the link was lost: 24 s to over 2 minutes on
+     Windows. A poll now gives up after one failed try
+     (`RigctldClient.RunReadsAsync`); commands still try for themselves.
+4. **Transmit**: PTT, the gate and lock, unkeying on a disconnect or outside the
+   license privileges, TUNE, split and TX side. On its own, and checked into a
+   dummy load before anything builds on it.
+   **Done 2026-12-28, run into a dummy load by the user the same day** (over the
+   Pi, all OK: PTT, the lock, TUNE stopped by hand and after 20 s, split and
+   quick split, TX on SUB, the iPad's PTT and CW; log clean; not in
+   the log, so still to try: RTTY/PSK, FreeDV and APRS sending, closing the link
+   or the window during TUNE, the lock switched from the iPad while keyed):
+   `RigSession.Transmit.cs` and
+   `.Tune.cs`, moved as they were. The app still matches the recordings, and
+   `RigSessionTransmitTests` pin what those don't reach: the PTT button, TUNE,
+   quick split, and each way a transmission is refused or ended (lock, leaving
+   the privileges, disconnecting while keyed).
+   - The lock is `RigSessionOptions.TransmitEnabled`, **off unless the program
+     says otherwise**: a hub that forgets to set it can't key.
+   - The CW, RTTY/PSK, FreeDV and APRS senders and a hub client's PTT aren't the
+     session's. They key through it, tell it they're transmitting
+     (`SenderTransmits`) and stop on its `StopSenders` event.
+5. `HubHost` and the dispatcher.
+   **Done 2026-12-28, run into a dummy load by the user the same day** (over the
+   Pi, from the iPad: PTT with audio, the lock, CW sent and stopped, the hub off and
+   on in Settings, disconnecting; log clean. The iPad dropped off during a CW
+   message: noticed about 20 s later, the keyer stop confirmed at once. Not in the
+   log: the lock or a lost connection while PTT is held): `HubHost` (Core,
+   `Services/Hub/`) is what `MainWindow.Hub.cs` did: pushes, receive audio, a
+   client's PTT and audio, the watchdog, the keyer and every way of stopping
+   them. `IHubRigHost` is gone: `RigCommandDispatcher` calls the session.
+   - The program supplies `HubHostOptions`: how the lock is saved, where transmit
+     audio goes, the APRS tags. `HubHost` itself tells the session when a client
+     is transmitting, so a program can't forget to.
+   - **With no window it sends the radio the same as the Windows app**: the
+     recorder can run the hub alone (`FTX1_RECORD_APP=headless`, any system)
+     and compares it with the 17 recordings.
+   - `HubHostTests` drive it over a WebSocket: unkeying when a client drops, goes
+     silent, the lock goes on, the hub stops or the program closes.
+
+## Phase 2 design: `ftx1-hub` (approved by the user 2026-12-28)
+
+**What it is.** A service on `raspberrypi` that does what the Windows app's hub
+does, with no PC or Mac running. As designed, the radio, its rigctld and its audio
+scripts stayed on `ftx1pi`. **Changed 2026-12-29 (user decision)**: the radio stays
+on `raspberrypi`, so rigctld and the audio scripts run there with the hub. The
+design was:
+
+```
+iPad / iPhone --8765--> ftx1-hub (raspberrypi) --4532, 8532, 8533--> ftx1pi --USB--> FTX-1
+```
+
+The iPad and iPhone apps need no change: "Desktop hub", host `raspberrypi`.
+
+**Included**: everything the Windows hub serves (state, all commands, receive
+audio, PTT with audio, CW from the iPad, memory list, Deep Settings), the C4FM
+callsign from WPSD, and APRS decoding for the iPad's lists (receive only, off by
+default). **Not included**: a screen or web page, APRS transmit, FT8/FT4, RTTY/PSK,
+FreeDV, SDR, CW Key, Wavelog, Local mode with a bundled rigctld (phase 7).
+
+**Parts**
+- `HubRunner` (Core): owns the `SingleThreadContext`, `RigSession`, `HubHost`,
+  the audio source, and connecting. In Core so the tests can run it.
+- `Apps/FTX1Remote.Hub/`: the program. Reads the settings file, sends the log to
+  standard output (the journal), handles systemd's stop. It targets .NET 10, as
+  everything else does since 2026-12-29 (.NET 8's support ended in November 2026).
+- Moved to Core from the Windows app: `RemoteAudioStreamClient` (with
+  `IAudioSource`), `WpsdCallsignMonitor` (its intervals passed in), and the
+  feeding of the APRS decoders.
+
+**Connecting.** Keeps trying from start, every 5 s, forever; the log says when the
+reason changes, not on every try. It checks that rigctld is for the FTX-1 (model
+1051) and leaves any other alone. After the first connection `RigctldClient`
+reopens a dropped link itself, as in the Windows app. iPads can connect meanwhile.
+
+**It polls all the time**, as the Mac and Windows hubs do: a Main/Sub swap at the
+radio is only noticed by polling, and the audio follows it. The swap state is
+saved across restarts.
+
+**Audio only while an iPad or iPhone is connected.** `ftx1pi` serves its audio to
+one program at a time. A hub that never lets go would leave the Mac and
+Windows apps without audio for good. If another program has it, the hub waits
+for it, and control works meanwhile.
+
+**Transmit safety**
+- Same gate as everywhere: Enable Transmit, the amateur bands, and the license
+  privileges from the settings file.
+- **Enable Transmit is off after every start**; the iPad's or iPhone's lock
+  button turns it on. Nobody sits next to this hub, so a restart shouldn't
+  leave it ready to transmit.
+- On a stop (systemd, reboot, update): unkey, stop the keyer and confirm it, then
+  close. Tested by stopping it while keyed.
+- If it is killed or loses power while keyed, `ftx1-txaudio` on `ftx1pi` unkeys
+  within about 1.5 s once audio has started. That doesn't cover MOX or a CW
+  message, so it also leaves a marker file while anything is keyed; a start that
+  finds one unkeys first.
+- No password, like the other hubs: anything on the home network or the tailnet
+  can connect, web pages excepted. An always-on hub makes that matter more. The
+  `Allow` setting can narrow it to Tailscale only.
+
+**Settings**: `/etc/ftx1-hub/hub.json`, comments allowed, read at start. An
+unknown name or bad value stops the start with a message naming it.
+
+| Setting | Default |
+|---|---|
+| `Port` | 8765 |
+| `RigHost` | none, required |
+| `License` | none, required: `us.general` here, or another of the app's presets; `off` = amateur bands only. Core reads a misspelled one as off, so the hub checks it first |
+| `Allow` | `private` (home network and Tailscale) or `tailscale` |
+| `WpsdHost`, `AprsDecode`, `AprsFrequencyHz` | off, off, 144390000 |
+| `PollIntervalMs`, `SlowPollEvery` | 500, 10 |
+
+`RigHost` is 127.0.0.1 in the package's file, since rigctld and the audio come with
+it. Tailscale's names are switched off on `raspberrypi` (`CorpDNS: false`), so other
+machines, the hotspot too, need their address. Leave that switch alone.
+
+Files it writes (memory list, APRS history, swap state, marker) go to
+`/var/lib/ftx1-hub`.
+
+**Service and package.** `ftx1-hub.service` runs without root rights as a user
+systemd makes for it (`DynamicUser`, `StateDirectory`), with the usual systemd
+restrictions, and restarts after a crash. `Scripts/build-hub-deb.sh` makes an
+arm64 `.deb` with .NET inside; Debian's `python3-alsaaudio` is all it needs besides.
+Port 8765 is free on `raspberrypi`; `rtl-tcp` and the Docker containers aren't
+touched. The files are in `Apps/FTX1Remote.Hub/package/`; its `README.md` is the
+operator's guide. Since the radio stays on `raspberrypi`, there are four services:
+- `ftx1-hub`, ordered after the others so it stops first and can still unkey.
+- `ftx1-hub-rigctld`: our own Hamlib 4.7.2 (`Scripts/build-rigctld-linux.sh`, run on
+  the Pi). A udev rule names the CAT port `/dev/ftx1-cat`; rigctld starts when it
+  appears and stops when it goes, because a rigctld that lost its port accepts
+  connections but never answers.
+- `ftx1-hub-audio` and `ftx1-hub-txaudio`: the scripts from `Pi/`, listening on
+  loopback only (`FTX1_BIND`), with their own ALSA file, so `/etc/asound.conf` stays
+  the operator's.
+
+`hub.json` is made at the first install and never replaced. `License` has to be set
+before the hub runs; until then the install says so and still succeeds.
+
+**Steps**, each with all tests, and run on the radio where marked:
+1. Move the audio client, WPSD monitor and APRS feeding into Core. Windows app
+   run on the radio.
+   **Done 2026-12-28, not yet run on the radio**: `RemoteAudioStreamClient` with
+   `IAudioSource` and `SquelchGate`, and `WpsdCallsignMonitor`. Two pieces of
+   `MainWindow` became classes the hub uses too: `AprsReceiver` (both decoders,
+   each gated on its own VFO, and the callsign shown for 5 s) and `WpsdFollower`
+   (asks the hotspot only while a side is in C4FM).
+2. `HubRunner` and the program: settings, connecting, clean stop, marker. The
+   recorder compares the real program with the 17 recordings. Tests for a radio
+   that isn't there yet, drops, or is another model; stopping while keyed.
+   **Done 2026-12-28, against the fake radio only**: `HubRunner`, `HubSettings` and
+   `Apps/FTX1Remote.Hub` (`ftx1-hub --config FILE --data FOLDER`, `--check`).
+   Beyond the design: MOX a client left on goes off with the last client; an
+   unkey that found no radio is sent again until it gets through; a reconnect or
+   audio failure is logged once, not on every try. A command that keys is
+   checked against the gate again if a scan had to be stopped first (Windows
+   too). Exit code 2 means the settings are wrong: systemd shouldn't restart it.
+3. Run it by hand on `raspberrypi`, nothing installed: receive only first, then
+   into the dummy load. Then a night of running, watching memory and CPU.
+   **Started 2026-12-28.** The user moved the radio's USB cable to `raspberrypi`
+   that day, so rigctld and the audio scripts run there too, not on `ftx1pi`.
+   Everything is in `~/ftx1-hub-test` (`start.sh`, `stop.sh`, `logs/`), run as
+   the user, nothing installed: Hamlib 4.7.2 built with a prefix inside the
+   folder, `python3-alsaaudio` unpacked there, ALSA read from
+   `ALSA_CONFIG_PATH`. rigctld and both audio ports listen on loopback only.
+   `ftx1pi` still answers on its ports but has no radio. Checked with a test
+   client from the PC: state, both audio channels, audio let go afterwards.
+   The radio stays here for good (user decision, 2026-12-29), so step 5's package
+   brings rigctld and the audio scripts.
+   **Receive only and dummy load run by the user from the iPad the same evening,
+   all reported OK.** The log agrees for PTT, the refusal at 7.150, CW, the
+   lock mid-message and stopping the hub mid-message. It also showed:
+   - Closing the lock mid-message took 2.6 s to stop the keyer: "KY00" went out
+     only after PTT and MOX off. It goes first now: 0.03 s on the radio.
+   - Dropouts in the first half second of voice. `ftx1-txaudio.py` held a piece
+     of audio back when it came over 100 ms after the last one, which emptied
+     its buffer. Fixed; the user's recorded arrival times, replayed as silence,
+     drop out with the old script and not with the new one. Not yet heard on the
+     air. `ftx1pi` still has the old script installed.
+   - Tried again the same evening, into the dummy load: connection lost while
+     keyed (unkeyed 1.5 s after the last audio), the hub stopped with PTT held
+     (unkeyed at once), locked after the restart.
+   - Overnight run, 2026-12-28 20:05 to 03:45: clean. No reconnect or failed read
+     in the hub's log, no USB drop or throttling in the kernel's. ~3% of a core,
+     memory level at ~112 MB from 21:50 on, 27–33 °C. The last iPad session ended
+     at 20:13, so this covers polling the radio, not hours of audio to a client.
+     A receive-only client in the morning got the state and both audio channels
+     at full rate.
+   - PTT with speech into the dummy load, 2026-12-29: 11.7 s with no dropout; then
+     7.9 s with one, 1.2 s in, where nothing arrived from the iPad's side for 0.29 s
+     (the buffer holds 0.16 s). That is a late network, not the fault fixed above.
+4. Audio on demand, WPSD and APRS checked from the iPad.
+   **Done 2026-12-29, tested by the user from the iPad, all working.** The log
+   agrees: 73 APRS packets decoded on SUB, C4FM callsigns from the hotspot,
+   audio let go when the iPad disconnected.
+   - `WpsdHost` is the hotspot's address: `raspberrypi` has Tailscale names off.
+   - APRS decodes only while a client is connected, since audio is on demand.
+   - The iPad disconnects when it sleeps, so the long audio run is a
+     receive-only test client on the Pi itself instead (`src/listen.py`, 4 hours,
+     2026-12-29 04:57 to 08:57): clean. Both channels at 7984–7999 samples/s in
+     each of the 240 minutes, longest gap 77 ms, no reconnect. ~14% of a core with
+     APRS decoding, memory level at ~113 MB, 29–31 °C, no throttling. Open files
+     went up by 6 after one failed request to the hotspot at 05:13, then stayed flat.
+5. Service and `.deb`: install, reboot, stop while keyed, update, remove.
+   **Installed on `raspberrypi` 2026-12-29 by the user (0.1.0).** All four services
+   came up at once under their sandbox, with no restarts; radio, both audio channels
+   at full rate, APRS decoding, the hotspot, and silence through the transmit audio
+   path all checked. **Tested by the user from the iPad the same evening, all
+   passed**, and checked in the log: PTT into a dummy load (146.550 FM); `systemctl
+   stop` while keyed (unkey sent ~20 ms after SIGTERM, locked after the start); the
+   radio's USB out for 10 s (control back ~3 s after the replug, audio ~5 s, nothing
+   restarted by hand); a reboot; remove (settings kept), reinstall 0.1.0, update to
+   0.1.1. **Found**: a PTT the hub refuses (144.100 FM, outside US General) does
+   nothing on the iPad and says nothing; the reason is only in the hub's log. To do:
+   send the reason to the client. Before that, install, update, an update after the operator turned it off, remove, install again and purge were
+   tried with the PC version in a throwaway system folder.
+
+**Decided by the user**: Enable Transmit off after every start; `Allow` is the home
+network and Tailscale unless set otherwise; APRS decoding is included.
+
+## Phase 3 design: Linux desktop v1 (approved by the user 2026-12-29)
+
+**What it is.** `Apps/FTX1Remote.Desktop/`, program `ftx1-remote`: a window for
+everyday operating on a Linux PC, laptop or Pi 4 (x64 and arm64), in C# with
+Avalonia 12 (MIT) on Core. `RigSession` runs on the window's thread, as in the
+Windows app; the window draws from its `Changed` event and calls its methods. No rig
+logic goes in the window: if something is missing, it goes in Core.
+
+**How it reaches the radio: directly, like the Windows app** (rigctld on 4532,
+receive audio on 8532, transmit audio on 8533), not through `ftx1-hub`.
+- Through the hub it would get 8 kHz audio and only what the iPad protocol carries,
+  and Core has no client for it. Direct, all of Core works unchanged, and phases 4 to
+  6 need both full-rate audio and the whole CAT link.
+- It can run beside the hub: rigctld takes several clients, and each program sees the
+  other's changes by polling. Enable Transmit is each program's own.
+
+**Needed on `raspberrypi`**, whose ports now answer only the Pi itself. It has no
+monitor (its desktop is a virtual screen), so the app will mostly run elsewhere:
+- An opt-in setting in the `ftx1-hub` package that opens 4532, 8532 and 8533 to
+  Tailscale devices only (the services listen everywhere, systemd drops every other
+  address). It also gives the Windows and Mac apps' Remote mode this radio. The
+  price: rigctld has no password and no transmit gate, so any device on the tailnet
+  could key the radio, as with `ftx1pi`.
+- `ftx1-audiostream.py` serving several clients. It serves one now, so an iPad on
+  the hub and the desktop app would lock each other out of the audio.
+
+**In v1**
+- Connect/Disconnect, host, the reason when it fails, reconnecting by itself.
+- MAIN and SUB boxes: frequency (type it, or wheel over a digit), mode, band, V/M,
+  memory channel, TX/RX tags, HI-SWR, squelch type, split, TX side, swap, audio swap.
+- S-meters for both; PO, SWR, ALC and the rest while transmitting. RF power.
+- Receive audio, Main and Sub: volume, squelch, mute, output device.
+- Enable Transmit (off at every start), the license guardrail, and hold-to-talk PTT
+  **with the computer's microphone**. The Windows app only keys, for the radio's own
+  microphone. With audio flowing, the Pi's watchdog unkeys if the link drops while
+  PTT is held; a bare key has no such protection.
+- Settings: connection, audio devices, callsign/grid/license, polling.
+- English, Spanish, German, Italian and French from Core's strings; dark and light.
+
+**Not in v1**: phase 4: MENU grid, filters, Deep Settings, memory list and scan,
+TUNE, clarifier, profiles, waterfall, themes, WPSD, Local mode (own rigctld). Phases
+5 and 6 as in the roadmap. No hub of its own: `ftx1-hub` does that.
+
+**Parts**
+- Views are written new: WinUI's XAML and controls don't carry over. Each follows its
+  Windows counterpart's layout and wording.
+- To Core: `ChannelPlayer` and the mixing half of `AudioPlayback`, behind an output
+  interface (Windows keeps WASAPI), and what can be shared of the window's display
+  rules (TX/RX tags, mode tags, status texts), so the two apps can't drift apart.
+- Audio on Linux: ALSA's `libasound` called directly, on the `default` device, which
+  PipeWire and PulseAudio provide on a desktop. Nothing extra to ship.
+- Settings in `~/.config/ftx1-remote/settings.json`, its own small class: the Windows
+  app's `AppSettings` has 120 members, most for later phases.
+
+**Drawing cost, measured** with a throwaway 1200 x 800 window on `raspberrypi`, off
+screen and without its graphics chip, so probably the worst case: 70% of one of its
+four cores with a waterfall at 21 rows/s, 23% for meters and digits twice a second
+(start-up work included), 3% idle, about 110 MB. Fine for v1; phase 4's waterfall
+should be measured again on a real screen first. A PC or laptop won't notice.
+
+**Tests**: Avalonia's headless mode runs the real window in the test suite, on WSL and
+the Pi, against `FakeRig`: click, check what the rig was sent and what is shown, save
+pictures to look at. WSL can show the window (WSLg); its sound is no substitute for
+real Linux.
+
+**Steps**, each its own commits, with all tests, before the next:
+1. The project, an empty window, settings, connect/disconnect and the connection
+   states; headless tests.
+   **Done 2026-12-29.** `RigConnection` (Core) connects a `RigSession`, keeps trying,
+   and says where the fault is, as the Mac does: name not found, computer not
+   reachable, rigctld refused, another radio's rigctld, radio silent, link lost.
+   `Apps/FTX1Remote.Desktop/` is the window around it; SIGTERM closes it the ordinary
+   way. Read from the live radio through an SSH tunnel (24 polls in 15 s); the
+   window itself has run in WSL, not yet with the radio or on a real Linux desktop.
+   - `Apps/FTX1Remote.Desktop.Tests/`: `dotnet test` there; `FTX1_UI_PICTURES=<folder>`
+     saves pictures of the window. 9 pass on WSL and on the Pi.
+   - Changed for every program, found by these tests: a radio switched off during a
+     poll left each remaining read to its own timeout. Now three unanswered commands
+     in a row are checked with "FA", and the poll ends (`RigSession.RigSilent`,
+     noticed in ~4 s). The recordings still match. The Windows app and the hub don't
+     show it yet, and the installed hub (0.1.1) doesn't have it.
+   - To run it here: `DOTNET_ROOT=~/.dotnet
+     Apps/FTX1Remote.Desktop/bin/Debug/net10.0/ftx1-remote`.
+2. VFO boxes, tuning, modes, band, memory, split, swap; meters; power. Receive only.
+   The user runs it on the radio.
+   **Built 2026-12-29, the user's test on the radio is open.** 17 window tests (mouse
+   and wheel on the real window against the fake radio) and 917 shared ones pass; the
+   real radio's state was read and shown correctly through an SSH tunnel, but nothing
+   was sent to it.
+   - In Core, used by both windows now: `VfoBox` (what a MAIN or SUB box shows, and
+     what may be done in it), `FrequencyText`. The Windows app's boxes were rewired to
+     it: builds and the recordings match, but nobody has looked at it yet.
+   - `RigSession.StepFrequencyAsync` (Core, only the Linux window uses it): wheel
+     steps add up on a target shown at once, only the newest is sent. It subtracts
+     the RX clarifier, which "FA" includes; the Windows entry flyout's arrows don't,
+     so with RX CLAR on each step there probably adds the offset again (not tried).
+   - Different from the Windows window, on purpose: no mode picker beside the box's own
+     mode menu; the transmit meter shows on the side that transmits, SUB included; the
+     S-meter has only the lighted analog face; the audio swap button comes with the
+     audio (step 4), though swaps are already remembered.
+   - The window needs 960 px of width until step 6.
+   - On `raspberrypi`'s own (virtual) desktop, polling the real radio: 28% of one
+     core, 214 MB; 1% while not connected.
+3. The Pi side: several audio clients, the opt-in ports; package 0.2.0.
+   **Done 2026-12-29: installed and opened on `raspberrypi` by the user (0.2.0)**, with
+   the iPad on the hub and the Windows and Linux apps direct, all connected at once.
+   Checked from the PC: 4532 and 8532 answer over Tailscale and are silent on both of
+   the Pi's home network addresses; the hub's 8765 answers on all.
+   - `ftx1-audiostream.py`: one capture for up to eight clients, a thread and a 2 s
+     queue each. A slow client skips its own audio only; one that takes nothing for
+     10 s is dropped. Checked with a stand-in sound card (`Pi/tests`) and on
+     `raspberrypi` with the radio's audio: three clients at the full 44,100 frames/s,
+     a fourth stalled for 20 s beside them, about 2% of a core.
+   - `sudo ftx1-hub-ports open`/`close`: a systemd drop-in for each of the three
+     services (listen everywhere, `IPAddressAllow=100.64.0.0/10` beside the
+     installed "this computer only"), then all are restarted, the hub first so it
+     unkeys. A command rather than a line in `hub.json`, which those services don't
+     read. Updates keep it, purge removes it.
+     In 0.2.0 it is in `/usr/sbin`, which a normal user's shell doesn't search, so
+     showing the state needs `sudo` too; from 0.2.1 in `/usr/bin`.
+   - Transmit audio still plays one client at a time: a second one waits.
+4. Receive audio: Core's shared player, ALSA, controls. The Windows app is rebuilt
+   and its audio tried again, since its player moves.
+   **Built 2026-12-29. Linux app: sound, volume, squelch and swap tested by the user
+   the same day on the PC (WSL).** Not yet: Mute, the Windows app.
+   - Core: `ChannelPlayer` (buffer, squelch, volume, mute; it takes the squelch tail
+     instead of reading the settings) and `AudioMix` (both receivers, resampled, in one
+     stereo stream). Windows' `AudioPlayback` keeps only WASAPI.
+   - Desktop `Audio/`: `AlsaOutput` (S16 stereo at 48 kHz, 80 ms, its own thread, which
+     also opens and closes the device: a stuck sound server once held the window up
+     for 28 s; gives up on a device that takes nothing for 2 s), `RigAudio` (stream, swap, output;
+     tries the output again every 3 s), `ChannelAudioView`, `MainWindow.Audio.cs`. The
+     audio runs from the first connection until Disconnect. No on/off switch.
+   - **Never plays to the radio.** With the app on the radio's own computer, the
+     desktop's default output can be the radio's USB audio, its transmit input: it is
+     on `raspberrypi`. `RadioSoundCard` finds that card (the USB sound card on the same
+     hub as the radio's CP2105); it isn't offered, and with it present "System default"
+     plays nothing and asks for another output.
+   - With SQL at its left end the squelch is off, as on the Mac and iPad; not so on
+     Windows, where static stays silent there.
+   - The squelch tail is the default 1.5 s until the Settings window (step 6).
+   - Checked with the radio's own audio: PC (WSL) over Tailscale 25 s and
+     `raspberrypi`'s headphone output 20 s, no dropouts, 2% and 4% of a core; the
+     radio's card refused.
+   - "default" is PipeWire only with `pipewire-alsa` installed. `raspberrypi` doesn't
+     have it, so its "default" is the first sound card: the `.deb` (step 6) should
+     recommend it.
+5. Transmit: gate, PTT, microphone, unkeying on close, crash and lost link. Dummy
+   load first.
+   **Built 2026-12-29. Windows app (Remote mode, `raspberrypi`) tested on the radio by the
+   user the same day:** voice, release, Enable Transmit off while keyed, closing the
+   window while keyed, and killing the program while keyed (the Pi unkeys) all work.
+   Keyed about 0.1 s after the microphone started. Alt+F4 does nothing while PTT is held
+   with the mouse (cause not found, nothing in our code handles it). **Not yet: the Linux
+   app on the radio, Windows' Local mode.** 938 shared tests on WSL,
+   Windows and the Pi, 34 window tests on WSL and the Pi, the Windows app's recordings
+   match (one earlier check, run beside a build, was one poll off).
+   - `VoicePtt` (Core, both apps). On a press: gate, microphone on, wait for its first
+     audio, connect to 8533 and send silence, key, then the voice. So nothing is keyed
+     for a microphone or connection that doesn't work, and the Pi's watchdog guards
+     the transmission from its first moment. The key comes a little later for it.
+     On release: 100 ms more microphone, 300 ms to play out, unkey.
+   - It unkeys by itself when the microphone fails or is quiet for 1 s, the audio
+     link or rigctld is lost, three polls in a row find the rig unkeyed, or the lock or
+     the license says so. A hung window sends no more audio after 1 s, so the Pi unkeys.
+     Letting go while the window isn't in front also ends it (Linux).
+   - Receive audio is silent while the microphone is on (`ChannelPlayer.IsSilenced`).
+     Another MOD SOURCE than USB or AUTO is warned about, not refused.
+   - For every program (`RigSession`): an unkey that failed is sent again once the
+     radio answers; and closing while a command waits for its answer (polls have
+     taken 2 s) no longer loses the unkey, it goes out on a second connection.
+   - Linux: `AlsaMicrophone` (S16 mono at 48 kHz, own thread; refuses the radio's own
+     card, and the system default where that card is plugged in, so on `raspberrypi` a
+     microphone must be chosen). Enable Transmit is off at every start; license and
+     microphone are chosen in the window until step 6.
+   - Windows: Settings → Audio → PTT microphone (default: Windows' own default; "The
+     radio's own microphone" = keys only, as before). In Local mode it needs the
+     Transmit audio output, and without one PTT only keys, as before. The Integrated
+     View's PTT does the same.
+   - ALSA capture checked with a virtual microphone in WSL only (39 ms to the first
+     audio, no gaps in 10 s), never with a real one.
+6. Settings window, languages, layout on small screens, a basic `.deb` for x64 and
+   arm64.
+
+Phase 2's step 5 tests, which had to come before step 3, are done.
+
+### HaliKey from anywhere (decided 2026-12-29; parts 1 and 4 built 2026-12-30, part 1 tested)
+
+Works today: the Mac and Windows CW Key windows, in Local mode and in Remote mode with
+a computer that runs `Pi/ftx1-cwkey.py` (`ftx1pi`; `raspberrypi` doesn't have it).
+1. `ftx1-cwkey` in the hub package, and port 8534 in `ftx1-hub-ports`: Mac and Windows
+   key the radio on `raspberrypi`.
+   **Built 2026-12-30 in hub 0.3.0, installed and keyed by the user the same day (HaliKey on
+   the Mac, Remote mode).** `ftx1-hub-cwkey`
+   runs only while `/dev/ftx1-key` (the radio's second USB port, a new udev rule) is
+   there, like rigctld. An update opens 8534 too if the operator had opened the others.
+   Element timing on the Pi with a stand-in port, 20 s at 25 WPM: median error 0.01 ms,
+   at most 0.3 ms, or 6.4 ms with all four cores busy.
+2. The CW Key window in the Linux app, with ALSA MIDI and Linux serial input in place
+   of `CwMidiKeySource` and `CwSerialPort`; the rest is already in Core.
+3. A key plugged into `raspberrypi` itself, keyed there by the hub.
+4. Key events through the hub's WebSocket (`docs/cw-protocol.md`), for the Mac's Hub mode.
+   **Built 2026-12-30 in hub 0.3.1, before part 2 at the user's request; not yet built on a
+   Mac or keyed.** The Mac opens `ws://<hub>:8765/cw-key` beside its usual connection;
+   `HubCwKeyRelay` (Core) gates it like a client's PTT and passes it to `ftx1-cwkey`.
+   Port 8534 needn't be open for it. The Windows app's hub does the same in Remote mode,
+   not in Local mode; a Mac as the hub doesn't. Checked: hub tests (`HubCwKeyTests`), and
+   the Swift driver compiled on Linux → real hub → real `ftx1-cwkey.py` with a stand-in
+   port (60 ms elements within 1 ms). Apple's WebSocket class couldn't run there, so
+   `CWKeyWebSocketTransport` is only type-checked.
+
+## Mac app as a hub client (started 2026-12-29)
+
+User request: the Mac app can connect to a hub. Settings → rigctld →
+Connection: **Hub** (`RigctldSettings.ConnectionMode.hub`, host
+`rigctld.hubHost`, port 8765), applied after a restart like Local/Remote.
+The Mac then opens no rigctld link and runs no WebSocket server.
+
+- The link is the iPad's `RigClientViewModel` (`playsAudio: false`);
+  `HubService+HubClient.swift` puts its state, memory list and APRS lists
+  where the rig's own would go (the lists aren't saved over the Mac's),
+  sends commands to the hub, and reconnects after a failure.
+- `HubAudioFeed` turns the hub's 8 kHz MAIN/SUB audio into 44.1 kHz blocks
+  for the usual pipeline (speakers, scope, decoders). Nothing above 4 kHz,
+  and no local APRS decoding (the hub's lists are shown).
+- Step 1 was receive and control; step 2 (below) added transmit.
+- **Tried 2026-12-29** (Debug build against `ftx1-hub` on `raspberrypi`):
+  state, meters, lamps, MENU values, audio trace and filter spectrum, a
+  filter-side command both ways, the memory list, disconnect, retry with no
+  hub there. **Not tried**: listening, decoding in the FT8/CW/RTTY/FreeDV
+  windows, Deep Settings, tuning, APRS lists, a Windows or Mac hub.
+- **Step 2, transmit (2026-12-29)**: PTT and the space bar (Integrated
+  View) key through the hub and send this Mac's microphone (Settings →
+  Audio → Transmit microphone); CW sending uses the hub's keyer requests;
+  RTTY/PSK and FreeDV audio goes as 0x02 frames; TUNE sends silence so the
+  hub's watchdog doesn't unkey it. Keys, audio and unkeys are sent in
+  order (`RigClientViewModel.sendInOrder`). Enable Transmit is the hub's
+  own, toggled from the Mac's Settings. The Mac's License choice is checked
+  too; it only ever unkeys what this Mac keyed. MOX is switched off on
+  Disconnect, but **stays on if the Mac quits or the link drops**, as from
+  an iPad.
+- **Checked** against a stand-in hub with no radio: Enable Transmit, TUNE
+  (key, silent frames, unkey), a CW line, and PTT keying nothing before the
+  microphone is allowed. **Not tried**: anything on a real hub or rig,
+  voice audio, RTTY/PSK, FreeDV, MOX. Transmit audio crosses the same
+  uneven network as receive, so listen for gaps.
+- **Still not there**: APRS transmit (it moves the TX side), the
+  Profiles window and Settings → Mobile.
+
+Receive audio arrives in bursts over a slow network (measured 2026-12-29:
+28 gaps over 150 ms a minute, up to 518 ms, none lost), so as a hub client
+the Mac's players hold 0.6 s, refill after running dry, and apply the
+squelch to each buffer rather than to the output.
+
+Also changed for every mode (Swift apps, not Windows): with the SQL slider
+at its bottom the squelch is off, so static is heard.
+
+## What we know about the code
+
+- `Models`, `Services` and `Settings` are about 43,400 lines; about 30,700
+  are in files with no Windows API use (found by text search, not by
+  compiling). About 27,800 lines are UI.
+- The Windows dependencies in the rest: `DispatcherQueue`, NAudio.Wasapi,
+  advapi32 (Credential Manager), kernel32/winmm, WebView2.
+- The poll loop, the rig commands and the hub are in Core (`RigSession`,
+  `HubHost`), with no UI.
+- **The hub needs its own single command thread.** Classes such as
+  `AprsTransmitter` assume one thread (the UI thread in the Windows app).
+- ONNX Runtime 1.30.0 has linux-x64 and linux-arm64 builds, no 32-bit ARM.
+- The Pi's audio stream (:8532) served one client until phase 3's step 3. A hub on the radio's own
+  Pi could read the shared ALSA dsnoop device instead.
+- Distributions' own Hamlib is too old for the FTX-1 (needs 4.7).
+- HRD Logbook and Log4OM are Windows-only, so Wavelog comes first.
+
+## Building and testing on Linux
+
+Needs `gcc g++ make curl patch autoconf automake libtool` and the .NET 10
+SDK (Microsoft's `dotnet-install.sh --channel 10.0` puts it in `~/.dotnet`).
+
+```
+export DOTNET_ROOT=~/.dotnet PATH=~/.dotnet:$PATH
+Scripts/build-native-linux.sh          # ft8lib.so and ftx1rade.so
+cd Apps/Windows/FTX1RemoteWindows.Tests
+dotnet test
+```
+
+`build-native-linux.sh` writes to the gitignored `Vendor/linux/<arch>/`, so
+run it once on each machine. It takes `ft8` or `rade` to build only one, and
+downloads its sources to `releases/rade-sources/` the first time.
+
+Run the suite as **one process per machine**. Splitting it into parallel
+halves starved the FT4 timing test (`CoordinatorDecodesAFeedAt44100`), which
+then timed out. Two different machines at once is fine.
+
+### On the Pi
+
+Everything is in `~/ftx1-linux-test` on `raspberrypi`; nothing was installed
+system-wide. `repo/` is an rsynced partial copy, not a git clone:
+`global.json`, `Apps/Windows`, `Apps/FTX1Remote.Core`, `Apps/FTX1Remote.Hub`, `Sources/CFT8Lib`,
+`Sources/FTX1CW`, `Scripts`, `Tests` (`rsync -aR --delete`, so moved files go
+away there too). Leave out `bin/`, `obj/` and `releases/` when syncing; the tests compare against
+the Swift sources in `Sources/FTX1CW`, so that folder is needed.
+
+```
+B=~/ftx1-linux-test
+cd $B/repo/Apps/Windows/FTX1RemoteWindows.Tests
+export DOTNET_ROOT=$B/dotnet DOTNET_CLI_HOME=$B/home NUGET_PACKAGES=$B/nuget
+export DOTNET_CLI_TELEMETRY_OPTOUT=1
+nice -n 5 $B/dotnet/dotnet build
+nice -n 5 $B/dotnet/dotnet test --no-build
+```
+
+That Pi also runs `rtl-tcp` and the Docker containers `dxcluster` and
+`filebrowser`. Leave them alone.
+
+Sound in WSL: PipeWire has no card there. `~/.config/pipewire/pipewire.conf.d/` needs
+a `libpipewire-module-pulse-tunnel` sink to `unix:/mnt/wslg/PulseServer` (set up on the
+user's PC 2026-12-29 as `wslg-speakers.conf`). WSLg's own PulseAudio can get stuck
+(seen the same day: no sound, clients hang on opening). To restart only that, from WSL:
+`wsl.exe --system -d Ubuntu -u root pkill -9 pulseaudio`, then
+`systemctl --user restart pipewire`.
+The Windows microphone, only while it runs: `pipewire -c wslg-mic.conf` (same folder's
+parent, a `source` tunnel to the same server; not tried with a real microphone yet).
+
+## Results so far
+
+- x64 laptop: 765 of 795 tests passed unmodified; 795 of 795 after `7e0c474`
+  (1m03s). The failures were missing native libraries (21) and a Windows
+  timer (9).
+- Pi 4B: 795 of 795, twice in a row (1m51s, 1m38s), no throttling. The native
+  build takes about 4 minutes. Decoding a 50 s FreeDV clip took 8.4 s.
+- After the first move into Core (2026-12-28): 795 of 795 on WSL x64, on the
+  Pi and on Windows; the Windows app builds, and a Release publish includes
+  `FTX1Remote.Core.dll`.
+- After moving all the models and the strings (2026-12-28): 799 of 799 on WSL,
+  Windows and the Pi; the Windows app builds, and all four translations load
+  from a Release publish.
+- The user ran that Windows build (Debug, 2026-12-28), in English and with the
+  German strings: working as expected.
+- After the log, APRS and RTTY/PSK (2026-12-28): 802 of 802 on WSL, Windows and
+  the Pi; the Windows app builds and publishes. The user ran it against the radio
+  (Remote mode): `app.log` written as before, live APRS decoded on SUB, the
+  RTTY/PSK window opens (no RTTY/PSK signal decoded or sent).
+- After the rigctld client and the hub's network code (2026-12-28): 802 of 802
+  on WSL, Windows and the Pi; the Windows app builds and publishes. The user ran
+  it against the radio (Remote mode): frequency, mode and filter, a memory list
+  refresh (278 channels), and an iPad/iPhone on the hub (band and mode changes,
+  audio). Nothing was keyed.
+- After the remaining portable services (2026-12-28): 802 of 802 on WSL, Windows
+  and the Pi; the Windows app builds and publishes. The user ran it on
+  the radio (Remote mode): KiwiSDR with rig follow both ways, FT8 decoding live on
+  14.074, and the FreeDV window opening (no FreeDV signal). RTL-SDR, DX cluster,
+  WPSD, Wavelog logging and profiles not tried.
+- After the rig recordings (2026-12-28): 806 of 806 on WSL, Windows and the Pi,
+  and the recordings repeat exactly. One Windows run failed
+  `CwKeyingDriverTests.KeysWithTheKeyedTimingAfterThePlayoutDelay`, and again
+  on 2026-12-28 after phase 2's step 1: keyed 144 ms after the press instead
+  of 80 to 130. **Cause not found.** Both times other work ran on the PC, but
+  35 runs of it alone, 27 of them under load, all passed. The test now says
+  whether its own threads were late: look at that if it fails again, as a
+  late keyer would matter for CW Key. The same run's `FileLogTests` failure was a
+  real, small bug, fixed after step 2: a log line was lost when the full
+  `app.log` couldn't be moved aside.
+- After `HubHost` (2026-12-28): 861 of 861 on WSL, Windows and the Pi; 17 of 17
+  recordings, from the Windows app and with no window.
+- After phase 2's step 1 (2026-12-28): 865 tests pass on WSL and the Pi, and on
+  Windows apart from the CW Key test above, which failed once; 17 of 17
+  recordings, both ways.
+- After phase 2's step 2 (2026-12-28): 894 of 894 on WSL, Windows and the Pi; 17 of 17
+  recordings from the Windows app, `HubRunner` and the `ftx1-hub` program (WSL). An
+  earlier run found the stop breaking off when a client dropped at the same
+  moment (two audio stops at once); fixed, with a test.
+- After the move to .NET 10 (2026-12-29; Core, the Windows app and the tests): 895
+  of 895 on WSL and Windows, 17 of 17 recordings from the Windows app, `HubRunner`
+  and `ftx1-hub`. Also checked on Windows: a published copy starts and closes, the
+  HRD log reader on a made-up log (`Microsoft.Data.Sqlite` went to 10.0.16), and
+  the neural CW decoder on synthesized CW. The Pi's suite
+  too, 895 of 895. Not yet: the app run by the user on the radio.
+  - A published app carries the .NET patch its SDK came with: 10.0.12 from the
+    PC's SDK 10.0.401. The user updated it to 10.0.405 (.NET 10.0.16) the same day;
+    rebuilt, 895 of 895 on Windows and 17 of 17 recordings from the app. Check for
+    an SDK update before each release.
+- **Not tested**: transmitting APRS, RTTY/PSK and FreeDV since the code moved to Core.
+  On Linux: the neural CW decoder, audio devices, serial ports, real CW keying
+  timing, and the radio.
+
+`7e0c474` changed code the Windows app uses (`NativeDlls.cs`,
+`CwKeyThread.cs`, `FreeDvReceiver.cs`). On Windows the behaviour should be the
+same: it builds and the tests pass there (2026-12-28). The CW Key window connected to a
+HaliKey MIDI and was armed and disarmed in the evening's run; the user has also
+used the HaliKey on Windows before.
+
+## Development machine
+
+Work is moving from a small Linux laptop to Ubuntu 24.04 in WSL 2 on the
+Windows PC, which can also build the Windows app.
+
+- Clone into the WSL home folder, not `/mnt/c` or OneDrive.
+- The Windows SDK works from WSL: `"/mnt/c/Program Files/dotnet/dotnet.exe"`,
+  run from a folder on `/mnt/c`. `global.json` (repo root) pins .NET 10, since
+  that PC also has .NET 11; `dotnet` finds it from the folder it's run in.
+- The Windows clone for this branch is
+  `C:\Users\carlo\source\repos\ftx1-remote-linux`, apart from the OneDrive
+  clone on `main`. To bring local commits over without GitHub, from WSL:
+  `git push /mnt/c/Users/carlo/source/repos/ftx1-remote-linux/.git
+  linux-port:refs/heads/from-wsl`, then there, with Windows' git,
+  `git merge --ff-only from-wsl`. Don't use WSL's git inside it (line endings).
+- WSL can't stand in for real Linux on USB serial (needs `usbipd-win`), audio
+  devices or keying timing, nor for arm64. Test those on the Pi or the laptop.

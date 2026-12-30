@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    ftx1-hub, the headless hub for a Raspberry Pi (docs/linux-port.md). Only
+    the program around Core's HubRunner: settings file, log and stopping.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>ftx1-hub</AssemblyName>
+    <RootNamespace>FTX1Remote.Hub</RootNamespace>
+    <Version>0.3.1</Version>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- English only (its log), and no ICU library needed on the Pi. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FTX1Remote.Core\FTX1Remote.Core.csproj" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <None Include="hub.json" CopyToOutputDirectory="PreserveNewest" Link="hub.example.json" />
+  </ItemGroup>
+
+</Project>

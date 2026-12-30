@@ -42,9 +42,24 @@ public sealed partial class MainWindow : Window
     private static readonly TimeSpan LocalStartupGracePeriod = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan LocalStartupRetryInterval = TimeSpan.FromMilliseconds(250);
 
-    private RigctldClient? _client;
+    /// The connection, the rig's state, the poll loop and the receive-side
+    /// commands (Core). Created first: everything below reads it.
+    private readonly RigSession _session = new(
+        new RigSessionOptions { PollIntervalMs = () => AppSettings.PollIntervalMs, SlowPollEvery = () => AppSettings.SlowPollEvery, TransmitEnabled = () => AppSettings.TransmitEnabled },
+        AppSettings.AudioChannelsSwapped);
+    private RigctldClient? _client => _session.Client;
+    private RigState _lastState => _session.State;
+    private RigMenuControls _menu => _session.Menu;
+    private RigFilterControls _filter => _session.Filter;
+    private AudioChannelSwapTracker _swapTracker => _session.SwapTracker;
+    /// "FR", "ST" and "FT" as last read (null: not yet).
+    private bool? _singleReceive => _session.SingleReceive;
+    private bool? _splitOn => _session.SplitOn;
+    private bool? _txSideSub => _session.TxSideSub;
+    private bool _pttHeld => _session.PttHeld;
+    private bool _tuning => _session.IsTuning;
+    private PrivilegeProfile? _activePrivileges => _session.Privileges;
     private readonly RigctldProcessController _rigctldProcess = new();
-    private readonly DispatcherQueueTimer _pollTimer;
 
     /// Suppresses ComboBox SelectionChanged handlers while the poll loop
     /// is writing a freshly-read value into them, so reading the rig's
@@ -62,13 +77,6 @@ public sealed partial class MainWindow : Window
     /// per drag tick) and the poll leaves the slider alone, so it can't snap
     /// the thumb back mid-drag.
     private bool _powerDragging;
-    /// The poll also leaves the slider alone briefly after a send, until
-    /// the rig reports the new level — otherwise a poll that read the old
-    /// level just before the set landed would flick the thumb back.
-    private DateTime _powerHoldUntil;
-    private static readonly TimeSpan PowerHoldAfterSend = TimeSpan.FromSeconds(2);
-
-    private readonly RigState _lastState = new();
 
     /// The MENU grid; shares _lastState, and its settings are read in the
     /// slow poll tier.
@@ -102,11 +110,8 @@ public sealed partial class MainWindow : Window
     private const float MaxScopeZoom = 4;
     private const float ScopeZoomStep = 1.25f;
 
-    /// APRS decoding, one decoder per receiver (the Mac's aprsDecoder/
-    /// aprsDecoderSub), fed from the audio thread while that receiver's VFO
-    /// is on the APRS frequency; both feed the one shared history.
-    private readonly AprsDecoder _aprsMainDecoder = new("main");
-    private readonly AprsDecoder _aprsSubDecoder = new("sub");
+    /// APRS decoding (Core), fed from the audio thread.
+    private readonly AprsReceiver _aprsReceiver;
     private readonly AprsStore _aprsStore = new(AprsStore.DefaultFilePath, () => AppSettings.AprsMaxStations, () => AppSettings.AprsMaxMessages);
     /// The open S.LIST/M.LIST windows, at most one of each.
     private readonly Dictionary<AprsListKind, AprsListWindow> _aprsWindows = [];
@@ -130,26 +135,8 @@ public sealed partial class MainWindow : Window
     private RecordingsWindow? _recordingsWindow;
     private readonly MemoryListStore _memoryListStore = new();
     private MemoryListWindow? _memoryListWindow;
-    /// Each VFO's last polled frequency, for the audio thread's APRS gate
-    /// (0 = unknown). Written by the poll, read with Volatile on the audio
-    /// thread.
-    private long _aprsMainGateHz;
-    private long _aprsSubGateHz;
-    /// Last gate state per receiver (audio thread), so only opening and
-    /// closing get logged.
-    private bool _aprsMainGateOpen;
-    private bool _aprsSubGateOpen;
-    /// The most recently decoded station on each receiver and when, shown
-    /// in that VFO's box for 5 s — the Mac's aprsLastCallsignHeard/
-    /// aprsLastCallsignHeardSub.
-    private (string Callsign, DateTime At)? _aprsMainLastHeard;
-    private (string Callsign, DateTime At)? _aprsSubLastHeard;
-    private static readonly TimeSpan AprsCallsignShownFor = TimeSpan.FromSeconds(5);
-
     /// The analog meters under each VFO (Controls/SMeter.cs), fed every poll.
     private readonly SMeter _mainMeter = new(isSub: false);
-    /// The last poll's PO/SWR/TX meters, for the Integrated View's meter.
-    private MeterReadings _lastMeterReadings = new(null, null, null);
     private readonly SMeter _subMeter = new(isSub: true);
 
     /// Upper bound of the SQL sliders, which show `SquelchRange - threshold`
@@ -192,76 +179,33 @@ public sealed partial class MainWindow : Window
     /// loads saved values into them.
     private bool _suppressAudioEvents;
 
-    /// L/R audio vs. Main/Sub role parity — see AudioChannelSwapTracker.
-    private readonly AudioChannelSwapTracker _swapTracker;
     /// Copy of _swapTracker.Swapped for the audio receive thread.
     private volatile bool _audioChannelsSwapped;
-    /// Bumped by every app command that moves a VFO. A poll that saw one
-    /// land mid-cycle has a mix of before/after values, so it skips swap
-    /// tracking rather than risk reading the app's own swap as a
-    /// front-panel one (the Mac's commandGeneration, same reason).
-    private int _commandGeneration;
-    /// "FR" (FUNCTION RX): false dual receive, true single, null not read
-    /// yet. Read in the slow tier.
-    private bool? _singleReceive;
     /// The VFO boxes' frequency digits in the theme's font (ApplyVfoTheme).
     private readonly VfoDigits _mainDigits;
     private readonly VfoDigits _subDigits;
-    /// "ST" (SPLIT) and "FT" (which side transmits: false MAIN, true SUB),
-    /// read in the slow tier; they pick the TXRX/RX tags and the TX button's
-    /// caption (RigState.mainTxRxLabel/subTxRxLabel on the Mac).
-    private bool? _splitOn;
-    private bool? _txSideSub;
-    /// Settings → License's privileges (null = off: the gate checks the
-    /// amateur bands only) — the Mac's HubService.activePrivileges.
-    private PrivilegeProfile? _activePrivileges = AppSettings.ActivePrivileges;
-    /// Set once a transmission has been cut off for leaving the
-    /// privileges, so the next polls don't send the unkey again; cleared
-    /// when the rig is back on receive.
-    private bool _privilegeUnkeySent;
-    private int _pollCount;
-    /// C4FM caller/reflector lookup, started and stopped by
-    /// UpdateWpsdMonitorState as settings and the rig's modes change.
-    private readonly WpsdCallsignMonitor _wpsdMonitor = new();
-    /// When the in-flight poll started, for the stuck-poll watchdog in
-    /// PollOnceAsync; null when none is running.
-    private DateTime? _pollStartedAt;
-    private DateTime _lastStuckLog;
-    /// Last logged (Main, Sub) poll result — the poll log line is
-    /// written only when it changes, so a 500 ms poll doesn't flood app.log.
-    private (long?, long?) _lastLoggedPoll;
-    private bool _linkLost;
+    /// C4FM caller/reflector lookup (Core), started and stopped as settings
+    /// and the rig's modes change.
+    private readonly WpsdFollower _wpsd;
     private string _linkUpText = "";
-    private bool _pollInFlight;
-
-    /// Main's frequency/mode as last polled in plain VFO mode — frozen once
-    /// Memory mode is entered, and put back after leaving it: "VM000" sent
-    /// over CAT leaves Main parked on the memory channel's values, and the
-    /// rig exposes no read of its parked VFO (the Mac's
-    /// HubService.lastVFOState, which has the full story). Null until a
-    /// VFO-mode poll completes; the exit is then a bare "VM000". Mode is
-    /// null in C4FM (this app's RigMode has none), so only the frequency is
-    /// restored then.
-    private (long Hz, RigMode? Mode)? _lastVfoState;
-
     /// True from a press on the PTT button until its release (or capture
     /// loss). Every release sends PTT off, even when the press was blocked
     /// from keying — same as the Mac's DragGesture onEnded — so pressing
     /// and releasing also unkeys a TX started elsewhere.
     private bool _pttPointerDown;
-    /// True while this app is keying the rig from a held PTT press. Shown as
-    /// transmitting straight away, rather than waiting for the poll.
-    private bool _pttHeld;
     private Brush? _pttIdleBackground;
 
     public MainWindow()
     {
         InitializeComponent();
+        _aprsReceiver = new AprsReceiver(_session, _aprsStore, AppSettings.IsAprsActive);
+        _wpsd = new WpsdFollower(_session, () => AppSettings.WpsdEnabled ? AppSettings.WpsdHost : null,
+            () => TimeSpan.FromSeconds(AppSettings.WpsdCallerSeconds), () => TimeSpan.FromSeconds(AppSettings.WpsdReflectorSeconds));
         AppWindow.SetIcon(System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
         Title = "FTX-1 Remote";
         InitVfoEntryFlyouts();
         InitSplitControls();
-        InitTuneControls();
+        UpdateTuneButton();
         UpdateIntegratedButton();
         _mainDigits = new VfoDigits(FrequencyAText, FrequencyAGrid);
         _subDigits = new VfoDigits(FrequencyBText, FrequencyBGrid);
@@ -281,19 +225,14 @@ public sealed partial class MainWindow : Window
             root.Loaded += OnLoaded;
         }
 
-        _menuGrid = new MenuGrid(_lastState) { Client = null, GateReason = TransmitBlockReason };
-        _menuGrid.StatusMessage += message => StatusText.Text = message;
-        _menuGrid.BeforeTransmitAsync = StopMemoryScanBeforeTransmitAsync;
-        _menuGrid.PowerLevelSent += level =>
-        {
-            // Same hold as the main slider's own sends, so a poll that read
-            // the old level can't flick either control back.
-            _powerHoldUntil = DateTime.UtcNow + PowerHoldAfterSend;
-            _suppressPowerEvents = true;
-            PowerSlider.Value = level * 100;
-            _suppressPowerEvents = false;
-        };
-        _menuGrid.FrequencyRequested += async hz => await SetMainFrequencyAsync(hz);
+        _session.Options.KeyerReadsWanted = () => _cwWindow is not null;
+        _session.Options.HoldsPower = () => _powerDragging;
+        _session.StopSenders += StopSenders;
+        _session.Privileges = AppSettings.ActivePrivileges;
+        _session.Message += message => StatusText.Text = message;
+        _menuGrid = new MenuGrid(_menu);
+        _menu.StatusMessage += message => StatusText.Text = message;
+        _menuGrid.FrequencyRequested += async hz => await _session.SetMainFrequencyAsync(hz);
         _menuGrid.AprsListRequested += ShowAprsList;
         _menuGrid.RecordingsRequested += ShowRecordings;
         _menuGrid.RecordToggleRequested += ToggleRecording;
@@ -302,15 +241,8 @@ public sealed partial class MainWindow : Window
         _menuGrid.Refreshed += UpdateSquelchTags;
         StatusStripHost.Child = _statusStrip;
         UpdateStatusStrip();
-        _filterPanel = new FilterPanel(_lastState);
-        _filterPanel.StatusMessage += message => StatusText.Text = message;
-        _filterPanel.IsTransmitting = () => _pttHeld || _digiSender.IsTransmitting || _aprsTransmitter.IsTransmitting
-            || _freeDvSender.IsActive || _hubTx?.KeyedBy is not null;
-        _filterPanel.ClarifierChanged += () =>
-        {
-            UpdateClarifierIndicators();
-            UpdateTransmitControls();
-        };
+        _filterPanel = new FilterPanel(_filter);
+        _filter.StatusMessage += message => StatusText.Text = message;
         FilterPanelHost.Child = _filterPanel;
         ScopeHost.Child = _scope;
         _scopeProcessor = new ScopeProcessor(
@@ -338,7 +270,7 @@ public sealed partial class MainWindow : Window
             SpeedWpm = () => _lastState.CwSpeedWpm,
             Ptt = () => _lastState.Ptt,
             PitchHz = () => _lastState.CwPitchHz,
-            BeforeKeyAsync = StopMemoryScanBeforeTransmitAsync,
+            BeforeKeyAsync = _session.StopMemoryScanBeforeTransmitAsync,
         });
         _cwSender.ActiveChanged += _cwReceiver.SetSenderActive;
         _cwMonitor = new CwMonitor(DispatcherQueue);
@@ -355,39 +287,12 @@ public sealed partial class MainWindow : Window
         _digiReceiver.AttachLocalSdr(_localSdrSource);
         InitFt8();
         InitFreeDv();
-        WireAprsDecoder(_aprsMainDecoder, AprsSource.Main);
-        WireAprsDecoder(_aprsSubDecoder, AprsSource.Sub);
         InitAprsTransmit();
 
         ApplyAppearance();
         ShowDisconnected();
-        _wpsdMonitor.CallsignUpdated += callsign => DispatcherQueue.TryEnqueue(() =>
-        {
-            // A late reply after Stop() must not bring a caller back.
-            if (!_wpsdActive)
-            {
-                return;
-            }
-            if (callsign != _lastState.C4fmCallsign)
-            {
-                AppLog.Write($"wpsd: caller {callsign ?? "none"}");
-            }
-            _lastState.C4fmCallsign = callsign;
-            UpdateC4fmDisplay();
-        });
-        _wpsdMonitor.ReflectorUpdated += reflector => DispatcherQueue.TryEnqueue(() =>
-        {
-            if (!_wpsdActive)
-            {
-                return;
-            }
-            if (reflector != _lastState.C4fmReflector)
-            {
-                AppLog.Write($"wpsd: reflector {reflector ?? "none"}");
-            }
-            _lastState.C4fmReflector = reflector;
-            UpdateC4fmDisplay();
-        });
+        _aprsReceiver.StationHeard += UpdateC4fmDisplay;
+        _wpsd.Updated += UpdateC4fmDisplay;
         _suppressSelectionEvents = true;
         foreach (RigMode mode in Enum.GetValues<RigMode>())
         {
@@ -406,12 +311,6 @@ public sealed partial class MainWindow : Window
         PowerSlider.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler(PowerSlider_PointerDone), true);
         PowerSlider.AddHandler(UIElement.PointerCaptureLostEvent, new PointerEventHandler(PowerSlider_PointerDone), true);
 
-        _pollTimer = DispatcherQueue.CreateTimer();
-        // Settings → Polling; 500 ms by default, the Mac's fast-tier
-        // default, so the S-meters move live.
-        _pollTimer.Interval = TimeSpan.FromMilliseconds(AppSettings.PollIntervalMs);
-        _pollTimer.Tick += async (_, _) => await PollOnceAsync();
-
         // Mid-session only: during Connect, ConnectToFreshRigctldAsync
         // notices the exit itself and reports it through its own catch.
         _rigctldProcess.UnexpectedExit += message =>
@@ -423,20 +322,11 @@ public sealed partial class MainWindow : Window
                 }
             });
 
-        _swapTracker = new AudioChannelSwapTracker(AppSettings.AudioChannelsSwapped);
         _audioChannelsSwapped = _swapTracker.Swapped;
         AudioSwapToggle.IsChecked = _swapTracker.Swapped;
         UpdateAudioSwapTooltip();
         _swapTracker.Changed += reason =>
         {
-            // A front-panel swap puts the other receiver on Main, so the
-            // remembered VFO isn't Main's any more (see SwapVfoButton_Click),
-            // and the selected filter side may now hold other values.
-            if (reason.StartsWith("front-panel", StringComparison.Ordinal))
-            {
-                _lastVfoState = null;
-                _filterPanel.RequestRefresh(TimeSpan.FromMilliseconds(400));
-            }
             _audioChannelsSwapped = _swapTracker.Swapped;
             AppSettings.AudioChannelsSwapped = _swapTracker.Swapped;
             AudioSwapToggle.IsChecked = _swapTracker.Swapped;
@@ -462,9 +352,10 @@ public sealed partial class MainWindow : Window
             subAudio.Muted = false;
             AppSettings.SaveAudio();
         }
-        _mainPlayer = new ChannelPlayer((float)mainAudio.Volume, (float)mainAudio.SquelchThreshold, mainAudio.Muted);
-        _subPlayer = new ChannelPlayer((float)subAudio.Volume, (float)subAudio.SquelchThreshold, subAudio.Muted);
+        _mainPlayer = new ChannelPlayer((float)mainAudio.Volume, (float)mainAudio.SquelchThreshold, mainAudio.Muted, AppSettings.SquelchHangSeconds);
+        _subPlayer = new ChannelPlayer((float)subAudio.Volume, (float)subAudio.SquelchThreshold, subAudio.Muted, AppSettings.SquelchHangSeconds);
         _playback = new AudioPlayback(_mainPlayer, _subPlayer, DispatcherQueue);
+        InitVoicePtt();
         _playback.StoppedUnexpectedly += () =>
         {
             if (_audioSource is null)
@@ -498,27 +389,33 @@ public sealed partial class MainWindow : Window
             UpdateAudioStatus();
         };
 
-        InitHub();
+        _hub = CreateHub();
+        if (AppSettings.HubEnabled)
+        {
+            _ = _hub.StartAsync();
+        }
         InitWavelog();
+        // Not before the senders exist: FilterPanel asks while it's being built.
+        _session.Options.SenderTransmits = SenderTransmits;
+        _session.Changed += OnRigChanged;
+        ConnectOnLaunchForTests();
 
         // Don't leave a rigctld we spawned running after the window closes
         // (an adopted one is left alone — see RigctldProcessController).
         Closed += (_, _) =>
         {
-            _pollTimer.Stop();
-            StopHub();
+            _session.StopPolling();
+            _hub.Close();
             StopWavelog();
-            UnkeyBeforeDisconnect();
+            _session.UnkeyBeforeDetach();
             _audioStatusTimer.Stop();
-            _wpsdMonitor.Stop();
+            _wpsd.Stop();
             _playback.Stop();
             _ = _audioSource?.StopAsync();
-            _client?.Disconnect();
-            _client = null;
+            _session.Dispose();
             _rigctldProcess.Stop();
             StopAprsTransmit();
-            _aprsMainDecoder.Dispose();
-            _aprsSubDecoder.Dispose();
+            _aprsReceiver.Dispose();
             foreach (var window in _aprsWindows.Values.ToList())
             {
                 window.Close();
@@ -542,6 +439,18 @@ public sealed partial class MainWindow : Window
             _cwReceiver.Dispose();
             _audioRecorder.Stop();
         };
+    }
+
+    /// Debug builds: FTX1REMOTE_CONNECT_ON_LAUNCH=1 presses Connect once the
+    /// window is up, for RigRecorder (the test project), which runs this app
+    /// against a fake rigctld with nobody at the window.
+    [System.Diagnostics.Conditional("DEBUG")]
+    private void ConnectOnLaunchForTests()
+    {
+        if (Environment.GetEnvironmentVariable("FTX1REMOTE_CONNECT_ON_LAUNCH") == "1")
+        {
+            DispatcherQueue.TryEnqueue(() => ConnectButton_Click(this, new RoutedEventArgs()));
+        }
     }
 
     private bool IsConnected => _client is not null;
@@ -596,7 +505,7 @@ public sealed partial class MainWindow : Window
 
     private async void SettingsButton_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new SettingsDialog(this, IsConnected, _rigctldProcess.LastResolution, _hub, HubAudioRunning,
+        var dialog = new SettingsDialog(this, IsConnected, _rigctldProcess.LastResolution, _hub.Server, HubAudioRunning,
             _wavelogReporter, _wavelogTuner, TransmitterNow().FrequencyHz);
         SettingsButton.IsEnabled = false;
         try
@@ -631,8 +540,7 @@ public sealed partial class MainWindow : Window
         _freeDvReporter.StationChanged();
         _mainPlayer.SquelchHangSeconds = AppSettings.SquelchHangSeconds;
         _subPlayer.SquelchHangSeconds = AppSettings.SquelchHangSeconds;
-        _pollTimer.Interval = TimeSpan.FromMilliseconds(AppSettings.PollIntervalMs);
-        // A running memory scan keeps its short tick.
+        _session.ApplyPollInterval();
         UpdateScanDisplay();
 
         if (dialog.WpsdHostChanged)
@@ -650,8 +558,7 @@ public sealed partial class MainWindow : Window
         _aprsMessaging.SettingsChanged();
 
         // Restarted so new lookup intervals don't wait out an old delay.
-        _wpsdMonitor.Stop();
-        UpdateWpsdMonitorState();
+        _wpsd.Restart();
 
         // Settings → Devices: the RTL-SDR's correction reaches an open
         // session, and the Integrated View's button follows the KiwiSDR.
@@ -809,17 +716,7 @@ public sealed partial class MainWindow : Window
                 // same generic RigctldError.
                 await client.ConnectAsync();
             }
-            _client = client;
-            _linkLost = false;
-            _menuGrid.ClearState();
-            _menuGrid.Client = client;
-            _filterPanel.ClearState();
-            _filterPanel.Client = client;
-            ClearMemoryState();
-            ClearSplitState();
-            ClearC4fmState();
-            // Run the slow tier (FR, MENU grid) on the first poll.
-            _pollCount = 0;
+            _session.Attach(client);
             ConnectionStateText.Text = Loc.F("mainWindow.connectedToX", description);
             AppLog.Write($"connection: connected to {description} ({mode}); audio swapped={_swapTracker.Swapped}");
             _cwSender.OnConnected();
@@ -828,7 +725,7 @@ public sealed partial class MainWindow : Window
             ConnectButton.Content = Loc.S("common.disconnect");
             _connectedMode = mode;
             _connectedHost = host;
-            _pollTimer.Start();
+            _session.StartPolling();
             if (AudioSwitch.IsOn)
             {
                 StartAudio();
@@ -837,7 +734,7 @@ public sealed partial class MainWindow : Window
             {
                 UpdateAudioStatus();
             }
-            await PollOnceAsync();
+            await _session.PollOnceAsync();
         }
         catch (Exception ex)
         {
@@ -919,24 +816,17 @@ public sealed partial class MainWindow : Window
     private async Task DisconnectAsync(string? reason)
     {
         AppLog.Write($"connection: disconnecting{(reason is null ? "" : $" — {reason}")}");
-        _pollTimer.Stop();
-        UnkeyBeforeDisconnect();
+        _session.StopPolling();
+        _session.UnkeyBeforeDetach();
+        _pttPointerDown = false;
         // Before the client goes: the stop needs it to send and confirm.
-        await StopHubKeyerIfPlayedAsync("disconnecting from the rig");
+        await _hub.StopKeyerIfPlayedAsync("disconnecting from the rig");
         await StopAudioAsync();
-        var client = _client;
-        _client = null;
-        _menuGrid.Client = null;
-        _filterPanel.Client = null;
+        var client = _session.Detach();
         _scope.SetActive(false);
         _mainMeter.Reset();
         _subMeter.Reset();
-        ClearMemoryState();
-        ClearSplitState();
         UpdateStatusStrip();
-        Volatile.Write(ref _aprsMainGateHz, 0);
-        Volatile.Write(ref _aprsSubGateHz, 0);
-        ClearC4fmState();
         PushRigStateToWebSdr();
         PushRigStateToLocalSdr();
         PushRigStateToCw();
@@ -958,395 +848,113 @@ public sealed partial class MainWindow : Window
     private void UpdateStatusStrip() =>
         _statusStrip.Show(RigStatusItem.Items(IsConnected ? _lastState : new RigState()));
 
-    /// Polls each field independently, falling back to the last-known
-    /// value on any individual failure rather than tearing down the whole
-    /// connection. This is not incidental caution — see
-    /// Apps/Windows/README.md's porting table entry for "Poll loop": the
-    /// Mac app shipped exactly this bug (one unwrapped read in the poll
-    /// cycle causing reconnect storms over the Tailscale hop) and only
-    /// caught it during real-hardware validation on 2026-09-07.
-    private async Task PollOnceAsync()
+    /// The rig session read something or a command landed: redraw that part.
+    private void OnRigChanged(RigChange change)
     {
-        if (_client is not { } client)
+        switch (change)
         {
-            return;
-        }
-        if (_pollInFlight)
-        {
-            // Watchdog: a poll that never finishes blocks every later poll
-            // and every command (they share the client's round-trip lock),
-            // so say where it's stuck, every 5 s while it lasts.
-            if (_pollStartedAt is { } started && DateTime.UtcNow - started > TimeSpan.FromSeconds(5)
-                && DateTime.UtcNow - _lastStuckLog > TimeSpan.FromSeconds(5))
-            {
-                _lastStuckLog = DateTime.UtcNow;
-                AppLog.Write($"poll: stuck for {(DateTime.UtcNow - started).TotalSeconds:F0} s; last rigctld command '{client.LastCommand}' sent {(DateTime.UtcNow - client.LastCommandAt).TotalSeconds:F1} s ago");
-            }
-            return;
-        }
-        // Over Tailscale a poll can outlast the 500 ms tick; overlapping polls
-        // would interleave their reads and confuse swap tracking.
-        _pollInFlight = true;
-        _pollStartedAt = DateTime.UtcNow;
-        try
-        {
-            // A dropped rigctld link (the Pi's service restarted, network
-            // gone): nothing to read until it's back.
-            if (!await client.EnsureLinkAsync())
-            {
-                ShowLinkLost(client, true);
-                return;
-            }
-            ShowLinkLost(client, false);
-            await PollFieldsAsync(client);
-            ShowLinkLost(client, !client.HasLink);
-            // The hub pushes every poll: this stamp alone changes its JSON.
-            _lastState.LastUpdated = DateTimeOffset.UtcNow;
-        }
-        finally
-        {
-            var took = DateTime.UtcNow - _pollStartedAt.Value;
-            if (took > TimeSpan.FromSeconds(2))
-            {
-                AppLog.Write($"poll: took {took.TotalSeconds:F1} s");
-            }
-            _pollInFlight = false;
-            _pollStartedAt = null;
+            case RigChange.Session:
+                // Hides the mode tags' chevrons once the client is gone.
+                UpdateModeTags();
+                break;
+            case RigChange.Link:
+                ShowLinkState();
+                break;
+            case RigChange.MainFrequency:
+                FrequencyAText.Text = FormatHz(_lastState.FrequencyHz);
+                SetComboSelection(BandComboBox, BandPlan.BandContaining(_lastState.FrequencyHz)?.Name);
+                break;
+            case RigChange.SubFrequency:
+                FrequencyBText.Text = FormatHz(_lastState.SecondaryFrequencyHz ?? 0);
+                break;
+            case RigChange.Modes:
+                ShowMainModeInPicker();
+                UpdateModeTags();
+                break;
+            case RigChange.Memory:
+                UpdateMemoryDisplay();
+                break;
+            case RigChange.Scan:
+                UpdateScanDisplay();
+                break;
+            case RigChange.Split:
+                UpdateSplitDisplay();
+                break;
+            case RigChange.SingleReceive:
+                // The Mac's VFODisplayBox: SUB's border goes gray while it isn't shown.
+                ApplySubVfoBorder();
+                break;
+            case RigChange.TxSide:
+                UpdateTxRxIndicators();
+                break;
+            case RigChange.Information:
+                UpdateTxRxIndicators();
+                UpdateStatusStrip();
+                break;
+            case RigChange.Clarifier:
+                UpdateClarifierIndicators();
+                break;
+            case RigChange.Power:
+                _suppressPowerEvents = true;
+                if (!_powerDragging)
+                {
+                    PowerSlider.Value = (_lastState.PowerLevel ?? 0) * 100;
+                }
+                _suppressPowerEvents = false;
+                _menuGrid.RefreshLabels();
+                break;
+            case RigChange.PowerMeter:
+                PowerWattsText.Text = _lastState.PowerWatts is { } watts ? $"{watts:F1} W" : PowerWattsText.Text;
+                SwrText.Text = _lastState.Swr is { } swr ? $"{swr:F2}" : SwrText.Text;
+                break;
+            case RigChange.Meters:
+                _mainMeter.Update(_lastState.SmeterDb, _session.MeterReadings, _lastState.Ptt);
+                _subMeter.Update(_lastState.SubSmeterDb, _session.MeterReadings, _lastState.Ptt);
+                break;
+            case RigChange.Transmit:
+                UpdateTransmitControls();
+                break;
+            case RigChange.Tune:
+                UpdateTuneButton();
+                break;
+            case RigChange.Filter:
+                _filterPanel.RefreshUI();
+                break;
+            case RigChange.PollDone:
+                // Main's mode may have changed (fast tier), which changes
+                // which filter controls apply.
+                _filterPanel.RefreshUI();
+                PushRigStateToWebSdr();
+                PushRigStateToLocalSdr();
+                PushRigStateToWavelog();
+                break;
         }
     }
 
     /// The status line while the rigctld link is down and being reopened.
-    private void ShowLinkLost(RigctldClient client, bool lost)
+    private void ShowLinkState()
     {
-        if (lost == _linkLost || !ReferenceEquals(client, _client))
-        {
-            return;
-        }
-        _linkLost = lost;
-        AppLog.Write(lost ? "connection: lost, reconnecting" : "connection: restored");
+        var lost = _session.LinkLost;
         if (lost)
         {
             _linkUpText = ConnectionStateText.Text;
-        }
-        else
-        {
-            _slowPollRequested = true;
         }
         ConnectionStateText.Text = lost ? Loc.S("mainWindow.connectionLostReconnecting") : _linkUpText;
         ConnectionStateText.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(
             lost ? Microsoft.UI.Colors.Orange : Microsoft.UI.Colors.Green);
     }
 
-    private async Task PollFieldsAsync(RigctldClient client)
+    /// The mode picker has no C4FM: nothing is selected then.
+    private void ShowMainModeInPicker()
     {
-        // The rig's memory scan (MainWindow.MemoryScan.cs): while it runs,
-        // a short scan tick replaces this poll.
-        if (await MemoryScanPollAsync(client))
+        if (_lastState.Mode is { } mode)
         {
+            SetComboSelection(ModeComboBox, mode.DisplayName());
             return;
         }
-        var generationAtStart = _commandGeneration;
-        long? polledMain = null;
-        long? polledSub = null;
-
-        // Each box is read by side — MAIN raw "FA"/"MD0", SUB "f Sub" — not
-        // by hamlib's active VFO. Until 2026-10-06 these were "f currVFO",
-        // "m currVFO" and a `v`-based read for SUB, so whenever "VS"/"FT"
-        // was SUB (TX:SUB, or a SUB memory scan) the two boxes traded
-        // places. Same fix as the Mac's fast tier.
-        try
-        {
-            var hz = await client.GetMainFrequencyAsync();
-            polledMain = hz;
-            _lastState.FrequencyHz = hz;
-            Volatile.Write(ref _aprsMainGateHz, hz);
-            FrequencyAText.Text = FormatHz(hz);
-            var band = BandPlan.BandContaining(hz);
-            SetComboSelection(BandComboBox, band?.Name);
-        }
-        catch (Exception ex)
-        {
-            AppLog.Write($"poll: getFrequency failed: {ex.Message}");
-        }
-
-        try
-        {
-            var hz = await client.GetSubFrequencyAsync();
-            polledSub = hz;
-            _lastState.SecondaryFrequencyHz = hz;
-            Volatile.Write(ref _aprsSubGateHz, hz);
-            FrequencyBText.Text = FormatHz(hz);
-        }
-        catch (Exception ex)
-        {
-            AppLog.Write($"poll: getSecondaryFrequency failed: {ex.Message}");
-        }
-
-        // Fast tier, like the Mac's refreshFastTier, so _lastVfoState never
-        // pairs a frequency with a stale VFO/Memory reading.
-        var mainMemory = await ReadMemoryStateAsync(client, sub: false);
-        var subMemory = await ReadMemoryStateAsync(client, sub: true);
-        // Both clarifiers, every poll (FilterPanel.RefreshClarifiersAsync).
-        await _filterPanel.RefreshClarifiersAsync(client);
-        UpdateClarifierIndicators();
-
-        var slowTier = (_pollCount++ % AppSettings.SlowPollEvery == 0 || _slowPollRequested) && !_profileBusy;
-        if (slowTier)
-        {
-            _slowPollRequested = false;
-            try
-            {
-                // Not from a poll that straddled a command: a split write
-                // changes "FR" too, and this read may predate it.
-                if (await client.GetRawIntAsync("FR") is { } fr && generationAtStart == _commandGeneration)
-                {
-                    ApplySingleReceive(fr);
-                }
-            }
-            catch (Exception ex)
-            {
-                AppLog.Write($"poll: FR failed: {ex.Message}");
-            }
-
-            try
-            {
-                if (await client.GetRawBoolAsync("ST") is { } split
-                    && generationAtStart == _commandGeneration && split != _splitOn)
-                {
-                    AppLog.Write($"split: ST reply {(split ? 1 : 0)}");
-                    _splitOn = split;
-                    UpdateSplitDisplay();
-                }
-                if (await client.GetRawDigitAsync("FT") is { } ft)
-                {
-                    _txSideSub = ft == 1;
-                }
-                UpdateTxRxIndicators();
-            }
-            catch (Exception ex)
-            {
-                AppLog.Write($"poll: ST/FT failed: {ex.Message}");
-            }
-
-            // Slow tier: modes rarely change, and a C4FM switch only has to
-            // start the WPSD lookup and skip the MENU grid's GT0/PR1 (which
-            // go unanswered in C4FM). Main's fast-tier mode read also clears
-            // MainIsC4fm as soon as it reads a mode this app knows.
-            _lastState.MainIsC4fm = await ReadC4fmAsync(client, sub: false) ?? _lastState.MainIsC4fm;
-            // Sub's whole mode, not just C4FM: the filter controls need it
-            // while SUB is selected (hamlib's "m" only reads the active side).
-            if (await ReadModeCodeAsync(client, sub: true) is { } subCode)
-            {
-                _lastState.SubIsC4fm = subCode is 'H' or 'I';
-                _lastState.SubMode = RigModeExtensions.FromCatModeCode(subCode) ?? _lastState.SubMode;
-            }
-            if (_lastState.MainIsC4fm == true && _lastState.Mode is not null)
-            {
-                // hamlib's mode read fails in C4FM, which left the last
-                // analog mode showing.
-                _lastState.Mode = null;
-                _suppressSelectionEvents = true;
-                ModeComboBox.SelectedItem = null;
-                _suppressSelectionEvents = false;
-            }
-        }
-
-        var generationChanged = generationAtStart != _commandGeneration;
-        if ((polledMain, polledSub) != _lastLoggedPoll)
-        {
-            _lastLoggedPoll = (polledMain, polledSub);
-            AppLog.Write($"poll: main={polledMain?.ToString() ?? "failed"} sub={polledSub?.ToString() ?? "failed"}{(generationChanged ? " (command mid-poll, swap tracking skipped)" : "")} swapped={_swapTracker.Swapped}");
-        }
-
-        // In split "FB" is MAIN's TX VFO, not the SUB receiver, so an exchange
-        // there is MAIN's A/B swap and the L/R audio stays put.
-        if (_splitOn == true)
-        {
-            _swapTracker.ResetBaseline();
-        }
-        else if (polledMain is { } main && !generationChanged)
-        {
-            _swapTracker.OnPoll(main, polledSub);
-        }
-
-        // A V/M or channel command that landed mid-poll already set these
-        // optimistically; this poll's reads may predate it.
-        if (!generationChanged)
-        {
-            ApplyMemoryState(mainMemory, subMemory);
-        }
-
-        // Raw "MD0" rather than hamlib's "m currVFO" (see the frequency
-        // reads above); it also reads C4FM, which "m" answered with an error.
-        ApplyMainModeCode(await ReadModeCodeAsync(client, sub: false));
-
-        // Only from a genuine VFO-mode snapshot — in Memory mode Main's
-        // frequency/mode are the channel's, not the VFO's.
-        if (_lastState.InVfoMode && polledMain is { } vfoHz && generationAtStart == _commandGeneration)
-        {
-            _lastVfoState = (vfoHz, _lastState.Mode);
-        }
-
-        try
-        {
-            var ptt = await client.GetPttAsync();
-            _lastState.Ptt = ptt;
-        }
-        catch (Exception ex)
-        {
-            AppLog.Write($"poll: getPtt failed: {ex.Message}");
-        }
-
-        try
-        {
-            var level = await client.GetLevelAsync("RFPOWER");
-            // Held like the slider, so the MENU grid's RF POWER label
-            // doesn't flick back to a level read just before a send landed.
-            if (level is { } shown && !_powerDragging && DateTime.UtcNow >= _powerHoldUntil)
-            {
-                _lastState.PowerLevel = shown;
-                _suppressPowerEvents = true;
-                PowerSlider.Value = shown * 100;
-                _suppressPowerEvents = false;
-            }
-        }
-        catch (Exception ex)
-        {
-            AppLog.Write($"poll: getLevel(RFPOWER) failed: {ex.Message}");
-        }
-
-        // The meters use only this poll's readings (null on failure, so the
-        // needle rests); the text fields keep their last value.
-        double? polledWatts = null;
-        double? polledSwr = null;
-        try
-        {
-            var watts = await client.GetLevelAsync("RFPOWER_METER_WATTS");
-            polledWatts = watts;
-            if (watts is { } w)
-            {
-                _lastState.PowerWatts = w;
-                PowerWattsText.Text = $"{w:F1} W";
-            }
-        }
-        catch (Exception ex)
-        {
-            AppLog.Write($"poll: getLevel(RFPOWER_METER_WATTS) failed: {ex.Message}");
-        }
-
-        try
-        {
-            var swr = await client.GetLevelAsync("SWR");
-            polledSwr = swr;
-            if (swr is { } s)
-            {
-                _lastState.Swr = s;
-                SwrText.Text = $"{s:F2}";
-            }
-        }
-        catch (Exception ex)
-        {
-            AppLog.Write($"poll: getLevel(SWR) failed: {ex.Message}");
-        }
-
-        await PollMetersAsync(client, polledWatts, polledSwr);
-
-        // Last, so its C4FM check sees this poll's mode. Each read is
-        // best-effort inside.
-        if (slowTier)
-        {
-            await _menuGrid.RefreshFromRigAsync(client);
-            await _menuGrid.RefreshStatusAsync(client);
-            await _filterPanel.RefreshFromRigAsync(client);
-            // The CW window's speed/BK-IN/pitch, unless the CW page has
-            // just read them.
-            // Also while a hub client is connected: the iPad's CW pane
-            // blocks on BK-IN and times its chunks by the keyer speed, both
-            // from the pushed state.
-            if (_cwWindow is not null || _hub.HasClients)
-            {
-                await _menuGrid.RefreshKeyerAsync(client);
-            }
-        }
-        // Main's mode may have changed (fast tier), which changes which
-        // filter controls apply.
-        _filterPanel.RefreshUI();
-
-        UpdateWpsdMonitorState();
-
-        // Also refreshes the MENU grid (RF POWER, and the MOX/ANT TUNE gate
-        // follows the new frequency).
-        UpdateTransmitControls();
-
-        PushRigStateToWebSdr();
-        PushRigStateToLocalSdr();
-        PushRigStateToWavelog();
-    }
-
-    private static async Task<bool?> ReadC4fmAsync(RigctldClient client, bool sub)
-    {
-        try
-        {
-            return await client.IsC4fmAsync(sub);
-        }
-        catch (Exception ex)
-        {
-            AppLog.Write($"poll: {(sub ? "MD1" : "MD0")} failed: {ex.Message}");
-            return null;
-        }
-    }
-
-    private static async Task<char?> ReadModeCodeAsync(RigctldClient client, bool sub)
-    {
-        try
-        {
-            return await client.GetModeCodeAsync(sub);
-        }
-        catch (Exception ex)
-        {
-            AppLog.Write($"poll: {(sub ? "MD1" : "MD0")} failed: {ex.Message}");
-            return null;
-        }
-    }
-
-    /// True while the WPSD lookup is meant to be running; its updates are
-    /// dropped otherwise, so a reply already in flight when it stopped
-    /// can't bring a caller back.
-    private bool _wpsdActive;
-
-    /// Starts/stops the WPSD lookup to match the settings and the rig — on
-    /// every poll, like the Mac's updateWPSDMonitorState, so the checkbox,
-    /// host and a mode change all take effect without reconnecting. Runs
-    /// while either side is in C4FM: there's one hotspot, whichever VFO
-    /// happens to be listening to it. Start/Stop are no-ops when already
-    /// in that state.
-    private void UpdateWpsdMonitorState()
-    {
-        var host = AppSettings.WpsdHost;
-        if (IsConnected && AppSettings.WpsdEnabled && host.Length > 0
-            && (_lastState.MainIsC4fm == true || _lastState.SubIsC4fm == true))
-        {
-            _wpsdActive = true;
-            _wpsdMonitor.Start(host);
-        }
-        else
-        {
-            _wpsdActive = false;
-            _wpsdMonitor.Stop();
-            _lastState.C4fmCallsign = null;
-            _lastState.C4fmReflector = null;
-        }
-        UpdateC4fmDisplay();
-    }
-
-    /// A new session starts from unread, like ClearMemoryState.
-    private void ClearC4fmState()
-    {
-        _lastState.MainIsC4fm = null;
-        _lastState.SubIsC4fm = null;
-        UpdateWpsdMonitorState();
-        // Hides the mode tags' chevrons once the client is gone.
-        UpdateModeTags();
+        _suppressSelectionEvents = true;
+        ModeComboBox.SelectedItem = null;
+        _suppressSelectionEvents = false;
     }
 
     /// The callsign line under each frequency, like the Mac's VFODisplayBox
@@ -1357,17 +965,18 @@ public sealed partial class MainWindow : Window
     private void UpdateC4fmDisplay()
     {
         UpdateModeTags();
+        var aprs = _aprsReceiver.Tags;
         ShowCallsignLine(C4fmCallsignAText, C4fmReflectorAText, _lastState.MainIsC4fm == true,
-            AppSettings.IsAprsActive(IsConnected ? _lastState.FrequencyHz : null), _aprsMainLastHeard);
+            aprs.Main, aprs.MainCallsign);
         // In split that box is the TX VFO, which receives nothing.
         var split = _splitOn == true;
         ShowCallsignLine(C4fmCallsignBText, C4fmReflectorBText, !split && _lastState.SubIsC4fm == true,
-            !split && AppSettings.IsAprsActive(IsConnected ? _lastState.SecondaryFrequencyHz : null), _aprsSubLastHeard);
+            !split && aprs.Sub, aprs.SubCallsign);
         ShowScanIndicators();
     }
 
     private void ShowCallsignLine(TextBlock callsign, TextBlock reflector, bool c4fm, bool aprsActive,
-        (string Callsign, DateTime At)? aprsLastHeard)
+        string? aprsCallsign)
     {
         if (c4fm)
         {
@@ -1376,7 +985,7 @@ public sealed partial class MainWindow : Window
         }
         else if (aprsActive)
         {
-            callsign.Text = aprsLastHeard is { } heard && DateTime.UtcNow - heard.At < AprsCallsignShownFor ? heard.Callsign : "";
+            callsign.Text = aprsCallsign ?? "";
             reflector.Text = "APRS";
         }
         else
@@ -1384,43 +993,6 @@ public sealed partial class MainWindow : Window
             callsign.Text = "";
             reflector.Text = "";
         }
-    }
-
-    /// S-meter reads, same as the Mac's refreshFastTier: Main from hamlib's
-    /// STRENGTH, Sub from raw "RM2" (STRENGTH only reads the active side),
-    /// and COMP/ALC/ID/VDD from raw "RM" only while transmitting — four
-    /// extra round trips aren't worth paying in RX. Nothing is carried
-    /// forward on failure: a live meter should fall to rest, not freeze.
-    private async Task PollMetersAsync(RigctldClient client, double? powerWatts, double? swr)
-    {
-        async Task<T?> Try<T>(string what, Func<Task<T?>> read) where T : struct
-        {
-            try
-            {
-                return await read();
-            }
-            catch (Exception ex)
-            {
-                AppLog.Write($"poll: {what} failed: {ex.Message}");
-                return null;
-            }
-        }
-
-        _lastState.SmeterDb = await Try("getLevel(STRENGTH)", () => client.GetLevelAsync("STRENGTH"));
-        var subRaw = await Try("RM2", () => client.GetMeterReadingAsync(2));
-        _lastState.SubSmeterDb = subRaw is { } raw ? SMeterScale.StrengthDb(raw) : null;
-        _lastState.TxMeters = _lastState.Ptt
-            ? new TxMeterReadings(
-                Comp: await Try("RM3", () => client.GetMeterReadingAsync(3)),
-                Alc: await Try("RM4", () => client.GetMeterReadingAsync(4)),
-                Idd: await Try("RM7", () => client.GetMeterReadingAsync(7)),
-                Vdd: await Try("RM8", () => client.GetMeterReadingAsync(8)))
-            : null;
-
-        var readings = new MeterReadings(powerWatts, swr, _lastState.TxMeters);
-        _lastMeterReadings = readings;
-        _mainMeter.Update(_lastState.SmeterDb, readings, _lastState.Ptt);
-        _subMeter.Update(_lastState.SubSmeterDb, readings, _lastState.Ptt);
     }
 
     private void SetComboSelection(ComboBox box, string? tagText)
@@ -1441,105 +1013,16 @@ public sealed partial class MainWindow : Window
         _suppressSelectionEvents = false;
     }
 
-    /// The rig's own grouping, in MHz: 14.074.000 (MHz.kHz.Hz); no unit label.
-    private static string FormatHz(long hz) =>
-        $"{hz / 1_000_000}.{hz / 1_000 % 1_000:000}.{hz % 1_000:000}";
+    private static string FormatHz(long hz) => FrequencyText.Grouped(hz);
 
-    /// Tunes the Main VFO: the VFO entry flyout and the MENU grid's HOME. An app
-    /// tune resets swap tracking's baseline, so it isn't mistaken for a
-    /// front-panel swap.
-    private async Task SetMainFrequencyAsync(long hz)
-    {
-        if (_client is not { } client)
-        {
-            return;
-        }
-        await StopMemoryScanForAsync(client, null, ScanStopTxSide.Restore);
-        _commandGeneration++;
-        _swapTracker.ResetBaseline();
-        try
-        {
-            await client.SetFrequencyAsync(hz);
-            StatusText.Text = "";
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = Loc.F("mainWindow.setFrequencyFailedX", ex.Message);
-        }
-    }
-
-    private async void SwapVfoButton_Click(object sender, RoutedEventArgs e) => await SwapVfoAsync();
-
-    /// ⇄, and the Desktop hub's swap_active_vfo.
-    private async Task SwapVfoAsync()
-    {
-        if (_client is null)
-        {
-            return;
-        }
-        await StopMemoryScanForAsync(_client, null, ScanStopTxSide.Restore);
-        if (_client is null)
-        {
-            return;
-        }
-        _commandGeneration++;
-        // The remembered VFO belonged to the receiver that's now Sub:
-        // restoring it after V/M would put the other receiver's frequency
-        // and mode on Main. Re-learned at the next VFO-mode poll; until
-        // then leaving Memory is a bare "VM000".
-        _lastVfoState = null;
-        AppLog.Write($"swap: ⇄ clicked (main {_lastState.FrequencyHz}, sub {_lastState.SecondaryFrequencyHz}, single receive {_singleReceive?.ToString() ?? "unknown"}, poll in flight {_pollInFlight})");
-        try
-        {
-            await _client.SwapActiveVfoAsync();
-            AppLog.Write("swap: SV sent");
-            _swapTracker.OnAppSwap(_singleReceive, _lastState.FrequencyHz, _lastState.SecondaryFrequencyHz);
-            if (_singleReceive == true)
-            {
-                AppLog.Write($"audio-routing: app swap in single-receive display — audio channels left as is (swapped={_swapTracker.Swapped})");
-            }
-            // Show the swap now rather than on the next poll.
-            if (_lastState.SecondaryFrequencyHz is { } sub)
-            {
-                (_lastState.FrequencyHz, _lastState.SecondaryFrequencyHz) = (sub, _lastState.FrequencyHz);
-                FrequencyAText.Text = FormatHz(_lastState.FrequencyHz);
-                FrequencyBText.Text = FormatHz(_lastState.SecondaryFrequencyHz.Value);
-            }
-            // The modes swap too, so the filter controls match their
-            // receivers until the polls confirm; then re-read the selected
-            // side's filter, which now holds the other VFO's settings or not.
-            // In split both VFOs are MAIN's and share its mode, and SubMode
-            // is still the SUB receiver's: leave both.
-            if (_splitOn != true)
-            {
-                if (_lastState.SubMode is { } subMode)
-                {
-                    (_lastState.Mode, _lastState.SubMode) = (subMode, _lastState.Mode);
-                }
-                (_lastState.MainIsC4fm, _lastState.SubIsC4fm) = (_lastState.SubIsC4fm, _lastState.MainIsC4fm);
-            }
-            UpdateModeTags();
-            _filterPanel.RefreshUI();
-            _filterPanel.RequestRefresh(TimeSpan.FromMilliseconds(400));
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = Loc.F("mainWindow.swapVFOFailedX", ex.Message);
-            AppLog.Write($"swap: SV failed: {ex.Message}");
-        }
-    }
+    private async void SwapVfoButton_Click(object sender, RoutedEventArgs e) => await _session.SwapVfoAsync();
 
     /// Each box's mode, upper right: C4FM when that side is in it, else the
     /// mode's display name (blank until read).
     private void UpdateModeTags()
     {
-        // Mid-scan the mode is a random channel's (MainWindow.MemoryScan.cs).
-        MainModeText.Text = _lastState.MemoryScanOn(false) == MemoryScanState.Scanning ? "—"
-            : _lastState.MainIsC4fm == true ? "C4FM" : _lastState.Mode?.DisplayName() ?? "";
-        // The split TX VFO always follows MAIN's mode.
-        SubModeText.Text = _splitOn == true ? MainModeText.Text
-            : _lastState.MemoryScanOn(true) == MemoryScanState.Scanning ? "—"
-            : _lastState.SubIsC4fm == true ? "C4FM" : _lastState.SubMode?.DisplayName() ?? "";
+        MainModeText.Text = VfoBox.For(_session, sub: false).Mode;
+        SubModeText.Text = VfoBox.For(_session, sub: true).Mode;
         MainModeChevron.Visibility = CanChooseMode(sub: false) ? Visibility.Visible : Visibility.Collapsed;
         SubModeChevron.Visibility = CanChooseMode(sub: true) ? Visibility.Visible : Visibility.Collapsed;
         UpdateSquelchTags();
@@ -1549,10 +1032,8 @@ public sealed partial class MainWindow : Window
     /// on the split TX box.
     private void UpdateSquelchTags()
     {
-        Show(MainSquelchTagText, _lastState.MemoryScanOn(false) == MemoryScanState.Scanning ? null
-            : RigState.SquelchTag(_lastState.SquelchType, _lastState.Mode, _lastState.MainIsC4fm));
-        Show(SubSquelchTagText, _splitOn == true || _lastState.MemoryScanOn(true) == MemoryScanState.Scanning ? null
-            : RigState.SquelchTag(_lastState.SubSquelchType, _lastState.SubMode, _lastState.SubIsC4fm));
+        Show(MainSquelchTagText, VfoBox.For(_session, sub: false).Squelch);
+        Show(SubSquelchTagText, VfoBox.For(_session, sub: true).Squelch);
 
         static void Show(TextBlock text, string? tag)
         {
@@ -1564,27 +1045,11 @@ public sealed partial class MainWindow : Window
     /// Whether a VFO box's mode tag offers the modes: connected, not
     /// scanning that side, and not the split TX VFO (it follows MAIN).
     private bool CanChooseMode(bool sub) =>
-        _client is not null && !(sub && _splitOn == true)
-        && _lastState.MemoryScanOn(sub) != MemoryScanState.Scanning;
+        VfoBox.CanChooseMode(_session, sub);
 
     /// What a VFO box's mode menu and frequency flyout offer, in the Mac's
     /// order; empty when the box has no mode to set.
-    private IReadOnlyList<ModeChoice> ModeChoices(bool sub)
-    {
-        if (!CanChooseMode(sub))
-        {
-            return [];
-        }
-        var isC4fm = (sub ? _lastState.SubIsC4fm : _lastState.MainIsC4fm) == true;
-        var current = sub ? _lastState.SubMode : _lastState.Mode;
-        var choices = Enum.GetValues<RigMode>()
-            .Select(mode => new ModeChoice(mode.DisplayName(), !isC4fm && current == mode,
-                () => sub ? SetSubModeAsync(mode, false) : SetMainModeAsync(mode)))
-            .ToList();
-        choices.Add(new ModeChoice("C4FM", isC4fm,
-            () => sub ? SetSubModeAsync(null, true) : SetMainModeC4fmAsync()));
-        return choices;
-    }
+    private IReadOnlyList<ModeChoice> ModeChoices(bool sub) => VfoBox.ModeChoices(_session, sub);
 
     private void MainModeTag_Tapped(object sender, TappedRoutedEventArgs e) => ShowModeMenu(MainModeBorder, sub: false);
 
@@ -1612,15 +1077,13 @@ public sealed partial class MainWindow : Window
     /// left box, which then shows the split TX VFO, TX (red).
     private void UpdateTxRxIndicators()
     {
-        var sub = _txSideSub == true;
-        var split = _splitOn == true;
-        SetTxRxTag(MainTxRxTag, MainTxRxText, split || sub ? "RX" : "TXRX");
-        SetTxRxTag(SubTxRxTag, SubTxRxText, split ? "TX" : sub ? "TXRX" : "RX");
-        TxSideButton.Content = sub ? "TX:SUB" : "TX:MAIN";
-        var highSwr = _lastState.HighSwr == true;
-        var left = split || sub;
-        MainHighSwrTag.Visibility = highSwr && !left ? Visibility.Visible : Visibility.Collapsed;
-        SubHighSwrTag.Visibility = highSwr && left ? Visibility.Visible : Visibility.Collapsed;
+        var main = VfoBox.For(_session, sub: false);
+        var left = VfoBox.For(_session, sub: true);
+        SetTxRxTag(MainTxRxTag, MainTxRxText, main.TxRx);
+        SetTxRxTag(SubTxRxTag, SubTxRxText, left.TxRx);
+        TxSideButton.Content = _txSideSub == true ? "TX:SUB" : "TX:MAIN";
+        MainHighSwrTag.Visibility = main.HighSwr ? Visibility.Visible : Visibility.Collapsed;
+        SubHighSwrTag.Visibility = left.HighSwr ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private static void SetTxRxTag(Border tag, TextBlock text, string label)
@@ -1629,31 +1092,7 @@ public sealed partial class MainWindow : Window
         tag.Background = new SolidColorBrush(label == "RX" ? Microsoft.UI.Colors.Green : Microsoft.UI.Colors.Red);
     }
 
-    private async void TxSideButton_Click(object sender, RoutedEventArgs e) => await SetTxSideAsync(_txSideSub != true);
-
-    /// TX:MAIN/SUB, and the Desktop hub's set_tx_side.
-    private async Task SetTxSideAsync(bool toSub)
-    {
-        if (_client is null)
-        {
-            return;
-        }
-        // Chosen by the operator: not undone when a memory scan stops.
-        _txSideBeforeScanSub = null;
-        try
-        {
-            await _client.SetRawIntAsync("FT", toSub ? 1 : 0, 1);
-            _txSideSub = toSub;
-            UpdateTxRxIndicators();
-            // The gate checks the transmitting side.
-            UpdateTransmitControls();
-            AppLog.Write($"tx side: FT{(toSub ? 1 : 0)} sent");
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = Loc.F("mainWindow.setTXSideFailed", ex.Message);
-        }
-    }
+    private async void TxSideButton_Click(object sender, RoutedEventArgs e) => await _session.SetTxSideAsync(_txSideSub != true);
 
     private void AudioSwapToggle_Click(object sender, RoutedEventArgs e)
     {
@@ -1671,93 +1110,10 @@ public sealed partial class MainWindow : Window
 
     // V/M memory mode (parity plan step 5)
 
-    /// One side's VFO/Memory reading: "VM", then "MC" and "MT" only while
-    /// in plain Memory mode (two extra round trips only when they mean
-    /// something, as on the Mac). Null when "VM" itself failed, so the
-    /// last known state is kept rather than blanked by one bad reply.
-    private static async Task<(int Raw, int? Channel, string? Tag)?> ReadMemoryStateAsync(RigctldClient client, bool sub)
-    {
-        var p1 = sub ? 1 : 0;
-        int raw;
-        try
-        {
-            if (await client.GetVfoMemoryModeAsync(sub) is not { } value)
-            {
-                return null;
-            }
-            raw = value;
-        }
-        catch (Exception ex)
-        {
-            AppLog.Write($"poll: VM{p1} failed: {ex.Message}");
-            return null;
-        }
-        if (raw != 11)
-        {
-            return (raw, null, null);
-        }
-        int? channel = null;
-        string? tag = null;
-        try
-        {
-            channel = await client.GetMemoryChannelAsync(sub);
-            if (channel is { } c)
-            {
-                tag = await client.GetMemoryChannelTagAsync(c);
-            }
-        }
-        catch (Exception ex)
-        {
-            AppLog.Write($"poll: MC{p1}/MT failed: {ex.Message}");
-        }
-        return (raw, channel, tag);
-    }
-
-    private void ApplyMemoryState((int Raw, int? Channel, string? Tag)? main, (int Raw, int? Channel, string? Tag)? sub)
-    {
-        if (main is { } m)
-        {
-            if (m.Raw != _lastState.VfoMemoryRaw)
-            {
-                AppLog.Write($"memory: VM0 {_lastState.VfoMemoryRaw?.ToString() ?? "unread"} -> {m.Raw}");
-            }
-            _lastState.VfoMemoryRaw = m.Raw;
-            _lastState.MemoryChannel = m.Channel;
-            _lastState.MemoryChannelTag = m.Tag;
-        }
-        if (sub is { } s)
-        {
-            _lastState.SubVfoMemoryRaw = s.Raw;
-            _lastState.SubMemoryChannel = s.Channel;
-            _lastState.SubMemoryChannelTag = s.Tag;
-        }
-        UpdateMemoryDisplay();
-    }
-
-    /// A new session starts from unread: the rig may have been changed
-    /// from its front panel (or by another app) in between.
-    private void ClearMemoryState()
-    {
-        _lastState.VfoMemoryRaw = null;
-        _lastState.MemoryChannel = null;
-        _lastState.MemoryChannelTag = null;
-        _lastState.SubVfoMemoryRaw = null;
-        _lastState.SubMemoryChannel = null;
-        _lastState.SubMemoryChannelTag = null;
-        _lastVfoState = null;
-        _lastState.MemoryScan = null;
-        _txSideBeforeScanSub = null;
-        _lastState.HighSwr = null;
-        UpdateTxRxIndicators();
-        UpdateScanDisplay();
-    }
-
     private void UpdateMemoryDisplay()
     {
-        ShowMemoryLabel(MemoryChannelAText, _lastState.VfoMemoryRaw, _lastState.MemoryChannel, _lastState.MemoryChannelTag);
-        // No channel in split: that box is the TX VFO, whatever SUB is on.
-        ShowMemoryLabel(MemoryChannelBText, _splitOn == true ? null : _lastState.SubVfoMemoryRaw, _lastState.SubMemoryChannel, _lastState.SubMemoryChannelTag);
-        ShowScanningMemoryLabels();
+        ShowMemoryLabel(MemoryChannelAText, VfoBox.For(_session, sub: false).Memory);
+        ShowMemoryLabel(MemoryChannelBText, VfoBox.For(_session, sub: true).Memory);
         VfoMemoryToggle.IsChecked = _lastState.VfoMemoryRaw is { } raw && raw != 0
             || _lastState.SubVfoMemoryRaw is { } subRaw && subRaw != 0;
         // ClearMemoryState runs on every connect and disconnect, after
@@ -1770,17 +1126,8 @@ public sealed partial class MainWindow : Window
         UpdateMemoryScanControls();
     }
 
-    /// "CH n TAG" in Memory mode (the Mac's VFODisplayBox label), "VM nn"
-    /// in the rig's other sub-modes, which the Mac doesn't label — shown
-    /// here so a checked V/M button with no channel isn't a mystery.
-    private static void ShowMemoryLabel(TextBlock label, int? raw, int? channel, string? tag)
+    private static void ShowMemoryLabel(TextBlock label, string? text)
     {
-        string? text = raw switch
-        {
-            null or 0 => null,
-            11 => channel is { } c ? (tag is null ? $"CH {c}" : $"CH {c} {tag}") : "MEM",
-            { } other => $"VM {other:00}",
-        };
         label.Text = text ?? "";
         label.Visibility = text is null ? Visibility.Collapsed : Visibility.Visible;
     }
@@ -1801,104 +1148,18 @@ public sealed partial class MainWindow : Window
         var sub = new MenuFlyoutItem
         {
             Text = $"SUB → {(subInVfo ? "MEM" : "VFO")}",
-            IsEnabled = IsConnected && CanChangeSubVfoMemoryMode,
+            IsEnabled = IsConnected && _session.CanChangeSubVfoMemoryMode,
         };
-        sub.Click += async (_, _) => await SetSubVfoMemoryModeAsync(subInVfo);
+        sub.Click += async (_, _) => await _session.SetSubVfoMemoryModeAsync(subInVfo);
         var main = new MenuFlyoutItem
         {
             Text = $"MAIN → {(_lastState.InVfoMode ? "MEM" : "VFO")}",
             IsEnabled = IsConnected && _lastState.VfoMemoryRaw is not null,
         };
-        main.Click += async (_, _) => await SetVfoMemoryModeAsync(_lastState.InVfoMode);
+        main.Click += async (_, _) => await _session.SetVfoMemoryModeAsync(_lastState.InVfoMode);
         flyout.Items.Add(sub);
         flyout.Items.Add(main);
         flyout.ShowAt(VfoMemoryToggle);
-    }
-
-    /// SUB's V/M is offered only while SUB is a receiver of its own: in
-    /// split the left box is MAIN's TX VFO, and in single-receive display
-    /// SUB isn't shown.
-    private bool CanChangeSubVfoMemoryMode =>
-        _lastState.SubVfoMemoryRaw is not null && _splitOn != true && _singleReceive != true;
-
-    /// SUB's V/M with an explicit target, also the Desktop hub's
-    /// set_sub_vfo_memory_mode. Unlike MAIN, SUB comes back on its own VFO
-    /// (rig-confirmed on the Mac), so nothing is replayed; the next poll
-    /// reads its frequency.
-    private async Task SetSubVfoMemoryModeAsync(bool enterMemory)
-    {
-        if (_client is not { } client)
-        {
-            UpdateMemoryDisplay();
-            return;
-        }
-        if (!CanChangeSubVfoMemoryMode)
-        {
-            AppLog.Write("memory: SUB V/M refused (split, single-receive display or VM1 unread)");
-            return;
-        }
-        await StopMemoryScanForAsync(client, onlySub: true, ScanStopTxSide.Restore);
-        _commandGeneration++;
-        _swapTracker.ResetBaseline();
-        AppLog.Write($"memory: SUB V/M (VM1 {_lastState.SubVfoMemoryRaw?.ToString() ?? "unread"}) — {(enterMemory ? "entering Memory" : "leaving to VFO")}");
-
-        _lastState.SubVfoMemoryRaw = enterMemory ? 11 : 0;
-        _lastState.SubMemoryChannel = null;
-        _lastState.SubMemoryChannelTag = null;
-        UpdateMemoryDisplay();
-        try
-        {
-            await client.SetVfoMemoryModeAsync(enterMemory, sub: true);
-            StatusText.Text = "";
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = Loc.F("mainWindow.vMFailedX", ex.Message);
-            AppLog.Write($"memory: SUB V/M failed: {ex.Message}");
-        }
-    }
-
-    /// V/M with an explicit target, also the Desktop hub's
-    /// set_vfo_memory_mode. Leaving puts back Main's last VFO (_lastVfoState).
-    private async Task SetVfoMemoryModeAsync(bool enterMemory)
-    {
-        if (_client is not { } client)
-        {
-            UpdateMemoryDisplay();
-            return;
-        }
-        await StopMemoryScanForAsync(client, onlySub: false, ScanStopTxSide.Restore);
-        var restore = enterMemory ? null : _lastVfoState;
-        _commandGeneration++;
-        _swapTracker.ResetBaseline();
-        AppLog.Write($"memory: V/M clicked (VM0 {_lastState.VfoMemoryRaw?.ToString() ?? "unread"}) — {(enterMemory ? "entering Memory" : $"leaving to VFO, restoring {restore?.Hz.ToString() ?? "nothing"} {restore?.Mode?.DisplayName() ?? ""}")}");
-
-        _lastState.VfoMemoryRaw = enterMemory ? 11 : 0;
-        _lastState.MemoryChannel = null;
-        _lastState.MemoryChannelTag = null;
-        UpdateMemoryDisplay();
-        try
-        {
-            await client.SetVfoMemoryModeAsync(enterMemory);
-            // In this order: the rig rejects "FA" while still in Memory
-            // mode, and the client serializes commands.
-            if (restore is { } last)
-            {
-                await client.SetFrequencyAsync(last.Hz);
-                if (last.Mode is { } mode)
-                {
-                    await client.SetModeAsync(mode);
-                }
-                _lastState.FrequencyHz = last.Hz;
-                FrequencyAText.Text = FormatHz(last.Hz);
-            }
-            StatusText.Text = "";
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = Loc.F("mainWindow.vMFailedX", ex.Message);
-            AppLog.Write($"memory: V/M failed: {ex.Message}");
-        }
     }
 
     /// The VFO boxes' click-to-enter flyouts (Controls/VfoEntryFlyout.cs),
@@ -1909,9 +1170,9 @@ public sealed partial class MainWindow : Window
     {
         _ = new VfoEntryFlyout(FrequencyAText,
             () => EntryState(_lastState.VfoMemoryRaw, _lastState.FrequencyHz, _lastState.MemoryChannel),
-            SetMainFrequencyAsync,
-            channel => SetMemoryChannelAsync(sub: false, channel),
-            up => StepMemoryChannelAsync(sub: false, up),
+            _session.SetMainFrequencyAsync,
+            channel => _session.SetMemoryChannelAsync(sub: false, channel),
+            up => _session.StepMemoryChannelAsync(sub: false, up),
             message => StatusText.Text = message,
             () => ModeChoices(sub: false));
         _ = new VfoEntryFlyout(FrequencyBText,
@@ -1920,9 +1181,9 @@ public sealed partial class MainWindow : Window
             () => _splitOn == true
                 ? EntryState(0, _lastState.SecondaryFrequencyHz, null)
                 : EntryState(_lastState.SubVfoMemoryRaw, _lastState.SecondaryFrequencyHz, _lastState.SubMemoryChannel),
-            SetSubFrequencyAsync,
-            channel => SetMemoryChannelAsync(sub: true, channel),
-            up => StepMemoryChannelAsync(sub: true, up),
+            _session.SetSubFrequencyAsync,
+            channel => _session.SetMemoryChannelAsync(sub: true, channel),
+            up => _session.StepMemoryChannelAsync(sub: true, up),
             message => StatusText.Text = message,
             () => ModeChoices(sub: true));
     }
@@ -1934,35 +1195,6 @@ public sealed partial class MainWindow : Window
         return new VfoEntryState(canEdit, memory, hz ?? 0, channel);
     }
 
-    private async Task SetSubFrequencyAsync(long hz)
-    {
-        if (_client is not { } client)
-        {
-            return;
-        }
-        await StopMemoryScanForAsync(client, onlySub: true, ScanStopTxSide.Restore);
-        _commandGeneration++;
-        _swapTracker.ResetBaseline();
-        await client.SetSecondaryFrequencyAsync(hz);
-        StatusText.Text = "";
-    }
-
-    /// No optimistic channel number: the rig ignores a set to a blank
-    /// channel, so the next poll's read-back is the only true value
-    /// (the Mac dropped its optimistic value for the same reason).
-    private async Task SetMemoryChannelAsync(bool sub, int channel)
-    {
-        if (_client is not { } client)
-        {
-            return;
-        }
-        await StopMemoryScanForAsync(client, sub, ScanStopTxSide.Restore);
-        _commandGeneration++;
-        _swapTracker.ResetBaseline();
-        await (sub ? client.SetSubMemoryChannelAsync(channel) : client.SetMemoryChannelAsync(channel));
-        StatusText.Text = "";
-    }
-
     // Memory list (the Mac's Mem List window)
 
     /// One memory list window, brought to the front if it's already open.
@@ -1970,71 +1202,12 @@ public sealed partial class MainWindow : Window
     {
         if (_memoryListWindow is null)
         {
-            _memoryListWindow = new MemoryListWindow(_memoryListStore, () => _client, RecallMemoryChannelAsync,
-                StartMemoryScanAsync, SkipMemoryScanChannelAsync, StopMemoryScanFromButtonAsync);
+            _memoryListWindow = new MemoryListWindow(_memoryListStore, () => _client, _session.RecallMemoryChannelAsync,
+                _session.StartMemoryScanAsync, _session.SkipMemoryScanChannelAsync, _session.StopMemoryScanFromButtonAsync);
             _memoryListWindow.Closed += (_, _) => _memoryListWindow = null;
             UpdateScanDisplay();
         }
         _memoryListWindow.Activate();
-    }
-
-    /// A row's MAIN/SUB button: "MC" then, unless already there, "VM…11"
-    /// (RigctldClient.RecallMemoryChannelAsync). Shown at once (the list
-    /// only holds programmed channels, which the rig doesn't ignore); the
-    /// next poll reads back the tag and corrects anything else. Main's
-    /// remembered VFO is left alone, so V/M still returns to it.
-    private async Task RecallMemoryChannelAsync(int channel, bool sub)
-    {
-        if (_client is not { } client)
-        {
-            return;
-        }
-        await StopMemoryScanForAsync(client, sub, ScanStopTxSide.Restore);
-        _commandGeneration++;
-        _swapTracker.ResetBaseline();
-        AppLog.Write($"memory: list recall of channel {channel} on {(sub ? "SUB" : "MAIN")}");
-        if (sub)
-        {
-            _lastState.SubVfoMemoryRaw = 11;
-            _lastState.SubMemoryChannel = channel;
-            _lastState.SubMemoryChannelTag = null;
-        }
-        else
-        {
-            _lastState.VfoMemoryRaw = 11;
-            _lastState.MemoryChannel = channel;
-            _lastState.MemoryChannelTag = null;
-        }
-        UpdateMemoryDisplay();
-        try
-        {
-            await client.RecallMemoryChannelAsync(channel, sub);
-            StatusText.Text = "";
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = Loc.F("mainWindow.recallChannelXFailed", channel, ex.Message);
-            AppLog.Write($"memory: list recall failed: {ex.Message}");
-        }
-    }
-
-    /// The rig resolves what up/down means ("CH"; its wrap and blank-channel
-    /// behavior aren't confirmed yet), so nothing is shown until the next
-    /// poll reads the channel back — a guessed ±1 could be a blank channel
-    /// the rig skipped.
-    private async Task StepMemoryChannelAsync(bool sub, bool up)
-    {
-        if (_client is not { } client)
-        {
-            return;
-        }
-        // MAIN's step is "CH", which follows the active side — see
-        // StopMemoryScanForAsync.
-        await StopMemoryScanForAsync(client, sub ? true : null, ScanStopTxSide.Restore);
-        _commandGeneration++;
-        _swapTracker.ResetBaseline();
-        await (sub ? client.StepSubMemoryChannelAsync(up) : client.StepMemoryChannelAsync(up));
-        StatusText.Text = "";
     }
 
     private async void ModeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -2047,85 +1220,7 @@ public sealed partial class MainWindow : Window
         {
             return;
         }
-        await SetMainModeAsync(mode);
-    }
-
-    /// MAIN's mode: the mode picker, the MAIN box's mode controls and the
-    /// Desktop hub's set_mode.
-    private async Task SetMainModeAsync(RigMode mode)
-    {
-        if (_client is null)
-        {
-            return;
-        }
-        await StopMemoryScanForAsync(_client, null, ScanStopTxSide.Restore);
-        if (_client is null)
-        {
-            return;
-        }
-        try
-        {
-            await _client.SetModeAsync(mode);
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = Loc.F("mainWindow.setModeFailedX", ex.Message);
-        }
-    }
-
-    /// MAIN to C4FM (raw "MD0H"), from the MAIN box's mode controls and the
-    /// Desktop hub's set_mode; the mode picker has no C4FM.
-    private async Task SetMainModeC4fmAsync()
-    {
-        if (_client is null)
-        {
-            return;
-        }
-        await StopMemoryScanForAsync(_client, null, ScanStopTxSide.Restore);
-        if (_client is not { } client)
-        {
-            return;
-        }
-        try
-        {
-            await client.SendRawFireAndForgetAsync("MD0H");
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = Loc.F("mainWindow.setModeFailedX", ex.Message);
-        }
-    }
-
-    /// SUB's mode by side, raw "MD1<code>" — the Mac's .setSecondaryMode,
-    /// from the SUB box's mode controls and the Desktop hub. Shown at once, as the Mac's applyOptimistically does; the slow
-    /// tier's "MD1" read confirms it.
-    private async Task SetSubModeAsync(RigMode? mode, bool c4fm)
-    {
-        if (_client is not { } client)
-        {
-            return;
-        }
-        var code = c4fm ? 'H' : mode is { } m ? m.CatModeCode() : (char?)null;
-        if (code is not { } c)
-        {
-            return;
-        }
-        await StopMemoryScanForAsync(client, onlySub: true, ScanStopTxSide.Restore);
-        _lastState.SubIsC4fm = c4fm;
-        if (mode is { } newMode)
-        {
-            _lastState.SubMode = newMode;
-        }
-        UpdateModeTags();
-        _filterPanel.RefreshUI();
-        try
-        {
-            await client.SendRawFireAndForgetAsync($"MD1{c}");
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = Loc.F("mainWindow.setSUBModeFailed", ex.Message);
-        }
+        await _session.SetMainModeAsync(mode);
     }
 
     /// rigctld has no "set band" verb — same gap CommandQueue.apply's
@@ -2144,31 +1239,7 @@ public sealed partial class MainWindow : Window
         {
             return;
         }
-        await SetBandAsync(band);
-    }
-
-    /// The band picker, and the Desktop hub's set_band.
-    private async Task SetBandAsync(Band band)
-    {
-        if (_client is null)
-        {
-            return;
-        }
-        await StopMemoryScanForAsync(_client, null, ScanStopTxSide.Restore);
-        if (_client is null)
-        {
-            return;
-        }
-        _commandGeneration++;
-        _swapTracker.ResetBaseline();
-        try
-        {
-            await _client.SetFrequencyAsync(band.DefaultFrequencyHz);
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = Loc.F("mainWindow.setBandFailedX", ex.Message);
-        }
+        await _session.SetBandAsync(band);
     }
 
     /// Momentary PTT, like the Mac/iPad: keyed while held, unkeyed on
@@ -2176,7 +1247,7 @@ public sealed partial class MainWindow : Window
     /// happens outside the button (or the window).
     private async void PttButton_PointerPressed(object sender, PointerRoutedEventArgs e)
     {
-        if (_pttPointerDown || _client is not { } client)
+        if (_pttPointerDown || !IsConnected)
         {
             return;
         }
@@ -2188,30 +1259,7 @@ public sealed partial class MainWindow : Window
         PttButton.CapturePointer(e.Pointer);
         _pttPointerDown = true;
         e.Handled = true;
-        // Checked here as well as by dimming the button, same as the Mac,
-        // where HubService.send re-checks what the PTT button already shows.
-        if (TransmitBlockReason(TransmitAction.PttOn) is { } reason)
-        {
-            AppLog.Write($"transmit-gate: blocked PTT on ({reason}) at {TransmitterNow().FrequencyHz} Hz");
-            StatusText.Text = reason;
-            return;
-        }
-        _pttHeld = true;
-        UpdateTransmitControls();
-        await StopMemoryScanBeforeTransmitAsync();
-        if (!_pttHeld)
-        {
-            // Released while the scan stop was going out.
-            return;
-        }
-        try
-        {
-            await client.SetPttAsync(true);
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = Loc.F("mainWindow.setPTTFailedX", ex.Message);
-        }
+        await _voicePtt.PressAsync();
     }
 
     /// Release, cancel and capture loss all end the press. The T 0 queues
@@ -2224,65 +1272,28 @@ public sealed partial class MainWindow : Window
             return;
         }
         _pttPointerDown = false;
-        _pttHeld = false;
         PttButton.ReleasePointerCaptures();
-        UpdateTransmitControls();
         // The release unkeys the rig whoever keyed it, an iPad included.
-        EndHubTransmit("PTT released on this PC");
-        await SendPttOffAsync();
+        _hub.EndTransmit("PTT released on this PC");
+        await _voicePtt.ReleaseAsync();
     }
 
-    /// PTT off: the button's release, and the Desktop hub's ptt false. Never
-    /// gated.
-    private async Task SendPttOffAsync()
-    {
-        if (_client is not { } client)
-        {
-            return;
-        }
-        try
-        {
-            await client.SetPttAsync(false);
-            _lastState.Ptt = false;
-            UpdateTransmitControls();
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = Loc.F("mainWindow.unkeyFailedCheckThe", ex.Message);
-        }
-    }
+    /// Whatever keys the rig through the session besides its own PTT and TUNE,
+    /// and the hub, which tells it by itself.
+    private bool SenderTransmits() =>
+        _digiSender.IsTransmitting || _aprsTransmitter.IsTransmitting || _freeDvSender.IsActive;
 
-    /// Disconnect or window close with PTT still held: the pointer release
-    /// would find no client, so unkey first. Blocks briefly (the client's
-    /// awaits don't need this thread) since the window may be going away.
-    private void UnkeyBeforeDisconnect()
+    /// The session is about to unkey the rig for good: end what is sending.
+    /// (The CW sender goes on over a disconnect: OnConnected deals with it.)
+    private void StopSenders(TransmitStop why, string reason)
     {
-        // Keyed for a hub client counts too: its holder would otherwise
-        // stay keyed with nobody left to unkey (the Pi's watchdog aside).
-        var hubKeyed = _hubTx?.IsKeyed == true;
-        // The RTTY/PSK and FreeDV senders too; their own async unkey goes out
-        // ahead of the blocking one below.
-        var digiKeyed = _digiSender.IsTransmitting || _aprsTransmitter.IsTransmitting || _freeDvSender.IsActive;
+        if (why != TransmitStop.Disconnecting)
+        {
+            _cwSender.Stop();
+        }
         _digiSender.Stop();
-        _freeDvSender.Stop();
-        _aprsTransmitter.StopAll("disconnecting from the rig");
-        // Unkeys (and restores the mode) itself.
-        StopTuneBeforeDisconnect();
-        EndHubTransmit("disconnecting from the rig");
-        if (!(_pttHeld || hubKeyed || digiKeyed) || _client is not { } client)
-        {
-            return;
-        }
-        _pttHeld = false;
-        _pttPointerDown = false;
-        try
-        {
-            client.SetPttAsync(false).Wait(TimeSpan.FromSeconds(1));
-        }
-        catch (Exception ex)
-        {
-            AppLog.Write($"ptt: unkey before disconnect failed: {ex.Message}");
-        }
+        _freeDvSender.Stop(why == TransmitStop.Privileges ? reason : null);
+        _aprsTransmitter.StopAll(reason);
     }
 
     /// Enable Transmit, applied at once and persisted. Switching it off
@@ -2303,52 +1314,7 @@ public sealed partial class MainWindow : Window
         }
         AppSettings.TransmitEnabled = enabled;
         TransmitEnabledSwitch.IsOn = enabled;
-        UpdateTransmitControls();
-        if (!enabled)
-        {
-            // As on the Mac, turning transmit off also stops the CW sender,
-            // and a hub client's transmission (ForceUnkeyAsync sends the
-            // unkey).
-            _cwSender.Stop();
-            _digiSender.Stop();
-            _freeDvSender.Stop();
-            _aprsTransmitter.StopAll(Loc.S("transmitGate.transmitDisabled"));
-            EndHubTransmit("lock: Enable Transmit turned off");
-            await ForceUnkeyAsync("transmit disabled");
-            await StopHubKeyerIfPlayedAsync("lock: Enable Transmit turned off");
-        }
-    }
-
-    /// Sends PTT off and MOX off unconditionally rather than only when the
-    /// last poll saw them on (the Mac checks rigState first): the poll is up
-    /// to a second stale, and unkeying an idle rig is a no-op. rigctld
-    /// serializes commands, so this lands after any key-up already in flight.
-    private async Task ForceUnkeyAsync(string reason)
-    {
-        if (_client is not { } client)
-        {
-            return;
-        }
-        AppLog.Write($"transmit-gate: {reason} — forcing PTT and MOX off");
-        try
-        {
-            await client.SetPttAsync(false);
-            _pttHeld = false;
-            _lastState.Ptt = false;
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = Loc.F("mainWindow.unkeyFailedCheckThe", ex.Message);
-        }
-        try
-        {
-            await client.SetMoxAsync(false);
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = Loc.F("mainWindow.mOXOffFailedCheck", ex.Message);
-        }
-        UpdateTransmitControls();
+        await _session.TransmitEnabledChangedAsync(enabled);
     }
 
     /// Shows PTT as transmitting (red, like the Mac) while this app holds it
@@ -2363,7 +1329,6 @@ public sealed partial class MainWindow : Window
         // the CW sender's finish detection reads PTT from.
         PushRigStateToCw();
         _cwSender.OnPtt(_lastState.Ptt);
-        _hubKeyer.OnPtt(_lastState.Ptt, Environment.TickCount64);
         var keyed = _pttHeld || _lastState.Ptt;
         var reason = TransmitBlockReason(TransmitAction.PttOn);
         PttButton.Opacity = reason is null || keyed ? 1 : 0.4;
@@ -2382,7 +1347,6 @@ public sealed partial class MainWindow : Window
         UpdateTuneButton();
         _menuGrid.RefreshLabels();
         PushRigStateToIntegrated();
-        EnforcePrivilegesWhileKeyed();
     }
 
     /// The VFO boxes' clarifier line (the Mac's ClarifierIndicator): "RX
@@ -2392,23 +1356,14 @@ public sealed partial class MainWindow : Window
     /// VFO (TX CLAR alone).
     private void UpdateClarifierIndicators()
     {
-        SetClarifierText(ClarifierAText, _lastState.MainClarifier, showRx: true);
-        SetClarifierText(ClarifierBText, _splitOn == true ? _lastState.MainClarifier : null, showRx: false);
+        SetClarifierText(ClarifierAText, VfoBox.For(_session, sub: false));
+        SetClarifierText(ClarifierBText, VfoBox.For(_session, sub: true));
     }
 
-    private static void SetClarifierText(TextBlock text, ClarifierState? clarifier, bool showRx)
+    private void SetClarifierText(TextBlock text, VfoBox box)
     {
-        var parts = new List<string>();
-        if (clarifier is { RxOn: true } && showRx)
-        {
-            parts.Add(Loc.F("clarifierIndicator.rx", Clarifier.Label(clarifier.OffsetHz)));
-        }
-        if (clarifier is { TxOn: true })
-        {
-            parts.Add(Loc.F("clarifierIndicator.tx", Clarifier.Label(clarifier.OffsetHz)));
-        }
-        text.Text = string.Join("   ", parts);
-        if (clarifier is { ShiftsTransmit: true })
+        text.Text = string.Join("   ", new[] { box.RxClarifier, box.TxClarifier }.Where(part => part is not null));
+        if (box.TxClarifier is not null && _lastState.MainClarifier is { ShiftsTransmit: true })
         {
             text.Foreground = new SolidColorBrush(Microsoft.UI.Colors.DarkOrange);
             text.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
@@ -2420,81 +1375,17 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    /// The frequency and mode the rig transmits on (TransmitGate.Transmitter).
-    /// With the TX clarifier offsets that may move it (Clarifier.TransmitOffsets).
-    private TransmitSignal TransmitterNow() => TransmitGate.Transmitter(_splitOn, _txSideSub,
-        new TransmitSignal(_lastState.FrequencyHz, _lastState.Mode, _lastState.MainIsC4fm == true),
-        new TransmitSignal(_lastState.SecondaryFrequencyHz ?? 0, _lastState.SubMode, _lastState.SubIsC4fm == true))
-        with { ClarifierOffsetsHz = Clarifier.TransmitOffsets(_splitOn, _txSideSub, _lastState.MainClarifier, _lastState.SubClarifier) };
+    private TransmitSignal TransmitterNow() => _session.Transmitter;
 
-    /// Why a transmit action would be refused right now (null: it goes
-    /// through) — Enable Transmit, the amateur bands and, when chosen, the
-    /// license privileges, all on the transmitting side. The Mac's
-    /// HubService.transmitBlockReason.
-    private string? TransmitBlockReason(TransmitAction action) =>
-        TransmitGate.BlockReason(action, AppSettings.TransmitEnabled, TransmitterNow(), _activePrivileges);
+    /// Why a transmit action would be refused right now; null when it goes through.
+    private string? TransmitBlockReason(TransmitAction action) => _session.TransmitBlockReason(action);
 
     /// Settings → License saved: the new privileges apply at once.
     private void ApplyLicenseSettings()
     {
         var profile = AppSettings.ActivePrivileges;
         AppLog.Write($"transmit-gate: license privileges {profile?.Name ?? "off"}");
-        _activePrivileges = profile;
-        UpdateTransmitControls();
-    }
-
-    /// With license privileges on, the gate is checked again after every
-    /// poll (and every local keying change) while the rig transmits, so
-    /// tuning or switching mode out of them mid-transmission — on the rig,
-    /// in this window or from the iPad — unkeys at once, like Enable
-    /// Transmit going off. Only the license guardrail does this; with it
-    /// off, nothing changes from before. The Mac's
-    /// HubService.enforcePrivilegesWhileKeyed.
-    private void EnforcePrivilegesWhileKeyed()
-    {
-        var keyed = _pttHeld || _lastState.Ptt || _lastState.MoxEnabled == true;
-        if (!keyed)
-        {
-            _privilegeUnkeySent = false;
-            return;
-        }
-        // Also with the guardrail off while a TX clarifier offset is on: a
-        // front-panel offset change mid-transmission can carry the signal
-        // over a band edge (this window's clarifier is locked while keyed).
-        var clarifierShifts = Clarifier.TransmitWarningHz(_splitOn, _txSideSub, _lastState.MainClarifier, _lastState.SubClarifier) != 0;
-        if ((_activePrivileges is null && !clarifierShifts) || _privilegeUnkeySent
-            || TransmitGate.BlockReason(TransmitAction.PttOn, true, TransmitterNow(), _activePrivileges) is not { } reason)
-        {
-            return;
-        }
-        _privilegeUnkeySent = true;
-        AppLog.Write($"transmit-gate: unkeying — {reason}");
-        StatusText.Text = reason;
-        _ = UnkeyOutsidePrivilegesAsync(reason);
-    }
-
-    private async Task UnkeyOutsidePrivilegesAsync(string reason)
-    {
-        _cwSender.Stop();
-        _digiSender.Stop();
-        _freeDvSender.Stop(reason);
-        _aprsTransmitter.StopAll(reason);
-        EndHubTransmit("left the license privileges");
-        if (_client is { } client)
-        {
-            // The rig's keyer finishes a memory on its own otherwise. Never
-            // gated, like every stop.
-            try
-            {
-                await client.SetRawIntAsync("KY0", 0, 1);
-            }
-            catch (Exception ex)
-            {
-                AppLog.Write($"transmit-gate: KY00 failed: {ex.Message}");
-            }
-        }
-        await ForceUnkeyAsync(reason);
-        await StopHubKeyerIfPlayedAsync("left the license privileges");
+        _session.Privileges = profile;
     }
 
     /// Keyboard changes (arrow keys, Home/End) send at once; pointer drags
@@ -2505,7 +1396,7 @@ public sealed partial class MainWindow : Window
         {
             return;
         }
-        await SetPowerLevelAsync(e.NewValue / 100.0);
+        await _session.SetPowerLevelAsync(e.NewValue / 100.0);
     }
 
     /// The ◀/▶ buttons beside the power slider: one whole watt (1% of
@@ -2530,43 +1421,7 @@ public sealed partial class MainWindow : Window
         {
             return;
         }
-        await SetPowerLevelAsync(PowerSlider.Value / 100.0);
-    }
-
-    /// The local side of a power send: clamps, holds off the poll, and moves
-    /// the slider and the MENU grid's RF POWER label. Returns the level sent.
-    private double ShowSentPowerLevel(double level)
-    {
-        level = Math.Clamp(level, RigState.MinimumPowerLevel, 1);
-        _powerHoldUntil = DateTime.UtcNow + PowerHoldAfterSend;
-        _lastState.PowerLevel = level;
-        if (!_powerDragging && Math.Abs(PowerSlider.Value - level * 100) >= 0.05)
-        {
-            _suppressPowerEvents = true;
-            PowerSlider.Value = level * 100;
-            _suppressPowerEvents = false;
-        }
-        _menuGrid.RefreshLabels();
-        return level;
-    }
-
-    /// RFPOWER, 0.0-1.0: the power slider, and the Desktop hub's set_power
-    /// (the iPad's RF POWER), which moves the slider too.
-    private async Task SetPowerLevelAsync(double level)
-    {
-        if (_client is null)
-        {
-            return;
-        }
-        level = ShowSentPowerLevel(level);
-        try
-        {
-            await _client.SetPowerLevelAsync(level);
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = Loc.F("mainWindow.setPowerFailedX", ex.Message);
-        }
+        await _session.SetPowerLevelAsync(PowerSlider.Value / 100.0);
     }
 
     /// Each meter is 190 px wide (the Mac's meterWidth) when there's room,
@@ -2700,45 +1555,6 @@ public sealed partial class MainWindow : Window
 
     // APRS
 
-    /// Hands a decoder's packets to the store (and the VFO box) on the UI
-    /// thread.
-    private void WireAprsDecoder(AprsDecoder decoder, AprsSource source)
-    {
-        decoder.StationHeard += (callsign, latitude, longitude, symbolTable, symbolCode, comment) =>
-            DispatcherQueue.TryEnqueue(() =>
-            {
-                var heard = (callsign, DateTime.UtcNow);
-                if (source == AprsSource.Main)
-                {
-                    _aprsMainLastHeard = heard;
-                }
-                else
-                {
-                    _aprsSubLastHeard = heard;
-                }
-                _aprsStore.RecordStation(callsign, latitude, longitude, symbolTable, symbolCode, comment, DateTimeOffset.Now, source);
-                UpdateC4fmDisplay();
-            });
-        decoder.MessageReceived += (from, to, text, messageId) =>
-            DispatcherQueue.TryEnqueue(() => ReceivedAprsMessage(from, to, text, messageId, source));
-    }
-
-    /// Audio thread: passes one receiver's chunk to its decoder while that
-    /// receiver's VFO is on the APRS frequency, logging each open/close.
-    private void FeedAprs(AprsDecoder decoder, float[] samples, long vfoHz, ref bool wasOpen, string name)
-    {
-        var open = AppSettings.IsAprsActive(vfoHz);
-        if (open != wasOpen)
-        {
-            wasOpen = open;
-            AppLog.Write($"aprs-gate: {name} {(open ? "opened" : "closed")} at {vfoHz} Hz");
-        }
-        if (open)
-        {
-            decoder.Process(samples, _audioSampleRate);
-        }
-    }
-
     /// S.LIST / M.LIST (and the APRS button): one window of each kind,
     /// brought to the front if it's already open.
     private void ShowAprsList(AprsListKind kind)
@@ -2846,8 +1662,8 @@ public sealed partial class MainWindow : Window
             {
                 SingleReceive = () => IsConnected ? _singleReceive : null,
                 BreakIn = () => IsConnected ? _lastState.BreakIn : null,
-                SetBreakIn = _menuGrid.SetBreakIn,
-                SetSpeed = _menuGrid.SetCwSpeed,
+                SetBreakIn = _menu.SetBreakIn,
+                SetSpeed = _menu.SetCwSpeed,
                 Transmitter = CwTransmitterNow,
                 Monitor = _cwMonitor,
             });
@@ -2856,7 +1672,7 @@ public sealed partial class MainWindow : Window
             // Speed/BK-IN/pitch now rather than at the next slow poll.
             if (_client is { } client)
             {
-                _ = _menuGrid.RefreshKeyerAsync(client);
+                _ = _menu.RefreshKeyerAsync(client);
             }
         }
         _cwWindow.Activate();
@@ -2947,7 +1763,7 @@ public sealed partial class MainWindow : Window
     {
         if (hz is { } frequency)
         {
-            await SetMainFrequencyAsync(frequency);
+            await _session.SetMainFrequencyAsync(frequency);
         }
         if (mode is { } newMode && _client is { } client)
         {
@@ -3039,15 +1855,13 @@ public sealed partial class MainWindow : Window
             var sub = swapped ? left : right;
             // The iPad's Desktop hub, before this app's own mute/volume/
             // squelch (the iPad applies its own), as the Mac relays.
-            RelayHubAudio(main, sub, routedSource?.HasSubChannel ?? false, _audioSampleRate);
+            _hub.RelayAudio(main, sub, routedSource?.HasSubChannel ?? false, _audioSampleRate);
             _mainPlayer.Push(main);
             _subPlayer.Push(sub);
             // Same routed channels, so the waterfall follows a swap too.
             _scopeProcessor.Process(main, sub, _audioSampleRate);
-            // And APRS: each receiver gated on its own VFO, so the Main
-            // decoder always hears whatever Main is tuned to.
-            FeedAprs(_aprsMainDecoder, main, Volatile.Read(ref _aprsMainGateHz), ref _aprsMainGateOpen, "Main");
-            FeedAprs(_aprsSubDecoder, sub, Volatile.Read(ref _aprsSubGateHz), ref _aprsSubGateOpen, "Sub");
+            // And APRS, which gates each receiver on its own VFO.
+            _aprsReceiver.Feed(main, sub, _audioSampleRate);
             // And CW, which keeps the selected receiver while its window is open.
             _cwReceiver.Ingest(main, sub, _audioSampleRate);
             // And RTTY/PSK, likewise.

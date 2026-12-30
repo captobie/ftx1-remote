@@ -328,15 +328,15 @@ public class FreeDvTests(ITestOutputHelper output)
             receiver.RigInfoChanged(new FreeDvRigInfo(MainMode: RigMode.Usb, MainHz: 14_236_000));
             receiver.Start();
             var silentSub = new float[1024];
-            var sent = 0;
             foreach (var chunk in Chunked(Fixture(), 1024))
             {
-                receiver.Ingest(chunk, silentSub, 8000);
-                // Paced so the receiver's bounded queue never drops any.
-                if (++sent % 64 == 0)
+                // Kept short of the receiver's bounded queue, so it never drops
+                // any however slow the machine is.
+                while (receiver.QueuedWork > 64)
                 {
-                    Thread.Sleep(200);
+                    Thread.Sleep(5);
                 }
+                receiver.Ingest(chunk, silentSub, 8000);
             }
             pump.RunUntil(() => receiver.Heard.Count == 2);
             Assert.True(voice);
@@ -413,7 +413,7 @@ public class FreeDvTests(ITestOutputHelper output)
         }
     }
 
-    private sealed class FakeMicrophone : IFreeDvMicrophone
+    private sealed class FakeMicrophone : IMicrophone
     {
         public bool Running;
         public string? Failure;

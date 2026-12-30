@@ -16,12 +16,18 @@ enum RigctldSettings {
     enum ConnectionMode: String, CaseIterable {
         case local
         case remote
+        /// This Mac is a client of another hub (`ftx1-hub` on a Pi, the
+        /// Windows app or another Mac) over its WebSocket protocol, like the
+        /// iPad's Desktop hub route: no rigctld link of its own and no
+        /// WebSocket server. Receive and control only so far.
+        case hub
     }
 
     static let connectionModeKey = "rigctld.connectionMode"
     static let remoteHostKey = "rigctld.remoteHost"
     /// Only read now, to migrate to `RigctldBinary.choiceKey` (Automatic /
     /// Built-in / a path) — see `RigctldBinary.choice`.
+    static let hubHostKey = "rigctld.hubHost"
     static let binaryPathKey = "rigctld.binaryPath"
     static let modelNumberKey = "rigctld.modelNumber"
     static let devicePathKey = "rigctld.devicePath"
@@ -43,6 +49,13 @@ enum RigctldSettings {
         set { UserDefaults.standard.set(newValue, forKey: remoteHostKey) }
     }
 
+    /// Hostname of the hub to connect to, used only when `connectionMode ==
+    /// .hub`. The port is the hubs' fixed 8765.
+    static var hubHost: String {
+        get { UserDefaults.standard.string(forKey: hubHostKey) ?? "" }
+        set { UserDefaults.standard.set(newValue, forKey: hubHostKey) }
+    }
+
     /// The mode and remote host this launch is actually running with,
     /// snapshotted on first read (`AppDelegate.init`, before anything else
     /// reads them). Changing either takes a relaunch, so everything that
@@ -54,6 +67,9 @@ enum RigctldSettings {
     /// decide whether to offer a restart.
     static let activeConnectionMode = connectionMode
     static let activeRemoteHost = remoteHost
+    static let activeHubHost = hubHost
+
+    static var isHubClient: Bool { activeConnectionMode == .hub }
 
     static var modelNumber: Int {
         get {

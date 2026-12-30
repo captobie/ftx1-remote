@@ -106,9 +106,20 @@ public final class APRSStore: ObservableObject {
         persist()
     }
 
+    /// Shows a hub's history (the Mac as a hub client) in place of this
+    /// computer's own; from then on nothing is written to the history file.
+    public func mirror(stations: [APRSStation], messages: [APRSMessage]) {
+        mirrorsRemote = true
+        self.stations = stations
+        self.messages = messages
+    }
+
+    private var mirrorsRemote = false
+
     public func clearHistory() {
         stations = []
         messages = []
+        guard !mirrorsRemote else { return }
         APRSPersistence.clear(fileURL)
     }
 
@@ -134,6 +145,7 @@ public final class APRSStore: ObservableObject {
     }
 
     private func persist() {
+        guard !mirrorsRemote else { return }
         APRSPersistence.save(stations: stations, messages: messages, to: fileURL)
     }
 }

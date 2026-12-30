@@ -44,6 +44,8 @@ import alsaaudio
 
 DEVICE = os.environ.get("FTX1_TX_DEVICE", "ftx1_tx")
 PORT = int(os.environ.get("FTX1_TX_PORT", "8533"))
+# 127.0.0.1 where only this computer may connect (the ftx1-hub package).
+BIND = os.environ.get("FTX1_BIND", "0.0.0.0")
 SAMPLE_RATE = 8000
 BYTES_PER_FRAME = 2  # 16-bit mono
 PERIOD_FRAMES = 160  # 20 ms
@@ -87,15 +89,17 @@ def open_playback():
 def write_periods(pcm, data):
     """Writes whole periods; after an underrun (pyalsaaudio raises
     "Broken pipe" rather than recovering) reopens the device. Returns the
-    PCM to keep using and whether an underrun happened."""
+    PCM to keep using and what wasn't played (empty unless it underran)."""
+    offset = 0
     try:
-        for offset in range(0, len(data), PERIOD_BYTES):
+        while offset < len(data):
             pcm.write(data[offset:offset + PERIOD_BYTES])
-        return pcm, False
+            offset += PERIOD_BYTES
+        return pcm, b""
     except alsaaudio.ALSAAudioError as exc:
         log(f"underrun ({exc}), restarting playback")
         pcm.close()
-        return open_playback(), True
+        return open_playback(), data[offset:]
 
 
 def play_client(client):
@@ -131,16 +135,14 @@ def play_client(client):
                 primed = True
             if primed:
                 whole = len(pending) - len(pending) % PERIOD_BYTES
-                pcm, underrun = write_periods(pcm, pending[:whole])
-                if underrun:
-                    # The chunk that hit the underrun is lost; re-prime.
-                    pending = pending[whole:]
-                    primed = False
-                    continue
-                pending = pending[whole:]
-                if not data and whole == 0:
-                    # Nothing to write this round: the buffer will run dry,
-                    # so wait for a fresh prebuffer before playing again.
+                pcm, unplayed = write_periods(pcm, pending[:whole])
+                pending = unplayed + pending[whole:]
+                # Only a buffer that really ran dry waits for a fresh
+                # prebuffer. Merely having nothing to write mustn't: the
+                # iPad's audio comes in pieces of ~100 ms, so a slightly late
+                # one would then be held back until the next, and that is
+                # what emptied the buffer (2026-12-28).
+                if unplayed:
                     primed = False
 
         # Play out what's left (padded to a whole period), then let ALSA
@@ -162,9 +164,9 @@ def play_client(client):
 def main():
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    server.bind(("0.0.0.0", PORT))
+    server.bind((BIND, PORT))
     server.listen(1)
-    log(f"listening on :{PORT}, playing into {DEVICE}")
+    log(f"listening on {BIND}:{PORT}, playing into {DEVICE}")
 
     next_client = None
     while True:

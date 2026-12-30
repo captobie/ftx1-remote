@@ -72,6 +72,8 @@ public static class AppSettings
         public string AudioOutputDeviceName { get; set; } = "";
         public string TxAudioOutputDeviceId { get; set; } = "";
         public string TxAudioOutputDeviceName { get; set; } = "";
+        public string PttMicrophoneDeviceId { get; set; } = "";
+        public string PttMicrophoneDeviceName { get; set; } = "";
         public bool AudioChannelsSwapped { get; set; }
         public ChannelAudio MainAudio { get; set; } = new();
         public ChannelAudio SubAudio { get; set; } = new();
@@ -295,10 +297,7 @@ public static class AppSettings
         public bool Muted { get; set; }
     }
 
-    private static readonly string SettingsPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "FTX1RemoteWindows",
-        "settings.json");
+    private static readonly string SettingsPath = AppFolder.File("settings.json");
 
     private static Data _cache = Load();
 
@@ -499,6 +498,22 @@ public static class AppSettings
     public static string TxAudioOutputDeviceId => _cache.TxAudioOutputDeviceId;
 
     public static string TxAudioOutputDeviceName => _cache.TxAudioOutputDeviceName;
+
+    /// The PTT microphone that isn't this PC's: PTT only keys the radio.
+    public const string RadioMicrophone = "radio";
+
+    /// What the PTT button transmits: "" = Windows' default recording device,
+    /// <see cref="RadioMicrophone"/>, or a device.
+    public static string PttMicrophoneDeviceId => _cache.PttMicrophoneDeviceId;
+
+    public static string PttMicrophoneDeviceName => _cache.PttMicrophoneDeviceName;
+
+    public static void SetPttMicrophone(string id, string name)
+    {
+        _cache.PttMicrophoneDeviceId = id;
+        _cache.PttMicrophoneDeviceName = name;
+        Save();
+    }
 
     /// What each S-meter's lower scale shows while transmitting (see
     /// Controls/SMeter). PO by default, like the rig; Main and Sub are
@@ -1318,7 +1333,7 @@ public static class AppSettings
     /// AudioPlaybackSettings.squelchHangTime, same default and range.
     // Consts, not a static readonly: _cache = Load() runs first and its
     // Data initializer would see a not-yet-set field.
-    public const double DefaultSquelchHangSeconds = 1.5;
+    public const double DefaultSquelchHangSeconds = Services.SquelchGate.DefaultHangSeconds;
     public const double MinSquelchHangSeconds = 0.3;
     public const double MaxSquelchHangSeconds = 5.0;
 

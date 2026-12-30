@@ -18,9 +18,9 @@ Windows PC the same day** (`dotnet run`, .NET 10 SDK) and reported working
 as expected. The individual items of the checklist under "Local mode"
 haven't been reported one by one yet.
 
-Building needs the .NET 8 SDK or newer — that PC only had the .NET 5 SDK
-at first, which fails with `NETSDK1045` ("does not support targeting .NET
-8.0"); `winget install Microsoft.DotNet.SDK.10` fixed it. It also keeps the
+Building needs the .NET 10 SDK (`winget install Microsoft.DotNet.SDK.10`);
+an older one fails with `NETSDK1045`. The app targeted .NET 8 until 2026-12-29.
+A release carries its own .NET, so users install nothing. It also keeps the
 repo under OneDrive, which can lock `bin\`/`obj\` files mid-build — pause
 syncing or clone outside OneDrive if a build hits "file in use".
 
@@ -391,6 +391,9 @@ License's privileges (below). The off direction is never gated.
   settings files keep working).
 - Switching it off sends PTT off and MOX off ("MX0") straight away,
   unconditionally, rather than only if the last poll saw them on.
+- PTT sends this PC's microphone since 2026-12-29 (Core's `VoicePtt`; Settings → Audio →
+  PTT microphone, or the radio's own = keys only; tested on the radio by the user the same day in Remote mode, not in Local). See
+  `docs/linux-port.md`, phase 3's step 5.
 - PTT is momentary (hold to transmit, release to unkey), like the Mac and
   iPad — it was a click-on/click-off toggle before. A `Border`, not a
   `Button`, so the red "TRANSMITTING" background isn't overridden by the
@@ -504,8 +507,8 @@ data; C4FM is phone); the amateur-band check stays the outer limit.
   Mac-shaped export).
 - `TransmitGate.BlockReason(action, transmitEnabled, transmitter,
   privileges)`; `MainWindow.TransmitBlockReason` is the one gate for PTT,
-  the MENU grid's MOX/ANT TUNE (`MenuGrid.GateReason`), the CW send pane
-  and, through `IHubRigHost.Transmitter`/`Privileges`, every hub command.
+  the MENU grid's MOX/ANT TUNE (`RigMenuControls.GateReason`), the CW send pane
+  and, in `RigCommandDispatcher`, every hub command.
 - **Mid-transmission**: with privileges on, after every poll (and every
   local keying change) while PTT/MOX is on, leaving them unkeys once (CW
   sender stop, "KY00", PTT and MOX off, the hub's keyer stop) —
@@ -527,6 +530,8 @@ the iPad's PTT refused with the same reason.
 ## MENU grid (2026-09-28, all three pages)
 
 Port of `Sources/FTX1Core/UI/MenuPageView.swift`, one page at a time.
+What the buttons send and read is `RigMenuControls` in
+`Apps/FTX1Remote.Core/Services/` (the Filter rows': `RigFilterControls`).
 `Controls/MenuGrid.cs` is a code-built `UserControl` (7×4 `Button`s, the
 rig's own item numbers) hosted under the audio row; the window now scrolls
 so it fits a smaller window. Each button sends the same raw CAT command the
@@ -635,7 +640,7 @@ Hardware checklist, FM/C4FM page:
 
 ## Audio (Main/Sub playback)
 
-Two sources behind one interface (`Services/IAudioSource.cs`), picked by
+Two sources behind one interface (Core's `Services/IAudioSource.cs`), picked by
 the connection mode — the Windows counterpart of the Mac feeding one
 `process()` from both its local tap and its remote client. Both deliver
 Main (left) / Sub (right) float chunks of 2048 samples, so everything
@@ -682,7 +687,7 @@ downstream (squelch, swap routing, playback, levels) is shared.
   stream up as soon as the other client disconnects (tested against the
   fake Pi). The window's **Audio** switch (persisted) closes the link, so
   the Mac can have the stream while this app keeps rig control.
-- `Services/ChannelPlayer.cs`: one per receiver. A 120 ms prime jitter
+- `Services/ChannelPlayer.cs` (in Core): one per receiver. A 120 ms prime jitter
   buffer (it re-primes after an underrun and caps at 500 ms, dropping the
   oldest audio, since the Pi's and this PC's sound-card clocks drift), the
   quieting-dip squelch (`Services/SquelchGate.cs`, a straight port of
@@ -713,7 +718,7 @@ downstream (squelch, swap routing, playback, levels) is shared.
 
 **Swap tracking (2026-09-27)**: after a Main/Sub swap, the rig's L/R audio
 stays with the physical receiver (see root `CLAUDE.md`'s "Swap tracking").
-`Services/AudioChannelSwapTracker.cs` ports the Mac's logic. The flag flips
+`AudioChannelSwapTracker` (Core) ports the Mac's logic. The flag flips
 on the app's ⇄ (except in single-receive display, read from raw "FR" every
 5th poll), when the polled Main/Sub frequencies exchange (a front-panel
 swap; only in VFO mode, from raw "VM0" each poll), or with the speaker
@@ -1258,7 +1263,7 @@ and CLAUDE.md's "v2: CW send pane" have the rig facts this relies on):
   keys its memory with BK-IN on. The decoder pauses while a line is being
   sent (`CwReceiver.SetSenderActive`) as well as during TX.
 - `Controls/CwSendPane.cs`: keyer speed −/+ and BK-IN (through the MENU
-  grid's own send path, `MenuGrid.SetCwSpeed`/`SetBreakIn`, so the CW page
+  grid's own send path, `RigMenuControls.SetCwSpeed`/`SetBreakIn`, so the CW page
   follows), the slot, Macros… / Clear / Stop, the macro buttons (Ctrl+1–9;
   a macro fills the send line, it doesn't send — the Mac's 2026-10-03
   decision), the log (queued, keying with chunk n/m, sent, stopped,
@@ -1276,7 +1281,7 @@ and CLAUDE.md's "v2: CW send pane" have the rig facts this relies on):
   is rendered incrementally from the last word break, so a growing text
   doesn't rebuild every link.
 - While the CW window is open, the slow tier also reads BI/KS/KP for it
-  (`MenuGrid.RefreshKeyerAsync`) unless the CW page is on screen.
+  (`RigMenuControls.RefreshKeyerAsync`) unless the CW page is on screen.
 - Tested in the built app against a fake rigctld that models the keyer
   (2 s silent `w` writes, "?;" over 50 characters, `KY0n` keying for the
   PARIS time with PTT reading 3, "KY00"): BK-IN-off block and Turn On
@@ -1877,7 +1882,7 @@ row. The button for the channel a receiver is on uses the accent style.
 - **Recall** (`RigctldClient.RecallMemoryChannelAsync`): "MC<side>", then
   "VM<side>11" unless that side already reads 11. Both writes go under
   one lock hold, like `SetVfoMemoryModeAsync`'s MC-before-VM
-  precondition. `MainWindow.RecallMemoryChannelAsync` shows the channel at
+  precondition. `RigSession.RecallMemoryChannelAsync` shows the channel at
   once and leaves `_lastVfoState` alone, so V/M still returns MAIN to its
   VFO. Leaving Memory mode isn't offered from the list.
 
@@ -1920,7 +1925,7 @@ stay the source of truth.
 ## TUNE button (2026-11-11; built, localization tests pass, then tested on the rig by the user the same day, working)
 
 The Mac's TUNE button (repo root CLAUDE.md, "TUNE button"), ported in
-`MainWindow.Tune.cs`, for an ATU-100 Plus or similar auto-tuner. It sits
+Core's `RigSession.Tune.cs` (the button: `MainWindow.Tune.cs`), for an ATU-100 Plus or similar auto-tuner. It sits
 right of the mode picker in the Mode / PTT row.
 
 - Press: MAIN to CW, RF POWER to 15 W, then PTT on (a plain carrier, no
@@ -1959,7 +1964,7 @@ The Mac's clarifier (repo root CLAUDE.md, "Clarifier"), ported: a third
 Filter row (`Controls/FilterPanel.cs`: CLAR, RX/TX toggles, −100/−10,
 slider, +10/+100, the signed offset, CLEAR), always MAIN's — the rig's
 CLAR works on MAIN only (`Clarifier.Side`; a MAIN tag shows while the
-panel is on SUB); read every poll through "IF" (`FilterPanel.
+panel is on SUB); read every poll through "IF" (`RigFilterControls.
 RefreshClarifiersAsync`); "TX CLAR +150 Hz" (orange while it moves the
 transmitter) on MAIN's reflector line, and on the left box in split. `Models/Clarifier.cs` is
 `Clarifier.swift` translated (the Swift file stays the source of truth).
@@ -1975,7 +1980,7 @@ three new commands go to the panel's setters. Tests:
 ## Split (2026-11-01; unit-tested, checked in the built app against a stand-in rigctld, then on the rig over the Pi, then tested by the user on the rig the same day, working)
 
 The Mac's split (repo root CLAUDE.md, "Split"), ported in
-`MainWindow.Split.cs`. The rig's behavior was read on the real rig for the
+Core's `RigSession.Transmit.cs` (the buttons: `MainWindow.Split.cs`). The rig's behavior was read on the real rig for the
 Mac and isn't re-probed here.
 
 - **SPLIT** (raw "ST", between TX:MAIN/SUB and the swap button) and its
@@ -2019,7 +2024,7 @@ the rig's A/B swap in split, a front-panel split change, Local mode.
 The Mac's memory scan (repo root CLAUDE.md, "Memory scan"), ported. Written
 on the Mac, then built and tested on the rig by the user on Windows,
 2026-10-06: working. Everything about the rig's behavior was probed on the real rig for the
-Mac and is the same here; `MainWindow.MemoryScan.cs`'s header comment
+Mac and is the same here; `RigSession.MemoryScan.cs`'s header comment (Core)
 lists it.
 
 - **Controls**: Scan and Skip next to Mem List under Waterfall. Scan opens
@@ -2055,7 +2060,7 @@ lists it.
   "M currVFO" and "CH" follow the active side, so the TX side is restored
   first); V/M, MAIN channel entry and MAIN recall stop a MAIN scan; SUB
   frequency, channel entry/step and SUB recall stop a SUB scan. PTT, MOX,
-  ANT TUNE (`MenuGrid.BeforeTransmitAsync`) and each CW chunk
+  ANT TUNE (`RigMenuControls.BeforeTransmitAsync`) and each CW chunk
   (`CwRigLink.BeforeKeyAsync`) stop it but keep the TX side.
 - **Fixed with this — the poll read the boxes by hamlib's active VFO**:
   MAIN was "f currVFO"/"m currVFO" and SUB a `v`-based read, so with TX on
@@ -2129,7 +2134,9 @@ already using, Local or Remote.
   IPv4-mapped IPv6 unwrapped first; refusals logged as "hub: refused …"
   with a 403 before the upgrade), `Services/Hub/WireModels.cs`
   (`RigStatePushWire`/`RigStateWire`, `HubWire`, `RigStateWireMapper`),
-  `MainWindow.Hub.cs` and Settings → **Hub** (`AppSettings.HubEnabled`,
+  `Services/Hub/HubHost.cs` (Core since 2026-12-28: everything below that isn't
+  the server; `MainWindow.Hub.cs` only supplies settings, the transmit audio
+  output and the APRS tags) and Settings → **Hub** (`AppSettings.HubEnabled`,
   off by default; the switch applies on Save like the other tabs, the
   listening state and client list are live).
 - **Pushes**: one 100 ms timer on the UI thread serializes the state and
@@ -2151,7 +2158,7 @@ already using, Local or Remote.
   the rig's "RI" P3) and `txwEnabled`.
 - **Inbound frames** are logged ("hub: client N sent (ignored, read-only
   hub)") and dropped.
-- **Tests**: `Apps/Windows/FTX1RemoteWindows.Tests` (xUnit, net8.0,
+- **Tests**: `Apps/Windows/FTX1RemoteWindows.Tests` (xUnit, net10.0,
   compiles `WireModels.cs`, `HubAddressFilter.cs` and the models they need
   as linked files; run with `dotnet test` from that folder, the .NET 10
   SDK by full path on the test PC). Every Swift fixture decodes and
@@ -2182,11 +2189,10 @@ already using, Local or Remote.
   commands through one FIFO (like the Mac's `RigWebSocketServer`) and runs
   each to completion on the UI thread before the next. Each goes through
   the code the window's own control uses, so the window shows what the
-  iPad changed: MainWindow's methods behind the VFO entry, ⇄, TX:MAIN/SUB,
+  iPad changed: `RigSession`'s methods behind the VFO entry, ⇄, TX:MAIN/SUB,
   V/M, mode and band pickers, power slider, PTT release, Enable Transmit
-  switch, speaker override, memory list recall and Scan/Skip/Stop
-  (reached through `IHubRigHost`, implemented in `MainWindow.Hub.cs`);
-  `MenuGrid`'s and `FilterPanel`'s public setters, which their buttons
+  switch, speaker override, memory list recall and Scan/Skip/Stop;
+  `RigMenuControls`' and `RigFilterControls`' setters (Core), which their buttons
   and sliders now call too (pulled out of the click handlers); the Deep
   Settings dialog's `SetMenuItemAsync`. Where the window has no control,
   the Mac's `CommandQueue` mapping: `set_secondary_mode` (raw "MD1<code>",
@@ -2273,7 +2279,7 @@ already using, Local or Remote.
 ### Phase 3 status (2026-10-16: built, tested on the PC, then from a real iPad by the user in Remote mode; Local mode, CW decoding and a long run not yet)
 
 - **Tap**: `Route` in `MainWindow.xaml.cs` (the audio source's callback,
-  never the UI thread) calls `RelayHubAudio` (`MainWindow.Hub.cs`) with
+  never the UI thread) calls `HubHost.RelayAudio` with
   MAIN and SUB as roles, i.e. after `AudioChannelSwapTracker`, and before
   this app's own mute/volume/squelch (`ChannelPlayer.Push` only reads the
   samples), for both sources. SUB goes out only when the source really
@@ -2334,7 +2340,7 @@ already using, Local or Remote.
   push), `MenuItemReadRequestWire`/`MenuItemPushWire`, and
   `HubListWireMapper` from the stores' own models. Dates are 2001-seconds,
   nil fields left out, a blank tag sent as none.
-- **Pushes**: `MainWindow.Hub.cs` marks a `HubPushThrottle` dirty on
+- **Pushes**: `HubHost` marks a `HubPushThrottle` dirty on
   `MemoryListStore.EntriesChanged`/`StatusChanged` (so read progress goes
   out too) and `AprsStore.Changed`; the 100 ms hub timer sends each when
   due, the first change at once and later ones coalesced: memory at most
@@ -2357,7 +2363,7 @@ already using, Local or Remote.
 - APRS decoding stays as Settings → APRS sets it on this PC.
 - **Tests** (`FTX1RemoteWindows.Tests/HubListTests.cs`; `HubServer.cs`,
   `HubListWire.cs`, `MemoryChannelEntry.cs`, `AprsModels.cs` linked in,
-  ASP.NET Core referenced, `TestAppLog.cs` standing in for `AppLog` so
+  ASP.NET Core referenced, `TestAppLog.cs` keeping `AppLog`'s lines in memory so
   tests don't write to app.log): the six Swift fixtures round-trip;
   malformed and out-of-range reads; the throttles; the real `HubServer` on
   loopback — a read answered to the asker only (a second client gets
@@ -2665,7 +2671,7 @@ the command path.
    click handlers where needed, so the UI and the hub share one
    implementation. Gates: `TransmitGate.BlockReason` for anything that
    transmits (PTT, MOX, ANT TUNE, `playCWTextMemory`), and the memory-scan
-   stop-before rules from `MainWindow.MemoryScan.cs`. Unknown commands are
+   stop-before rules from `RigSession.MemoryScan.cs`. Unknown commands are
    logged and ignored, which is how an older Mac hub behaves.
    `setTransmitEnabled` sets this app's Enable Transmit switch (unkey + CW
    stop when turned off), and `setAudioChannelsSwapped` sets
@@ -2799,7 +2805,7 @@ an open window closes when neither is left). `Controls/IntegratedWindow.cs`:
   mode (MAIN; in Free the Kiwi's mode too), hold-to-talk PTT and the space bar
   (not while typing in a field; released when the window loses focus or
   closes; unkeys only its own key), TUNE (the main window's), RF POWER (sent on
-  release / per ±1 W, `MenuGrid.SetPowerLevelAsync`), Enable Transmit and the
+  release / per ±1 W, `RigMenuControls.SetPowerLevelAsync`), Enable Transmit and the
   block reason, and the transmit settings for the transmitting mode:
   `MenuGrid.TransmitSettings`, the same cells as the MENU pages
   (`AddTransmitItem`, `TransmitMenuItems.For` = the Mac's
@@ -2841,7 +2847,7 @@ Profiles/`) stay the source of truth; the rules are in `CLAUDE.md`'s
 "Profiles". Profile files are the same as the Mac's, so Export/Import works
 both ways. Tests: `ProfileTests`.
 
-## CW Key window (2026-12-24; unit-tested and built, then the straight key and paddle on the serial interface tested by the user the same day, both working; MIDI not tried)
+## CW Key window (2026-12-24; unit-tested and built, then the straight key and paddle on the serial interface tested by the user the same day, both working; a HaliKey MIDI too, reported 2026-12-28)
 
 The **CW Key** button next to CW: the Mac's Tools → CW Key. A straight key or
 paddle on the Arduino interface (`cw_keyer/cw_keyer.ino`), or a HaliKey MIDI,
@@ -2866,7 +2872,7 @@ rules are the Mac's (CLAUDE.md, "Straight-key CW").
   Local driver, a loopback stand-in for the Pi).
 - **Not verified on hardware**: whether the CP210x driver supports the
   read-back (if not, key-ups are unconfirmed), whether closing the port drops
-  DTR/RTS, the measured timing, MIDI with a real HaliKey.
+  DTR/RTS, the measured timing.
 - **"The semaphore timeout period has expired"** opening the interface port:
   seen when Windows had given the Arduino and a Bluetooth serial link the same
   COM number. Give the Arduino another one in Device Manager.
@@ -2877,7 +2883,7 @@ The Mac/iPad's es/de port (see CLAUDE.md's "Localization"). The app follows
 Windows' display language (`CurrentUICulture`); no in-app picker. Key
 checks run by script; not yet built or run in Spanish/German on the PC.
 
-- **Strings**: `Localization/Strings.resx` (English), `Strings.es.resx`,
+- **Strings** (in `Apps/FTX1Remote.Core/`, except `Str.cs`): `Localization/Strings.resx` (English), `Strings.es.resx`,
   `Strings.de.resx`, `Strings.it.resx`, `Strings.fr.resx` (it/fr added
   2026-11-14, generated from the Mac catalogs' wording; not yet built or run
   on the PC) — the same keys in each, sorted case-insensitively.
@@ -2948,15 +2954,14 @@ Apps/Windows/Tools/
 Apps/Windows/FTX1RemoteWindows.Tests/
   HubWireTests.cs              hub wire fixtures + address filter (xUnit; links the app's wire files)
 Apps/Windows/FTX1RemoteWindows/
-  FTX1RemoteWindows.csproj   unpackaged WinUI 3, net8.0-windows10.0.19041.0
+  FTX1RemoteWindows.csproj   unpackaged WinUI 3, net10.0-windows10.0.19041.0
   app.manifest               DPI-awareness manifest (unpackaged apps need this)
   App.xaml(.cs)               standard WinUI 3 application entry point
-  MainWindow.xaml(.cs)        v1 core-rig-control UI + poll loop + audio controls
-  MainWindow.MemoryScan.cs    the rig's memory scan, MAIN/SUB (HubService.swift's scan parts)
-  MainWindow.Split.cs         SPLIT and quick split (HubService.swift's split parts)
-  MainWindow.Hub.cs           starts/stops the hub, pushes state (coalesced, ≤10/s), hub PTT and CW keyer
-  Services/Hub/               the hub: HubServer, RigCommandWire/Dispatcher, HubCommandPolicy, wire models,
-                              audio encoder, TX audio, HubKeyer (cw_keyer checks, confirmed keyer stop)
+  MainWindow.xaml(.cs)        main window: draws from Core's RigSession (connection, poll loop, commands); audio
+  MainWindow.MemoryScan.cs    the memory scan's buttons and display (the scan: Core's RigSession.MemoryScan.cs)
+  MainWindow.Split.cs         the SPLIT and quick split buttons (commands, PTT and the unkeying: Core's RigSession.Transmit.cs)
+  MainWindow.Hub.cs           what the hub (Core's Services/Hub/HubHost.cs) needs from this app
+  Services/Hub/               HubNetworkProbe (firewall, addresses); the hub itself is in Core
   SettingsDialog.xaml(.cs)    Settings window (the Mac's SettingsView tabs)
   Controls/
     MenuGrid.cs                  MENU grid (port of MenuPageView.swift), all three pages
@@ -2994,11 +2999,12 @@ Apps/Windows/FTX1RemoteWindows/
     RigctldClient.cs             TCP client for rigctld's text protocol
     RigctldProcessController.cs  Local mode: spawns/adopts rigctld.exe (port of the Mac's)
     RigctldBinary.cs             which rigctld.exe to spawn: Automatic/Built-in/path — RigctldBinary.swift
-    RemoteAudioStreamClient.cs   TCP client for ftx1-audiostream.py (:8532), Main/Sub split
-    ChannelPlayer.cs             per-receiver jitter buffer + squelch/volume/mute
-    SquelchGate.cs               port of SquelchGate.swift
-    AudioPlayback.cs             NAudio WASAPI output mixing Main + Sub
-    WpsdCallsignMonitor.cs       C4FM caller/reflector from a WPSD hotspot (port of WPSDCallsignMonitor.swift)
+    RemoteAudioStreamClient.cs   (Core) TCP client for ftx1-audiostream.py (:8532), Main/Sub split
+    ChannelPlayer.cs             (Core) per-receiver jitter buffer + squelch/volume/mute
+    SquelchGate.cs               (Core) port of SquelchGate.swift
+    AudioMix.cs                  (Core) both receivers in one resampled stereo stream
+    AudioPlayback.cs             NAudio WASAPI output for AudioMix
+    WpsdCallsignMonitor.cs       (Core, run by WpsdFollower) C4FM caller/reflector from a WPSD hotspot (port of WPSDCallsignMonitor.swift)
     ScopeProcessor.cs            FFT + auto-gain for the scope and filter spectrum (AudioCaptureEngine's DSP)
     AfskDemodulator.cs           Bell 202 AFSK demodulator — APRS/AFSKDemodulator.swift
     Ax25.cs                      AX.25 frame/FCS/frame decoder — APRS/AX25Frame.swift

@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="FTX1Remote.Desktop.Controls.VfoBoxView">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.tag">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.tag">
+      <Setter Property="CornerRadius" Value="3" />
+      <Setter Property="Padding" Value="4,1" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+  <!-- Black in both themes, like the radio's display. -->
+  <Border x:Name="Frame" Background="Black" BorderThickness="1.5" CornerRadius="8" Padding="14,10">
+    <StackPanel Spacing="4">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Height="24">
+        <StackPanel Orientation="Horizontal" Spacing="10" ClipToBounds="True">
+          <TextBlock x:Name="SideText" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center" />
+          <Border x:Name="TxRxTag" Classes="tag"><TextBlock x:Name="TxRxText" Classes="tag" /></Border>
+          <Border x:Name="HighSwrTag" Classes="tag" Background="Red"><TextBlock Classes="tag" Text="HI-SWR" /></Border>
+          <TextBlock x:Name="MemoryText" FontWeight="SemiBold" Foreground="DarkOrange" VerticalAlignment="Center" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+          <TextBlock x:Name="SquelchText" Classes="tag" Foreground="LimeGreen" />
+          <Button x:Name="ModeButton" Background="Transparent" BorderBrush="Gray" BorderThickness="1"
+                  CornerRadius="3" Padding="5,1" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <TextBlock x:Name="ModeText" Classes="tag" Foreground="LimeGreen" MinWidth="14" />
+              <Path x:Name="ModeChevron" Data="M 0,0 L 4,4 L 8,0" Stroke="LimeGreen" StrokeThickness="1.2" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Grid>
+      <!-- Its height is kept when empty, so nothing jumps. -->
+      <StackPanel Orientation="Horizontal" Spacing="10" Height="15">
+        <TextBlock x:Name="ScanText" FontSize="12" Foreground="LightGray" />
+        <TextBlock x:Name="RxClarifierText" FontSize="12" Foreground="LightGray" />
+        <TextBlock x:Name="TxClarifierText" FontSize="12" FontWeight="SemiBold" Foreground="DarkOrange" />
+      </StackPanel>
+      <Panel x:Name="FrequencyHost" HorizontalAlignment="Right" />
+    </StackPanel>
+  </Border>
+</UserControl>

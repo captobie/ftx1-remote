@@ -93,6 +93,8 @@ public class RigctldReconnectTests
         using var server = new FakeRigctld();
         await using var client = new RigctldClient("127.0.0.1", server.Port);
         await client.ConnectAsync();
+        // An answer means the server has counted this connection.
+        _ = await client.GetFrequencyAsync();
         client.Disconnect();
         Assert.False(await client.EnsureLinkAsync());
         await Assert.ThrowsAsync<RigctldError>(() => client.GetFrequencyAsync());

@@ -1,0 +1,110 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using FTX1RemoteWindows.Models;
+using FTX1RemoteWindows.Services;
+
+namespace FTX1Remote.Desktop;
+
+/// One receiver's sound. The defaults are the Windows app's.
+public sealed class ChannelAudio
+{
+    public double Volume { get; set; } = 0.8;
+    public double SquelchThreshold { get; set; } = 0.015;
+    public bool Muted { get; set; }
+}
+
+/// This app's settings, ~/.config/ftx1-remote/settings.json. Saved whenever one
+/// changes.
+public sealed class DesktopSettings
+{
+    /// The computer the radio is connected to: a name or an address.
+    public string Host { get; set; } = "";
+    public double WindowWidth { get; set; } = 1000;
+    public double WindowHeight { get; set; } = 700;
+    /// The step of the frequency entry's arrows.
+    public int FrequencyStepHz { get; set; } = 1_000;
+    /// What each meter shows while its side transmits.
+    public MeterSelection MainMeter { get; set; } = MeterSelection.Po;
+    public MeterSelection SubMeter { get; set; } = MeterSelection.Po;
+    /// The radio's left and right audio against MAIN and SUB: it can't be read
+    /// back, so what the swaps did is remembered.
+    public bool AudioChannelsSwapped { get; set; }
+    public ChannelAudio MainAudio { get; set; } = new();
+    public ChannelAudio SubAudio { get; set; } = new();
+    /// ALSA's name for the chosen output, "" for the system default; and what it is
+    /// called, to show while it is unplugged.
+    public string OutputDevice { get; set; } = "";
+    public string OutputDeviceName { get; set; } = "";
+    /// The same for the PTT's microphone.
+    public string MicrophoneDevice { get; set; } = "";
+    public string MicrophoneDeviceName { get; set; } = "";
+    /// A PrivilegeChoice: "us.general", "itu.region1"…, or "off" for just the
+    /// amateur bands. Enable Transmit isn't saved: it is off at every start.
+    public string License { get; set; } = PrivilegeChoice.Off;
+
+    /// A newer version's settings survive being saved by this one.
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? Unknown { get; set; }
+
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    private string _path = "";
+
+    /// Never throws: a file that can't be read is set aside, not overwritten.
+    public static DesktopSettings Load(string path)
+    {
+        var settings = new DesktopSettings();
+        try
+        {
+            if (File.Exists(path))
+            {
+                settings = JsonSerializer.Deserialize<DesktopSettings>(File.ReadAllText(path), Options) ?? settings;
+            }
+        }
+        catch (JsonException ex)
+        {
+            AppLog.Write($"settings: {path} isn't valid, kept as {path}.bad: {ex.Message}");
+            try
+            {
+                File.Move(path, path + ".bad", overwrite: true);
+            }
+            catch (Exception move) when (move is IOException or UnauthorizedAccessException)
+            {
+                AppLog.Write($"settings: can't rename it: {move.Message}");
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            AppLog.Write($"settings: can't read {path}: {ex.Message}");
+        }
+        settings.Host ??= "";
+        settings.MainAudio ??= new();
+        settings.SubAudio ??= new();
+        settings.OutputDevice ??= "";
+        settings.OutputDeviceName ??= "";
+        settings.MicrophoneDevice ??= "";
+        settings.MicrophoneDeviceName ??= "";
+        settings._path = path;
+        return settings;
+    }
+
+    public void Save()
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
+            // Written beside it first, so a crash can't leave half a file.
+            var temporary = _path + ".new";
+            File.WriteAllText(temporary, JsonSerializer.Serialize(this, Options));
+            File.Move(temporary, _path, overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            AppLog.Write($"settings: can't save {_path}: {ex.Message}");
+        }
+    }
+}

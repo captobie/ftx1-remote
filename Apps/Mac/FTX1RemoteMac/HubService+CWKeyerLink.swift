@@ -29,10 +29,12 @@ extension HubService: CWKeyerLink {
     /// Shared with hub clients through the server's coordinator, so this
     /// window and an iPad take turns line by line.
     func acquireCWKeyer() async throws -> CWKeyerBusy? {
-        await acquireCWKeyerLease()
+        if let hubClient { return try await hubClient.acquireCWKeyerLease() }
+        return await acquireCWKeyerLease()
     }
 
     func releaseCWKeyer() {
+        if let hubClient { return hubClient.releaseCWKeyerLease() }
         releaseCWKeyerLease()
     }
 }

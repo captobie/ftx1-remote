@@ -1,0 +1,235 @@
+# menu-2 — written by RigRecorder, don't edit
+connect
+  (connects)
+  W RI0; ;
+  W FA; ;
+  f Sub
+  W VM0; ;
+  W VM1; ;
+  W IF; ;
+  W FR; ;
+  W ST; ;
+  W FT; ;
+  W MD0; ;
+  W MD1; ;
+  W MD0; ;
+  t currVFO
+  l currVFO RFPOWER
+  l currVFO RFPOWER_METER_WATTS
+  l currVFO SWR
+  l currVFO STRENGTH
+  W RM2; ;
+  W DA; ;
+  W SS04; ;
+  W SS01; ;
+  W SS02; ;
+  W SS03; ;
+  W MX; ;
+  W RA0; ;
+  W PA0; ;
+  W BC0; ;
+  W GT0; ;
+  W PR1; ;
+  W PL; ;
+  W AC; ;
+  W NL0; ;
+  W RL0; ;
+  W EX030704; ;
+  W TS; ;
+  W MG; ;
+  W AO; ;
+  W VX; ;
+  W VG; ;
+  W VD; ;
+  W KR; ;
+  W BI; ;
+  W VX; ;
+  W AC; ;
+  W OS0; ;
+  W ML0; ;
+  W PR0; ;
+  W LK; ;
+  W FN; ;
+  W CT0; ;
+  W CT1; ;
+  W RA0; ;
+  W PA0; ;
+  W BC0; ;
+  W NL0; ;
+  W RL0; ;
+  W NA0; ;
+  W GT0; ;
+  W SH0; ;
+  W IS0; ;
+  W BP00; ;
+  W BP01; ;
+  W CO00; ;
+  W CO01; ;
+  W CO02; ;
+  W CO03; ;
+  W NA0; ;
+  W EX020113; ;
+  W KP; ;
+hub client connects
+  W BI; ;
+  W KS; ;
+  W KP; ;
+poll A:
+  W RI0; ;
+  W FA; ;
+  f Sub
+  W VM0; ;
+  W VM1; ;
+  W IF; ;
+  W MD0; ;
+  t currVFO
+  l currVFO RFPOWER
+  l currVFO RFPOWER_METER_WATTS
+  l currVFO SWR
+  l currVFO STRENGTH
+  W RM2; ;
+poll A
+poll A
+  = agcMode 2
+  = amcLevel 50
+  = antSelect 0
+  = apfEnabled false
+  = apfHz 0
+  = aprsActive false
+  = aprsSubActive false
+  = attEnabled false
+  = audioChannelsSwapped false
+  = band "20m"
+  = breakIn true
+  = contourEnabled false
+  = contourHz 1000
+  = cwMessageStatus 0
+  = cwPitchHz 700
+  = cwSpeedWpm 20
+  = displayColor 0
+  = displayContrast 10
+  = displayDimmer 10
+  = displayLevel 0
+  = displayMarker true
+  = displayPeak 2
+  = dnfEnabled false
+  = dnrLevel 5
+  = filterSide 0
+  = filterWidthIndex 10
+  = fineTuningMode 0
+  = frequencyHz 14047500
+  = highSWR false
+  = ifShiftHz 0
+  = keyerEnabled true
+  = lockEnabled false
+  = mainClarifier {"offsetHz":0,"rxOn":false,"txOn":false}
+  = micEQEnabled false
+  = mode "CW"
+  = moniEnabled false
+  = moxEnabled false
+  = narrowEnabled false
+  = narrowWidthHz 50
+  = nbLevel 5
+  = notchEnabled false
+  = notchHz 1500
+  = powerLevel 0.05
+  = powerWatts 0
+  = preampMode 0
+  = procEnabled false
+  = procLevel 50
+  = ptt false
+  = repeaterShiftMode 0
+  = secondaryFrequencyHz 144390000
+  = secondaryMode "FM"
+  = singleReceive false
+  = smeterDb -20
+  = splitEnabled false
+  = squelchType 0
+  = subSmeterDb -54
+  = subSquelchType 0
+  = subVfoMemoryMode {"vfo":{}}
+  = swr 1
+  = transmitEnabled true
+  = tunerEnabled false
+  = tunerTuning false
+  = txSide 0
+  = txwEnabled false
+  = vfoMemoryMode {"vfo":{}}
+  = voxDelayMs 250
+  = voxEnabled false
+  = voxGain 50
+> set_mic_gain 50
+  W MG050; 0
+poll A
+  = micGain 50
+> set_amc_level 30
+  W AO030; 0
+poll A
+  = amcLevel 30
+> set_vox false
+  W VX0; 0
+poll A
+> set_vox_gain 40
+  W VG040; 0
+poll A
+  = voxGain 40
+> set_vox_delay 500
+  W VD08; 0
+poll A
+  = voxDelayMs 500
+> set_dnf true
+  W BC01; 0
+poll A
+  = dnfEnabled true
+> set_agc 2
+  W GT02; 0
+poll A
+> set_mic_eq false
+  W PR10; 0
+poll A
+> set_proc_level 25
+  W PL025; 0
+poll A
+  = procLevel 25
+> set_nb_level 3
+  W NL0003; 0
+poll A
+  = nbLevel 3
+> set_dnr_level 4
+  W RL004; 0
+poll A
+  = dnrLevel 4
+> set_ant_select 1
+  W EX0307041; 0
+poll A
+  = antSelect 1
+> set_txw false
+  W TS0; 0
+poll A
+> set_squelch_type 1
+  W CT01; 0
+poll A
+  = squelchType 1
+> set_tone_freq 12
+  W CN00012; 0
+poll A
+  = ctcssToneIndex 12
+> set_dcs_code 3
+  W CN01003; 0
+poll A
+  = dcsCodeIndex 3
+> set_repeater_shift 2
+  W OS02; 0
+poll A
+  = repeaterShiftMode 2
+> set_aprs_beacon_type 0
+  W EX0701010; 0
+poll A
+  = aprsBeaconType 0
+> set_fm_channel_step 5
+  W EX0306065; 0
+poll A
+  = fmChannelStep 5
+> set_menu_item {"p1":6,"p2":1,"p3":3,"rawValue":"1"}
+  W EX0601031; 0
+poll A

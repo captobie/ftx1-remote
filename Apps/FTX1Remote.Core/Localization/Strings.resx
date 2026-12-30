@@ -1,0 +1,4522 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  User-facing strings of the Windows app (see Localization/Loc.cs). Keys are
+  namespaced like the Mac's String Catalogs; {0}, {1}… are Loc.F arguments.
+  Keep Strings.resx, Strings.es.resx and Strings.de.resx in step: every key in
+  all three, with the same placeholders (FTX1RemoteWindows.Tests checks).
+-->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="aprsListWindow.aPRSMessages" xml:space="preserve">
+    <value>APRS Messages</value>
+  </data>
+  <data name="aprsListWindow.aPRSStations" xml:space="preserve">
+    <value>APRS Stations</value>
+  </data>
+  <data name="aprsListWindow.callsign" xml:space="preserve">
+    <value>Callsign</value>
+  </data>
+  <data name="aprsListWindow.decodedMessagesAppearHere" xml:space="preserve">
+    <value>Decoded APRS messages will appear here while a VFO is tuned to {0:0.000###} MHz, with audio on.</value>
+  </data>
+  <data name="aprsListWindow.decodedStationsAppearHere" xml:space="preserve">
+    <value>Decoded APRS stations will appear here while a VFO is tuned to {0:0.000###} MHz, with audio on.</value>
+  </data>
+  <data name="aprsListWindow.from" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="aprsListWindow.lastHeard" xml:space="preserve">
+    <value>Last heard</value>
+  </data>
+  <data name="aprsListWindow.message" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="aprsListWindow.messageCount.one" xml:space="preserve">
+    <value>{0} message</value>
+  </data>
+  <data name="aprsListWindow.messageCount.other" xml:space="preserve">
+    <value>{0} messages</value>
+  </data>
+  <data name="aprsListWindow.messagesShown.one" xml:space="preserve">
+    <value>{1} of {0} message</value>
+  </data>
+  <data name="aprsListWindow.messagesShown.other" xml:space="preserve">
+    <value>{1} of {0} messages</value>
+  </data>
+  <data name="aprsListWindow.noMessages" xml:space="preserve">
+    <value>No Messages</value>
+  </data>
+  <data name="aprsListWindow.noStationsHeard" xml:space="preserve">
+    <value>No Stations Heard</value>
+  </data>
+  <data name="aprsListWindow.nothingFromThisReceiver" xml:space="preserve">
+    <value>Nothing from this receiver yet.</value>
+  </data>
+  <data name="aprsListWindow.position" xml:space="preserve">
+    <value>Position</value>
+  </data>
+  <data name="aprsListWindow.received" xml:space="preserve">
+    <value>Received</value>
+  </data>
+  <data name="aprsListWindow.source" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="aprsListWindow.stationCount.one" xml:space="preserve">
+    <value>{0} station</value>
+  </data>
+  <data name="aprsListWindow.stationCount.other" xml:space="preserve">
+    <value>{0} stations</value>
+  </data>
+  <data name="aprsListWindow.stationsShown.one" xml:space="preserve">
+    <value>{1} of {0} station</value>
+  </data>
+  <data name="aprsListWindow.stationsShown.other" xml:space="preserve">
+    <value>{1} of {0} stations</value>
+  </data>
+  <data name="aprsListWindow.symbol" xml:space="preserve">
+    <value>Symbol</value>
+  </data>
+  <data name="aprsListWindow.to" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="aprsMapWindow.aPRSMap" xml:space="preserve">
+    <value>APRS Map</value>
+  </data>
+  <data name="aprsMapWindow.decodedAPRSPositionReports" xml:space="preserve">
+    <value>Decoded APRS position reports will appear here while a VFO is tuned to {0:0.000###} MHz, with audio on.</value>
+  </data>
+  <data name="aprsMapWindow.fitAll" xml:space="preserve">
+    <value>Fit All</value>
+  </data>
+  <data name="aprsMapWindow.noPositionReportsFrom" xml:space="preserve">
+    <value>No position reports from this receiver yet.</value>
+  </data>
+  <data name="aprsMapWindow.noPositionsHeard" xml:space="preserve">
+    <value>No Positions Heard</value>
+  </data>
+  <data name="aprsMapWindow.nothingFromThisReceiver" xml:space="preserve">
+    <value>Nothing From This Receiver</value>
+  </data>
+  <data name="aprsMapWindow.stationsWithAPosition.one" xml:space="preserve">
+    <value>{0} station with a position</value>
+  </data>
+  <data name="aprsMapWindow.stationsWithAPosition.other" xml:space="preserve">
+    <value>{0} stations with a position</value>
+  </data>
+  <data name="aprsMapWindow.theMapCouldntLoad" xml:space="preserve">
+    <value>The map couldn't load</value>
+  </data>
+  <data name="aprsMapWindow.theMapCouldntStart" xml:space="preserve">
+    <value>The map couldn't start</value>
+  </data>
+  <data name="aprsMapWindow.theMapPageFailed" xml:space="preserve">
+    <value>The map page failed to load ({0}).</value>
+  </data>
+  <data name="aprsMapWindow.xOfXStations" xml:space="preserve">
+    <value>{0} of {1} stations with a position</value>
+  </data>
+  <data name="aprsMapWindow.zoomToShowEvery" xml:space="preserve">
+    <value>Zoom to show every station on the map</value>
+  </data>
+  <data name="audioPlayback.noAudioOutputDevice" xml:space="preserve">
+    <value>no audio output device</value>
+  </data>
+  <data name="audioPlayback.outputDeviceStoppedRetrying" xml:space="preserve">
+    <value>output device stopped, retrying</value>
+  </data>
+  <data name="buttonValueColor.blue" xml:space="preserve">
+    <value>Blue</value>
+  </data>
+  <data name="buttonValueColor.cyan" xml:space="preserve">
+    <value>Cyan</value>
+  </data>
+  <data name="buttonValueColor.green" xml:space="preserve">
+    <value>Green</value>
+  </data>
+  <data name="buttonValueColor.orange" xml:space="preserve">
+    <value>Orange</value>
+  </data>
+  <data name="buttonValueColor.pink" xml:space="preserve">
+    <value>Pink</value>
+  </data>
+  <data name="buttonValueColor.red" xml:space="preserve">
+    <value>Red</value>
+  </data>
+  <data name="buttonValueColor.white" xml:space="preserve">
+    <value>White</value>
+  </data>
+  <data name="buttonValueColor.yellow" xml:space="preserve">
+    <value>Yellow</value>
+  </data>
+  <data name="clarifierIndicator.rx" xml:space="preserve">
+    <value>RX CLAR {0}</value>
+  </data>
+  <data name="clarifierIndicator.tx" xml:space="preserve">
+    <value>TX CLAR {0}</value>
+  </data>
+  <data name="common.addToFavorites" xml:space="preserve">
+    <value>Add to Favorites</value>
+  </data>
+  <data name="common.all" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="common.anUnknownMode" xml:space="preserve">
+    <value>an unknown mode</value>
+  </data>
+  <data name="common.aPRSDecodingIsOff" xml:space="preserve">
+    <value>APRS decoding is off. Turn it on in Settings → APRS.</value>
+  </data>
+  <data name="common.cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="common.checking" xml:space="preserve">
+    <value>Checking…</value>
+  </data>
+  <data name="common.clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="common.comment" xml:space="preserve">
+    <value>Comment</value>
+  </data>
+  <data name="common.connect" xml:space="preserve">
+    <value>Connect</value>
+  </data>
+  <data name="common.connected" xml:space="preserve">
+    <value>Connected</value>
+  </data>
+  <data name="common.copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="common.couldntFindTheHost" xml:space="preserve">
+    <value>Couldn't find the host {0}</value>
+  </data>
+  <data name="common.data" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="common.disconnect" xml:space="preserve">
+    <value>Disconnect</value>
+  </data>
+  <data name="common.done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="common.favorites" xml:space="preserve">
+    <value>Favorites</value>
+  </data>
+  <data name="common.itDidntShowUp" xml:space="preserve">
+    <value>it didn't show up in the log within {0:0} s</value>
+  </data>
+  <data name="common.justNow" xml:space="preserve">
+    <value>just now</value>
+  </data>
+  <data name="common.log4OMIsntRunning" xml:space="preserve">
+    <value>Log4OM isn't running</value>
+  </data>
+  <data name="common.moveDown" xml:space="preserve">
+    <value>Move down</value>
+  </data>
+  <data name="common.moveUp" xml:space="preserve">
+    <value>Move up</value>
+  </data>
+  <data name="common.name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="common.new" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="common.none" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="common.notConnected" xml:space="preserve">
+    <value>Not connected</value>
+  </data>
+  <data name="common.nothingIsListeningOn" xml:space="preserve">
+    <value>nothing is listening on UDP {0}</value>
+  </data>
+  <data name="common.ok" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="common.phone" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="common.port" xml:space="preserve">
+    <value>Port</value>
+  </data>
+  <data name="common.recordings" xml:space="preserve">
+    <value>Recordings</value>
+  </data>
+  <data name="common.refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="common.removeFromFavorites" xml:space="preserve">
+    <value>Remove from Favorites</value>
+  </data>
+  <data name="common.shift" xml:space="preserve">
+    <value>Shift</value>
+  </data>
+  <data name="common.stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="common.theirCall" xml:space="preserve">
+    <value>Their call</value>
+  </data>
+  <data name="common.theRigIsntConnected" xml:space="preserve">
+    <value>the rig isn't connected</value>
+  </data>
+  <data name="common.theWebViewCouldnt" xml:space="preserve">
+    <value>The web view couldn't start ({0}). Installing Microsoft's WebView2 Runtime should fix this.</value>
+  </data>
+  <data name="common.tone" xml:space="preserve">
+    <value>Tone</value>
+  </data>
+  <data name="common.wavelogDidntImportThe" xml:space="preserve">
+    <value>Wavelog didn't import the QSO</value>
+  </data>
+  <data name="common.wavelogX" xml:space="preserve">
+    <value>Wavelog: {0}</value>
+  </data>
+  <data name="common.xDAgo" xml:space="preserve">
+    <value>{0} d ago</value>
+  </data>
+  <data name="common.xHAgo" xml:space="preserve">
+    <value>{0} h ago</value>
+  </data>
+  <data name="common.xMinAgo" xml:space="preserve">
+    <value>{0} min ago</value>
+  </data>
+  <data name="connection.connectingToX" xml:space="preserve">
+    <value>Connecting to {0}…</value>
+  </data>
+  <data name="connection.connectionLost" xml:space="preserve">
+    <value>Lost the connection to rigctld. Reconnecting…</value>
+  </data>
+  <data name="connection.host" xml:space="preserve">
+    <value>Radio's computer</value>
+  </data>
+  <data name="connection.hostHelp" xml:space="preserve">
+    <value>The name or Tailscale address of the computer the radio is connected to</value>
+  </data>
+  <data name="connection.hostNotFoundAdvice" xml:space="preserve">
+    <value>The host name doesn't resolve. Check the name, and that Tailscale is connected on this computer. Its Tailscale address works too.</value>
+  </data>
+  <data name="connection.hostNotFoundX" xml:space="preserve">
+    <value>Can't find {0}.</value>
+  </data>
+  <data name="connection.hostUnreachableAdvice" xml:space="preserve">
+    <value>No answer from that computer at all. Check its power and network, and that Tailscale is connected on it and on this computer.</value>
+  </data>
+  <data name="connection.hostUnreachableX" xml:space="preserve">
+    <value>Can't reach {0}. It may be off or off the network.</value>
+  </data>
+  <data name="connection.rigNotRespondingAdvice" xml:space="preserve">
+    <value>Check the radio's power and its USB cable. If it stays silent after replugging it, restart rigctld on that computer.</value>
+  </data>
+  <data name="connection.rigNotRespondingX" xml:space="preserve">
+    <value>rigctld on {0} is running, but the radio isn't answering.</value>
+  </data>
+  <data name="connection.rigctldNotRunningAdvice" xml:space="preserve">
+    <value>The computer answers, but nothing accepts connections on port 4532. rigctld may be stopped there, or closed to other computers.</value>
+  </data>
+  <data name="connection.rigctldNotRunningX" xml:space="preserve">
+    <value>{0} is up, but rigctld can't be reached on it.</value>
+  </data>
+  <data name="connection.setTheHost" xml:space="preserve">
+    <value>Enter the name or address of the radio's computer first.</value>
+  </data>
+  <data name="connection.wrongRadioX" xml:space="preserve">
+    <value>The rigctld on {0} is for another radio: {1}</value>
+  </data>
+  <data name="cwKeyingDriver.keyingPortFailedReleasing" xml:space="preserve">
+    <value>Keying port failed ({0}) — releasing the line</value>
+  </data>
+  <data name="cwKeyingDriver.keyingPortFailedStill.one" xml:space="preserve">
+    <value>Keying port failed ({1}) — still releasing the line, {0} try</value>
+  </data>
+  <data name="cwKeyingDriver.keyingPortFailedStill.other" xml:space="preserve">
+    <value>Keying port failed ({1}) — still releasing the line, {0} tries</value>
+  </data>
+  <data name="cwKeyingDriver.keyingPortFailedThe" xml:space="preserve">
+    <value>Keying port failed ({0}); the line was released — re-arm to key again</value>
+  </data>
+  <data name="cwKeyingDriver.noKeyingPortSelected" xml:space="preserve">
+    <value>No keying port selected</value>
+  </data>
+  <data name="cwKeyingDriver.rfFeedbackDetectedThe" xml:space="preserve">
+    <value>RF feedback detected: the key input was following the rig's own transmissions, so keying stopped and the key was disarmed. Check the key lead's ferrite, then re-arm.</value>
+  </data>
+  <data name="cwKeyingDriver.stillReleasingTheKeying" xml:space="preserve">
+    <value>Still releasing the keying line after a port error — try again shortly</value>
+  </data>
+  <data name="cwKeyingSafety.keyHeldTooLong" xml:space="preserve">
+    <value>Key held too long — release the key</value>
+  </data>
+  <data name="cwKeyingSafety.keyInterfaceNotConnected" xml:space="preserve">
+    <value>Key interface not connected</value>
+  </data>
+  <data name="cwKeyingSafety.keyInterfaceStoppedResponding" xml:space="preserve">
+    <value>Key interface stopped responding</value>
+  </data>
+  <data name="cwKeyingSafety.keyingPortNotOpen" xml:space="preserve">
+    <value>Keying port not open</value>
+  </data>
+  <data name="cwKeyingSafety.notArmed" xml:space="preserve">
+    <value>Not armed</value>
+  </data>
+  <data name="cwLogPane.alreadyInWavelog" xml:space="preserve">
+    <value>already in Wavelog</value>
+  </data>
+  <data name="cwLogPane.cantLogInX" xml:space="preserve">
+    <value>Can't log in {0}</value>
+  </data>
+  <data name="cwLogPane.dontSendXTo" xml:space="preserve">
+    <value>Don't send {0} to Wavelog</value>
+  </data>
+  <data name="cwLogPane.loggedFromTheTransmitting" xml:space="preserve">
+    <value>Logged from the transmitting side: frequency, mode and RF power setting</value>
+  </data>
+  <data name="cwLogPane.logging" xml:space="preserve">
+    <value>Logging…</value>
+  </data>
+  <data name="cwLogPane.logQSO" xml:space="preserve">
+    <value>Log QSO</value>
+  </data>
+  <data name="cwLogPane.logThisQSOCtrl" xml:space="preserve">
+    <value>Log this QSO (Ctrl+L)</value>
+  </data>
+  <data name="cwLogPane.lookTheCallUp" xml:space="preserve">
+    <value>Look the call up in Log4OM (fills its call field)</value>
+  </data>
+  <data name="cwLogPane.lookup" xml:space="preserve">
+    <value>Lookup</value>
+  </data>
+  <data name="cwLogPane.newOnX" xml:space="preserve">
+    <value> · new on {0}</value>
+  </data>
+  <data name="cwLogPane.newStation" xml:space="preserve">
+    <value>New station</value>
+  </data>
+  <data name="cwLogPane.noLogbookChooseOne" xml:space="preserve">
+    <value>No logbook — choose one in Settings → Logbook</value>
+  </data>
+  <data name="cwLogPane.noLogbookIsSelected" xml:space="preserve">
+    <value>No logbook is selected in Settings → Logbook</value>
+  </data>
+  <data name="cwLogPane.notConnectedToThe" xml:space="preserve">
+    <value>Not connected to the rig — frequency and mode unknown</value>
+  </data>
+  <data name="cwLogPane.on" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="cwLogPane.retryWavelogX" xml:space="preserve">
+    <value>Retry Wavelog ({0})</value>
+  </data>
+  <data name="cwLogPane.rSTReceived" xml:space="preserve">
+    <value>RST received</value>
+  </data>
+  <data name="cwLogPane.rSTSent" xml:space="preserve">
+    <value>RST sent</value>
+  </data>
+  <data name="cwLogPane.sendXToWavelog" xml:space="preserve">
+    <value>Send {0} to Wavelog again, as it was logged — not to {1}</value>
+  </data>
+  <data name="cwLogPane.setTheTimeOn" xml:space="preserve">
+    <value>Set the time on to now</value>
+  </data>
+  <data name="cwLogPane.theLogbook" xml:space="preserve">
+    <value>the logbook</value>
+  </data>
+  <data name="cwLogPane.theOtherLogbook" xml:space="preserve">
+    <value>the other logbook</value>
+  </data>
+  <data name="cwLogPane.theStationYoureWorking" xml:space="preserve">
+    <value>The station you're working — also {CALL} in macros. Click a callsign in the decoded text to fill it in.</value>
+  </data>
+  <data name="cwLogPane.theTransmittingSidesFrequency" xml:space="preserve">
+    <value>The transmitting side's frequency isn't known yet</value>
+  </data>
+  <data name="cwLogPane.toX" xml:space="preserve">
+    <value>To {0}</value>
+  </data>
+  <data name="cwLogPane.workedBeforeX" xml:space="preserve">
+    <value>Worked before: {0}</value>
+  </data>
+  <data name="cwLogPane.workedXLastX" xml:space="preserve">
+    <value>Worked {0}× · last {1:yyyy-MM-dd} {2} {3}</value>
+  </data>
+  <data name="cwLogPane.xAndWavelog" xml:space="preserve">
+    <value>{0} and Wavelog</value>
+  </data>
+  <data name="cwLogPane.xCheckXBefore" xml:space="preserve">
+    <value>{0} — check {1} before logging {2} again</value>
+  </data>
+  <data name="cwLogPane.xLoggedToWavelog" xml:space="preserve">
+    <value>{0} logged to Wavelog</value>
+  </data>
+  <data name="cwLogPane.xLoggedToX" xml:space="preserve">
+    <value>{0} logged to {1}</value>
+  </data>
+  <data name="cwLogPane.xNotLogged" xml:space="preserve">
+    <value>{0} not logged</value>
+  </data>
+  <data name="cwLogPane.xSentToLog4OM" xml:space="preserve">
+    <value>{0} sent to Log4OM for lookup</value>
+  </data>
+  <data name="cwLogPane.xWasAlreadyIn" xml:space="preserve">
+    <value>{0} was already in Wavelog</value>
+  </data>
+  <data name="cwMidiKeySource.disconnected" xml:space="preserve">
+    <value>MIDI key disconnected</value>
+  </data>
+  <data name="cwMidiKeySource.notFound" xml:space="preserve">
+    <value>MIDI key not found</value>
+  </data>
+  <data name="cwNeuralDecoder.theNeuralDecodersModel" xml:space="preserve">
+    <value>The neural decoder's model doesn't match this version of the app (feature settings differ).</value>
+  </data>
+  <data name="cwNeuralDecoder.theNeuralDecodersModel2" xml:space="preserve">
+    <value>The neural decoder's model doesn't match this version of the app (no vocabulary).</value>
+  </data>
+  <data name="cwNeuralDecoder.theNeuralDecodersModel3" xml:space="preserve">
+    <value>The neural decoder's model (Assets\CWNet.onnx) is missing.</value>
+  </data>
+  <data name="cwReceiver.couldntReadXX" xml:space="preserve">
+    <value>Couldn't read “{0}”: {1}</value>
+  </data>
+  <data name="cwRemoteKeyingDriver.connectingToThePi" xml:space="preserve">
+    <value>Connecting to the Pi keyer…</value>
+  </data>
+  <data name="cwRemoteKeyingDriver.piKeyer" xml:space="preserve">
+    <value>Pi keyer: {0}</value>
+  </data>
+  <data name="cwRemoteKeyingDriver.piKeyerClosedThe" xml:space="preserve">
+    <value>Pi keyer closed the connection</value>
+  </data>
+  <data name="cwSender.breakInIsOff" xml:space="preserve">
+    <value>break-in is off — the rig only keys its memory with BK-IN on</value>
+  </data>
+  <data name="cwSender.checkingKeyerMemoryX" xml:space="preserve">
+    <value>Checking keyer memory {0}…</value>
+  </data>
+  <data name="cwSender.nothingTheKeyerCan" xml:space="preserve">
+    <value>Nothing the keyer can send in that line</value>
+  </data>
+  <data name="cwSender.notSentX" xml:space="preserve">
+    <value>Not sent: {0}</value>
+  </data>
+  <data name="cwSender.sendingAtXWPM" xml:space="preserve">
+    <value>Sending at {0} WPM…</value>
+  </data>
+  <data name="cwSender.theRigIsIn" xml:space="preserve">
+    <value>the rig is in {0}, not CW</value>
+  </data>
+  <data name="cwSender.theRigIsOutside" xml:space="preserve">
+    <value>the rig is outside the amateur bands</value>
+  </data>
+  <data name="cwSender.transmitIsTurnedOff" xml:space="preserve">
+    <value>transmit is turned off (Enable Transmit)</value>
+  </data>
+  <data name="cwSender.waitingX" xml:space="preserve">
+    <value>Waiting: {0}</value>
+  </data>
+  <data name="cwSender.writingKeyerMemoryX" xml:space="preserve">
+    <value>Writing keyer memory {0}…</value>
+  </data>
+  <data name="cwSender.xIsEmpty" xml:space="preserve">
+    <value>{0} is empty</value>
+  </data>
+  <data name="cwSender.yourCallsignSettingsStation" xml:space="preserve">
+    <value>Your callsign (Settings → Station)</value>
+  </data>
+  <data name="cwSender.yourGridSquareSettings" xml:space="preserve">
+    <value>Your grid square (Settings → Station)</value>
+  </data>
+  <data name="cwSendPane.add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="cwSendPane.breakInTheRig" xml:space="preserve">
+    <value>Break-in. The rig only transmits its keyer memory with BK-IN on.</value>
+  </data>
+  <data name="cwSendPane.cantSendX" xml:space="preserve">
+    <value>Can't send: {0}</value>
+  </data>
+  <data name="cwSendPane.clearWhatsBeenSent" xml:space="preserve">
+    <value>Clear what's been sent from the log</value>
+  </data>
+  <data name="cwSendPane.cWMacros" xml:space="preserve">
+    <value>CW Macros</value>
+  </data>
+  <data name="cwSendPane.editTheMacroButtons" xml:space="preserve">
+    <value>Edit the macro buttons</value>
+  </data>
+  <data name="cwSendPane.faster" xml:space="preserve">
+    <value>Faster</value>
+  </data>
+  <data name="cwSendPane.keyerMemory" xml:space="preserve">
+    <value>Keyer memory</value>
+  </data>
+  <data name="cwSendPane.label" xml:space="preserve">
+    <value>Label</value>
+  </data>
+  <data name="cwSendPane.leftOutTheKeyer" xml:space="preserve">
+    <value>Left out (the keyer can't send them): {0}</value>
+  </data>
+  <data name="cwSendPane.linesYouSendAppear" xml:space="preserve">
+    <value>Lines you send appear here. Type below, or use a macro.</value>
+  </data>
+  <data name="cwSendPane.macros" xml:space="preserve">
+    <value>Macros…</value>
+  </data>
+  <data name="cwSendPane.macroXLabel" xml:space="preserve">
+    <value>Macro {0} label</value>
+  </data>
+  <data name="cwSendPane.macroXText" xml:space="preserve">
+    <value>Macro {0} text</value>
+  </data>
+  <data name="cwSendPane.memoryX" xml:space="preserve">
+    <value>Memory {0}</value>
+  </data>
+  <data name="cwSendPane.monitor" xml:space="preserve">
+    <value>Monitor</value>
+  </data>
+  <data name="cwSendPane.placeholdersMYCALLAndMYGRID" xml:space="preserve">
+    <value>Placeholders: {MYCALL} and {MYGRID} (Settings → Station), {CALL} (Their call — click a callsign in the decoded text to fill it in). Prosigns: &lt;BT&gt;, &lt;AR&gt;, &lt;KN&gt;.</value>
+  </data>
+  <data name="cwSendPane.playASidetoneOn" xml:space="preserve">
+    <value>Play a sidetone on this PC while the rig's keyer sends, at the rig's speed and CW pitch — for when the rig is remote and there's nothing to hear</value>
+  </data>
+  <data name="cwSendPane.putXInThe" xml:space="preserve">
+    <value>Put “{0}” in the send line</value>
+  </data>
+  <data name="cwSendPane.readyMemoryRigKeyer" xml:space="preserve">
+    <value>Ready — rig keyer, memory {0}</value>
+  </data>
+  <data name="cwSendPane.readyMemoryWpm" xml:space="preserve">
+    <value>Ready — {0} WPM, memory {1}</value>
+  </data>
+  <data name="cwSendPane.remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="cwSendPane.restoreDefaults" xml:space="preserve">
+    <value>Restore Defaults</value>
+  </data>
+  <data name="cwSendPane.save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="cwSendPane.send" xml:space="preserve">
+    <value>Send</value>
+  </data>
+  <data name="cwSendPane.sendLine" xml:space="preserve">
+    <value>Send line</value>
+  </data>
+  <data name="cwSendPane.slower" xml:space="preserve">
+    <value>Slower</value>
+  </data>
+  <data name="cwSendPane.stopKeyingNowAnd" xml:space="preserve">
+    <value>Stop keying now and drop everything queued (Esc)</value>
+  </data>
+  <data name="cwSendPane.text" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="cwSendPane.theRigsCWTEXT" xml:space="preserve">
+    <value>The rig's CW TEXT keyer memory the send pane writes to. Whatever is stored there gets overwritten.</value>
+  </data>
+  <data name="cwSendPane.theRigsKeyerSpeed" xml:space="preserve">
+    <value>The rig's keyer speed (KS), 4–60 WPM</value>
+  </data>
+  <data name="cwSendPane.turnOnBKIN" xml:space="preserve">
+    <value>Turn On BK-IN</value>
+  </data>
+  <data name="cwSendPane.typeALineAnd" xml:space="preserve">
+    <value>Type a line and press Enter to send</value>
+  </data>
+  <data name="cwWindow.autoTune" xml:space="preserve">
+    <value>Auto-tune</value>
+  </data>
+  <data name="cwWindow.cantCaptureTheWebSDRs" xml:space="preserve">
+    <value>Can't capture the WebSDR's audio: {0}</value>
+  </data>
+  <data name="cwWindow.classic" xml:space="preserve">
+    <value>Classic</value>
+  </data>
+  <data name="cwWindow.clearTheDecodedText" xml:space="preserve">
+    <value>Clear the decoded text</value>
+  </data>
+  <data name="cwWindow.connectTheWebSDRWindow" xml:space="preserve">
+    <value>Connect the SDR window to decode what it plays</value>
+  </data>
+  <data name="cwWindow.copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="cwWindow.copyTheDecodedText" xml:space="preserve">
+    <value>Copy the decoded text</value>
+  </data>
+  <data name="cwWindow.decodeARecordingThe" xml:space="preserve">
+    <value>Decode a recording (the Recordings folder opens first)</value>
+  </data>
+  <data name="cwWindow.decodedCWFromThe" xml:space="preserve">
+    <value>Decoded CW from the selected receiver appears here. Tune to a CW signal, or open a recording.</value>
+  </data>
+  <data name="cwWindow.decodeTheRigsMAIN" xml:space="preserve">
+    <value>Decode the rig's MAIN receiver</value>
+  </data>
+  <data name="cwWindow.decodeTheRigsSUB" xml:space="preserve">
+    <value>Decode the rig's SUB receiver</value>
+  </data>
+  <data name="cwWindow.decodeWhatTheWebSDR" xml:space="preserve">
+    <value>Decode what the SDR window is playing</value>
+  </data>
+  <data name="cwWindow.decodingFile" xml:space="preserve">
+    <value>Decoding file…</value>
+  </data>
+  <data name="cwWindow.elementsOfTheCharacter" xml:space="preserve">
+    <value>Elements of the character being received (Classic decoder)</value>
+  </data>
+  <data name="cwWindow.followTheStrongestTone" xml:space="preserve">
+    <value>Follow the strongest tone between {0:0} and {1:0} Hz</value>
+  </data>
+  <data name="cwWindow.keyDown" xml:space="preserve">
+    <value>Key down</value>
+  </data>
+  <data name="cwWindow.minimumSignalToNoise" xml:space="preserve">
+    <value>Minimum signal-to-noise ratio needed before anything is decoded</value>
+  </data>
+  <data name="cwWindow.neural" xml:space="preserve">
+    <value>Neural</value>
+  </data>
+  <data name="cwWindow.neuralAModelTrained" xml:space="preserve">
+    <value>Neural: a model trained on simulated CW, best on weak and noisy signals; text runs about 3½ s behind. Classic: tone threshold and timing rules.</value>
+  </data>
+  <data name="cwWindow.noSUBAudioThe" xml:space="preserve">
+    <value>No SUB audio: the audio is off, or the input is mono</value>
+  </data>
+  <data name="cwWindow.openAudioFile" xml:space="preserve">
+    <value>Open Audio File…</value>
+  </data>
+  <data name="cwWindow.openTheWebSDRWindow" xml:space="preserve">
+    <value>Open the SDR window (SDR button) and connect it to decode what it plays</value>
+  </data>
+  <data name="cwWindow.pausedWhileTransmitting" xml:space="preserve">
+    <value>Paused while transmitting</value>
+  </data>
+  <data name="cwWindow.rigPitch" xml:space="preserve">
+    <value>Rig Pitch</value>
+  </data>
+  <data name="cwWindow.squelch" xml:space="preserve">
+    <value>Squelch</value>
+  </data>
+  <data name="cwWindow.sUBIsOffThe" xml:space="preserve">
+    <value>SUB is off: the rig is in single-receive display</value>
+  </data>
+  <data name="cwWindow.theNeuralDecoderDoesnt" xml:space="preserve">
+    <value>The neural decoder doesn't need a squelch: it stays silent on noise</value>
+  </data>
+  <data name="cwWindow.theRigsCWPitch" xml:space="preserve">
+    <value>The rig's CW pitch hasn't been read yet (it's read in CW mode, or with the MENU grid's CW page open)</value>
+  </data>
+  <data name="cwWindow.theWebSDRIsMuted" xml:space="preserve">
+    <value>The SDR window's page is muted — unmute it to decode (Windows can't capture it while muted)</value>
+  </data>
+  <data name="cwWindow.theWebSDRIsSilent" xml:space="preserve">
+    <value>The SDR window's page is silent — check that it's playing</value>
+  </data>
+  <data name="cwWindow.thisBand" xml:space="preserve">
+    <value>this band</value>
+  </data>
+  <data name="cwWindow.toneLevelBetweenThe" xml:space="preserve">
+    <value>Tone level between the noise floor and the signal peak</value>
+  </data>
+  <data name="cwWindow.turnOffAutoTune" xml:space="preserve">
+    <value>Turn off auto-tune and use the rig's CW pitch, {0} Hz — where a zero-beat signal sounds</value>
+  </data>
+  <data name="cwWindow.useXAsTheir" xml:space="preserve">
+    <value>Use {0} as Their call</value>
+  </data>
+  <data name="cwWindow.waitingForTheWebSDR" xml:space="preserve">
+    <value>Waiting for the SDR window's audio</value>
+  </data>
+  <data name="cwWindow.workedOnX" xml:space="preserve">
+    <value>Worked on {0}</value>
+  </data>
+  <data name="cwWindow.workedOtherBand" xml:space="preserve">
+    <value>Worked, other band</value>
+  </data>
+  <data name="cwWindow.xIsInX" xml:space="preserve">
+    <value>{0} is in {1}, not CW — decoding anyway</value>
+  </data>
+  <data name="deepSettingsDialog.1ItemDidntAnswer" xml:space="preserve">
+    <value>1 item didn't answer.</value>
+  </data>
+  <data name="deepSettingsDialog.momentaryOrIrreversibleNot" xml:space="preserve">
+    <value>Momentary or irreversible — not sent from this app</value>
+  </data>
+  <data name="deepSettingsDialog.xItemsDidntAnswer" xml:space="preserve">
+    <value>{0} items didn't answer.</value>
+  </data>
+  <data name="deepSettingsDialog.xItemsHaventBeen" xml:space="preserve">
+    <value>{0} items haven't been added to the Deep Settings catalog.</value>
+  </data>
+  <data name="deepSettingsDialog.xNotSentX" xml:space="preserve">
+    <value>{0}: not sent ({1})</value>
+  </data>
+  <data name="desktopAudio.chooseAnOutput" xml:space="preserve">
+    <value>the radio is connected to this computer, and the system default could be its own USB audio: choose the output device</value>
+  </data>
+  <data name="desktopAudio.noAlsa" xml:space="preserve">
+    <value>ALSA's library (libasound2) isn't installed</value>
+  </data>
+  <data name="desktopAudio.notResponding" xml:space="preserve">
+    <value>the output device doesn't respond</value>
+  </data>
+  <data name="desktopAudio.systemDefault" xml:space="preserve">
+    <value>System default</value>
+  </data>
+  <data name="desktopAudio.thatIsTheRadio" xml:space="preserve">
+    <value>that is the radio's own USB audio, which would feed its transmit input</value>
+  </data>
+  <data name="desktopAudio.xIsntConnected" xml:space="preserve">
+    <value>"{0}" isn't connected, playing on the system default</value>
+  </data>
+  <data name="digiLink.alreadyTransmitting" xml:space="preserve">
+    <value>The rig is already transmitting (front panel, CW, or another device)</value>
+  </data>
+  <data name="digiLink.modSourceWarning" xml:space="preserve">
+    <value>MOD SOURCE is {1}: the rig will transmit that, not this window's audio. Set it to USB (RADIO SETTING → MODE {0} → MOD SOURCE).</value>
+  </data>
+  <data name="digiLink.notConnected" xml:space="preserve">
+    <value>The rig isn't connected</value>
+  </data>
+  <data name="digiLink.noTransmitAudioOutput" xml:space="preserve">
+    <value>No transmit audio output: choose the rig's USB audio under Settings → Audio → Transmit audio output</value>
+  </data>
+  <data name="digiReceiver.couldntRead" xml:space="preserve">
+    <value>Couldn't read “{0}”: {1}</value>
+  </data>
+  <data name="digiSender.isEmpty" xml:space="preserve">
+    <value>{0} is empty</value>
+  </data>
+  <data name="digiSender.keyingEnded" xml:space="preserve">
+    <value>Stopped: the rig is no longer transmitting</value>
+  </data>
+  <data name="digiSender.limitReached" xml:space="preserve">
+    <value>Transmit limit reached (3 minutes) — unkeyed</value>
+  </data>
+  <data name="digiSender.settingsStation" xml:space="preserve">
+    <value>Settings → Station</value>
+  </data>
+  <data name="digiSender.theirCall" xml:space="preserve">
+    <value>Their call</value>
+  </data>
+  <data name="digiSender.wrongMode" xml:space="preserve">
+    <value>The transmitting side is in {0} — RTTY/PSK goes out as audio, so use DATA-U (or USB/LSB)</value>
+  </data>
+  <data name="digiSender.yourCallsign" xml:space="preserve">
+    <value>Your callsign ({0})</value>
+  </data>
+  <data name="digiSender.yourGridSquare" xml:space="preserve">
+    <value>Your grid square ({0})</value>
+  </data>
+  <data name="digiSendPane.label" xml:space="preserve">
+    <value>Label</value>
+  </data>
+  <data name="digiSendPane.level" xml:space="preserve">
+    <value>Level</value>
+  </data>
+  <data name="digiSendPane.levelHelp" xml:space="preserve">
+    <value>Peak level of the transmit audio. Set the rig's USB MOD GAIN so ALC barely moves.</value>
+  </data>
+  <data name="digiSendPane.macrosHelp" xml:space="preserve">
+    <value>Placeholders: {MYCALL} and {MYGRID} (Settings → Station), {CALL} (Their call). {TX} at the start keys the rig; {RX} at the end returns to receive once the text has gone out.</value>
+  </data>
+  <data name="digiSendPane.macrosTitle" xml:space="preserve">
+    <value>RTTY/PSK Macros</value>
+  </data>
+  <data name="digiSendPane.queued.one" xml:space="preserve">
+    <value>{0} character waiting</value>
+  </data>
+  <data name="digiSendPane.queued.other" xml:space="preserve">
+    <value>{0} characters waiting</value>
+  </data>
+  <data name="digiSendPane.ready" xml:space="preserve">
+    <value>Type in the box, then TX — or start typing after TX. A macro sends on its own.</value>
+  </data>
+  <data name="digiSendPane.removeThisMacro" xml:space="preserve">
+    <value>Remove this macro</value>
+  </data>
+  <data name="digiSendPane.restoreDefaults" xml:space="preserve">
+    <value>Restore Defaults</value>
+  </data>
+  <data name="digiSendPane.rxHelp" xml:space="preserve">
+    <value>Back to receive once the rest of the box has gone out (Ctrl+R)</value>
+  </data>
+  <data name="digiSendPane.stopHelp" xml:space="preserve">
+    <value>Stop transmitting now; text not yet sent is dropped (Esc)</value>
+  </data>
+  <data name="digiSendPane.text" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="digiSendPane.txHelp" xml:space="preserve">
+    <value>Transmit: key the rig and send what's in the box as you type it (Ctrl+T)</value>
+  </data>
+  <data name="digiSendPane.typeHere" xml:space="preserve">
+    <value>Text to send</value>
+  </data>
+  <data name="digiWindow.afcHelp" xml:space="preserve">
+    <value>Follow the signal when it drifts</value>
+  </data>
+  <data name="digiWindow.baud" xml:space="preserve">
+    <value>Baud</value>
+  </data>
+  <data name="digiWindow.clearTheText" xml:space="preserve">
+    <value>Clear the decoded text</value>
+  </data>
+  <data name="digiWindow.clickToTune" xml:space="preserve">
+    <value>Click a signal to tune the decoder to it</value>
+  </data>
+  <data name="digiWindow.copyTheText" xml:space="preserve">
+    <value>Copy the decoded text</value>
+  </data>
+  <data name="digiWindow.decodeARecording" xml:space="preserve">
+    <value>Decode a recording with the current mode and settings (the Recordings folder opens first)</value>
+  </data>
+  <data name="digiWindow.placeholder" xml:space="preserve">
+    <value>Decoded text from the selected receiver appears here. Click a signal in the strip above to tune to it, or open a recording.</value>
+  </data>
+  <data name="digiWindow.quality" xml:space="preserve">
+    <value>Quality</value>
+  </data>
+  <data name="digiWindow.reverse" xml:space="preserve">
+    <value>Reverse</value>
+  </data>
+  <data name="digiWindow.reverseHelp" xml:space="preserve">
+    <value>Swap mark and space, for a signal whose tones come out the other way round</value>
+  </data>
+  <data name="digiWindow.rigTones" xml:space="preserve">
+    <value>Rig Tones</value>
+  </data>
+  <data name="digiWindow.rigTonesFailed" xml:space="preserve">
+    <value>Couldn't read the rig's tone settings</value>
+  </data>
+  <data name="digiWindow.rigTonesHelp" xml:space="preserve">
+    <value>Tune the decoder to the rig's RTTY tones (MARK FREQUENCY and SHIFT FREQUENCY) or its PSK TONE</value>
+  </data>
+  <data name="digiWindow.shift" xml:space="preserve">
+    <value>Shift</value>
+  </data>
+  <data name="digiWindow.sourceIsIn" xml:space="preserve">
+    <value>{0} is in {1} — decoding anyway</value>
+  </data>
+  <data name="digiWindow.squelch" xml:space="preserve">
+    <value>Squelch</value>
+  </data>
+  <data name="digiWindow.squelchHelp" xml:space="preserve">
+    <value>Print text only while the signal quality is above this</value>
+  </data>
+  <data name="digiWindow.unshiftOnSpaceHelp" xml:space="preserve">
+    <value>Unshift on space: go back to letters after a space</value>
+  </data>
+  <data name="digiWindow.whichAudio" xml:space="preserve">
+    <value>Which audio to decode: the rig's MAIN or SUB receiver, or what the WebSDR window is playing</value>
+  </data>
+  <data name="filterModels.default" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="filterPanel.applyTheFilterControls" xml:space="preserve">
+    <value>Apply the filter controls to the MAIN receiver</value>
+  </data>
+  <data name="filterPanel.applyTheFilterControls2" xml:space="preserve">
+    <value>Apply the filter controls to the SUB receiver</value>
+  </data>
+  <data name="filterPanel.audioPeakFilterOn" xml:space="preserve">
+    <value>Audio peak filter on/off</value>
+  </data>
+  <data name="filterPanel.center" xml:space="preserve">
+    <value>Center</value>
+  </data>
+  <data name="filterPanel.clarifier" xml:space="preserve">
+    <value>Clarifier</value>
+  </data>
+  <data name="filterPanel.clarifierClear" xml:space="preserve">
+    <value>CLEAR</value>
+  </data>
+  <data name="filterPanel.clarifierClearHelp" xml:space="preserve">
+    <value>Set the clarifier offset to 0</value>
+  </data>
+  <data name="filterPanel.clarifierLocked" xml:space="preserve">
+    <value>The clarifier offset and TX CLAR can't change while transmitting</value>
+  </data>
+  <data name="filterPanel.clarifierNudge" xml:space="preserve">
+    <value>Clarifier {0}</value>
+  </data>
+  <data name="filterPanel.clarifierOffset" xml:space="preserve">
+    <value>Clarifier offset</value>
+  </data>
+  <data name="filterPanel.clarifierRxHelp" xml:space="preserve">
+    <value>RX clarifier on/off: moves what this receiver hears by the offset</value>
+  </data>
+  <data name="filterPanel.clarifierTxHelp" xml:space="preserve">
+    <value>TX clarifier on/off: moves what this side transmits by the offset. Locked while transmitting</value>
+  </data>
+  <data name="filterPanel.contourOnOff" xml:space="preserve">
+    <value>Contour on/off</value>
+  </data>
+  <data name="filterPanel.filterFunctionDisplay" xml:space="preserve">
+    <value>Filter function display</value>
+  </data>
+  <data name="filterPanel.filterFunctionDisplayPassband" xml:space="preserve">
+    <value>Filter function display: passband (WIDTH/SHIFT), notch, contour/APF</value>
+  </data>
+  <data name="filterPanel.filterWidth" xml:space="preserve">
+    <value>Filter width</value>
+  </data>
+  <data name="filterPanel.filterX" xml:space="preserve">
+    <value>Filter {0}</value>
+  </data>
+  <data name="filterPanel.iFShift" xml:space="preserve">
+    <value>IF shift</value>
+  </data>
+  <data name="filterPanel.manualNotchOnOff" xml:space="preserve">
+    <value>Manual notch on/off</value>
+  </data>
+  <data name="filterPanel.narrower" xml:space="preserve">
+    <value>Narrower</value>
+  </data>
+  <data name="filterPanel.narrowFilterOnOff" xml:space="preserve">
+    <value>Narrow filter on/off</value>
+  </data>
+  <data name="filterPanel.sUBReceiverIsntShown" xml:space="preserve">
+    <value>SUB receiver isn't shown in single-receive display</value>
+  </data>
+  <data name="filterPanel.wider" xml:space="preserve">
+    <value>Wider</value>
+  </data>
+  <data name="filterPanel.width" xml:space="preserve">
+    <value>Width</value>
+  </data>
+  <data name="filterPanel.xFailedY" xml:space="preserve">
+    <value>{0} failed: {1}</value>
+  </data>
+  <data name="freeDvLink.micIsRigInput" xml:space="preserve">
+    <value>The FreeDV microphone is the rig's audio input: pick another one in Settings → Audio</value>
+  </data>
+  <data name="freeDvLink.wrongMode" xml:space="preserve">
+    <value>The transmitting side is in {0}: FreeDV here needs {1}</value>
+  </data>
+  <data name="freeDvMic.couldntStart" xml:space="preserve">
+    <value>The microphone couldn't start: {0}</value>
+  </data>
+  <data name="freeDvMic.notConnected" xml:space="preserve">
+    <value>The FreeDV microphone isn't connected (Settings → Audio)</value>
+  </data>
+  <data name="freeDvReceiver.couldntRead" xml:space="preserve">
+    <value>Couldn't read “{0}”: {1}</value>
+  </data>
+  <data name="freeDvReceiver.decoderFailed" xml:space="preserve">
+    <value>The FreeDV decoder couldn't be started: {0}</value>
+  </data>
+  <data name="freeDvReceiver.noFreeDVIn" xml:space="preserve">
+    <value>No FreeDV (RADE) signal was found in “{0}”.</value>
+  </data>
+  <data name="freeDvReporter.closedByServer" xml:space="preserve">
+    <value>The server closed the connection</value>
+  </data>
+  <data name="freeDvReporter.noAnswer" xml:space="preserve">
+    <value>The server stopped answering</value>
+  </data>
+  <data name="freeDvSender.encoderFailed" xml:space="preserve">
+    <value>The FreeDV encoder couldn't be started</value>
+  </data>
+  <data name="freeDvSender.timeLimit" xml:space="preserve">
+    <value>Transmit stopped at the 5-minute limit</value>
+  </data>
+  <data name="freeDvSender.unkeyedElsewhere" xml:space="preserve">
+    <value>The rig stopped transmitting (unkeyed elsewhere)</value>
+  </data>
+  <data name="freeDvWindow.callsign" xml:space="preserve">
+    <value>Callsign</value>
+  </data>
+  <data name="freeDvWindow.clearTheList" xml:space="preserve">
+    <value>Clear the list of stations heard</value>
+  </data>
+  <data name="freeDvWindow.decodeARecording" xml:space="preserve">
+    <value>Decode a recording: callsigns go to the list, the decoded speech is saved in the Recordings folder</value>
+  </data>
+  <data name="freeDvWindow.decodingFile" xml:space="preserve">
+    <value>Decoding the file…</value>
+  </data>
+  <data name="freeDvWindow.frequency" xml:space="preserve">
+    <value>Frequency</value>
+  </data>
+  <data name="freeDvWindow.fromFile" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="freeDvWindow.grid" xml:space="preserve">
+    <value>Grid</value>
+  </data>
+  <data name="freeDvWindow.heardTab" xml:space="preserve">
+    <value>Heard ({0})</value>
+  </data>
+  <data name="freeDvWindow.holdSpace" xml:space="preserve">
+    <value>or hold Space to talk</value>
+  </data>
+  <data name="freeDvWindow.kiwiStillPlays" xml:space="preserve">
+    <value>The SDR window's own audio still plays: mute it there to hear only the decoded voice</value>
+  </data>
+  <data name="freeDvWindow.lastHeard" xml:space="preserve">
+    <value>Last heard</value>
+  </data>
+  <data name="freeDvWindow.level" xml:space="preserve">
+    <value>Level</value>
+  </data>
+  <data name="freeDvWindow.levelHelp" xml:space="preserve">
+    <value>Transmit level relative to the FreeDV app's (0 dB). Lower it if the rig's ALC moves</value>
+  </data>
+  <data name="freeDvWindow.message" xml:space="preserve">
+    <value>Status message</value>
+  </data>
+  <data name="freeDvWindow.messageHelp" xml:space="preserve">
+    <value>Shown next to your callsign on FreeDV Reporter. Sent when you press Return or leave the field</value>
+  </data>
+  <data name="freeDvWindow.micLevelHelp" xml:space="preserve">
+    <value>Microphone level: aim for yellow on loud syllables, never red</value>
+  </data>
+  <data name="freeDvWindow.mode" xml:space="preserve">
+    <value>Mode</value>
+  </data>
+  <data name="freeDvWindow.muteHelp" xml:space="preserve">
+    <value>Mute the decoded voice (decoding carries on)</value>
+  </data>
+  <data name="freeDvWindow.noCallsign" xml:space="preserve">
+    <value>No callsign is sent: set yours in Settings → Station</value>
+  </data>
+  <data name="freeDvWindow.noSignal" xml:space="preserve">
+    <value>No FreeDV signal</value>
+  </data>
+  <data name="freeDvWindow.noSpeechOutput" xml:space="preserve">
+    <value>The decoded voice isn't playing: {0}</value>
+  </data>
+  <data name="freeDvWindow.offset" xml:space="preserve">
+    <value>Offset {0} Hz</value>
+  </data>
+  <data name="freeDvWindow.offsetHelp" xml:space="preserve">
+    <value>How far the received signal is from where it should be, as the decoder measures it</value>
+  </data>
+  <data name="freeDvWindow.placeholder" xml:space="preserve">
+    <value>Callsigns appear here when a FreeDV station ends an over and its FreeDV app sends one</value>
+  </data>
+  <data name="freeDvWindow.receive" xml:space="preserve">
+    <value>RX</value>
+  </data>
+  <data name="freeDvWindow.receiving" xml:space="preserve">
+    <value>Receiving FreeDV</value>
+  </data>
+  <data name="freeDvWindow.reporterConnected" xml:space="preserve">
+    <value>Connected · stations: {0}</value>
+  </data>
+  <data name="freeDvWindow.reporterConnecting" xml:space="preserve">
+    <value>Connecting…</value>
+  </data>
+  <data name="freeDvWindow.reporterEmpty" xml:space="preserve">
+    <value>No stations on FreeDV Reporter right now</value>
+  </data>
+  <data name="freeDvWindow.reporterNeedsStation" xml:space="preserve">
+    <value>Set your callsign and grid in Settings → Station</value>
+  </data>
+  <data name="freeDvWindow.reporterNotConnected" xml:space="preserve">
+    <value>Not connected to FreeDV Reporter</value>
+  </data>
+  <data name="freeDvWindow.reporterRetrying" xml:space="preserve">
+    <value>Not connected ({0}), retrying</value>
+  </data>
+  <data name="freeDvWindow.reporterTab" xml:space="preserve">
+    <value>FreeDV Reporter ({0})</value>
+  </data>
+  <data name="freeDvWindow.reportHelp" xml:space="preserve">
+    <value>Show this station on qso.freedv.org (frequency, TX, the callsigns you hear) and list the stations there. Needs a callsign and grid in Settings → Station</value>
+  </data>
+  <data name="freeDvWindow.reportToFreeDVReporter" xml:space="preserve">
+    <value>Report to FreeDV Reporter</value>
+  </data>
+  <data name="freeDvWindow.rigAudioMuted" xml:space="preserve">
+    <value>{0}'s own audio is muted while FreeDV voice is received</value>
+  </data>
+  <data name="freeDvWindow.savedDecodedSpeech" xml:space="preserve">
+    <value>Decoded speech saved as “{0}”</value>
+  </data>
+  <data name="freeDvWindow.sendsCallsign" xml:space="preserve">
+    <value>Sends {0} at the end of each over</value>
+  </data>
+  <data name="freeDvWindow.showRecordings" xml:space="preserve">
+    <value>Show in Recordings</value>
+  </data>
+  <data name="freeDvWindow.snr" xml:space="preserve">
+    <value>SNR {0} dB</value>
+  </data>
+  <data name="freeDvWindow.source" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="freeDvWindow.statusMessage" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="freeDvWindow.timeUTC" xml:space="preserve">
+    <value>Time (UTC)</value>
+  </data>
+  <data name="freeDvWindow.transmit" xml:space="preserve">
+    <value>TX</value>
+  </data>
+  <data name="freeDvWindow.transmitHelp" xml:space="preserve">
+    <value>Transmit FreeDV from the microphone (Ctrl+T); RX sends your callsign and stops</value>
+  </data>
+  <data name="freeDvWindow.tuneMain" xml:space="preserve">
+    <value>Tune MAIN to {0}</value>
+  </data>
+  <data name="freeDvWindow.unmuteHelp" xml:space="preserve">
+    <value>Play the decoded voice</value>
+  </data>
+  <data name="freeDvWindow.updated" xml:space="preserve">
+    <value>UTC</value>
+  </data>
+  <data name="freeDvWindow.useLSB" xml:space="preserve">
+    <value>{0} is in {1}: below 10 MHz FreeDV uses LSB</value>
+  </data>
+  <data name="freeDvWindow.useSSB" xml:space="preserve">
+    <value>{0} is in {1}: FreeDV uses LSB below 10 MHz and USB from 10 MHz up</value>
+  </data>
+  <data name="freeDvWindow.useUSB" xml:space="preserve">
+    <value>{0} is in {1}: from 10 MHz up FreeDV uses USB (or DATA-U)</value>
+  </data>
+  <data name="freeDvWindow.volume" xml:space="preserve">
+    <value>Volume of the decoded voice</value>
+  </data>
+  <data name="freeDvWindow.webSDRStillPlays" xml:space="preserve">
+    <value>The SDR window's page still plays alongside the decoded voice (muting it there would stop the decoding)</value>
+  </data>
+  <data name="freeDvWindow.whichAudio" xml:space="preserve">
+    <value>Which audio to decode FreeDV from</value>
+  </data>
+  <data name="hrdLogbook.hRDLogbookIsntRunning" xml:space="preserve">
+    <value>HRD Logbook isn't running</value>
+  </data>
+  <data name="hrdLogbook.hRDsADIFReceiverPort" xml:space="preserve">
+    <value>HRD's ADIF receiver port isn't known — turn on its UDP9/ADIF receive (see Settings → Logbook)</value>
+  </data>
+  <data name="hrdLogbook.hRDsLogFileWasnt" xml:space="preserve">
+    <value>HRD's log file wasn't found</value>
+  </data>
+  <data name="hrdLogbook.hRDsUDP9ADIFReceive" xml:space="preserve">
+    <value>HRD's UDP9/ADIF receive is off</value>
+  </data>
+  <data name="hrdLogbook.hRDsXLogIs" xml:space="preserve">
+    <value>HRD's "{0}" log is {1}; only a local SQLite log can be read</value>
+  </data>
+  <data name="hrdLogbook.thisIsntAnHRD" xml:space="preserve">
+    <value>This isn't an HRD log (no TABLE_HRD_CONTACTS table)</value>
+  </data>
+  <data name="kiwiSdrDirectory.couldntLoadTheStation" xml:space="preserve">
+    <value>Couldn't load the station list: {0}</value>
+  </data>
+  <data name="kiwiSdrDirectory.couldntRefreshShowingThe" xml:space="preserve">
+    <value>Couldn't refresh — showing the cached list. ({0})</value>
+  </data>
+  <data name="kiwiSdrDirectory.theStationListCouldnt" xml:space="preserve">
+    <value>The station list couldn't be read.</value>
+  </data>
+  <data name="localAudioCapture.captureStopped" xml:space="preserve">
+    <value>capture stopped</value>
+  </data>
+  <data name="localAudioCapture.theInputDeviceStopped" xml:space="preserve">
+    <value>the input device stopped delivering audio</value>
+  </data>
+  <data name="localAudioCapture.theSelectedInputDevice" xml:space="preserve">
+    <value>the selected input device is {0}</value>
+  </data>
+  <data name="localAudioCapture.theSelectedInputDevice2" xml:space="preserve">
+    <value>the selected input device isn't available (unplugged or disabled?)</value>
+  </data>
+  <data name="localAudioCapture.unsupportedCaptureFormatX" xml:space="preserve">
+    <value>unsupported capture format ({0})</value>
+  </data>
+  <data name="localAudioCapture.windowsDeniedMicrophoneAccess" xml:space="preserve">
+    <value>Windows denied microphone access — turn on Settings → Privacy &amp; security → Microphone → "Let desktop apps access your microphone"</value>
+  </data>
+  <data name="localAudioCapture.xXHz" xml:space="preserve">
+    <value>{0}, {1} Hz</value>
+  </data>
+  <data name="localAudioCapture.xXHzMono" xml:space="preserve">
+    <value>{0}, {1} Hz — mono, so no Sub audio (set the device to 2 channels in Windows Sound settings)</value>
+  </data>
+  <data name="localSdr.display.label" xml:space="preserve">
+    <value>Display</value>
+  </data>
+  <data name="localSdr.display.scope" xml:space="preserve">
+    <value>Scope</value>
+  </data>
+  <data name="localSdr.display.scopeBoth" xml:space="preserve">
+    <value>Scope + Flat</value>
+  </data>
+  <data name="localSdr.pauseWaterfallOnTx" xml:space="preserve">
+    <value>Pause waterfall on TX</value>
+  </data>
+  <data name="localSdr.pauseWaterfallOnTxHelp" xml:space="preserve">
+    <value>Hold the waterfalls still while the rig transmits</value>
+  </data>
+  <data name="localTxAudioPlayer.noTransmitAudioOutput" xml:space="preserve">
+    <value>no Transmit audio output device set (Settings → Audio)</value>
+  </data>
+  <data name="localTxAudioPlayer.transmitAudioOutputX" xml:space="preserve">
+    <value>Transmit audio output "{0}" couldn't be opened: {1}</value>
+  </data>
+  <data name="localTxAudioPlayer.transmitAudioOutputX2" xml:space="preserve">
+    <value>Transmit audio output "{0}" isn't connected</value>
+  </data>
+  <data name="log4OmLogbook.log4OMHasNoADIF" xml:space="preserve">
+    <value>Log4OM has no ADIF_MESSAGE UDP inbound connection — add one (see Settings → Logbook)</value>
+  </data>
+  <data name="log4OmLogbook.log4OMHasNoLog" xml:space="preserve">
+    <value>Log4OM has no log open — create or open one in Log4OM</value>
+  </data>
+  <data name="log4OmLogbook.log4OMsLogFileWasnt" xml:space="preserve">
+    <value>Log4OM's log file wasn't found</value>
+  </data>
+  <data name="log4OmLogbook.log4OMsLogIsOn" xml:space="preserve">
+    <value>Log4OM's log is on a MySQL/MariaDB server; only a SQLite log can be read</value>
+  </data>
+  <data name="log4OmLogbook.log4OMsSettingsWerentFound" xml:space="preserve">
+    <value>Log4OM's settings weren't found</value>
+  </data>
+  <data name="log4OmLogbook.log4OMsXConnectionIs" xml:space="preserve">
+    <value>Log4OM's "{0}" connection is off</value>
+  </data>
+  <data name="log4OmLogbook.thisIsntALog4OM" xml:space="preserve">
+    <value>This isn't a Log4OM log (no Log table)</value>
+  </data>
+  <data name="logbookProgram.couldntReadTheLog" xml:space="preserve">
+    <value>Couldn't read the log: {0}</value>
+  </data>
+  <data name="logbookProgram.noLogFileAt" xml:space="preserve">
+    <value>No log file at {0}</value>
+  </data>
+  <data name="mainWindow.alreadyRunningRigctldOn" xml:space="preserve">
+    <value>already-running rigctld on localhost:{0}</value>
+  </data>
+  <data name="mainWindow.audio" xml:space="preserve">
+    <value>Audio</value>
+  </data>
+  <data name="mainWindow.audioChannelsAreSwapped" xml:space="preserve">
+    <value>Audio channels are swapped relative to the rig's default (L=Main, R=Sub). Click to swap back.</value>
+  </data>
+  <data name="mainWindow.audioInputUnavailableRetrying" xml:space="preserve">
+    <value>Audio input unavailable, retrying — {0}</value>
+  </data>
+  <data name="mainWindow.band" xml:space="preserve">
+    <value>Band</value>
+  </data>
+  <data name="mainWindow.cantReachThePis" xml:space="preserve">
+    <value>Can't reach the Pi's audio stream (:8532), retrying — {0}</value>
+  </data>
+  <data name="mainWindow.capturingX" xml:space="preserve">
+    <value>Capturing — {0}</value>
+  </data>
+  <data name="mainWindow.chooseTheRadiosAudio" xml:space="preserve">
+    <value>Choose the radio's audio input in Settings → Audio.</value>
+  </data>
+  <data name="mainWindow.connectedNoAudioAnother" xml:space="preserve">
+    <value>Connected, no audio — another client (the Mac?) probably has the Pi's stream; will pick it up when it's free</value>
+  </data>
+  <data name="mainWindow.connectedToX" xml:space="preserve">
+    <value>Connected to {0}</value>
+  </data>
+  <data name="mainWindow.connectFailedX" xml:space="preserve">
+    <value>Connect failed: {0}</value>
+  </data>
+  <data name="mainWindow.connecting" xml:space="preserve">
+    <value>Connecting…</value>
+  </data>
+  <data name="mainWindow.connectingTo8532" xml:space="preserve">
+    <value>Connecting to :8532…</value>
+  </data>
+  <data name="mainWindow.connectionLostReconnecting" xml:space="preserve">
+    <value>Connection lost — reconnecting…</value>
+  </data>
+  <data name="mainWindow.couldntReachRigctldOn" xml:space="preserve">
+    <value>couldn't reach rigctld on localhost:{0} ({1})</value>
+  </data>
+  <data name="mainWindow.cwKeyHelp" xml:space="preserve">
+    <value>Key the rig from a straight key or paddle interface</value>
+  </data>
+  <data name="mainWindow.decodeAndSendRTTY" xml:space="preserve">
+    <value>Decode and send RTTY, BPSK31 and BPSK63</value>
+  </data>
+  <data name="mainWindow.decodeCWFromThe" xml:space="preserve">
+    <value>Decode CW from the rig's MAIN or SUB audio, or a recording</value>
+  </data>
+  <data name="mainWindow.decodedAPRSStationsMessages" xml:space="preserve">
+    <value>Decoded APRS stations, messages and map</value>
+  </data>
+  <data name="mainWindow.decreasePowerBy1" xml:space="preserve">
+    <value>Decrease power by 1 W</value>
+  </data>
+  <data name="mainWindow.decreaseRFPowerBy" xml:space="preserve">
+    <value>Decrease RF power by 1 W</value>
+  </data>
+  <data name="mainWindow.disconnected" xml:space="preserve">
+    <value>Disconnected</value>
+  </data>
+  <data name="mainWindow.disconnectedLocalXX" xml:space="preserve">
+    <value>Disconnected · Local, {0} @ {1}</value>
+  </data>
+  <data name="mainWindow.disconnectedRemoteX" xml:space="preserve">
+    <value>Disconnected · Remote, {0}</value>
+  </data>
+  <data name="mainWindow.download" xml:space="preserve">
+    <value>Download</value>
+  </data>
+  <data name="mainWindow.enableTransmit" xml:space="preserve">
+    <value>Enable Transmit</value>
+  </data>
+  <data name="mainWindow.freeDVHelp" xml:space="preserve">
+    <value>FreeDV digital voice (RADE V1): receive and transmit</value>
+  </data>
+  <data name="mainWindow.fTX1RemoteXIsAvailable" xml:space="preserve">
+    <value>FTX1Remote {0} is available (you have {1}).</value>
+  </data>
+  <data name="mainWindow.holdToTransmit" xml:space="preserve">
+    <value>Hold to transmit</value>
+  </data>
+  <data name="mainWindow.increasePowerBy1" xml:space="preserve">
+    <value>Increase power by 1 W</value>
+  </data>
+  <data name="mainWindow.increaseRFPowerBy" xml:space="preserve">
+    <value>Increase RF power by 1 W</value>
+  </data>
+  <data name="mainWindow.later" xml:space="preserve">
+    <value>Later</value>
+  </data>
+  <data name="mainWindow.listenOnAKiwiSDR" xml:space="preserve">
+    <value>Listen on your own KiwiSDR or a public KiwiSDR, WebSDR or OpenWebRX that follows the rig</value>
+  </data>
+  <data name="mainWindow.listTheRigsMemory" xml:space="preserve">
+    <value>List the rig's memory channels and recall one on MAIN or SUB</value>
+  </data>
+  <data name="mainWindow.mAINIsInMemory" xml:space="preserve">
+    <value>MAIN is in Memory mode — press V/M first</value>
+  </data>
+  <data name="mainWindow.mAINSquelch" xml:space="preserve">
+    <value>MAIN squelch</value>
+  </data>
+  <data name="mainWindow.mAINVolume" xml:space="preserve">
+    <value>MAIN volume</value>
+  </data>
+  <data name="mainWindow.map" xml:space="preserve">
+    <value>Map</value>
+  </data>
+  <data name="mainWindow.memList" xml:space="preserve">
+    <value>Mem List</value>
+  </data>
+  <data name="mainWindow.memoryScanFailedX" xml:space="preserve">
+    <value>Memory scan failed: {0}</value>
+  </data>
+  <data name="mainWindow.messagesMLIST" xml:space="preserve">
+    <value>Messages (M.LIST)</value>
+  </data>
+  <data name="mainWindow.mode" xml:space="preserve">
+    <value>Mode</value>
+  </data>
+  <data name="mainWindow.mOXOffFailedCheck" xml:space="preserve">
+    <value>MOX off failed — check the rig: {0}</value>
+  </data>
+  <data name="mainWindow.mute" xml:space="preserve">
+    <value>Mute</value>
+  </data>
+  <data name="mainWindow.muteMAIN" xml:space="preserve">
+    <value>Mute MAIN</value>
+  </data>
+  <data name="mainWindow.muteSUB" xml:space="preserve">
+    <value>Mute SUB</value>
+  </data>
+  <data name="mainWindow.noAudioOutputX" xml:space="preserve">
+    <value> · no audio output: {0}</value>
+  </data>
+  <data name="mainWindow.noCOMPortSet" xml:space="preserve">
+    <value>no COM port set</value>
+  </data>
+  <data name="mainWindow.noPiHostSet" xml:space="preserve">
+    <value>no Pi host set</value>
+  </data>
+  <data name="mainWindow.off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="mainWindow.on" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="mainWindow.oscilloscope" xml:space="preserve">
+    <value>Oscilloscope</value>
+  </data>
+  <data name="mainWindow.powerLevel" xml:space="preserve">
+    <value>Power level</value>
+  </data>
+  <data name="mainWindow.powerOut" xml:space="preserve">
+    <value>Power out</value>
+  </data>
+  <data name="mainWindow.pushToTalk" xml:space="preserve">
+    <value>Push to talk</value>
+  </data>
+  <data name="mainWindow.putXInMemory" xml:space="preserve">
+    <value>Put {0} in Memory mode to scan</value>
+  </data>
+  <data name="mainWindow.quickSplit" xml:space="preserve">
+    <value>Quick split</value>
+  </data>
+  <data name="mainWindow.quickSplitDown" xml:space="preserve">
+    <value>Quick split: down {0} kHz</value>
+  </data>
+  <data name="mainWindow.quickSplitHelp" xml:space="preserve">
+    <value>Quick split: turn split on and transmit on MAIN's frequency plus an offset</value>
+  </data>
+  <data name="mainWindow.quickSplitUp" xml:space="preserve">
+    <value>Quick split: up {0} kHz</value>
+  </data>
+  <data name="mainWindow.recallChannelXFailed" xml:space="preserve">
+    <value>Recall channel {0} failed: {1}</value>
+  </data>
+  <data name="mainWindow.recordingMainAudio" xml:space="preserve">
+    <value>Recording Main audio…</value>
+  </data>
+  <data name="mainWindow.recordingStoppedNoAudio" xml:space="preserve">
+    <value>Recording stopped — no audio arrived, nothing saved.</value>
+  </data>
+  <data name="mainWindow.resumeThePausedScan" xml:space="preserve">
+    <value>Resume the paused scan past this channel</value>
+  </data>
+  <data name="mainWindow.rigctldExitedDuringStartup" xml:space="preserve">
+    <value>rigctld exited during startup</value>
+  </data>
+  <data name="mainWindow.rigctldIsRunningBut" xml:space="preserve">
+    <value>rigctld is running but the radio isn't answering — check the COM port, baud rate, and that the radio is on</value>
+  </data>
+  <data name="mainWindow.savedXToRecordings" xml:space="preserve">
+    <value>Saved {0} to Recordings.</value>
+  </data>
+  <data name="mainWindow.scan" xml:space="preserve">
+    <value>Scan</value>
+  </data>
+  <data name="mainWindow.scanMAINsOrSUBs" xml:space="preserve">
+    <value>Scan MAIN's or SUB's memory channels (Memory mode)</value>
+  </data>
+  <data name="mainWindow.scanX" xml:space="preserve">
+    <value>Scan {0}</value>
+  </data>
+  <data name="mainWindow.setBandFailedX" xml:space="preserve">
+    <value>Set band failed: {0}</value>
+  </data>
+  <data name="mainWindow.setFrequencyFailedX" xml:space="preserve">
+    <value>Set frequency failed: {0}</value>
+  </data>
+  <data name="mainWindow.setModeFailedX" xml:space="preserve">
+    <value>Set mode failed: {0}</value>
+  </data>
+  <data name="mainWindow.setPowerFailedX" xml:space="preserve">
+    <value>Set power failed: {0}</value>
+  </data>
+  <data name="mainWindow.setPTTFailedX" xml:space="preserve">
+    <value>Set PTT failed: {0}</value>
+  </data>
+  <data name="mainWindow.setSplitFailed" xml:space="preserve">
+    <value>Set split failed: {0}</value>
+  </data>
+  <data name="mainWindow.setSUBModeFailed" xml:space="preserve">
+    <value>Set SUB mode failed: {0}</value>
+  </data>
+  <data name="mainWindow.setTheCOMPort" xml:space="preserve">
+    <value>Set the COM port in Settings first.</value>
+  </data>
+  <data name="mainWindow.setThePisTailscale" xml:space="preserve">
+    <value>Set the Pi's Tailscale hostname in Settings first.</value>
+  </data>
+  <data name="mainWindow.settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="mainWindow.setTXSideFailed" xml:space="preserve">
+    <value>Set TX side failed: {0}</value>
+  </data>
+  <data name="mainWindow.skip" xml:space="preserve">
+    <value>Skip</value>
+  </data>
+  <data name="mainWindow.skipFailedX" xml:space="preserve">
+    <value>Skip failed: {0}</value>
+  </data>
+  <data name="mainWindow.splitHelp" xml:space="preserve">
+    <value>Split: receive and transmit on different frequencies</value>
+  </data>
+  <data name="mainWindow.squelchOpen" xml:space="preserve">
+    <value>Squelch open</value>
+  </data>
+  <data name="mainWindow.starting" xml:space="preserve">
+    <value>Starting…</value>
+  </data>
+  <data name="mainWindow.startingRigctld" xml:space="preserve">
+    <value>Starting rigctld…</value>
+  </data>
+  <data name="mainWindow.stationsSLIST" xml:space="preserve">
+    <value>Stations (S.LIST)</value>
+  </data>
+  <data name="mainWindow.stopScanFailedX" xml:space="preserve">
+    <value>Stop scan failed: {0}</value>
+  </data>
+  <data name="mainWindow.stopsTheFFTToo" xml:space="preserve">
+    <value>Stops the FFT too (and the Filter display's spectrum); audio keeps playing</value>
+  </data>
+  <data name="mainWindow.stopX" xml:space="preserve">
+    <value>Stop {0}</value>
+  </data>
+  <data name="mainWindow.streaming" xml:space="preserve">
+    <value>Streaming</value>
+  </data>
+  <data name="mainWindow.sUBIsntShownIn" xml:space="preserve">
+    <value>SUB isn't shown in single-receive display</value>
+  </data>
+  <data name="mainWindow.sUBSquelch" xml:space="preserve">
+    <value>SUB squelch</value>
+  </data>
+  <data name="mainWindow.sUBVolume" xml:space="preserve">
+    <value>SUB volume</value>
+  </data>
+  <data name="mainWindow.swapMainAndSub" xml:space="preserve">
+    <value>Swap Main and Sub (the rig's SV command)</value>
+  </data>
+  <data name="mainWindow.swapVFOFailedX" xml:space="preserve">
+    <value>Swap VFO failed: {0}</value>
+  </data>
+  <data name="mainWindow.swapWhichAudioChannel" xml:space="preserve">
+    <value>Swap which audio channel plays as Main and Sub — use if the audio doesn't match the VFO it's under.</value>
+  </data>
+  <data name="mainWindow.switchMAINBetweenVFO" xml:space="preserve">
+    <value>Switch MAIN or SUB between VFO and Memory mode (the rig's V/M)</value>
+  </data>
+  <data name="mainWindow.switchTheTransmitSide" xml:space="preserve">
+    <value>Switch the transmit side between MAIN and SUB</value>
+  </data>
+  <data name="mainWindow.theAppIsClosing" xml:space="preserve">
+    <value>the app is closing</value>
+  </data>
+  <data name="mainWindow.theKeyerMayStill" xml:space="preserve">
+    <value>The keyer may still be transmitting — check the rig</value>
+  </data>
+  <data name="mainWindow.theOutputChosenIn" xml:space="preserve">
+    <value>the output chosen in Settings → Audio is the radio's own USB audio, which would feed its transmit input — pick your speakers there</value>
+  </data>
+  <data name="mainWindow.thePiStreamsAudio" xml:space="preserve">
+    <value>The Pi streams audio to one client at a time. Turn this off to let the Mac have it.</value>
+  </data>
+  <data name="mainWindow.theRigIsTransmitting" xml:space="preserve">
+    <value>the rig is transmitting</value>
+  </data>
+  <data name="mainWindow.turnOnAudioTo" xml:space="preserve">
+    <value>Turn on audio to record.</value>
+  </data>
+  <data name="mainWindow.unkeyFailedCheckThe" xml:space="preserve">
+    <value>Unkey failed — check the rig: {0}</value>
+  </data>
+  <data name="mainWindow.updateAvailable" xml:space="preserve">
+    <value>Update available</value>
+  </data>
+  <data name="mainWindow.vMFailedX" xml:space="preserve">
+    <value>V/M failed: {0}</value>
+  </data>
+  <data name="mainWindow.waterfall" xml:space="preserve">
+    <value>Waterfall</value>
+  </data>
+  <data name="mainWindow.whenOffPTTAnd" xml:space="preserve">
+    <value>When off, PTT (and MOX, antenna tuning and CW MESSAGE playback, once this app has them) is blocked. Switching it off while transmitting unkeys the rig at once.</value>
+  </data>
+  <data name="mainWindow.windowsDefaultOutputIs" xml:space="preserve">
+    <value>Windows' default output is the radio's own USB audio, which would feed its transmit input — pick your speakers in Settings → Audio (or as Windows' default; Windows switches to the radio's audio when it's plugged in). Playback starts by itself once the default changes</value>
+  </data>
+  <data name="mainWindow.xIsntAvailableIs" xml:space="preserve">
+    <value>"{0}" isn't available — is the radio plugged in and on? Pick it again in Settings → Audio once it is.</value>
+  </data>
+  <data name="mainWindow.xIsntConnectedPlaying" xml:space="preserve">
+    <value>"{0}" isn't connected, playing on Windows' default output</value>
+  </data>
+  <data name="mainWindow.xRigctldSaidX" xml:space="preserve">
+    <value>{0}. rigctld said: {1}</value>
+  </data>
+  <data name="mainWindow.xXViaLocal" xml:space="preserve">
+    <value>{0} @ {1} via local rigctld</value>
+  </data>
+  <data name="mainWindow.zoomIn" xml:space="preserve">
+    <value>Zoom in</value>
+  </data>
+  <data name="mainWindow.zoomOut" xml:space="preserve">
+    <value>Zoom out</value>
+  </data>
+  <data name="memoryListStore.lostTheRigConnection" xml:space="preserve">
+    <value>Lost the rig connection at channel {0}.</value>
+  </data>
+  <data name="memoryListStore.stoppedAtChannelX" xml:space="preserve">
+    <value>Stopped at channel {0}.</value>
+  </data>
+  <data name="memoryListWindow.aBusyChannel" xml:space="preserve">
+    <value>a busy channel</value>
+  </data>
+  <data name="memoryListWindow.clickRefreshToRead" xml:space="preserve">
+    <value>Click Refresh to read the rig's memory channels.</value>
+  </data>
+  <data name="memoryListWindow.connectToTheRig" xml:space="preserve">
+    <value>Connect to the rig, then click Refresh.</value>
+  </data>
+  <data name="memoryListWindow.frequency" xml:space="preserve">
+    <value>Frequency</value>
+  </data>
+  <data name="memoryListWindow.memoryChannels" xml:space="preserve">
+    <value>Memory Channels</value>
+  </data>
+  <data name="memoryListWindow.mode" xml:space="preserve">
+    <value>Mode</value>
+  </data>
+  <data name="memoryListWindow.nameChannelFrequency" xml:space="preserve">
+    <value>Name, channel, frequency</value>
+  </data>
+  <data name="memoryListWindow.noChannelMatchesThe" xml:space="preserve">
+    <value>No channel matches the search.</value>
+  </data>
+  <data name="memoryListWindow.noChannels" xml:space="preserve">
+    <value>No Channels</value>
+  </data>
+  <data name="memoryListWindow.putXInMemory" xml:space="preserve">
+    <value> (put {0} in Memory mode first)</value>
+  </data>
+  <data name="memoryListWindow.readingChannelX" xml:space="preserve">
+    <value>Reading channel {0}…</value>
+  </data>
+  <data name="memoryListWindow.recallChannelXOn" xml:space="preserve">
+    <value>Recall channel {0} on {1}</value>
+  </data>
+  <data name="memoryListWindow.resumeTheScanPast" xml:space="preserve">
+    <value>Resume the scan past this channel</value>
+  </data>
+  <data name="memoryListWindow.scanDown" xml:space="preserve">
+    <value>Scan Down</value>
+  </data>
+  <data name="memoryListWindow.scanUp" xml:space="preserve">
+    <value>Scan Up</value>
+  </data>
+  <data name="memoryListWindow.scanXSMemory" xml:space="preserve">
+    <value>Scan {0}'s memory channels upward{1}</value>
+  </data>
+  <data name="memoryListWindow.scanXSMemory2" xml:space="preserve">
+    <value>Scan {0}'s memory channels downward{1}</value>
+  </data>
+  <data name="memoryListWindow.skip" xml:space="preserve">
+    <value>Skip</value>
+  </data>
+  <data name="memoryListWindow.stopScan" xml:space="preserve">
+    <value>Stop Scan</value>
+  </data>
+  <data name="memoryListWindow.stopTheXMemory" xml:space="preserve">
+    <value>Stop the {0} memory scan</value>
+  </data>
+  <data name="memoryListWindow.whichReceiverToScan" xml:space="preserve">
+    <value>Which receiver to scan</value>
+  </data>
+  <data name="memoryListWindow.xChannelsReadX" xml:space="preserve">
+    <value>{0} channels · read {1:g}</value>
+  </data>
+  <data name="memoryListWindow.xMemoryScanPaused" xml:space="preserve">
+    <value>{0} memory scan paused on {1}</value>
+  </data>
+  <data name="memoryListWindow.xMemoryScanRunning" xml:space="preserve">
+    <value>{0} memory scan running…</value>
+  </data>
+  <data name="menuGrid.decreaseRfPowerBy" xml:space="preserve">
+    <value>Decrease RF power by 1 W</value>
+  </data>
+  <data name="menuGrid.increaseRfPowerBy" xml:space="preserve">
+    <value>Increase RF power by 1 W</value>
+  </data>
+  <data name="menuGrid.recordTheMainAudio" xml:space="preserve">
+    <value>Record the Main audio to Recordings</value>
+  </data>
+  <data name="menuGrid.stopRecordingAndSave" xml:space="preserve">
+    <value>Stop recording and save to Recordings</value>
+  </data>
+  <data name="menuGrid.turnOnAudioToRecord" xml:space="preserve">
+    <value>Turn on audio to record</value>
+  </data>
+  <data name="meterScale.finalAmplifierDrainCurrent" xml:space="preserve">
+    <value>Final amplifier drain current</value>
+  </data>
+  <data name="meterScale.finalAmplifierDrainVoltage" xml:space="preserve">
+    <value>Final amplifier drain voltage</value>
+  </data>
+  <data name="meterScale.relativeALCVoltage" xml:space="preserve">
+    <value>Relative ALC voltage</value>
+  </data>
+  <data name="meterScale.rFPowerOutput" xml:space="preserve">
+    <value>RF power output</value>
+  </data>
+  <data name="meterScale.speechProcessorCompression" xml:space="preserve">
+    <value>Speech processor compression</value>
+  </data>
+  <data name="meterScale.standingWaveRatio" xml:space="preserve">
+    <value>Standing wave ratio</value>
+  </data>
+  <data name="modemLineCWKeyer.theLineStillReads" xml:space="preserve">
+    <value>{0}: the line still reads keyed after key-up</value>
+  </data>
+  <data name="posixSerialPort.cantConfigure" xml:space="preserve">
+    <value>Can't configure {0}: {1}</value>
+  </data>
+  <data name="posixSerialPort.cantOpen" xml:space="preserve">
+    <value>Can't open {0}: {1}</value>
+  </data>
+  <data name="posixSerialPort.cantSetRtsDtr" xml:space="preserve">
+    <value>Can't set RTS/DTR on {0}: {1}</value>
+  </data>
+  <data name="posixSerialPort.cantWriteTo" xml:space="preserve">
+    <value>Can't write to {0}: {1}</value>
+  </data>
+  <data name="posixSerialPort.isInUseBy" xml:space="preserve">
+    <value>{0} is in use by another program</value>
+  </data>
+  <data name="posixSerialPort.portClosed" xml:space="preserve">
+    <value>Port closed</value>
+  </data>
+  <data name="privilegePresets.iTURegion1Allocation" xml:space="preserve">
+    <value>ITU Region 1 allocation</value>
+  </data>
+  <data name="privilegePresets.iTURegion2Allocation" xml:space="preserve">
+    <value>ITU Region 2 allocation</value>
+  </data>
+  <data name="privilegePresets.iTURegion3Allocation" xml:space="preserve">
+    <value>ITU Region 3 allocation</value>
+  </data>
+  <data name="privilegePresets.uSAdvanced" xml:space="preserve">
+    <value>US Advanced</value>
+  </data>
+  <data name="privilegePresets.uSAmateurExtra" xml:space="preserve">
+    <value>US Amateur Extra</value>
+  </data>
+  <data name="privilegePresets.uSGeneral" xml:space="preserve">
+    <value>US General</value>
+  </data>
+  <data name="privilegePresets.uSNovice" xml:space="preserve">
+    <value>US Novice</value>
+  </data>
+  <data name="privilegePresets.uSTechnician" xml:space="preserve">
+    <value>US Technician</value>
+  </data>
+  <data name="profiles.apply" xml:space="preserve">
+    <value>Apply…</value>
+  </data>
+  <data name="profiles.applyNow" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="profiles.bandModeNote" xml:space="preserve">
+    <value>Function settings are kept by the radio per band and mode. If applying changes band or mode, that band’s settings are set to the profile’s too, including ones not listed here.</value>
+  </data>
+  <data name="profiles.beforeLastApply" xml:space="preserve">
+    <value>Before last apply</value>
+  </data>
+  <data name="profiles.buttonHelp" xml:space="preserve">
+    <value>Save and restore the radio’s settings</value>
+  </data>
+  <data name="profiles.cancelled" xml:space="preserve">
+    <value>Cancelled.</value>
+  </data>
+  <data name="profiles.connectFirst" xml:space="preserve">
+    <value>Connect to the radio first.</value>
+  </data>
+  <data name="profiles.delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="profiles.deleteConfirm" xml:space="preserve">
+    <value>Delete the profile “{0}”?</value>
+  </data>
+  <data name="profiles.empty" xml:space="preserve">
+    <value>No profiles yet. New Snapshot saves the radio’s settings as they are now.</value>
+  </data>
+  <data name="profiles.export" xml:space="preserve">
+    <value>Export…</value>
+  </data>
+  <data name="profiles.failed" xml:space="preserve">
+    <value>Failed: {0}</value>
+  </data>
+  <data name="profiles.group.functions" xml:space="preserve">
+    <value>Function settings</value>
+  </data>
+  <data name="profiles.group.operating" xml:space="preserve">
+    <value>Operating state</value>
+  </data>
+  <data name="profiles.import" xml:space="preserve">
+    <value>Import…</value>
+  </data>
+  <data name="profiles.name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="profiles.new" xml:space="preserve">
+    <value>New Snapshot…</value>
+  </data>
+  <data name="profiles.newTitle" xml:space="preserve">
+    <value>New profile from the radio’s current settings</value>
+  </data>
+  <data name="profiles.noDifferences" xml:space="preserve">
+    <value>The radio already matches this profile.</value>
+  </data>
+  <data name="profiles.notTaken" xml:space="preserve">
+    <value>Not accepted by the radio: {0}</value>
+  </data>
+  <data name="profiles.notWhileTransmitting" xml:space="preserve">
+    <value>Not while the radio is transmitting.</value>
+  </data>
+  <data name="profiles.reading" xml:space="preserve">
+    <value>Reading the radio’s settings…</value>
+  </data>
+  <data name="profiles.rename" xml:space="preserve">
+    <value>Rename…</value>
+  </data>
+  <data name="profiles.renameTitle" xml:space="preserve">
+    <value>Rename profile</value>
+  </data>
+  <data name="profiles.saved" xml:space="preserve">
+    <value>Saved “{0}”: {1} settings ({2} not available in this mode or on this radio).</value>
+  </data>
+  <data name="profiles.stopTheScanFirst" xml:space="preserve">
+    <value>Stop the memory scan first.</value>
+  </data>
+  <data name="profiles.stopped" xml:space="preserve">
+    <value>Stopped before the end.</value>
+  </data>
+  <data name="profiles.title" xml:space="preserve">
+    <value>Profiles</value>
+  </data>
+  <data name="profiles.undo" xml:space="preserve">
+    <value>Undo Last Apply…</value>
+  </data>
+  <data name="profiles.update" xml:space="preserve">
+    <value>Update from Radio</value>
+  </data>
+  <data name="profiles.updateConfirm" xml:space="preserve">
+    <value>Replace “{0}” with the radio’s current settings?</value>
+  </data>
+  <data name="profiles.writing" xml:space="preserve">
+    <value>Writing settings to the radio…</value>
+  </data>
+  <data name="profiles.written" xml:space="preserve">
+    <value>Settings written: {0}.</value>
+  </data>
+  <data name="qsoLogger.couldntSendToX" xml:space="preserve">
+    <value>Couldn't send to {0}:{1}: {2}</value>
+  </data>
+  <data name="qsoLogger.log4OMDidntAnswerOn" xml:space="preserve">
+    <value>Log4OM didn't answer on UDP {0}</value>
+  </data>
+  <data name="qsoLogger.log4OMRefusedTheLookup" xml:space="preserve">
+    <value>Log4OM refused the lookup: {0}</value>
+  </data>
+  <data name="qsoLogger.log4OMsRemoteControlIs" xml:space="preserve">
+    <value>Log4OM's remote control is off — turn it on in its Program Configuration</value>
+  </data>
+  <data name="qsoLogger.lookupNeedsLog4OMAs" xml:space="preserve">
+    <value>Lookup needs Log4OM as the logbook</value>
+  </data>
+  <data name="qsoLogger.noReasonGiven" xml:space="preserve">
+    <value>no reason given</value>
+  </data>
+  <data name="qsoLogger.noWavelogStationLocation" xml:space="preserve">
+    <value>No Wavelog station location — pick one in Settings → Logbook</value>
+  </data>
+  <data name="qsoLogger.sentButTheLog" xml:space="preserve">
+    <value>Sent, but the log couldn't be checked: {0}</value>
+  </data>
+  <data name="qsoLogger.sentButX" xml:space="preserve">
+    <value>Sent, but {0}</value>
+  </data>
+  <data name="qsoLogger.sentButXTo" xml:space="preserve">
+    <value>Sent, but {0} to check it</value>
+  </data>
+  <data name="qsoLogger.wavelogHasNoAPI" xml:space="preserve">
+    <value>Wavelog has no API token — set it in Settings → Logbook</value>
+  </data>
+  <data name="qsoLogger.wavelogHasNoURL" xml:space="preserve">
+    <value>Wavelog has no URL — set it in Settings → Logbook</value>
+  </data>
+  <data name="recordingPlayer.couldntPlayXX" xml:space="preserve">
+    <value>Couldn't play "{0}": {1}</value>
+  </data>
+  <data name="recordingPlayer.theAudioOutputIs" xml:space="preserve">
+    <value>The audio output is the radio's own USB audio, which would feed its transmit input. Pick your speakers in Settings → Audio (or as Windows' default output).</value>
+  </data>
+  <data name="recordingPlayer.theresNoAudioOutput" xml:space="preserve">
+    <value>There's no audio output device.</value>
+  </data>
+  <data name="recordingPlayer.xChannelFilesArent" xml:space="preserve">
+    <value>{0}-channel files aren't supported</value>
+  </data>
+  <data name="recordings.theNameCantBe" xml:space="preserve">
+    <value>The name can't be empty.</value>
+  </data>
+  <data name="recordings.theresAlreadyARecording" xml:space="preserve">
+    <value>There's already a recording named "{0}".</value>
+  </data>
+  <data name="recordingsWindow.cantPlay" xml:space="preserve">
+    <value>Can't Play</value>
+  </data>
+  <data name="recordingsWindow.cantRename" xml:space="preserve">
+    <value>Can't Rename</value>
+  </data>
+  <data name="recordingsWindow.delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="recordingsWindow.deleteAll" xml:space="preserve">
+    <value>Delete All</value>
+  </data>
+  <data name="recordingsWindow.deleteAllXRecordings" xml:space="preserve">
+    <value>Delete all {0} recordings? This can't be undone.</value>
+  </data>
+  <data name="recordingsWindow.deleteSelected" xml:space="preserve">
+    <value>Delete Selected</value>
+  </data>
+  <data name="recordingsWindow.deleteSelectedConfirm.one" xml:space="preserve">
+    <value>Delete {0} selected recording? This can't be undone.</value>
+  </data>
+  <data name="recordingsWindow.deleteSelectedConfirm.other" xml:space="preserve">
+    <value>Delete {0} selected recordings? This can't be undone.</value>
+  </data>
+  <data name="recordingsWindow.deleteSelectedX" xml:space="preserve">
+    <value>Delete Selected ({0})</value>
+  </data>
+  <data name="recordingsWindow.export" xml:space="preserve">
+    <value>Export</value>
+  </data>
+  <data name="recordingsWindow.exportComplete" xml:space="preserve">
+    <value>Export Complete</value>
+  </data>
+  <data name="recordingsWindow.exportedXOfY.one" xml:space="preserve">
+    <value>Exported {1} of {0} recording to {2}.</value>
+  </data>
+  <data name="recordingsWindow.exportedXOfY.other" xml:space="preserve">
+    <value>Exported {1} of {0} recordings to {2}.</value>
+  </data>
+  <data name="recordingsWindow.exportSelected" xml:space="preserve">
+    <value>Export Selected</value>
+  </data>
+  <data name="recordingsWindow.exportSelectedX" xml:space="preserve">
+    <value>Export Selected ({0})</value>
+  </data>
+  <data name="recordingsWindow.noRecordingsYet" xml:space="preserve">
+    <value>No Recordings Yet</value>
+  </data>
+  <data name="recordingsWindow.openFolder" xml:space="preserve">
+    <value>Open Folder</value>
+  </data>
+  <data name="recordingsWindow.play" xml:space="preserve">
+    <value>Play</value>
+  </data>
+  <data name="recordingsWindow.recording" xml:space="preserve">
+    <value>Recording…</value>
+  </data>
+  <data name="recordingsWindow.recordingCount.one" xml:space="preserve">
+    <value>{0} recording</value>
+  </data>
+  <data name="recordingsWindow.recordingCount.other" xml:space="preserve">
+    <value>{0} recordings</value>
+  </data>
+  <data name="recordingsWindow.recordingsMadeWithThe" xml:space="preserve">
+    <value>Recordings made with the CW page's RECORD button or the WebSDR window's Record button will appear here.</value>
+  </data>
+  <data name="recordingsWindow.rename" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="recordingsWindow.renameRecording" xml:space="preserve">
+    <value>Rename Recording</value>
+  </data>
+  <data name="recordingsWindow.selectX" xml:space="preserve">
+    <value>Select {0}</value>
+  </data>
+  <data name="recordingsWindow.showTheRecordingsFolder" xml:space="preserve">
+    <value>Show the Recordings folder in File Explorer</value>
+  </data>
+  <data name="remoteAudioStreamClient.streamClosedByThe" xml:space="preserve">
+    <value>stream closed by the Pi</value>
+  </data>
+  <data name="remoteAudioStreamClient.streamEndedReconnecting" xml:space="preserve">
+    <value>stream ended, reconnecting</value>
+  </data>
+  <data name="remoteAudioStreamClient.timedOutConnectingTo" xml:space="preserve">
+    <value>timed out connecting to {0}:{1}</value>
+  </data>
+  <data name="rigctldBinary.chosenInSettings" xml:space="preserve">
+    <value>chosen in Settings</value>
+  </data>
+  <data name="rigctldBinary.hamlibX" xml:space="preserve">
+    <value>Hamlib {0}</value>
+  </data>
+  <data name="rigctldBinary.noInstalledRigctldFound" xml:space="preserve">
+    <value>no installed rigctld found</value>
+  </data>
+  <data name="rigctldBinary.noRigctldExeAt" xml:space="preserve">
+    <value>No rigctld.exe at this path.</value>
+  </data>
+  <data name="rigctldBinary.noUsableRigctldThe" xml:space="preserve">
+    <value>No usable rigctld: the built-in copy is missing from the app folder ({0}).</value>
+  </data>
+  <data name="rigctldBinary.reinstallFTX1RemoteOrInstall" xml:space="preserve">
+    <value>Reinstall FTX1Remote, or install Hamlib 4.7 or later.</value>
+  </data>
+  <data name="rigctldBinary.theFTX1" xml:space="preserve">
+    <value>the FTX-1</value>
+  </data>
+  <data name="rigctldBinary.unknownVersion" xml:space="preserve">
+    <value>unknown version</value>
+  </data>
+  <data name="rigctldBinary.usingBuiltInX" xml:space="preserve">
+    <value>Using built-in {0} — {1}.</value>
+  </data>
+  <data name="rigctldBinary.usingInstalledXX" xml:space="preserve">
+    <value>Using installed {0} ({1}){2}.</value>
+  </data>
+  <data name="rigctldBinary.usingXChosenIn" xml:space="preserve">
+    <value>Using {0} (chosen in Settings).</value>
+  </data>
+  <data name="rigctldBinary.usingXXChosen" xml:space="preserve">
+    <value>Using {0} ({1}, chosen in Settings).</value>
+  </data>
+  <data name="rigctldBinary.xAutomaticWouldUse" xml:space="preserve">
+    <value>{0}. Automatic would use a newer copy or the built-in one.</value>
+  </data>
+  <data name="rigctldBinary.xDidntAnswerVersion" xml:space="preserve">
+    <value>{0} didn't answer --version</value>
+  </data>
+  <data name="rigctldBinary.xIsUnusable" xml:space="preserve">
+    <value>{0} is unusable</value>
+  </data>
+  <data name="rigctldBinary.xIsXToo" xml:space="preserve">
+    <value>{0} is {1}, too old for {2}</value>
+  </data>
+  <data name="rigctldBinary.xReportedNoHamlib" xml:space="preserve">
+    <value>{0} reported no Hamlib version</value>
+  </data>
+  <data name="rigctldBinary.xXDoesntList" xml:space="preserve">
+    <value>{0} ({1}) doesn't list {2}</value>
+  </data>
+  <data name="rigctldClient.connectionClosedByRemote" xml:space="preserve">
+    <value>Connection closed by remote end</value>
+  </data>
+  <data name="rigctldClient.failedToConnectTo" xml:space="preserve">
+    <value>Failed to connect to {0}:{1}: {2}</value>
+  </data>
+  <data name="rigctldClient.rigctldDidntAnswerThe" xml:space="preserve">
+    <value>rigctld didn't answer the keyer memory write in time. If this keeps happening, the rig may be off or its USB connection may have dropped.</value>
+  </data>
+  <data name="rigctldClient.theRigRejectedThe" xml:space="preserve">
+    <value>The rig rejected the keyer memory write.</value>
+  </data>
+  <data name="rigctldClient.timedOutConnectingTo" xml:space="preserve">
+    <value>Timed out connecting to {0}:{1}</value>
+  </data>
+  <data name="rigctldProcessController.couldntStartRigctldX" xml:space="preserve">
+    <value>Couldn't start rigctld: {0}</value>
+  </data>
+  <data name="rigctldProcessController.pickTheRadiosCOM" xml:space="preserve">
+    <value>Pick the radio's COM port first.</value>
+  </data>
+  <data name="rigctldProcessController.rigctldExeNotFound" xml:space="preserve">
+    <value>rigctld.exe not found at {0}</value>
+  </data>
+  <data name="rigctldProcessController.rigctldExitedUnexpectedlyCode" xml:space="preserve">
+    <value>rigctld exited unexpectedly (code {0})</value>
+  </data>
+  <data name="rigctldProcessController.runningForAnotherRig" xml:space="preserve">
+    <value>The rigctld already running on port {0} is for {1}, not {2}. Quit it (or the program that started it, e.g. WSJT-X), then connect again.</value>
+  </data>
+  <data name="scopeDisplay.waterfallAndOscilloscopeDisplay" xml:space="preserve">
+    <value>Waterfall and oscilloscope display</value>
+  </data>
+  <data name="serialCWKeySource.keyInterfaceDisconnected" xml:space="preserve">
+    <value>Key interface disconnected</value>
+  </data>
+  <data name="serialCWKeySource.noKeyInterfaceAnswering" xml:space="preserve">
+    <value>No key interface answering on {0}</value>
+  </data>
+  <data name="settings.about" xml:space="preserve">
+    <value>About</value>
+  </data>
+  <data name="settings.aChangeAppliesOn" xml:space="preserve">
+    <value>A change applies on Save, also while connected.</value>
+  </data>
+  <data name="settings.addSegment" xml:space="preserve">
+    <value>Add Segment</value>
+  </data>
+  <data name="settings.allowIPadConnections" xml:space="preserve">
+    <value>Allow iPad connections</value>
+  </data>
+  <data name="settings.allReleasesOnGitHub" xml:space="preserve">
+    <value>All releases on GitHub</value>
+  </data>
+  <data name="settings.alsoLogQSOsTo" xml:space="preserve">
+    <value>Also log QSOs to Wavelog</value>
+  </data>
+  <data name="settings.anAPIV2Token" xml:space="preserve">
+    <value>An API v2 token from Wavelog's API page (Wavelog 3.1 or newer), with the qso:write and station:read scopes, plus radio:write for CAT. Kept in Windows Credential Manager.</value>
+  </data>
+  <data name="settings.aPIToken" xml:space="preserve">
+    <value>API token</value>
+  </data>
+  <data name="settings.appearance" xml:space="preserve">
+    <value>Appearance</value>
+  </data>
+  <data name="settings.aprsFrequencyAboveZero" xml:space="preserve">
+    <value>The APRS frequency has to be above 0 MHz.</value>
+  </data>
+  <data name="settings.aprsXIsntAFrequency" xml:space="preserve">
+    <value>"{0}" isn't a frequency in MHz.</value>
+  </data>
+  <data name="settings.aShorterIntervalUpdates" xml:space="preserve">
+    <value>A shorter interval updates the VFO display and meters faster; reading menu settings more often picks up front-panel changes sooner. Over the Pi link a poll takes about half a second, so an interval below that has no further effect.</value>
+  </data>
+  <data name="settings.aSignalHasTo" xml:space="preserve">
+    <value>A signal has to fit inside segments that allow its kind of emission — sidebands included (LSB reaches 2.9 kHz below the dial, FM ±8 kHz). The amateur bands stay the outer limit. Files move between this app and the Mac's.</value>
+  </data>
+  <data name="settings.audio" xml:space="preserve">
+    <value>Audio</value>
+  </data>
+  <data name="settings.audioIsOffOn" xml:space="preserve">
+    <value>Audio is off on this PC, so the iPad hears nothing. Turn on Audio in the main window (with the rig connected).</value>
+  </data>
+  <data name="settings.autoFollowsWindowsLight" xml:space="preserve">
+    <value>Auto follows Windows' light or dark app mode</value>
+  </data>
+  <data name="settings.automaticRecommended" xml:space="preserve">
+    <value>Automatic (recommended)</value>
+  </data>
+  <data name="settings.automaticUsesAnInstalled" xml:space="preserve">
+    <value>Automatic uses an installed Hamlib 4.7 or later that knows the rig, else the copy built into the app.</value>
+  </data>
+  <data name="settings.baudRate" xml:space="preserve">
+    <value>Baud rate</value>
+  </data>
+  <data name="settings.blocksPTTMOXAntenna" xml:space="preserve">
+    <value>Blocks PTT, MOX, antenna tuning and CW sending — from this PC and from a connected iPad — unless the transmitting side's signal fits inside these privileges, in its mode. Tuning or changing mode out of them while transmitting unkeys the rig. A guardrail only: you remain responsible for operating within your license.</value>
+  </data>
+  <data name="settings.browse" xml:space="preserve">
+    <value>Browse…</value>
+  </data>
+  <data name="settings.builtInHamlib" xml:space="preserve">
+    <value>Built-in (Hamlib)</value>
+  </data>
+  <data name="settings.builtInHamlibX" xml:space="preserve">
+    <value>Built-in (Hamlib {0})</value>
+  </data>
+  <data name="settings.builtInMissingFrom" xml:space="preserve">
+    <value>Built-in (missing from the app folder)</value>
+  </data>
+  <data name="settings.buttonValueColor" xml:space="preserve">
+    <value>Button value color</value>
+  </data>
+  <data name="settings.callerLookupEveryS" xml:space="preserve">
+    <value>Caller lookup every (s)</value>
+  </data>
+  <data name="settings.callsign" xml:space="preserve">
+    <value>Callsign</value>
+  </data>
+  <data name="settings.checkForUpdates" xml:space="preserve">
+    <value>Check for Updates</value>
+  </data>
+  <data name="settings.checkForUpdatesWhen" xml:space="preserve">
+    <value>Check for updates when the app starts</value>
+  </data>
+  <data name="settings.checking" xml:space="preserve">
+    <value>Checking…</value>
+  </data>
+  <data name="settings.clearHistory" xml:space="preserve">
+    <value>Clear History…</value>
+  </data>
+  <data name="settings.clickingASpotIn" xml:space="preserve">
+    <value>Clicking a spot in Wavelog tunes MAIN. Wavelog calls this PC at its radio's CAT URL, http://127.0.0.1:54321 unless changed there, so the browser has to run on this PC.</value>
+  </data>
+  <data name="settings.cOMPort" xml:space="preserve">
+    <value>COM port</value>
+  </data>
+  <data name="settings.connectedTheTokenCan" xml:space="preserve">
+    <value>Connected — the token can log to this location</value>
+  </data>
+  <data name="settings.connection" xml:space="preserve">
+    <value>Connection</value>
+  </data>
+  <data name="settings.copyToCustom" xml:space="preserve">
+    <value>Copy to Custom…</value>
+  </data>
+  <data name="settings.couldntCheckForUpdates" xml:space="preserve">
+    <value>Couldn't check for updates: {0}</value>
+  </data>
+  <data name="settings.couldntRunRigctldExe" xml:space="preserve">
+    <value>Couldn't run rigctld.exe</value>
+  </data>
+  <data name="settings.customPrivileges" xml:space="preserve">
+    <value>Custom privileges</value>
+  </data>
+  <data name="settings.decodeAPRS" xml:space="preserve">
+    <value>Decode APRS</value>
+  </data>
+  <data name="settings.disconnectToChangeThe" xml:space="preserve">
+    <value>Disconnect to change the connection settings.</value>
+  </data>
+  <data name="settings.dontClear" xml:space="preserve">
+    <value>Don't Clear</value>
+  </data>
+  <data name="settings.downloadX" xml:space="preserve">
+    <value>Download {0}</value>
+  </data>
+  <data name="settings.dxCluster" xml:space="preserve">
+    <value>DX Cluster</value>
+  </data>
+  <data name="settings.dxClusterHelp" xml:space="preserve">
+    <value>For the Spots switch in the SDR window. Host or host:port (telnet; port 23 if none); empty = dxc.ve7cc.net:23. Logs in with the callsign from Settings → Station. Set the node's own filters from a telnet session.</value>
+  </data>
+  <data name="settings.dxClusterNode" xml:space="preserve">
+    <value>Node</value>
+  </data>
+  <data name="settings.eachReceiverIsDecoded" xml:space="preserve">
+    <value>Each receiver is decoded while its VFO is within the tolerance of this frequency and audio is on — MAIN and SUB separately, so APRS can sit on either one.</value>
+  </data>
+  <data name="settings.eGFN31pr" xml:space="preserve">
+    <value>e.g. FN31pr</value>
+  </data>
+  <data name="settings.eGFtx1Pi" xml:space="preserve">
+    <value>e.g. ftx1-pi (Tailscale MagicDNS name)</value>
+  </data>
+  <data name="settings.eGUKFull" xml:space="preserve">
+    <value>e.g. UK Full</value>
+  </data>
+  <data name="settings.eGW1AW" xml:space="preserve">
+    <value>e.g. W1AW</value>
+  </data>
+  <data name="settings.everyDecodedStationAnd" xml:space="preserve">
+    <value>Every decoded station and message will be deleted when you Save.</value>
+  </data>
+  <data name="settings.export" xml:space="preserve">
+    <value>Export…</value>
+  </data>
+  <data name="settings.freeDVMicrophone" xml:space="preserve">
+    <value>FreeDV microphone</value>
+  </data>
+  <data name="settings.freeDVMicrophoneHelp" xml:space="preserve">
+    <value>What Tools → FreeDV transmits from. In Local mode it must not be the rig's audio input above</value>
+  </data>
+  <data name="settings.frequencyMHz" xml:space="preserve">
+    <value>Frequency (MHz)</value>
+  </data>
+  <data name="settings.fTX1RemoteForWindows" xml:space="preserve">
+    <value>FTX1Remote for Windows</value>
+  </data>
+  <data name="settings.gridSquare" xml:space="preserve">
+    <value>Grid square</value>
+  </data>
+  <data name="settings.hamlibsRigModel1051" xml:space="preserve">
+    <value>hamlib's rig model — 1051 is the FTX-1</value>
+  </data>
+  <data name="settings.homeFreq" xml:space="preserve">
+    <value>Home Freq</value>
+  </data>
+  <data name="settings.homeXIsntAFrequency" xml:space="preserve">
+    <value>{0}: "{1}" isn't a frequency in MHz.</value>
+  </data>
+  <data name="settings.homeXOutsideBandGroup" xml:space="preserve">
+    <value>{0}: {1} MHz is outside the band group ({2}–{3} MHz).</value>
+  </data>
+  <data name="settings.hotspotAddress" xml:space="preserve">
+    <value>Hotspot address</value>
+  </data>
+  <data name="settings.hRDsADIFReceiverPort" xml:space="preserve">
+    <value>HRD's ADIF receiver port isn't set — turn it on in HRD (see above)</value>
+  </data>
+  <data name="settings.hRDsLogWasntFound" xml:space="preserve">
+    <value>HRD's log wasn't found</value>
+  </data>
+  <data name="settings.hRDsLogWasntFound2" xml:space="preserve">
+    <value>HRD's log wasn't found — choose its .hrdsql file</value>
+  </data>
+  <data name="settings.hRDsSQLiteLogHrdsql" xml:space="preserve">
+    <value>HRD's SQLite log (.hrdsql), read only — for worked-before and to confirm a logged QSO arrived</value>
+  </data>
+  <data name="settings.import" xml:space="preserve">
+    <value>Import…</value>
+  </data>
+  <data name="settings.inputDeviceLocalMode" xml:space="preserve">
+    <value>Input device (Local mode)</value>
+  </data>
+  <data name="settings.inRemoteModeThe" xml:space="preserve">
+    <value>In Remote mode the audio comes from the Pi's stream (port 8532) instead.</value>
+  </data>
+  <data name="settings.leaveTheseEmptyTo" xml:space="preserve">
+    <value>Leave these empty to use HRD's own ADIF receiver. Turn it on in HRD Logbook: Tools → Configure → QSO Forwarding → "Receive QSO notifications using UDP9/ADIF from other logging programs (eg. WSJT-X)". HRD fills in your station callsign and looks the call up when a QSO arrives.</value>
+  </data>
+  <data name="settings.leaveTheseEmptyTo2" xml:space="preserve">
+    <value>Leave these empty to send to Log4OM on this PC. In Log4OM: Settings → Program Configuration → Software Integration → Connections, add a UDP inbound connection of type ADIF_MESSAGE (e.g. port 2236). Log4OM looks the call up when a QSO arrives; the CW window's Lookup button asks it to look one up sooner, through its remote control (UDP 2241, on by default).</value>
+  </data>
+  <data name="settings.letsTheIPadsDesktop" xml:space="preserve">
+    <value>Lets the iPad's Desktop hub route connect to this app over Tailscale or the local network (other addresses are refused). The iPad then shows this app's state and controls the rig through it.</value>
+  </data>
+  <data name="settings.license" xml:space="preserve">
+    <value>License</value>
+  </data>
+  <data name="settings.license.47CFR97301" xml:space="preserve">
+    <value>47 CFR §97.301/§97.305 as of October 2026, continental US. 60 m is the five channels; 70 cm is 420–450 MHz without the Line A exclusion.</value>
+  </data>
+  <data name="settings.license.couldntReadXX" xml:space="preserve">
+    <value>Couldn't read {0}: {1}</value>
+  </data>
+  <data name="settings.license.couldntWriteXX" xml:space="preserve">
+    <value>Couldn't write {0}: {1}</value>
+  </data>
+  <data name="settings.license.custom" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="settings.license.customFromX" xml:space="preserve">
+    <value>Custom (from {0})</value>
+  </data>
+  <data name="settings.license.customPrivilegesXIsnt" xml:space="preserve">
+    <value>Custom privileges: "{0}" isn't a frequency in MHz.</value>
+  </data>
+  <data name="settings.license.fromIsAboveTo" xml:space="preserve">
+    <value>From is above To</value>
+  </data>
+  <data name="settings.license.fromMHz" xml:space="preserve">
+    <value>From (MHz)</value>
+  </data>
+  <data name="settings.license.fromThePresetThis" xml:space="preserve">
+    <value>From the preset this table was copied from; the other modes of the ticked kinds are refused here.</value>
+  </data>
+  <data name="settings.license.modes" xml:space="preserve">
+    <value>Modes</value>
+  </data>
+  <data name="settings.license.notAFrequencyIn" xml:space="preserve">
+    <value>Not a frequency in MHz</value>
+  </data>
+  <data name="settings.license.offAmateurBandsOnly" xml:space="preserve">
+    <value>Off (amateur bands only)</value>
+  </data>
+  <data name="settings.license.onlyX" xml:space="preserve">
+    <value>only {0}</value>
+  </data>
+  <data name="settings.license.removeThisSegment" xml:space="preserve">
+    <value>Remove this segment</value>
+  </data>
+  <data name="settings.license.replace" xml:space="preserve">
+    <value>Replace</value>
+  </data>
+  <data name="settings.license.replaceYourCustomPrivileges" xml:space="preserve">
+    <value>Replace your custom privileges?</value>
+  </data>
+  <data name="settings.license.theRegionsAmateurAllocations" xml:space="preserve">
+    <value>The region's amateur allocations as outer band edges, every mode allowed — not any country's rules. Copy it to Custom and edit it to your license.</value>
+  </data>
+  <data name="settings.license.toMHz" xml:space="preserve">
+    <value>To (MHz)</value>
+  </data>
+  <data name="settings.license.xIsntAPrivileges" xml:space="preserve">
+    <value>{0} isn't a privileges file exported from FTX1Remote.</value>
+  </data>
+  <data name="settings.license.yourCustomTableIs" xml:space="preserve">
+    <value>Your custom table is replaced by "{0}" ({1} segments) from {2}.</value>
+  </data>
+  <data name="settings.license.yourCustomTableX" xml:space="preserve">
+    <value>Your custom table ({0} segments) is replaced by a copy of {1}.</value>
+  </data>
+  <data name="settings.listeningOn1270" xml:space="preserve">
+    <value>Listening on 127.0.0.1:{0} — click a spot in Wavelog's DX cluster</value>
+  </data>
+  <data name="settings.listeningOnPortX" xml:space="preserve">
+    <value>Listening on port {0}.</value>
+  </data>
+  <data name="settings.listeningOnUDPX" xml:space="preserve">
+    <value>Listening on UDP {0} — QSOs go to {1}:{2}</value>
+  </data>
+  <data name="settings.listenOnPort" xml:space="preserve">
+    <value>Listen on port</value>
+  </data>
+  <data name="settings.listensOn1270" xml:space="preserve">
+    <value>Listens on 127.0.0.1:{0} when you Save</value>
+  </data>
+  <data name="settings.localUSBOnThis" xml:space="preserve">
+    <value>Local (USB on this PC)</value>
+  </data>
+  <data name="settings.locationX" xml:space="preserve">
+    <value>Location {0}</value>
+  </data>
+  <data name="settings.log" xml:space="preserve">
+    <value>Log</value>
+  </data>
+  <data name="settings.log4OMsLogWasntFound" xml:space="preserve">
+    <value>Log4OM's log wasn't found</value>
+  </data>
+  <data name="settings.log4OMsRemoteControlIs" xml:space="preserve">
+    <value>Log4OM's remote control is off — turn it on for the Lookup button</value>
+  </data>
+  <data name="settings.log4OMsSQLiteLogSQLite" xml:space="preserve">
+    <value>Log4OM's SQLite log (.SQLite), read only — for worked-before and to confirm a logged QSO arrived</value>
+  </data>
+  <data name="settings.log4OMsXConnectionPort" xml:space="preserve">
+    <value>Log4OM's "{0}" connection (port {1}) is off — turn it on</value>
+  </data>
+  <data name="settings.logbook" xml:space="preserve">
+    <value>Logbook</value>
+  </data>
+  <data name="settings.logFile" xml:space="preserve">
+    <value>Log file</value>
+  </data>
+  <data name="settings.lookup" xml:space="preserve">
+    <value>Lookup</value>
+  </data>
+  <data name="settings.menuSettingsReadEvery" xml:space="preserve">
+    <value>Menu settings: read every N polls</value>
+  </data>
+  <data name="settings.messagesToKeep" xml:space="preserve">
+    <value>Messages to keep</value>
+  </data>
+  <data name="settings.mobile" xml:space="preserve">
+    <value>Mobile</value>
+  </data>
+  <data name="settings.mobile.client" xml:space="preserve">
+    <value>{0}, since {1}</value>
+  </data>
+  <data name="settings.mobile.clientNamed" xml:space="preserve">
+    <value>{0} ({1}), since {2}</value>
+  </data>
+  <data name="settings.mobile.connectedDevices" xml:space="preserve">
+    <value>Connected devices</value>
+  </data>
+  <data name="settings.mobile.firewall" xml:space="preserve">
+    <value>Windows Firewall</value>
+  </data>
+  <data name="settings.mobile.firewallAllows" xml:space="preserve">
+    <value>On, allows FTX1 Remote</value>
+  </data>
+  <data name="settings.mobile.firewallBlocksAll" xml:space="preserve">
+    <value>Blocks all incoming connections ({0}) — turn that off in Windows Security → Firewall &amp; network protection</value>
+  </data>
+  <data name="settings.mobile.firewallBlocksApp" xml:space="preserve">
+    <value>Blocks FTX1 Remote ({0}) — allow it in Windows Security → Firewall &amp; network protection → Allow an app through firewall</value>
+  </data>
+  <data name="settings.mobile.firewallNoRule" xml:space="preserve">
+    <value>No rule for FTX1 Remote yet ({0}) — Windows asks when the hub starts listening: allow it on private and public networks</value>
+  </data>
+  <data name="settings.mobile.firewallOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="settings.mobile.fromAnywhere" xml:space="preserve">
+    <value>From anywhere (Tailscale)</value>
+  </data>
+  <data name="settings.mobile.getTailscale" xml:space="preserve">
+    <value>Get Tailscale…</value>
+  </data>
+  <data name="settings.mobile.getTailscaleForIPad" xml:space="preserve">
+    <value>Get Tailscale</value>
+  </data>
+  <data name="settings.mobile.hubOff" xml:space="preserve">
+    <value>Off — turn on Allow iPad connections above, then Save</value>
+  </data>
+  <data name="settings.mobile.hubServer" xml:space="preserve">
+    <value>Hub server</value>
+  </data>
+  <data name="settings.mobile.intro" xml:space="preserve">
+    <value>To connect the iPad, pick Desktop hub in the app and type one of the addresses below into its host field. The port, 8765, is filled in for you.</value>
+  </data>
+  <data name="settings.mobile.localHostName" xml:space="preserve">
+    <value>Local name</value>
+  </data>
+  <data name="settings.mobile.magicDNSName" xml:space="preserve">
+    <value>MagicDNS name</value>
+  </data>
+  <data name="settings.mobile.networkDomain" xml:space="preserve">
+    <value>domain network</value>
+  </data>
+  <data name="settings.mobile.networkPrivate" xml:space="preserve">
+    <value>private network</value>
+  </data>
+  <data name="settings.mobile.networkPublic" xml:space="preserve">
+    <value>public network</value>
+  </data>
+  <data name="settings.mobile.noDevicesConnected" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="settings.mobile.noLocalNetwork" xml:space="preserve">
+    <value>Not connected to Wi-Fi or Ethernet</value>
+  </data>
+  <data name="settings.mobile.onTheSameNetwork" xml:space="preserve">
+    <value>On the same network</value>
+  </data>
+  <data name="settings.mobile.openTailscale" xml:space="preserve">
+    <value>Open Tailscale</value>
+  </data>
+  <data name="settings.mobile.sameNetworkNote" xml:space="preserve">
+    <value>These work only while the iPad is on the same Wi-Fi or network as this PC, and the IP address can change when the PC reconnects.</value>
+  </data>
+  <data name="settings.mobile.shortName" xml:space="preserve">
+    <value>Short name</value>
+  </data>
+  <data name="settings.mobile.status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="settings.mobile.tailscaleConnected" xml:space="preserve">
+    <value>Connected</value>
+  </data>
+  <data name="settings.mobile.tailscaleExplanation" xml:space="preserve">
+    <value>Tailscale is a free VPN that lets the iPad reach this PC from anywhere — at home, on cellular or on another Wi-Fi — without opening ports on your router. Install it on this PC and the iPad, and sign in to the same account on both.</value>
+  </data>
+  <data name="settings.mobile.tailscaleIP" xml:space="preserve">
+    <value>Tailscale IP</value>
+  </data>
+  <data name="settings.mobile.tailscaleNotConnected" xml:space="preserve">
+    <value>Installed, not connected</value>
+  </data>
+  <data name="settings.mobile.tailscaleNotInstalled" xml:space="preserve">
+    <value>Not installed</value>
+  </data>
+  <data name="settings.modelNumber" xml:space="preserve">
+    <value>Model number</value>
+  </data>
+  <data name="settings.noADIFMESSAGEUDP" xml:space="preserve">
+    <value>No ADIF_MESSAGE UDP inbound connection in Log4OM — add one (see above)</value>
+  </data>
+  <data name="settings.noAnswerFromRemote" xml:space="preserve">
+    <value>No answer from remote control on {0}:{1}</value>
+  </data>
+  <data name="settings.none" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="settings.noPiHostnameSet" xml:space="preserve">
+    <value>No Pi hostname set</value>
+  </data>
+  <data name="settings.noReplyFromRigctld" xml:space="preserve">
+    <value>No reply from rigctld</value>
+  </data>
+  <data name="settings.noRigctldExeAt" xml:space="preserve">
+    <value>No rigctld.exe at this path</value>
+  </data>
+  <data name="settings.noSegmentsYetSo" xml:space="preserve">
+    <value>No segments yet, so every transmission is blocked. Add segments, or copy a preset and edit it.</value>
+  </data>
+  <data name="settings.nothingIsListeningOn" xml:space="preserve">
+    <value>Nothing is listening on UDP {0} on this PC</value>
+  </data>
+  <data name="settings.notListening" xml:space="preserve">
+    <value>Not listening.</value>
+  </data>
+  <data name="settings.notListeningX" xml:space="preserve">
+    <value>Not listening: {0}</value>
+  </data>
+  <data name="settings.notRunning" xml:space="preserve">
+    <value>Not running</value>
+  </data>
+  <data name="settings.noUsableRigctld" xml:space="preserve">
+    <value>No usable rigctld</value>
+  </data>
+  <data name="settings.noVersionReported" xml:space="preserve">
+    <value>No version reported</value>
+  </data>
+  <data name="settings.offInHRDUDP9" xml:space="preserve">
+    <value>Off in HRD (UDP9/ADIF receive, port {0}) — turn it on (see above)</value>
+  </data>
+  <data name="settings.outputDevice" xml:space="preserve">
+    <value>Output device</value>
+  </data>
+  <data name="settings.piHostname" xml:space="preserve">
+    <value>Pi hostname</value>
+  </data>
+  <data name="settings.polling" xml:space="preserve">
+    <value>Polling</value>
+  </data>
+  <data name="settings.privileges" xml:space="preserve">
+    <value>Privileges</value>
+  </data>
+  <data name="settings.pttMicrophone" xml:space="preserve">
+    <value>PTT microphone</value>
+  </data>
+  <data name="settings.pttMicrophoneHelp" xml:space="preserve">
+    <value>What the PTT button transmits. For this PC's microphone, MOD SOURCE for the mode has to be USB, and in Local mode the transmit audio output above has to be set. With the radio's own microphone, PTT only keys the radio.</value>
+  </data>
+  <data name="settings.qSOsGoToX" xml:space="preserve">
+    <value>QSOs go to {0}:{1} (another computer; not checked)</value>
+  </data>
+  <data name="settings.radioName" xml:space="preserve">
+    <value>Radio name</value>
+  </data>
+  <data name="settings.radioRigctld" xml:space="preserve">
+    <value>Radio (rigctld)</value>
+  </data>
+  <data name="settings.readTheLogHRD" xml:space="preserve">
+    <value>Read the log HRD receives QSOs into</value>
+  </data>
+  <data name="settings.readTheLogLog4OM" xml:space="preserve">
+    <value>Read the log Log4OM has open</value>
+  </data>
+  <data name="settings.receiving" xml:space="preserve">
+    <value>Receiving</value>
+  </data>
+  <data name="settings.reflectorLookupEveryS" xml:space="preserve">
+    <value>Reflector lookup every (s)</value>
+  </data>
+  <data name="settings.remoteControlAnsweringOn" xml:space="preserve">
+    <value>Remote control answering on {0}:{1}</value>
+  </data>
+  <data name="settings.remotePiOverTailscale" xml:space="preserve">
+    <value>Remote (Pi over Tailscale)</value>
+  </data>
+  <data name="settings.restoreDefaults" xml:space="preserve">
+    <value>Restore Defaults</value>
+  </data>
+  <data name="settings.rigctldIsStartedOn" xml:space="preserve">
+    <value>rigctld is started on 127.0.0.1:4532 (or an already-running one is used), so WSJT-X's "Hamlib NET rigctl" can share it.</value>
+  </data>
+  <data name="settings.rigctldOnThePi" xml:space="preserve">
+    <value>rigctld on the Pi, port 4532.</value>
+  </data>
+  <data name="settings.running" xml:space="preserve">
+    <value>Running</value>
+  </data>
+  <data name="settings.runningOnPi" xml:space="preserve">
+    <value>Running on Pi</value>
+  </data>
+  <data name="settings.save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="settings.sendRigFrequencyAnd" xml:space="preserve">
+    <value>Send rig frequency and mode to Wavelog (CAT)</value>
+  </data>
+  <data name="settings.sendToHost" xml:space="preserve">
+    <value>Send to host</value>
+  </data>
+  <data name="settings.sentOnceTheRig" xml:space="preserve">
+    <value>Sent once the rig is connected</value>
+  </data>
+  <data name="settings.setTheWavelogURL" xml:space="preserve">
+    <value>Set the Wavelog URL above — only requests from its pages tune the rig</value>
+  </data>
+  <data name="settings.settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="settings.settingsStationsCallsignX" xml:space="preserve">
+    <value>Settings → Station's callsign {0} isn't this location's ({1}) — Wavelog will file QSOs under {2}, not {3}.</value>
+  </data>
+  <data name="settings.showReceivedCallsignVia" xml:space="preserve">
+    <value>Show received callsign (via WPSD)</value>
+  </data>
+  <data name="settings.sMeter" xml:space="preserve">
+    <value>S-meter</value>
+  </data>
+  <data name="settings.squelchTail" xml:space="preserve">
+    <value>Squelch tail</value>
+  </data>
+  <data name="settings.squelchTailHelp" xml:space="preserve">
+    <value>How long the app's squelch stays open after a signal ends. Shorter cuts the noise burst sooner; too short can drop out during loud speech. Applies to MAIN and SUB on Save.</value>
+  </data>
+  <data name="settings.startedThisSessionX" xml:space="preserve">
+    <value>Started this session: {0}</value>
+  </data>
+  <data name="settings.startFrom" xml:space="preserve">
+    <value>Start From</value>
+  </data>
+  <data name="settings.startsWhenYouSave" xml:space="preserve">
+    <value>Starts when you Save</value>
+  </data>
+  <data name="settings.station" xml:space="preserve">
+    <value>Station</value>
+  </data>
+  <data name="settings.stationLocation" xml:space="preserve">
+    <value>Station location</value>
+  </data>
+  <data name="settings.stationsToKeep" xml:space="preserve">
+    <value>Stations to keep</value>
+  </data>
+  <data name="settings.status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="settings.test" xml:space="preserve">
+    <value>Test</value>
+  </data>
+  <data name="settings.theColorOfEach" xml:space="preserve">
+    <value>The color of each MENU grid button's current setting</value>
+  </data>
+  <data name="settings.theColorOfThe" xml:space="preserve">
+    <value>The color of the VFO boxes' frequency; Theme default uses the theme's</value>
+  </data>
+  <data name="settings.theCWWindowsLog" xml:space="preserve">
+    <value>The CW window's Log QSO pane sends QSOs here, and decoded callsigns are colored by whether this log has worked them.</value>
+  </data>
+  <data name="settings.theFMPagesHOME" xml:space="preserve">
+    <value>The FM page's HOME button tunes to the frequency for the band group Main is in (the rig's own HOME channels can't be read over CAT).</value>
+  </data>
+  <data name="settings.theFontOfThe" xml:space="preserve">
+    <value>The font of the VFO boxes' frequency; Theme default uses the theme's</value>
+  </data>
+  <data name="settings.theFTX1sCAT" xml:space="preserve">
+    <value>The FTX-1's CAT port (the Enhanced COM port of its CP210x pair)</value>
+  </data>
+  <data name="settings.theFTX1sUSB" xml:space="preserve">
+    <value>The FTX-1's USB audio as a Windows recording device (usually "Microphone (USB Audio Device)")</value>
+  </data>
+  <data name="settings.theFTX1sUSB2" xml:space="preserve">
+    <value>The FTX-1's USB audio as a Windows playback device (usually "Speakers (USB Audio Device)")</value>
+  </data>
+  <data name="settings.theme" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="settings.themeDefault" xml:space="preserve">
+    <value>Theme default</value>
+  </data>
+  <data name="settings.thePortInWavelogs" xml:space="preserve">
+    <value>The port in Wavelog's CAT URL for this radio (Wavelog → Radio → the radio's CAT URL; empty there means 54321)</value>
+  </data>
+  <data name="settings.theRadiosOwnMicrophone" xml:space="preserve">
+    <value>The radio's own microphone</value>
+  </data>
+  <data name="settings.theRadiosUSBAudio" xml:space="preserve">
+    <value>The radio's USB audio input</value>
+  </data>
+  <data name="settings.theRadioWavelogShows" xml:space="preserve">
+    <value>The radio Wavelog shows in its QSO form. If WaveLogGate also reports this rig, quit it or give it another name.</value>
+  </data>
+  <data name="settings.thisLooksLikeAn" xml:space="preserve">
+    <value>This looks like an API v1 key. FTX1Remote uses API v2: create a token (wl2_…) with the qso:write and station:read scopes (radio:write for CAT) on Wavelog's API page.</value>
+  </data>
+  <data name="settings.thisWavelogAccountHas" xml:space="preserve">
+    <value>This Wavelog account has no station locations</value>
+  </data>
+  <data name="settings.toleranceHz" xml:space="preserve">
+    <value>Tolerance (Hz)</value>
+  </data>
+  <data name="settings.transmitAudioOutputLocal" xml:space="preserve">
+    <value>Transmit audio output (Local mode)</value>
+  </data>
+  <data name="settings.tuneTheRigFrom" xml:space="preserve">
+    <value>Tune the rig from Wavelog (DX cluster, bandmap)</value>
+  </data>
+  <data name="settings.txHold" xml:space="preserve">
+    <value>CW hold after TX</value>
+  </data>
+  <data name="settings.txHoldHelp" xml:space="preserve">
+    <value>How long Mute on TX and the paused waterfalls wait after PTT drops in CW. Other modes wait 0.5 s.</value>
+  </data>
+  <data name="settings.uDPPort" xml:space="preserve">
+    <value>UDP port</value>
+  </data>
+  <data name="settings.unreachable" xml:space="preserve">
+    <value>Unreachable</value>
+  </data>
+  <data name="settings.uRL" xml:space="preserve">
+    <value>URL</value>
+  </data>
+  <data name="settings.useHRDs" xml:space="preserve">
+    <value>Use HRD's</value>
+  </data>
+  <data name="settings.useLog4OMs" xml:space="preserve">
+    <value>Use Log4OM's</value>
+  </data>
+  <data name="settings.uses" xml:space="preserve">
+    <value>Uses</value>
+  </data>
+  <data name="settings.version" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="settings.versionX" xml:space="preserve">
+    <value>Version {0}</value>
+  </data>
+  <data name="settings.versionXIsAvailable" xml:space="preserve">
+    <value>Version {0} is available.</value>
+  </data>
+  <data name="settings.vFODigitColor" xml:space="preserve">
+    <value>VFO digit color</value>
+  </data>
+  <data name="settings.vFODigits" xml:space="preserve">
+    <value>VFO digits</value>
+  </data>
+  <data name="settings.vFOMetersIntervalMs" xml:space="preserve">
+    <value>VFO / meters interval (ms)</value>
+  </data>
+  <data name="settings.wavelogsDryRunChecks" xml:space="preserve">
+    <value>Wavelog's dry run: checks the token and station location, writes nothing</value>
+  </data>
+  <data name="settings.wavelogsQSOFormAnd" xml:space="preserve">
+    <value>Wavelog's QSO form and bandmap follow the rig, as with WaveLogGate. Needs the radio:write scope.</value>
+  </data>
+  <data name="settings.wavelogUpdatedX" xml:space="preserve">
+    <value>Wavelog updated {0:HH:mm:ss}</value>
+  </data>
+  <data name="settings.whatsNew" xml:space="preserve">
+    <value>What's new</value>
+  </data>
+  <data name="settings.whereAnIPadsMicrophone" xml:space="preserve">
+    <value>Where an iPad's microphone plays while it holds PTT through the Desktop hub: pick the radio's USB audio. None sends nothing (Windows' default output is never used). In Remote mode it goes to the Pi (port 8533) instead. The rig's MOD SOURCE for the mode has to be USB.</value>
+  </data>
+  <data name="settings.whereTheRadiosAudio" xml:space="preserve">
+    <value>Where the radio's audio plays. Picking your speakers here keeps it there even when Windows switches its default output (e.g. to the radio when it's plugged in).</value>
+  </data>
+  <data name="settings.whileAVFOIs" xml:space="preserve">
+    <value>While a VFO is in C4FM, shows who's transmitting through your WPSD hotspot and the YSF reflector it's linked to, read from the hotspot's dashboard.</value>
+  </data>
+  <data name="settings.windowsDefault" xml:space="preserve">
+    <value>Windows default</value>
+  </data>
+  <data name="settings.windowsFirewallHasTo" xml:space="preserve">
+    <value>Windows Firewall has to allow inbound TCP 8765 for FTX1RemoteWindows.exe. Tailscale's adapter is often a Public network, so allow Public as well as Private when Windows asks (or see the README).</value>
+  </data>
+  <data name="settings.wPSDHotspot" xml:space="preserve">
+    <value>WPSD hotspot</value>
+  </data>
+  <data name="settings.xIsntAHostName" xml:space="preserve">
+    <value>"{0}" isn't a host name or address.</value>
+  </data>
+  <data name="settings.xIsntAMaidenheadGrid" xml:space="preserve">
+    <value>"{0}" isn't a Maidenhead grid square (e.g. FN31 or FN31pr).</value>
+  </data>
+  <data name="settings.xIsntAWavelogUrl" xml:space="preserve">
+    <value>"{0}" isn't a Wavelog URL (e.g. https://log.example.org).</value>
+  </data>
+  <data name="settings.xNotConnected" xml:space="preserve">
+    <value>{0} (not connected)</value>
+  </data>
+  <data name="settings.xQSOsWithX" xml:space="preserve">
+    <value>{0:N0} QSOs with {1:N0} stations, read only
+{2}</value>
+  </data>
+  <data name="settings.xXDefaultX" xml:space="preserve">
+    <value>{0}–{1}, default {2}</value>
+  </data>
+  <data name="settings.xXMHzFactory" xml:space="preserve">
+    <value>{0}–{1} MHz; factory {2}</value>
+  </data>
+  <data name="settings.yourCallsignMYCALLIn" xml:space="preserve">
+    <value>Your callsign: {MYCALL} in the CW window's macros. It isn't made clickable in decoded CW.</value>
+  </data>
+  <data name="settings.youreUpToDate" xml:space="preserve">
+    <value>You're up to date (version {0}).</value>
+  </data>
+  <data name="settings.yourMaidenheadLocator4" xml:space="preserve">
+    <value>Your Maidenhead locator (4 or 6 characters): {MYGRID} in CW macros. The WebSDR window's KiwiSDR list uses it to show each station's distance and sort nearest first.</value>
+  </data>
+  <data name="sMeter.clickToChooseWhat" xml:space="preserve">
+    <value>Click to choose what the meter shows while transmitting</value>
+  </data>
+  <data name="sMeter.mainMeter" xml:space="preserve">
+    <value>Main meter</value>
+  </data>
+  <data name="sMeter.subMeter" xml:space="preserve">
+    <value>Sub meter</value>
+  </data>
+  <data name="sMeterStyle.digital" xml:space="preserve">
+    <value>Digital</value>
+  </data>
+  <data name="sMeterStyle.lighted" xml:space="preserve">
+    <value>Lighted</value>
+  </data>
+  <data name="sMeterStyle.unlighted" xml:space="preserve">
+    <value>Unlighted</value>
+  </data>
+  <data name="straightKey.armed" xml:space="preserve">
+    <value>Armed</value>
+  </data>
+  <data name="straightKey.closed" xml:space="preserve">
+    <value>Closed</value>
+  </data>
+  <data name="straightKey.connectedTo" xml:space="preserve">
+    <value>Connected: {0}</value>
+  </data>
+  <data name="straightKey.connectedV" xml:space="preserve">
+    <value>Connected ({0} v{1})</value>
+  </data>
+  <data name="straightKey.device" xml:space="preserve">
+    <value>Device</value>
+  </data>
+  <data name="straightKey.deviceStatusReversedSidetoneOff" xml:space="preserve">
+    <value>Keyer {0} WPM · mode {1} · reversed · sidetone off</value>
+  </data>
+  <data name="straightKey.deviceStatusReversedSidetoneOn" xml:space="preserve">
+    <value>Keyer {0} WPM · mode {1} · reversed · sidetone on</value>
+  </data>
+  <data name="straightKey.deviceStatusSidetoneOff" xml:space="preserve">
+    <value>Keyer {0} WPM · mode {1} · sidetone off</value>
+  </data>
+  <data name="straightKey.deviceStatusSidetoneOn" xml:space="preserve">
+    <value>Keyer {0} WPM · mode {1} · sidetone on</value>
+  </data>
+  <data name="straightKey.followTheRigsKeyer" xml:space="preserve">
+    <value>Follow the rig's keyer speed</value>
+  </data>
+  <data name="straightKey.holdingTheLineUp" xml:space="preserve">
+    <value>Holding the line up: {0}</value>
+  </data>
+  <data name="straightKey.iambicMode" xml:space="preserve">
+    <value>Iambic mode</value>
+  </data>
+  <data name="straightKey.interfaceMidi" xml:space="preserve">
+    <value>MIDI (HaliKey)</value>
+  </data>
+  <data name="straightKey.interfaceSerial" xml:space="preserve">
+    <value>Serial (Arduino)</value>
+  </data>
+  <data name="straightKey.interfaceType" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="straightKey.invertedPolarityLineCleared" xml:space="preserve">
+    <value>Inverted polarity (line cleared = key down)</value>
+  </data>
+  <data name="straightKey.invertedUnpluggingOrThe" xml:space="preserve">
+    <value>Inverted: unplugging or the app quitting unexpectedly leaves the line cleared, which keys the rig.</value>
+  </data>
+  <data name="straightKey.key" xml:space="preserve">
+    <value>Key</value>
+  </data>
+  <data name="straightKey.keyInterface" xml:space="preserve">
+    <value>Key interface</value>
+  </data>
+  <data name="straightKey.keyType" xml:space="preserve">
+    <value>Plugged-in key</value>
+  </data>
+  <data name="straightKey.keyTypePaddle" xml:space="preserve">
+    <value>Paddle</value>
+  </data>
+  <data name="straightKey.keyTypeStraight" xml:space="preserve">
+    <value>Straight key</value>
+  </data>
+  <data name="straightKey.keying" xml:space="preserve">
+    <value>Keying</value>
+  </data>
+  <data name="straightKey.keyingPort" xml:space="preserve">
+    <value>Keying port</value>
+  </data>
+  <data name="straightKey.line" xml:space="preserve">
+    <value>Line</value>
+  </data>
+  <data name="straightKey.link" xml:space="preserve">
+    <value>Link</value>
+  </data>
+  <data name="straightKey.maxKeyDown" xml:space="preserve">
+    <value>Max key-down</value>
+  </data>
+  <data name="straightKey.midiAutomatic" xml:space="preserve">
+    <value>Automatic (HaliKey)</value>
+  </data>
+  <data name="straightKey.midiDevice" xml:space="preserve">
+    <value>MIDI device</value>
+  </data>
+  <data name="straightKey.noPortSelected" xml:space="preserve">
+    <value>No port selected</value>
+  </data>
+  <data name="straightKey.paddleKeyer" xml:space="preserve">
+    <value>Paddle keyer</value>
+  </data>
+  <data name="straightKey.piKeyer" xml:space="preserve">
+    <value>Pi keyer</value>
+  </data>
+  <data name="straightKey.piKeysUpAfter" xml:space="preserve">
+    <value>Pi keys up after silence of</value>
+  </data>
+  <data name="straightKey.playoutDelay" xml:space="preserve">
+    <value>Playout delay</value>
+  </data>
+  <data name="straightKey.radioMonitorLags" xml:space="preserve">
+    <value>The rig’s monitor (MONI) plays your keying late, by at least the playout delay. Turn it off and listen to the sidetone instead.</value>
+  </data>
+  <data name="straightKey.refreshTheMidiList" xml:space="preserve">
+    <value>Refresh the MIDI list</value>
+  </data>
+  <data name="straightKey.refreshThePortList" xml:space="preserve">
+    <value>Refresh the port list</value>
+  </data>
+  <data name="straightKey.remoteModeThePis" xml:space="preserve">
+    <value>Remote mode: the Pi's ftx1-cwkey service keys the rig's second USB port and plays your timing out there. On the rig set CW SETTING → MODE CW → PC KEYING to {0}, and leave RPTT SELECT there OFF. Changing these disarms.</value>
+  </data>
+  <data name="straightKey.reversePaddleDitDah" xml:space="preserve">
+    <value>Reverse paddle (dit ↔ dah)</value>
+  </data>
+  <data name="straightKey.rigKeyingPort" xml:space="preserve">
+    <value>Rig keying port</value>
+  </data>
+  <data name="straightKey.sidetoneOnTheInterface" xml:space="preserve">
+    <value>Sidetone on the interface</value>
+  </data>
+  <data name="straightKey.sidetoneOnThisPc" xml:space="preserve">
+    <value>Sidetone on this PC</value>
+  </data>
+  <data name="straightKey.sidetoneVolume" xml:space="preserve">
+    <value>Sidetone volume</value>
+  </data>
+  <data name="straightKey.speed" xml:space="preserve">
+    <value>Speed</value>
+  </data>
+  <data name="straightKey.theKeyerRunsIn" xml:space="preserve">
+    <value>The keyer runs in the key interface; these are sent to it whenever it connects. The straight key works alongside the paddle.</value>
+  </data>
+  <data name="straightKey.theKeyerRunsOnThisPc" xml:space="preserve">
+    <value>The keyer runs on this PC, at the rig’s CW pitch.</value>
+  </data>
+  <data name="straightKey.theRigsSecondUsb" xml:space="preserve">
+    <value>The rig's second USB port ("Standard COM Port"), not rigctld's. On the rig set CW SETTING → MODE CW → PC KEYING to {0}, and leave RPTT SELECT there OFF. Changing these disarms.</value>
+  </data>
+  <data name="straightKey.timing" xml:space="preserve">
+    <value>Timing</value>
+  </data>
+  <data name="straightKey.waitingForTheKey" xml:space="preserve">
+    <value>Waiting for the key interface…</value>
+  </data>
+  <data name="straightKey.waitingForTheRigs" xml:space="preserve">
+    <value>Waiting for the rig's speed…</value>
+  </data>
+  <data name="straightKey.wontKey" xml:space="preserve">
+    <value>Won't key: {0}</value>
+  </data>
+  <data name="straightKey.wpmRig" xml:space="preserve">
+    <value>{0} WPM (rig {1})</value>
+  </data>
+  <data name="straightKeyController.disarmedKeyingSettingsChanged" xml:space="preserve">
+    <value>Disarmed: keying settings changed</value>
+  </data>
+  <data name="straightKeyController.isRigctldsPortPick" xml:space="preserve">
+    <value>{0} is rigctld's port — pick the rig's other USB port</value>
+  </data>
+  <data name="straightKeyController.pickTheKeyInterfaces" xml:space="preserve">
+    <value>Pick the key interface's port first</value>
+  </data>
+  <data name="straightKeyController.pickTheRigsKeying" xml:space="preserve">
+    <value>Pick the rig's keying port first</value>
+  </data>
+  <data name="straightKeyController.rigNotConnected" xml:space="preserve">
+    <value>Rig not connected</value>
+  </data>
+  <data name="straightKeyController.theKeyingPortCant" xml:space="preserve">
+    <value>The keying port can't be the key interface's port</value>
+  </data>
+  <data name="straightKeyController.transmittingIsInNot" xml:space="preserve">
+    <value>{0} (transmitting) is in {1}, not CW — PC KEYING keys CW only</value>
+  </data>
+  <data name="themePresets.auto" xml:space="preserve">
+    <value>Auto</value>
+  </data>
+  <data name="themePresets.defaultDark" xml:space="preserve">
+    <value>Default Dark</value>
+  </data>
+  <data name="themePresets.defaultLight" xml:space="preserve">
+    <value>Default Light</value>
+  </data>
+  <data name="themePresets.dustyRose" xml:space="preserve">
+    <value>Dusty Rose</value>
+  </data>
+  <data name="themePresets.glossyBlack" xml:space="preserve">
+    <value>Glossy Black</value>
+  </data>
+  <data name="themePresets.icyMint" xml:space="preserve">
+    <value>Icy Mint</value>
+  </data>
+  <data name="transmitGate.clarifierOutsideBand" xml:space="preserve">
+    <value>Transmit disabled: with the clarifier, the rig transmits on {0} MHz, outside an amateur band</value>
+  </data>
+  <data name="transmitGate.clarifierOutsidePrivileges" xml:space="preserve">
+    <value>Transmit disabled: with the clarifier, {0} on {1} MHz is outside {2} privileges</value>
+  </data>
+  <data name="transmitGate.transmitDisabled" xml:space="preserve">
+    <value>Transmit disabled</value>
+  </data>
+  <data name="transmitGate.transmitDisabledOutsideAn" xml:space="preserve">
+    <value>Transmit disabled: outside an amateur band</value>
+  </data>
+  <data name="transmitGate.transmitDisabledTheTransmitting" xml:space="preserve">
+    <value>Transmit disabled: the transmitting side's mode isn't known yet</value>
+  </data>
+  <data name="transmitGate.transmitDisabledXOn" xml:space="preserve">
+    <value>Transmit disabled: {0} on {1} MHz is outside {2} privileges</value>
+  </data>
+  <data name="vfoBox.frequencyHelp" xml:space="preserve">
+    <value>Click to enter a frequency or memory channel; turn the wheel over a digit to tune</value>
+  </data>
+  <data name="vfoDigitFont.sevenSegment" xml:space="preserve">
+    <value>7-segment</value>
+  </data>
+  <data name="vfoEntryFlyout.clickToEnterA" xml:space="preserve">
+    <value>Click to enter a frequency or memory channel</value>
+  </data>
+  <data name="vfoEntryFlyout.enterAFrequencyIn" xml:space="preserve">
+    <value>Enter a frequency in MHz.</value>
+  </data>
+  <data name="vfoEntryFlyout.enterAMemoryChannel" xml:space="preserve">
+    <value>Enter a memory channel from {0} to {1}.</value>
+  </data>
+  <data name="vfoEntryFlyout.memoryChannelStepFailed" xml:space="preserve">
+    <value>Memory channel step failed</value>
+  </data>
+  <data name="vfoEntryFlyout.nextChannel" xml:space="preserve">
+    <value>Next channel</value>
+  </data>
+  <data name="vfoEntryFlyout.previousChannel" xml:space="preserve">
+    <value>Previous channel</value>
+  </data>
+  <data name="vfoEntryFlyout.set" xml:space="preserve">
+    <value>Set</value>
+  </data>
+  <data name="vfoEntryFlyout.setFrequencyFailed" xml:space="preserve">
+    <value>Set frequency failed</value>
+  </data>
+  <data name="vfoEntryFlyout.setMemoryChannelFailed" xml:space="preserve">
+    <value>Set memory channel failed</value>
+  </data>
+  <data name="vfoEntryFlyout.setModeFailed" xml:space="preserve">
+    <value>Set mode failed</value>
+  </data>
+  <data name="vfoEntryFlyout.stepDown" xml:space="preserve">
+    <value>Step down</value>
+  </data>
+  <data name="vfoEntryFlyout.stepUp" xml:space="preserve">
+    <value>Step up</value>
+  </data>
+  <data name="voicePtt.audioLinkFailed" xml:space="preserve">
+    <value>Can't send the microphone to the radio's computer: {0}</value>
+  </data>
+  <data name="voicePtt.micIsRigInput" xml:space="preserve">
+    <value>The microphone is the radio's own audio input: pick another one</value>
+  </data>
+  <data name="voicePtt.micNotConnected" xml:space="preserve">
+    <value>The microphone isn't connected: pick another one</value>
+  </data>
+  <data name="voicePtt.microphone" xml:space="preserve">
+    <value>Microphone</value>
+  </data>
+  <data name="voicePtt.modSourceWarning" xml:space="preserve">
+    <value>MOD SOURCE is {1}: the radio transmits that, not this computer's microphone. Set it to USB (RADIO SETTING → MODE {0} → MOD SOURCE).</value>
+  </data>
+  <data name="voicePtt.noSound" xml:space="preserve">
+    <value>The microphone delivers no audio</value>
+  </data>
+  <data name="wavelog.couldntReachWavelogX" xml:space="preserve">
+    <value>Couldn't reach Wavelog: {0}</value>
+  </data>
+  <data name="wavelog.theWavelogURLIsnt" xml:space="preserve">
+    <value>The Wavelog URL isn't valid</value>
+  </data>
+  <data name="wavelog.unexpectedReplyFromWavelog" xml:space="preserve">
+    <value>Unexpected reply from Wavelog (HTTP {0}): {1}</value>
+  </data>
+  <data name="wavelog.unexpectedReplyFromWavelog2" xml:space="preserve">
+    <value>Unexpected reply from Wavelog (HTTP {0}) — is the URL right, and is it Wavelog 3.1 or newer?</value>
+  </data>
+  <data name="wavelog.wavelogDidntAnswerWithin" xml:space="preserve">
+    <value>Wavelog didn't answer within {0:0} s</value>
+  </data>
+  <data name="wavelogRadioReporter.wavelogNeedsAURL" xml:space="preserve">
+    <value>Wavelog needs a URL and an API token</value>
+  </data>
+  <data name="wavelogTuneListener.aRequestWithoutAn" xml:space="preserve">
+    <value>a request without an Origin</value>
+  </data>
+  <data name="wavelogTuneListener.couldntListenOnPort" xml:space="preserve">
+    <value>Couldn't listen on port {0}: {1}</value>
+  </data>
+  <data name="wavelogTuneListener.didntTuneToX" xml:space="preserve">
+    <value>Didn't tune to {0}: {1}</value>
+  </data>
+  <data name="wavelogTuneListener.ignoredATuneRequest" xml:space="preserve">
+    <value>Ignored a tune request from {0} — it isn't the Wavelog URL in Settings</value>
+  </data>
+  <data name="wavelogTuneListener.modeUnchanged" xml:space="preserve">
+    <value>mode unchanged</value>
+  </data>
+  <data name="wavelogTuneListener.portXIsIn" xml:space="preserve">
+    <value>Port {0} is in use — is WaveLogGate running?</value>
+  </data>
+  <data name="wavelogTuneListener.tunedToXX" xml:space="preserve">
+    <value>Tuned to {0} {1}</value>
+  </data>
+  <data name="webSdrFavoritesDialog.030MHzRange" xml:space="preserve">
+    <value>0–30 MHz (range unknown)</value>
+  </data>
+  <data name="webSdrFavoritesDialog.clickANameTo" xml:space="preserve">
+    <value>Click a name to rename it; use the arrows to reorder.</value>
+  </data>
+  <data name="webSdrFavoritesDialog.noFavoritesStarA" xml:space="preserve">
+    <value>No favorites. Star a station to add it.</value>
+  </data>
+  <data name="webSdrFavoritesDialog.rangeReadOnNext" xml:space="preserve">
+    <value>range read on next connect</value>
+  </data>
+  <data name="webSdrFollowModel.couldntLoadXX" xml:space="preserve">
+    <value>Couldn't load {0}: {1}</value>
+  </data>
+  <data name="webSdrFollowModel.couldntRetuneTheX" xml:space="preserve">
+    <value>Couldn't retune the {0} to {1} kHz</value>
+  </data>
+  <data name="webSdrFollowModel.disconnected" xml:space="preserve">
+    <value>Disconnected</value>
+  </data>
+  <data name="webSdrFollowModel.enterAKiwiSDRWebSDR" xml:space="preserve">
+    <value>Enter a KiwiSDR, WebSDR or OpenWebRX host:port and press Connect.</value>
+  </data>
+  <data name="webSdrFollowModel.followOff" xml:space="preserve">
+    <value>Follow off</value>
+  </data>
+  <data name="webSdrFollowModel.itsProfileSwitchDidnt" xml:space="preserve">
+    <value> — its profile switch didn't take (is that SDR connected?)</value>
+  </data>
+  <data name="webSdrFollowModel.lastTunedToX" xml:space="preserve">
+    <value> — last tuned to {0}</value>
+  </data>
+  <data name="webSdrFollowModel.notRetunedNoRig" xml:space="preserve">
+    <value>Not retuned: no rig frequency yet (rig not connected?)</value>
+  </data>
+  <data name="webSdrFollowModel.notRetunedXMHz" xml:space="preserve">
+    <value>Not retuned: {0:0.000} MHz is outside this {1}'s range ({2})</value>
+  </data>
+  <data name="webSdrFollowModel.recordingDidntStartThe" xml:space="preserve">
+    <value>Recording didn't start — the {0}'s audio isn't running.</value>
+  </data>
+  <data name="webSdrFollowModel.recordingStoppedByThe" xml:space="preserve">
+    <value>Recording stopped by the KiwiSDR (its connection closed)</value>
+  </data>
+  <data name="webSdrFollowModel.rigNotTunedTo" xml:space="preserve">
+    <value>Rig not tuned to {0}: it's in Memory mode</value>
+  </data>
+  <data name="webSdrFollowModel.rigNotTunedTo2" xml:space="preserve">
+    <value>Rig not tuned to {0}: it's transmitting</value>
+  </data>
+  <data name="webSdrFollowModel.rigNotTunedTo3" xml:space="preserve">
+    <value>Rig not tuned to {0}: no rig frequency yet (rig not connected?)</value>
+  </data>
+  <data name="webSdrFollowModel.savedX" xml:space="preserve">
+    <value> — saved “{0}”</value>
+  </data>
+  <data name="webSdrFollowModel.savedX2" xml:space="preserve">
+    <value>Saved “{0}”</value>
+  </data>
+  <data name="webSdrFollowModel.thisMode" xml:space="preserve">
+    <value>this mode</value>
+  </data>
+  <data name="webSdrFollowModel.tunedTheRigTo" xml:space="preserve">
+    <value>Tuned the rig to {0} from the {1} at {2}</value>
+  </data>
+  <data name="webSdrFollowModel.tunedToXAt" xml:space="preserve">
+    <value>Tuned to {0} at {1}</value>
+  </data>
+  <data name="webSdrFollowModel.tunedToXAt2" xml:space="preserve">
+    <value>Tuned to {0} at {1} (mode unchanged — {2} has no {3} equivalent)</value>
+  </data>
+  <data name="webSdrFollowModel.waitingForRigState" xml:space="preserve">
+    <value>Waiting for rig state…</value>
+  </data>
+  <data name="webSdrFollowModel.xIsntAValid" xml:space="preserve">
+    <value>“{0}” isn't a valid host:port.</value>
+  </data>
+  <data name="webSdrStationsWindow.antenna" xml:space="preserve">
+    <value>Antenna</value>
+  </data>
+  <data name="webSdrStationsWindow.availableOnceTheRigs" xml:space="preserve">
+    <value>Available once the rig's frequency is known.</value>
+  </data>
+  <data name="webSdrStationsWindow.checkTheSpellingOr" xml:space="preserve">
+    <value>Check the spelling or try a different search or filter.</value>
+  </data>
+  <data name="webSdrStationsWindow.clickAStationTo" xml:space="preserve">
+    <value>Click a station to use it · list shown by websdr.org</value>
+  </data>
+  <data name="webSdrStationsWindow.couldntLoadWebsdrOrg" xml:space="preserve">
+    <value>Couldn't load websdr.org ({0}).</value>
+  </data>
+  <data name="webSdrStationsWindow.coversRigFrequency" xml:space="preserve">
+    <value>Covers rig frequency</value>
+  </data>
+  <data name="webSdrStationsWindow.coversXMHz" xml:space="preserve">
+    <value>Covers {0:0.000} MHz</value>
+  </data>
+  <data name="webSdrStationsWindow.distance" xml:space="preserve">
+    <value>Distance</value>
+  </data>
+  <data name="webSdrStationsWindow.favoritesOnly" xml:space="preserve">
+    <value>Favorites only</value>
+  </data>
+  <data name="webSdrStationsWindow.hideFull" xml:space="preserve">
+    <value>Hide full</value>
+  </data>
+  <data name="webSdrStationsWindow.layoutList" xml:space="preserve">
+    <value>List</value>
+  </data>
+  <data name="webSdrStationsWindow.layoutMap" xml:space="preserve">
+    <value>Map</value>
+  </data>
+  <data name="webSdrStationsWindow.listFromLinkfanel" xml:space="preserve">
+    <value>list from rx.linkfanel.net</value>
+  </data>
+  <data name="webSdrStationsWindow.loadingKiwiSDRList" xml:space="preserve">
+    <value>Loading KiwiSDR list…</value>
+  </data>
+  <data name="webSdrStationsWindow.location" xml:space="preserve">
+    <value>Location</value>
+  </data>
+  <data name="webSdrStationsWindow.mapHome" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="webSdrStationsWindow.mapNoPositionNote" xml:space="preserve">
+    <value>stations without a position aren't on the map</value>
+  </data>
+  <data name="webSdrStationsWindow.mapPageFailed" xml:space="preserve">
+    <value>The map page couldn't load ({0}).</value>
+  </data>
+  <data name="webSdrStationsWindow.noResults" xml:space="preserve">
+    <value>No Results</value>
+  </data>
+  <data name="webSdrStationsWindow.onlyStationsWhoseReceive" xml:space="preserve">
+    <value>Only stations whose receive range includes the rig's current frequency.</value>
+  </data>
+  <data name="webSdrStationsWindow.range" xml:space="preserve">
+    <value>Range</value>
+  </data>
+  <data name="webSdrStationsWindow.reload" xml:space="preserve">
+    <value>Reload</value>
+  </data>
+  <data name="webSdrStationsWindow.searchNameLocationGrid" xml:space="preserve">
+    <value>Search name, location, grid, antenna</value>
+  </data>
+  <data name="webSdrStationsWindow.setYourGridSquare" xml:space="preserve">
+    <value>Set your grid square in Settings → Station to sort by distance.</value>
+  </data>
+  <data name="webSdrStationsWindow.stationListUnavailable" xml:space="preserve">
+    <value>Station List Unavailable</value>
+  </data>
+  <data name="webSdrStationsWindow.stationsShown.one" xml:space="preserve">
+    <value>{1} of {0} station</value>
+  </data>
+  <data name="webSdrStationsWindow.stationsShown.other" xml:space="preserve">
+    <value>{1} of {0} stations</value>
+  </data>
+  <data name="webSdrStationsWindow.theWebViewCouldnt" xml:space="preserve">
+    <value>The web view couldn't start ({0}).</value>
+  </data>
+  <data name="webSdrStationsWindow.updatedX" xml:space="preserve">
+    <value>updated {0}</value>
+  </data>
+  <data name="webSdrStationsWindow.users" xml:space="preserve">
+    <value>Users</value>
+  </data>
+  <data name="webSdrStationsWindow.useStation" xml:space="preserve">
+    <value>Use Station</value>
+  </data>
+  <data name="webSdrStationsWindow.websdrOrgUnavailable" xml:space="preserve">
+    <value>websdr.org Unavailable</value>
+  </data>
+  <data name="webSdrStationsWindow.webSDRStations" xml:space="preserve">
+    <value>WebSDR Stations</value>
+  </data>
+  <data name="webSdrWindow.addThisStationTo" xml:space="preserve">
+    <value>Add this station to Favorites</value>
+  </data>
+  <data name="webSdrWindow.chooseAPublicKiwiSDR" xml:space="preserve">
+    <value>Choose a public KiwiSDR or WebSDR</value>
+  </data>
+  <data name="webSdrWindow.chooseASavedStation" xml:space="preserve">
+    <value>Choose a saved station</value>
+  </data>
+  <data name="webSdrWindow.connectToAStation" xml:space="preserve">
+    <value>Connect to a station to record</value>
+  </data>
+  <data name="webSdrWindow.couldntConnect" xml:space="preserve">
+    <value>couldn't connect</value>
+  </data>
+  <data name="webSdrWindow.followRig" xml:space="preserve">
+    <value>Follow rig</value>
+  </data>
+  <data name="webSdrWindow.hostNotFound" xml:space="preserve">
+    <value>host not found</value>
+  </data>
+  <data name="webSdrWindow.kiwiSDRWebSDROrOpenWebRX" xml:space="preserve">
+    <value>KiwiSDR, WebSDR or OpenWebRX host:port</value>
+  </data>
+  <data name="webSdrWindow.manageFavorites" xml:space="preserve">
+    <value>Manage Favorites…</value>
+  </data>
+  <data name="webSdrWindow.mute" xml:space="preserve">
+    <value>Mute</value>
+  </data>
+  <data name="webSdrWindow.muted" xml:space="preserve">
+    <value>Muted</value>
+  </data>
+  <data name="webSdrWindow.muteOnTX" xml:space="preserve">
+    <value>Mute on TX</value>
+  </data>
+  <data name="webSdrWindow.muteTheWebSDRAnd" xml:space="preserve">
+    <value>Mute the WebSDR and bring back the rig's Main audio</value>
+  </data>
+  <data name="webSdrWindow.muteTheWebSDRWhile" xml:space="preserve">
+    <value>Mute the WebSDR while the rig is transmitting</value>
+  </data>
+  <data name="webSdrWindow.noFavoritesYetStar" xml:space="preserve">
+    <value>No favorites yet — star a station</value>
+  </data>
+  <data name="webSdrWindow.notConnected" xml:space="preserve">
+    <value>Not Connected</value>
+  </data>
+  <data name="webSdrWindow.openTheRecordingsWindow" xml:space="preserve">
+    <value>Open the Recordings window</value>
+  </data>
+  <data name="webSdrWindow.pickAStationOr" xml:space="preserve">
+    <value>Pick a station or enter a KiwiSDR, WebSDR or OpenWebRX host:port, then press Connect.</value>
+  </data>
+  <data name="webSdrWindow.pressEnterToUse" xml:space="preserve">
+    <value>Press Enter to use this host, then add it to Favorites</value>
+  </data>
+  <data name="webSdrWindow.record" xml:space="preserve">
+    <value>Record</value>
+  </data>
+  <data name="webSdrWindow.recordTheWebSDRsAudio" xml:space="preserve">
+    <value>Record the WebSDR's audio</value>
+  </data>
+  <data name="webSdrWindow.removeThisStationFrom" xml:space="preserve">
+    <value>Remove this station from Favorites</value>
+  </data>
+  <data name="webSdrWindow.retuneTheWebSDRWhen" xml:space="preserve">
+    <value>Retune the WebSDR when the rig's Main VFO changes</value>
+  </data>
+  <data name="webSdrWindow.stations" xml:space="preserve">
+    <value>Stations…</value>
+  </data>
+  <data name="webSdrWindow.stopRecording" xml:space="preserve">
+    <value>Stop recording</value>
+  </data>
+  <data name="webSdrWindow.stopRecordingAndSave" xml:space="preserve">
+    <value>Stop recording and save to Recordings</value>
+  </data>
+  <data name="webSdrWindow.timedOut" xml:space="preserve">
+    <value>timed out</value>
+  </data>
+  <data name="webSdrWindow.tuneRig" xml:space="preserve">
+    <value>Tune rig</value>
+  </data>
+  <data name="webSdrWindow.tuneTheRigsMain" xml:space="preserve">
+    <value>Tune the rig's Main VFO when you tune in the WebSDR page (click the waterfall, enter a frequency, pick a mode)</value>
+  </data>
+  <data name="webSdrWindow.unmuteTheWebSDRMutes" xml:space="preserve">
+    <value>Unmute the WebSDR (mutes the rig's Main audio while connected)</value>
+  </data>
+  <data name="webSdrWindow.webSDRHost" xml:space="preserve">
+    <value>WebSDR host</value>
+  </data>
+  <data name="webSdrWindow.kiwiView.native" xml:space="preserve">
+    <value>Native</value>
+  </data>
+  <data name="webSdrWindow.kiwiView.page" xml:space="preserve">
+    <value>Web page</value>
+  </data>
+  <data name="webSdrWindow.kiwiViewHelp" xml:space="preserve">
+    <value>Native: this app's own audio, waterfall, band bar, DX spots and passband. Web page: the KiwiSDR's own page.</value>
+  </data>
+  <data name="webSdrWindow.ownKiwiPinned" xml:space="preserve">
+    <value>Your own KiwiSDR (Settings → Devices), always first in Favorites</value>
+  </data>
+  <data name="workedStationsStore.noLogbookSelected" xml:space="preserve">
+    <value>No logbook selected</value>
+  </data>
+  <data name="workedStationsStore.notReadYet" xml:space="preserve">
+    <value>Not read yet</value>
+  </data>
+  <data name="workedStationsStore.theLogCouldntBe" xml:space="preserve">
+    <value>The log couldn't be read</value>
+  </data>
+  <data name="app.myKiwiSDR" xml:space="preserve">
+    <value>MyKiwiSDR</value>
+  </data>
+  <data name="localSdr.adcOverload" xml:space="preserve">
+    <value>ADC overload</value>
+  </data>
+  <data name="localSdr.bandBar.aero" xml:space="preserve">
+    <value>Aero</value>
+  </data>
+  <data name="localSdr.bandBar.aeronautical" xml:space="preserve">
+    <value>{0} Aeronautical</value>
+  </data>
+  <data name="localSdr.bandBar.allModes" xml:space="preserve">
+    <value>All modes</value>
+  </data>
+  <data name="localSdr.bandBar.amateur" xml:space="preserve">
+    <value>{0} Amateur</value>
+  </data>
+  <data name="localSdr.bandBar.arrl.amCalling" xml:space="preserve">
+    <value>AM calling</value>
+  </data>
+  <data name="localSdr.bandBar.arrl.beacons" xml:space="preserve">
+    <value>Beacons</value>
+  </data>
+  <data name="localSdr.bandBar.arrl.dxWindow" xml:space="preserve">
+    <value>DX window</value>
+  </data>
+  <data name="localSdr.bandBar.arrl.experimental" xml:space="preserve">
+    <value>Experimental</value>
+  </data>
+  <data name="localSdr.bandBar.arrl.fmSimplex" xml:space="preserve">
+    <value>FM simplex</value>
+  </data>
+  <data name="localSdr.bandBar.arrl.packet" xml:space="preserve">
+    <value>Packet</value>
+  </data>
+  <data name="localSdr.bandBar.arrl.repeaterIn" xml:space="preserve">
+    <value>Repeater in</value>
+  </data>
+  <data name="localSdr.bandBar.arrl.repeaterOut" xml:space="preserve">
+    <value>Repeater out</value>
+  </data>
+  <data name="localSdr.bandBar.arrl.satellite" xml:space="preserve">
+    <value>Satellite</value>
+  </data>
+  <data name="localSdr.bandBar.broadcast" xml:space="preserve">
+    <value>{0} Broadcast</value>
+  </data>
+  <data name="localSdr.bandBar.channel" xml:space="preserve">
+    <value>Channel</value>
+  </data>
+  <data name="localSdr.bandBar.cwData" xml:space="preserve">
+    <value>CW/Data</value>
+  </data>
+  <data name="localSdr.bandBar.gmdss.voice" xml:space="preserve">
+    <value>Voice</value>
+  </data>
+  <data name="localSdr.bandBar.help" xml:space="preserve">
+    <value>Bands in view. Zoomed in on an amateur band, the second line shows its US band plan: blue CW/data, orange phone, purple all modes, teal the 60 m channels, each with the lowest license class allowed there; hatched parts are Extra only. The third line shows the ARRL's voluntary plan: data and packet ranges, DX windows and calling frequencies, beacons. Pink ticks are the usual FT8, FT4, JS8, WSPR and PSK31 dial frequencies. In a maritime band, red ticks are the GMDSS distress frequencies (DSC, voice, NBDP) and yellow ones NAVTEX and maritime safety information.</value>
+  </data>
+  <data name="localSdr.bandBar.marine" xml:space="preserve">
+    <value>Marine</value>
+  </data>
+  <data name="localSdr.bandBar.maritime" xml:space="preserve">
+    <value>{0} Maritime</value>
+  </data>
+  <data name="localSdr.bandBar.phone" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="localSdr.bandBar.segment" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="localSdr.display.both" xml:space="preserve">
+    <value>3D + Flat</value>
+  </data>
+  <data name="localSdr.display.flat" xml:space="preserve">
+    <value>Flat</value>
+  </data>
+  <data name="localSdr.display.help" xml:space="preserve">
+    <value>Flat waterfall, spectrum scope or 3D panadapter; with “+”, shown above the waterfall (drag the bar between to share the height)</value>
+  </data>
+  <data name="localSdr.dxLabels.toggle" xml:space="preserve">
+    <value>DX Labels</value>
+  </data>
+  <data name="localSdr.dxLabels.toggleHelp" xml:space="preserve">
+    <value>Show the KiwiSDR’s own station labels over the waterfall. Click one to tune to it.</value>
+  </data>
+  <data name="localSdr.error.badPassword" xml:space="preserve">
+    <value>Wrong password: the KiwiSDR refused it. Check it in Settings → Devices.</value>
+  </data>
+  <data name="localSdr.error.busy" xml:space="preserve">
+    <value>All of the KiwiSDR's channels are in use. Try again later.</value>
+  </data>
+  <data name="localSdr.error.down" xml:space="preserve">
+    <value>The KiwiSDR says it's down.</value>
+  </data>
+  <data name="localSdr.error.invalidHost" xml:space="preserve">
+    <value>Set the KiwiSDR's address in Settings → Devices, e.g. kiwisdr.local:8073.</value>
+  </data>
+  <data name="localSdr.error.noResponse" xml:space="preserve">
+    <value>The KiwiSDR stopped sending audio.</value>
+  </data>
+  <data name="localSdr.error.redirect" xml:space="preserve">
+    <value>The KiwiSDR redirected to {0} (not followed).</value>
+  </data>
+  <data name="localSdr.error.refused" xml:space="preserve">
+    <value>The KiwiSDR refused the connection (code {0}).</value>
+  </data>
+  <data name="localSdr.error.unreachable" xml:space="preserve">
+    <value>Can't reach the KiwiSDR: {0}</value>
+  </data>
+  <data name="localSdr.followRig" xml:space="preserve">
+    <value>Follow rig</value>
+  </data>
+  <data name="localSdr.followRigHelp" xml:space="preserve">
+    <value>Retune the Kiwi when the rig's Main VFO changes</value>
+  </data>
+  <data name="localSdr.frequencyHelp" xml:space="preserve">
+    <value>Type a frequency in kHz and press Return.</value>
+  </data>
+  <data name="localSdr.mute" xml:space="preserve">
+    <value>Mute</value>
+  </data>
+  <data name="localSdr.muteOnTx" xml:space="preserve">
+    <value>Mute on TX</value>
+  </data>
+  <data name="localSdr.muteOnTxHelp" xml:space="preserve">
+    <value>Silence the Kiwi while the rig transmits</value>
+  </data>
+  <data name="localSdr.muted" xml:space="preserve">
+    <value>Muted</value>
+  </data>
+  <data name="localSdr.noHost" xml:space="preserve">
+    <value>No address: set it in Settings → Devices.</value>
+  </data>
+  <data name="localSdr.panadapter.depth" xml:space="preserve">
+    <value>Depth (rows)</value>
+  </data>
+  <data name="localSdr.panadapter.height" xml:space="preserve">
+    <value>Peak height</value>
+  </data>
+  <data name="localSdr.panadapter.help" xml:space="preserve">
+    <value>3D panadapter: newest row in front. Click a trace to tune to it, drag to pan, drag the passband's edges to set its width.</value>
+  </data>
+  <data name="localSdr.panadapter.perspective" xml:space="preserve">
+    <value>Perspective</value>
+  </data>
+  <data name="localSdr.panadapter.reset" xml:space="preserve">
+    <value>Restore Defaults</value>
+  </data>
+  <data name="localSdr.panadapter.settings" xml:space="preserve">
+    <value>3D view settings</value>
+  </data>
+  <data name="localSdr.panadapter.tilt" xml:space="preserve">
+    <value>Tilt</value>
+  </data>
+  <data name="localSdr.passband.readoutHelp" xml:space="preserve">
+    <value>The passband and its width. Drag its edges on the waterfall to change it.</value>
+  </data>
+  <data name="localSdr.passband.reset" xml:space="preserve">
+    <value>Reset</value>
+  </data>
+  <data name="localSdr.passband.resetHelp" xml:space="preserve">
+    <value>Back to this mode's default passband</value>
+  </data>
+  <data name="localSdr.password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="localSdr.receiver" xml:space="preserve">
+    <value>Receiver</value>
+  </data>
+  <data name="localSdr.receiver.agcHelp" xml:space="preserve">
+    <value>Automatic gain control. Threshold and Decay apply while it's on, Manual gain while it's off.</value>
+  </data>
+  <data name="localSdr.receiver.autonotch" xml:space="preserve">
+    <value>Auto notch</value>
+  </data>
+  <data name="localSdr.receiver.decay" xml:space="preserve">
+    <value>Decay</value>
+  </data>
+  <data name="localSdr.receiver.denoise" xml:space="preserve">
+    <value>Denoise</value>
+  </data>
+  <data name="localSdr.receiver.gate" xml:space="preserve">
+    <value>Gate</value>
+  </data>
+  <data name="localSdr.receiver.manualGain" xml:space="preserve">
+    <value>Manual gain</value>
+  </data>
+  <data name="localSdr.receiver.noiseBlanker" xml:space="preserve">
+    <value>Noise blanker</value>
+  </data>
+  <data name="localSdr.receiver.noiseBlankerHelp" xml:space="preserve">
+    <value>Noise blanker on the Kiwi, for short impulses such as ignition or power-line noise. It applies to the waterfall too.</value>
+  </data>
+  <data name="localSdr.receiver.noiseFilter" xml:space="preserve">
+    <value>Noise filter</value>
+  </data>
+  <data name="localSdr.receiver.noiseFilterHelp" xml:space="preserve">
+    <value>Noise filter on the Kiwi. WDSP and LMS have separate Denoise and Auto notch switches; Spectral needs neither.</value>
+  </data>
+  <data name="localSdr.receiver.off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="localSdr.receiver.standard" xml:space="preserve">
+    <value>Standard</value>
+  </data>
+  <data name="localSdr.receiver.threshold" xml:space="preserve">
+    <value>Threshold</value>
+  </data>
+  <data name="localSdr.rigLink.outOfRange" xml:space="preserve">
+    <value>Not following: the rig is on {0} MHz, above this Kiwi's {1} MHz</value>
+  </data>
+  <data name="localSdr.rigLink.refused" xml:space="preserve">
+    <value>Rig not tuned: {0} ({1})</value>
+  </data>
+  <data name="localSdr.rigLink.refused.disconnected" xml:space="preserve">
+    <value>the rig isn't connected</value>
+  </data>
+  <data name="localSdr.rigLink.refused.memory" xml:space="preserve">
+    <value>MAIN is in Memory mode</value>
+  </data>
+  <data name="localSdr.rigLink.refused.noFrequency" xml:space="preserve">
+    <value>no rig frequency yet</value>
+  </data>
+  <data name="localSdr.rigLink.refused.transmitting" xml:space="preserve">
+    <value>the rig is transmitting</value>
+  </data>
+  <data name="localSdr.spots.age" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="localSdr.spots.badHost" xml:space="preserve">
+    <value>“{0}” isn't a cluster address (host or host:port)</value>
+  </data>
+  <data name="localSdr.spots.connected" xml:space="preserve">
+    <value>{0} · spots: {1}</value>
+  </data>
+  <data name="localSdr.spots.connecting" xml:space="preserve">
+    <value>Connecting to {0}…</value>
+  </data>
+  <data name="localSdr.spots.needsCallsign" xml:space="preserve">
+    <value>Set your callsign in Settings → Station to log in</value>
+  </data>
+  <data name="localSdr.spots.noneInView" xml:space="preserve">
+    <value>No spots in view</value>
+  </data>
+  <data name="localSdr.spots.problem.closed" xml:space="preserve">
+    <value>{0} closed the connection</value>
+  </data>
+  <data name="localSdr.spots.problem.hostNotFound" xml:space="preserve">
+    <value>Can't find {0}</value>
+  </data>
+  <data name="localSdr.spots.problem.password" xml:space="preserve">
+    <value>{0} asks for a password; pick a node that doesn't</value>
+  </data>
+  <data name="localSdr.spots.problem.refused" xml:space="preserve">
+    <value>{0} refused the connection</value>
+  </data>
+  <data name="localSdr.spots.problem.timedOut" xml:space="preserve">
+    <value>No answer from {0}</value>
+  </data>
+  <data name="localSdr.spots.retrying" xml:space="preserve">
+    <value>{0} — retrying</value>
+  </data>
+  <data name="localSdr.spots.toggle" xml:space="preserve">
+    <value>Spots</value>
+  </data>
+  <data name="localSdr.spots.toggleHelp" xml:space="preserve">
+    <value>DX cluster spots on the waterfall. Click a callsign to tune there (the rig follows with Tune rig on).</value>
+  </data>
+  <data name="localSdr.spots.tune" xml:space="preserve">
+    <value>Tune Here</value>
+  </data>
+  <data name="localSdr.spots.waiting" xml:space="preserve">
+    <value>Waiting for spots…</value>
+  </data>
+  <data name="localSdr.status.connected" xml:space="preserve">
+    <value>Connected to {0} · audio at {1} Hz</value>
+  </data>
+  <data name="localSdr.status.connecting" xml:space="preserve">
+    <value>Connecting to {0}…</value>
+  </data>
+  <data name="localSdr.status.disconnected" xml:space="preserve">
+    <value>Not connected.</value>
+  </data>
+  <data name="localSdr.status.readingPassword" xml:space="preserve">
+    <value>Reading the saved password…</value>
+  </data>
+  <data name="localSdr.tuneRig" xml:space="preserve">
+    <value>Tune rig</value>
+  </data>
+  <data name="localSdr.tuneRigHelp" xml:space="preserve">
+    <value>Tune the rig's Main VFO when you tune here (frequency entry, waterfall click, scroll, drag, mode)</value>
+  </data>
+  <data name="localSdr.volume" xml:space="preserve">
+    <value>Volume</value>
+  </data>
+  <data name="localSdr.waterfall.failed" xml:space="preserve">
+    <value>Waterfall stopped: {0} The audio keeps playing.</value>
+  </data>
+  <data name="localSdr.waterfall.help" xml:space="preserve">
+    <value>Click to tune, drag to pan, scroll to tune in steps. Drag the passband's edges to set its width, its middle to tune.</value>
+  </data>
+  <data name="localSdr.waterfall.idle" xml:space="preserve">
+    <value>The waterfall starts when connected.</value>
+  </data>
+  <data name="localSdr.waterfall.waiting" xml:space="preserve">
+    <value>Waiting for the waterfall…</value>
+  </data>
+  <data name="localSdr.zoomIn" xml:space="preserve">
+    <value>Zoom In</value>
+  </data>
+  <data name="localSdr.zoomOut" xml:space="preserve">
+    <value>Zoom Out</value>
+  </data>
+  <data name="mainWindow.listenToYourOwn" xml:space="preserve">
+    <value>Listen to your own KiwiSDR, with a waterfall</value>
+  </data>
+  <data name="settings.devices" xml:space="preserve">
+    <value>Devices</value>
+  </data>
+  <data name="settings.myKiwiSDRAddress" xml:space="preserve">
+    <value>Address (host or host:port)</value>
+  </data>
+  <data name="settings.myKiwiSDRHelp" xml:space="preserve">
+    <value>Your own KiwiSDR on the home network or tailnet (port 8073 unless given). The password is kept in Windows Credential Manager; leave it empty if the Kiwi has none.</value>
+  </data>
+  <data name="settings.myKiwiSDRPassword" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="cwWindow.decodeWhatMyKiwiSDR" xml:space="preserve">
+    <value>Decode what the SDR window is receiving, even while it's muted</value>
+  </data>
+  <data name="cwWindow.myKiwiSDRNotConnected" xml:space="preserve">
+    <value>The SDR isn't connected — open the SDR window and connect</value>
+  </data>
+  <data name="cwWindow.myKiwiSDRSilent" xml:space="preserve">
+    <value>The SDR is silent — no audio is arriving from the Kiwi</value>
+  </data>
+  <data name="localSdr.followRigWidth" xml:space="preserve">
+    <value>Follow width</value>
+  </data>
+  <data name="localSdr.followRigWidthHelp" xml:space="preserve">
+    <value>While Follow rig is on, use MAIN's filter width and IF SHIFT as the passband. Dragging the passband turns this off. It waits while the rig's filter controls are on SUB.</value>
+  </data>
+  <data name="localSdr.play" xml:space="preserve">
+    <value>Play</value>
+  </data>
+  <data name="localSdr.playHelp" xml:space="preserve">
+    <value>Open Recordings</value>
+  </data>
+  <data name="localSdr.record" xml:space="preserve">
+    <value>Record</value>
+  </data>
+  <data name="localSdr.recordHelp" xml:space="preserve">
+    <value>Record the Kiwi's audio (before volume and mute), one file per frequency</value>
+  </data>
+  <data name="localSdr.recordNeedsConnection" xml:space="preserve">
+    <value>Connect to record</value>
+  </data>
+  <data name="localSdr.recording.saved" xml:space="preserve">
+    <value>Saved “{0}”</value>
+  </data>
+  <data name="localSdr.stopRecordingHelp" xml:space="preserve">
+    <value>Stop recording and save to Recordings</value>
+  </data>
+  <data name="settings.myKiwiSDREnable" xml:space="preserve">
+    <value>Use KiwiSDR (pinned first in the SDR window's Favorites as MyKiwiSDR)</value>
+  </data>
+  <data name="tune.help" xml:space="preserve">
+    <value>Switch to CW and send a 15 W carrier for the antenna tuner; press again to stop and restore the mode and power (stops by itself after {0} s)</value>
+  </data>
+  <data name="tune.helpStop" xml:space="preserve">
+    <value>Stop tuning and restore the mode and power</value>
+  </data>
+  <data name="tune.keyingEnded" xml:space="preserve">
+    <value>Tuning stopped: the rig stopped transmitting</value>
+  </data>
+  <data name="tune.timeout" xml:space="preserve">
+    <value>Tuning stopped after {0} s</value>
+  </data>
+  <data name="tune.transmitOff" xml:space="preserve">
+    <value>Tuning stopped: Enable Transmit was turned off</value>
+  </data>
+  <data name="tune.txOnSub" xml:space="preserve">
+    <value>TUNE needs the transmitter on MAIN (TX:MAIN)</value>
+  </data>
+  <data name="aprsCompose.count" xml:space="preserve">
+    <value>{0}/{1}</value>
+  </data>
+  <data name="aprsCompose.messageTo" xml:space="preserve">
+    <value>Message {0}…</value>
+  </data>
+  <data name="aprsCompose.retryNote" xml:space="preserve">
+    <value>Sent up to 5 times until the other station acknowledges it.</value>
+  </data>
+  <data name="aprsCompose.send" xml:space="preserve">
+    <value>Send</value>
+  </data>
+  <data name="aprsCompose.title" xml:space="preserve">
+    <value>APRS Message</value>
+  </data>
+  <data name="aprsDelivery.acked" xml:space="preserve">
+    <value>Delivered</value>
+  </data>
+  <data name="aprsDelivery.cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="aprsDelivery.failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="aprsDelivery.failedReason" xml:space="preserve">
+    <value>Failed: {0}</value>
+  </data>
+  <data name="aprsDelivery.queued" xml:space="preserve">
+    <value>Queued</value>
+  </data>
+  <data name="aprsDelivery.rejected" xml:space="preserve">
+    <value>Rejected</value>
+  </data>
+  <data name="aprsDelivery.sent" xml:space="preserve">
+    <value>Sent {0} of {1}</value>
+  </data>
+  <data name="aprsDelivery.waiting" xml:space="preserve">
+    <value>Waiting: {0}</value>
+  </data>
+  <data name="aprsMessageList.cancelSending" xml:space="preserve">
+    <value>Stop Sending</value>
+  </data>
+  <data name="aprsMessageList.newMessage" xml:space="preserve">
+    <value>New Message</value>
+  </data>
+  <data name="aprsMessageList.newMessageHelp" xml:space="preserve">
+    <value>Send an APRS message (Settings → APRS → Transmit)</value>
+  </data>
+  <data name="aprsMessageList.reply" xml:space="preserve">
+    <value>Reply to {0}…</value>
+  </data>
+  <data name="aprsMessageList.sendAgain" xml:space="preserve">
+    <value>Send Again</value>
+  </data>
+  <data name="aprsMessageList.status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="aprsMessaging.appQuit" xml:space="preserve">
+    <value>Not sent: the app quit before it was acknowledged.</value>
+  </data>
+  <data name="aprsMessaging.badAddressee" xml:space="preserve">
+    <value>Enter a callsign of up to 9 characters.</value>
+  </data>
+  <data name="aprsMessaging.badSymbol" xml:space="preserve">
+    <value>The symbol must be two characters, e.g. /-.</value>
+  </data>
+  <data name="aprsMessaging.beaconNotSent" xml:space="preserve">
+    <value>Beacon not sent: {0}</value>
+  </data>
+  <data name="aprsMessaging.beaconQueued" xml:space="preserve">
+    <value>Beacon queued…</value>
+  </data>
+  <data name="aprsMessaging.beaconSent" xml:space="preserve">
+    <value>Beacon sent on {0}.</value>
+  </data>
+  <data name="aprsMessaging.emptyMessage" xml:space="preserve">
+    <value>Enter a message.</value>
+  </data>
+  <data name="aprsMessaging.noAck" xml:space="preserve">
+    <value>No acknowledgement.</value>
+  </data>
+  <data name="aprsMessaging.noPosition" xml:space="preserve">
+    <value>Enter your latitude and longitude in Settings → APRS.</value>
+  </data>
+  <data name="aprsMessaging.transmitOff" xml:space="preserve">
+    <value>APRS transmit is off (Settings → APRS).</value>
+  </data>
+  <data name="aprsSymbol.aircraft" xml:space="preserve">
+    <value>Small aircraft</value>
+  </data>
+  <data name="aprsSymbol.bicycle" xml:space="preserve">
+    <value>Bicycle</value>
+  </data>
+  <data name="aprsSymbol.boat" xml:space="preserve">
+    <value>Boat</value>
+  </data>
+  <data name="aprsSymbol.car" xml:space="preserve">
+    <value>Car</value>
+  </data>
+  <data name="aprsSymbol.house" xml:space="preserve">
+    <value>House</value>
+  </data>
+  <data name="aprsSymbol.person" xml:space="preserve">
+    <value>Person</value>
+  </data>
+  <data name="aprsSymbol.portable" xml:space="preserve">
+    <value>Portable (tent)</value>
+  </data>
+  <data name="aprsSymbol.rv" xml:space="preserve">
+    <value>RV</value>
+  </data>
+  <data name="aprsSymbol.truck" xml:space="preserve">
+    <value>Truck</value>
+  </data>
+  <data name="aprsSymbol.yagi" xml:space="preserve">
+    <value>Yagi at home</value>
+  </data>
+  <data name="aprsTransmit.badPath" xml:space="preserve">
+    <value>The path isn't valid: up to 8 entries like WIDE1-1, separated by commas.</value>
+  </data>
+  <data name="aprsTransmit.beaconNow" xml:space="preserve">
+    <value>Beacon Now</value>
+  </data>
+  <data name="aprsTransmit.beaconNowHelp" xml:space="preserve">
+    <value>Send your position once now (Settings → APRS → Transmit)</value>
+  </data>
+  <data name="aprsTransmit.memoryScan" xml:space="preserve">
+    <value>Stop the memory scan first.</value>
+  </data>
+  <data name="aprsTransmit.nextBeacon" xml:space="preserve">
+    <value>Next beacon {0}</value>
+  </data>
+  <data name="aprsTransmit.noCallsign" xml:space="preserve">
+    <value>Set your callsign in Settings → Station (no SSID or /).</value>
+  </data>
+  <data name="aprsTransmit.notOnFrequency" xml:space="preserve">
+    <value>Neither MAIN nor SUB is on {0} MHz.</value>
+  </data>
+  <data name="aprsTransmit.offHint" xml:space="preserve">
+    <value>APRS transmit is off.</value>
+  </data>
+  <data name="aprsTransmit.openSettings" xml:space="preserve">
+    <value>Settings…</value>
+  </data>
+  <data name="aprsTransmit.sending" xml:space="preserve">
+    <value>Sending</value>
+  </data>
+  <data name="aprsTransmit.split" xml:space="preserve">
+    <value>Turn off SPLIT to send APRS.</value>
+  </data>
+  <data name="aprsTransmit.wrongMode" xml:space="preserve">
+    <value>Set the receiver on {0} to FM or DATA-FM.</value>
+  </data>
+  <data name="common.message" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="common.to" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="settings.aprsTransmit.ambiguity" xml:space="preserve">
+    <value>Position ambiguity</value>
+  </data>
+  <data name="settings.aprsTransmit.ambiguity1" xml:space="preserve">
+    <value>About 200 m</value>
+  </data>
+  <data name="settings.aprsTransmit.ambiguity2" xml:space="preserve">
+    <value>About 2 km</value>
+  </data>
+  <data name="settings.aprsTransmit.ambiguity3" xml:space="preserve">
+    <value>About 20 km</value>
+  </data>
+  <data name="settings.aprsTransmit.ambiguity4" xml:space="preserve">
+    <value>About 100 km</value>
+  </data>
+  <data name="settings.aprsTransmit.ambiguityExact" xml:space="preserve">
+    <value>Exact</value>
+  </data>
+  <data name="settings.aprsTransmit.autoAck" xml:space="preserve">
+    <value>Acknowledge messages to me</value>
+  </data>
+  <data name="settings.aprsTransmit.badCoordinate" xml:space="preserve">
+    <value>Latitude −90 to 90, longitude −180 to 180, in decimal degrees.</value>
+  </data>
+  <data name="settings.aprsTransmit.beaconEvery" xml:space="preserve">
+    <value>Beacon every</value>
+  </data>
+  <data name="settings.aprsTransmit.beaconOff" xml:space="preserve">
+    <value>Off (Beacon Now only)</value>
+  </data>
+  <data name="settings.aprsTransmit.comment" xml:space="preserve">
+    <value>Beacon comment</value>
+  </data>
+  <data name="settings.aprsTransmit.enable" xml:space="preserve">
+    <value>Transmit APRS (beacons, messages, acks)</value>
+  </data>
+  <data name="settings.aprsTransmit.latitude" xml:space="preserve">
+    <value>Latitude (°, south negative)</value>
+  </data>
+  <data name="settings.aprsTransmit.level" xml:space="preserve">
+    <value>Audio level</value>
+  </data>
+  <data name="settings.aprsTransmit.levelDb" xml:space="preserve">
+    <value>Audio level: {0} dBFS</value>
+  </data>
+  <data name="settings.aprsTransmit.longitude" xml:space="preserve">
+    <value>Longitude (°, west negative)</value>
+  </data>
+  <data name="settings.aprsTransmit.minutes.one" xml:space="preserve">
+    <value>{0} minute</value>
+  </data>
+  <data name="settings.aprsTransmit.minutes.other" xml:space="preserve">
+    <value>{0} minutes</value>
+  </data>
+  <data name="settings.aprsTransmit.needCallsign" xml:space="preserve">
+    <value>Set your callsign in Settings → Station</value>
+  </data>
+  <data name="settings.aprsTransmit.path" xml:space="preserve">
+    <value>Path</value>
+  </data>
+  <data name="settings.aprsTransmit.sentAs" xml:space="preserve">
+    <value>Sent as</value>
+  </data>
+  <data name="settings.aprsTransmit.ssid" xml:space="preserve">
+    <value>SSID</value>
+  </data>
+  <data name="settings.aprsTransmit.ssidNone" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="settings.aprsTransmit.symbol" xml:space="preserve">
+    <value>Symbol</value>
+  </data>
+  <data name="settings.aprsTransmit.symbolPresets" xml:space="preserve">
+    <value>Choose</value>
+  </data>
+  <data name="settings.aprsTransmit.title" xml:space="preserve">
+    <value>Transmit</value>
+  </data>
+  <data name="settings.aprsTransmit.txDelayMs" xml:space="preserve">
+    <value>TX delay (ms of flags before the packet)</value>
+  </data>
+  <data name="ft8List.decodedMessagesWill" xml:space="preserve">
+    <value>Decoded {0} messages will appear here once tuned to an active {1} sub-band.</value>
+  </data>
+  <data name="ft8List.decoding" xml:space="preserve">
+    <value>Decoding…</value>
+  </data>
+  <data name="ft8List.freqMHz" xml:space="preserve">
+    <value>Freq (MHz)</value>
+  </data>
+  <data name="ft8List.grid" xml:space="preserve">
+    <value>Grid</value>
+  </data>
+  <data name="ft8List.idle" xml:space="preserve">
+    <value>Idle</value>
+  </data>
+  <data name="ft8List.kiwiNeedsUSB" xml:space="preserve">
+    <value>The SDR is in {0} — {1} needs USB</value>
+  </data>
+  <data name="ft8List.lastCycle" xml:space="preserve">
+    <value>Last cycle {0}</value>
+  </data>
+  <data name="ft8List.nextInS" xml:space="preserve">
+    <value>Next in {0}s</value>
+  </data>
+  <data name="ft8List.noDecodesYet" xml:space="preserve">
+    <value>No Decodes Yet</value>
+  </data>
+  <data name="ft8List.pskQueuedSent" xml:space="preserve">
+    <value>{0} queued · {1} sent</value>
+  </data>
+  <data name="ft8List.pskWithLastUpload" xml:space="preserve">
+    <value>{0} · last upload {1}</value>
+  </data>
+  <data name="ft8List.pskWithNextUpload" xml:space="preserve">
+    <value>{0} · next {1}</value>
+  </data>
+  <data name="ft8List.receiving" xml:space="preserve">
+    <value>Receiving…</value>
+  </data>
+  <data name="ft8List.setYourCallsignAnd" xml:space="preserve">
+    <value>Set your callsign and grid in Settings → Station</value>
+  </data>
+  <data name="ft8List.source" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="ft8List.time" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="ft8List.uploadFailed" xml:space="preserve">
+    <value>Upload failed: {0}</value>
+  </data>
+  <data name="ft8List.uploadToPskReporter" xml:space="preserve">
+    <value>Upload to PSK Reporter</value>
+  </data>
+  <data name="ft8List.viewOnPskReporter" xml:space="preserve">
+    <value>View on PSK Reporter</value>
+  </data>
+  <data name="ft8List.whichAudio" xml:space="preserve">
+    <value>Which audio to decode {0} from: the rig's MAIN or SUB receiver, or the SDR window's audio</value>
+  </data>
+  <data name="ft8List.sdrPageNoDial" xml:space="preserve">
+    <value>The SDR's web page doesn't report its frequency: spots show none and aren't sent to PSK Reporter</value>
+  </data>
+  <data name="mainWindow.decodeFT8" xml:space="preserve">
+    <value>Decode FT8 from the rig's MAIN or SUB audio, or the SDR window's</value>
+  </data>
+  <data name="mainWindow.decodeFT4" xml:space="preserve">
+    <value>Decode FT4 from the rig's MAIN or SUB audio, or the SDR window's</value>
+  </data>
+  <data name="common.band" xml:space="preserve">
+    <value>Band</value>
+  </data>
+  <data name="common.callsign" xml:space="preserve">
+    <value>Callsign</value>
+  </data>
+  <data name="common.lastHeard" xml:space="preserve">
+    <value>Last Heard</value>
+  </data>
+  <data name="common.mode" xml:space="preserve">
+    <value>Mode</value>
+  </data>
+  <data name="common.source" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="integrated.button" xml:space="preserve">
+    <value>Integrated</value>
+  </data>
+  <data name="integrated.buttonHelp" xml:space="preserve">
+    <value>Integrated View: your SDR receives, the rig transmits</value>
+  </data>
+  <data name="integrated.connectHelp" xml:space="preserve">
+    <value>Connect to your SDR. A session in the SDR window is closed first.</value>
+  </data>
+  <data name="integrated.filter" xml:space="preserve">
+    <value>Filter</value>
+  </data>
+  <data name="integrated.freeHelp" xml:space="preserve">
+    <value>Free: tuning moves receive only. Alt-click or drag the TX marker (or turn the rig's dial) to move transmit.</value>
+  </data>
+  <data name="integrated.link" xml:space="preserve">
+    <value>Link</value>
+  </data>
+  <data name="integrated.link.freeDetail" xml:space="preserve">
+    <value>Alt-click or drag the TX marker to move TX</value>
+  </data>
+  <data name="integrated.link.lockedDetail" xml:space="preserve">
+    <value>TX follows RX</value>
+  </data>
+  <data name="integrated.link.mainOnly" xml:space="preserve">
+    <value>The link moves MAIN; the rig transmits on SUB or split</value>
+  </data>
+  <data name="integrated.link.offsetDetail" xml:space="preserve">
+    <value>TX = RX + offset</value>
+  </data>
+  <data name="integrated.linkedHelp" xml:space="preserve">
+    <value>Locked: receive and transmit move together. Tuning the SDR tunes the rig, and the rig's dial tunes the SDR.</value>
+  </data>
+  <data name="integrated.menuItem" xml:space="preserve">
+    <value>Integrated View</value>
+  </data>
+  <data name="integrated.offsetFieldHelp" xml:space="preserve">
+    <value>TX offset from RX in kHz, e.g. +1 or -0.5. Press Return.</value>
+  </data>
+  <data name="integrated.offsetHelp" xml:space="preserve">
+    <value>Offset: the rig transmits this far from the receive frequency, and both move together. Alt-click or drag the TX marker to change the offset.</value>
+  </data>
+  <data name="integrated.offsetKHz" xml:space="preserve">
+    <value>Offset</value>
+  </data>
+  <data name="integrated.openSettings" xml:space="preserve">
+    <value>Settings…</value>
+  </data>
+  <data name="integrated.pttHelp" xml:space="preserve">
+    <value>Hold to transmit on the rig, or hold the space bar.</value>
+  </data>
+  <data name="integrated.receiver" xml:space="preserve">
+    <value>Receiver</value>
+  </data>
+  <data name="integrated.receiver.auto" xml:space="preserve">
+    <value>Auto</value>
+  </data>
+  <data name="integrated.receiverAt" xml:space="preserve">
+    <value>{0} at {1}</value>
+  </data>
+  <data name="integrated.receiverHelp" xml:space="preserve">
+    <value>Which SDR receives. Auto: the KiwiSDR up to 30 MHz, the RTL-SDR above, by the rig’s MAIN frequency.</value>
+  </data>
+  <data name="integrated.takenOver" xml:space="preserve">
+    <value>Disconnected: the SDR window is using the receiver.</value>
+  </data>
+  <data name="integrated.title" xml:space="preserve">
+    <value>Integrated View (Experimental)</value>
+  </data>
+  <data name="integrated.transmit" xml:space="preserve">
+    <value>Transmit</value>
+  </data>
+  <data name="integrated.txMain" xml:space="preserve">
+    <value>TX on MAIN</value>
+  </data>
+  <data name="integrated.txRefused.disconnected" xml:space="preserve">
+    <value>TX can't move: the rig isn't connected</value>
+  </data>
+  <data name="integrated.txRefused.memory" xml:space="preserve">
+    <value>TX can't move: the transmitting side is in Memory mode</value>
+  </data>
+  <data name="integrated.txRefused.transmitting" xml:space="preserve">
+    <value>TX can't move while transmitting</value>
+  </data>
+  <data name="integrated.txSettings" xml:space="preserve">
+    <value>Transmit settings</value>
+  </data>
+  <data name="integrated.txSplit" xml:space="preserve">
+    <value>TX split</value>
+  </data>
+  <data name="integrated.txSub" xml:space="preserve">
+    <value>TX on SUB</value>
+  </data>
+  <data name="integrated.txToRx" xml:space="preserve">
+    <value>TX = RX</value>
+  </data>
+  <data name="integrated.txToRxHelp" xml:space="preserve">
+    <value>Put the rig's transmit frequency on the receive frequency.</value>
+  </data>
+  <data name="localSdr.followSide" xml:space="preserve">
+    <value>Receiver followed</value>
+  </data>
+  <data name="localSdr.followSide.auto" xml:space="preserve">
+    <value>Auto</value>
+  </data>
+  <data name="localSdr.followSideHelp" xml:space="preserve">
+    <value>Which receiver Follow rig and Tune rig use, and whose rig audio is muted while the SDR plays. Auto picks the receiver tuned inside the SDR's range, MAIN if both are.</value>
+  </data>
+  <data name="localSdr.receiver.fmSquelch" xml:space="preserve">
+    <value>FM squelch</value>
+  </data>
+  <data name="localSdr.receiver.fmSquelchHelp" xml:space="preserve">
+    <value>Mutes FM and WFM audio until a signal quiets the noise. Off passes everything.</value>
+  </data>
+  <data name="localSdr.receiver.rtlAutoGain" xml:space="preserve">
+    <value>Auto gain</value>
+  </data>
+  <data name="localSdr.receiver.rtlAutoGainHelp" xml:space="preserve">
+    <value>The tuner sets its own gain. Turn off to pick a gain; lower it if strong signals overload the dongle.</value>
+  </data>
+  <data name="localSdr.receiver.rtlGain" xml:space="preserve">
+    <value>Tuner gain</value>
+  </data>
+  <data name="localSdr.receiver.rtlPPM" xml:space="preserve">
+    <value>Frequency correction</value>
+  </data>
+  <data name="localSdr.receiver.rtlPPMHelp" xml:space="preserve">
+    <value>The dongle's crystal error in ppm. Tune to a signal whose frequency you know and step this until it sits on the dial. If a signal shows below its real frequency, raise it.</value>
+  </data>
+  <data name="localSdr.receiver.squelchOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="localSdr.rigLink.outOfTuningRange" xml:space="preserve">
+    <value>Not following: the rig is on {0} MHz, outside this receiver's {1}–{2} MHz</value>
+  </data>
+  <data name="localSdr.rigLink.subNotReceiving" xml:space="preserve">
+    <value>SUB isn't receiving (single receive or split)</value>
+  </data>
+  <data name="rtlSDR.error.closed" xml:space="preserve">
+    <value>rtl_tcp closed the connection</value>
+  </data>
+  <data name="rtlSDR.error.notRTLTCP" xml:space="preserve">
+    <value>That address isn't an rtl_tcp server</value>
+  </data>
+  <data name="settings.devices.rtlAddress" xml:space="preserve">
+    <value>rtl_tcp address</value>
+  </data>
+  <data name="settings.devices.rtlHelp" xml:space="preserve">
+    <value>An RTL-SDR dongle served by rtl_tcp (port 1234 when none is given). It appears as "RTL-SDR" in the SDR window's Favorites and opens in the native view. rtl_tcp serves one client at a time, so stop anything else using the dongle (OpenWebRX).</value>
+  </data>
+  <data name="settings.devices.rtlPPM" xml:space="preserve">
+    <value>Frequency correction (ppm)</value>
+  </data>
+  <data name="settings.devices.wpsdAdminHelp" xml:space="preserve">
+    <value>The dashboard's admin login, used by the WPSD Control Panel to link reflectors and restart or reboot the hotspot. The password is kept in Windows Credential Manager.</value>
+  </data>
+  <data name="settings.devices.wpsdAdminPassword" xml:space="preserve">
+    <value>Admin password</value>
+  </data>
+  <data name="settings.devices.wpsdAdminUser" xml:space="preserve">
+    <value>Admin user</value>
+  </data>
+  <data name="wpsd.action.reboot" xml:space="preserve">
+    <value>Reboot</value>
+  </data>
+  <data name="wpsd.action.restartServices" xml:space="preserve">
+    <value>Restart Services</value>
+  </data>
+  <data name="wpsd.action.shutdown" xml:space="preserve">
+    <value>Shut Down</value>
+  </data>
+  <data name="wpsd.action.updateHostFiles" xml:space="preserve">
+    <value>Update Host Files</value>
+  </data>
+  <data name="wpsd.buttonHelp" xml:space="preserve">
+    <value>WPSD Control Panel: the C4FM hotspot's reflector link, last heard list and system actions</value>
+  </data>
+  <data name="wpsd.col.duration" xml:space="preserve">
+    <value>Duration</value>
+  </data>
+  <data name="wpsd.col.loss" xml:space="preserve">
+    <value>Loss</value>
+  </data>
+  <data name="wpsd.col.target" xml:space="preserve">
+    <value>Target</value>
+  </data>
+  <data name="wpsd.col.time" xml:space="preserve">
+    <value>Time (UTC)</value>
+  </data>
+  <data name="wpsd.confirm.reboot" xml:space="preserve">
+    <value>Reboot the hotspot? It's off the air until it has started again.</value>
+  </data>
+  <data name="wpsd.confirm.restartServices" xml:space="preserve">
+    <value>Restart the hotspot's WPSD services? It stops relaying for about a minute.</value>
+  </data>
+  <data name="wpsd.confirm.shutdown" xml:space="preserve">
+    <value>Shut the hotspot down? To start it again, remove and restore its power.</value>
+  </data>
+  <data name="wpsd.confirm.updateHostFiles" xml:space="preserve">
+    <value>Download the latest reflector and talkgroup lists to the hotspot? This can take a couple of minutes.</value>
+  </data>
+  <data name="wpsd.currentLink" xml:space="preserve">
+    <value>Current link</value>
+  </data>
+  <data name="wpsd.error.httpStatus" xml:space="preserve">
+    <value>The hotspot answered with HTTP {0}.</value>
+  </data>
+  <data name="wpsd.error.linkRefused" xml:space="preserve">
+    <value>The hotspot refused: {0}</value>
+  </data>
+  <data name="wpsd.error.network" xml:space="preserve">
+    <value>Couldn't reach the hotspot: {0}</value>
+  </data>
+  <data name="wpsd.error.noPassword" xml:space="preserve">
+    <value>No admin password: set it in Settings → Devices.</value>
+  </data>
+  <data name="wpsd.error.notFound" xml:space="preserve">
+    <value>The hotspot doesn't have this page (an older WPSD?).</value>
+  </data>
+  <data name="wpsd.error.unauthorized" xml:space="preserve">
+    <value>The hotspot refused the admin login. Check the user and password in Settings → Devices.</value>
+  </data>
+  <data name="wpsd.error.unexpectedReply" xml:space="preserve">
+    <value>The hotspot's reply wasn't understood.</value>
+  </data>
+  <data name="wpsd.error.ysfManagerUnavailable" xml:space="preserve">
+    <value>The hotspot's YSF Manager is off: turn on YSF and YSFGateway's remote commands in WPSD's configuration.</value>
+  </data>
+  <data name="wpsd.link" xml:space="preserve">
+    <value>Link</value>
+  </data>
+  <data name="wpsd.noHost" xml:space="preserve">
+    <value>No hotspot address: set it in Settings → Devices.</value>
+  </data>
+  <data name="wpsd.parrot" xml:space="preserve">
+    <value>Parrot</value>
+  </data>
+  <data name="wpsd.parrotHelp" xml:space="preserve">
+    <value>Link to YSF00001, which plays back what you send.</value>
+  </data>
+  <data name="wpsd.reflector" xml:space="preserve">
+    <value>Reflector</value>
+  </data>
+  <data name="wpsd.searchReflectors" xml:space="preserve">
+    <value>Search reflectors</value>
+  </data>
+  <data name="wpsd.status.actionDone" xml:space="preserve">
+    <value>{0}: done.</value>
+  </data>
+  <data name="wpsd.status.actionFailed" xml:space="preserve">
+    <value>{0} failed (exit status {1}).</value>
+  </data>
+  <data name="wpsd.status.actionNoReply" xml:space="preserve">
+    <value>{0} sent. The hotspot didn't answer, as expected while it restarts or shuts down.</value>
+  </data>
+  <data name="wpsd.status.linkSent" xml:space="preserve">
+    <value>Link to {0} sent.</value>
+  </data>
+  <data name="wpsd.status.unlinkSent" xml:space="preserve">
+    <value>Unlink sent.</value>
+  </data>
+  <data name="wpsd.system" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="wpsd.unlink" xml:space="preserve">
+    <value>Unlink</value>
+  </data>
+  <data name="wpsd.windowTitle" xml:space="preserve">
+    <value>WPSD Control Panel</value>
+  </data>
+  <data name="wpsd.working" xml:space="preserve">
+    <value>Working…</value>
+  </data>
+  <data name="integrated.link.locked" xml:space="preserve">
+    <value>Locked</value>
+  </data>
+  <data name="integrated.link.offset" xml:space="preserve">
+    <value>Offset</value>
+  </data>
+  <data name="integrated.link.free" xml:space="preserve">
+    <value>Free</value>
+  </data>
+</root>

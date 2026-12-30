@@ -1,4 +1,6 @@
 using System.Globalization;
+using FTX1RemoteWindows.Models;
+using FTX1RemoteWindows.Services;
 using FTX1RemoteWindows.Settings;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -9,9 +11,6 @@ namespace FTX1RemoteWindows.Controls;
 
 /// What a VFO box's flyout needs to know when it opens.
 internal readonly record struct VfoEntryState(bool CanEdit, bool Memory, long Hz, int? Channel);
-
-/// One mode a VFO box offers: in its flyout and its mode tag's menu.
-internal readonly record struct ModeChoice(string Name, bool Current, Func<Task> Select);
 
 /// Port of the Mac's tap-the-frequency popovers (FrequencyEntryView and
 /// MemoryChannelEntryView, presented by VFODisplayBox): clicking a VFO's
@@ -78,11 +77,11 @@ internal sealed class VfoEntryFlyout
         {
             Width = 140,
             PlaceholderText = "MHz",
-            Text = FormatMHz(currentHz),
+            Text = FrequencyText.MHz(currentHz),
         };
         async Task CommitAsync()
         {
-            if (ParseMHz(box.Text) is not { } hz)
+            if (FrequencyText.Parse(box.Text) is not { } hz)
             {
                 _showError(Loc.S("vfoEntryFlyout.enterAFrequencyIn"));
                 return;
@@ -119,7 +118,7 @@ internal sealed class VfoEntryFlyout
         {
             var stepHz = step.SelectedItem is ComboBoxItem { Tag: int hz } ? hz : 1_000;
             currentHz = Math.Max(0, currentHz + direction * stepHz);
-            box.Text = FormatMHz(currentHz);
+            box.Text = FrequencyText.MHz(currentHz);
             await RunAsync(() => _setFrequency(currentHz), Loc.S("vfoEntryFlyout.setFrequencyFailed"));
         }
 
@@ -273,30 +272,5 @@ internal sealed class VfoEntryFlyout
         row.HorizontalAlignment = HorizontalAlignment.Center;
         row.Spacing = 20;
         return row;
-    }
-
-    private static string FormatMHz(long hz) =>
-        (hz / 1_000_000.0).ToString("0.000000", CultureInfo.InvariantCulture);
-
-    /// MHz as typed ("14.074"), or in the display's own grouping
-    /// ("14.074.000" = MHz.kHz.Hz).
-    private static long? ParseMHz(string text)
-    {
-        text = text.Trim();
-        var parts = text.Split('.');
-        if (parts.Length == 3
-            && long.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var mhz)
-            && parts[1].Length == 3 && parts[2].Length == 3
-            && long.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var khz)
-            && long.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out var hz))
-        {
-            return mhz * 1_000_000 + khz * 1_000 + hz;
-        }
-        if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
-            && double.IsFinite(value) && value > 0)
-        {
-            return (long)Math.Round(value * 1_000_000);
-        }
-        return null;
     }
 }

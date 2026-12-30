@@ -54,7 +54,7 @@ final class HubService: ObservableObject {
     }
     private var waterfallPauseCancellable: AnyCancellable?
     /// Only changed values reach it (see `rigState`).
-    @Published private var rigStateStorage = RigState(transmitEnabled: RigctldSettings.transmitEnabled)
+    @Published private var rigStateStorage = RigState(transmitEnabled: !RigctldSettings.isHubClient && RigctldSettings.transmitEnabled)
     /// `rigState`'s changes, current value first (what `$rigState` was).
     var rigStatePublisher: Published<RigState>.Publisher { $rigStateStorage }
     @Published private(set) var connectionState: ConnectionState = .disconnected
@@ -219,15 +219,18 @@ final class HubService: ObservableObject {
     /// MOX/ANT TUNE buttons and each app target's PTT button), broadcasts
     /// the change, and — if switched off mid-transmission — force-unkeys
     /// the rig immediately rather than just blocking future attempts.
-    @Published var transmitEnabled: Bool = RigctldSettings.transmitEnabled {
+    @Published var transmitEnabled: Bool = !RigctldSettings.isHubClient && RigctldSettings.transmitEnabled {
         didSet {
-            RigctldSettings.transmitEnabled = transmitEnabled
+            // As a hub client this mirrors the hub's, never this Mac's own
+            // setting, and unkeys only what this Mac keyed.
+            if RigctldSettings.isHubClient, transmitEnabled == oldValue { return }
+            if !RigctldSettings.isHubClient { RigctldSettings.transmitEnabled = transmitEnabled }
             rigState.transmitEnabled = transmitEnabled
             if !transmitEnabled {
                 cwSender.stop()
                 aprsTransmitter.stopAll(reason: TransmitGate.blockReason(transmitEnabled: false, state: rigState) ?? "")
-                if rigState.ptt { send(.setPTT(false)) }
-                if rigState.moxEnabled == true { send(.setMox(false)) }
+                if rigState.ptt, !RigctldSettings.isHubClient || hubKeyed { send(.setPTT(false)) }
+                if rigState.moxEnabled == true, !RigctldSettings.isHubClient || hubMox { send(.setMox(false)) }
             }
             let state = rigState
             Task { await server.broadcast(state) }
@@ -261,12 +264,38 @@ final class HubService: ObservableObject {
     /// it goes through) — Enable Transmit, the amateur bands and, when
     /// chosen, the license privileges, all on the transmitting side.
     var transmitBlockReason: String? {
-        TransmitGate.blockReason(transmitEnabled: transmitEnabled, state: rigState, privileges: activePrivileges)
+        return TransmitGate.blockReason(transmitEnabled: transmitEnabled, state: rigState, privileges: activePrivileges)
+    }
+
+    /// A hub's audio crosses the network in bursts, so as a hub client the
+    /// receive players keep a larger reserve.
+    private static func makeReceivePlayback() -> AudioPlaybackEngine {
+        RigctldSettings.isHubClient
+            ? AudioPlaybackEngine(prebufferSeconds: 0.6, rebuffersAfterUnderrun: true)
+            : AudioPlaybackEngine()
     }
 
     private let rigctld: RigctldClient
     private let commandQueue: CommandQueue
     private let server: RigWebSocketServer
+    /// The link to another hub when this Mac is its client
+    /// (`RigctldSettings.ConnectionMode.hub`, see `HubService+HubClient`);
+    /// nil when this Mac talks to rigctld itself.
+    let hubClient: RigClientViewModel? = RigctldSettings.isHubClient ? RigClientViewModel(playsAudio: false) : nil
+    var hubClientCancellables: [AnyCancellable] = []
+    var hubReconnectTask: Task<Void, Never>?
+    /// This Mac keyed (or switched MOX on) through the hub and hasn't
+    /// released it: transmit audio goes out, receive playback is muted, and
+    /// only then is it ours to unkey.
+    var hubKeyed = false
+    var hubMox = false
+    /// The PTT button's microphone as a hub client (`setVoicePTT`).
+    let hubMicrophone = FreeDVMicrophone()
+    let hubMicDownsampler = PiAudioDownsampler()
+    var hubVoiceRelease: Task<Void, Never>?
+    var isHubVoiceActive = false
+    /// Why PTT couldn't use the microphone, shown in an alert.
+    @Published var voicePTTProblem: String?
     private let rigctldProcess = RigctldProcessController()
     private let audioCapture = AudioCaptureEngine()
     private let mainAudioStreamEncoder = AudioStreamEncoder()
@@ -284,7 +313,7 @@ final class HubService: ObservableObject {
     /// alongside `audioCapture`, fed the exact same encoded PCM chunk
     /// `broadcastAudio` sends, in `onAudioSamples` below. Renamed from
     /// `audioPlayback` (2026-09-18) — see `subAudioPlayback` below.
-    private let mainAudioPlayback = AudioPlaybackEngine()
+    private let mainAudioPlayback = HubService.makeReceivePlayback()
     /// Transmit audio from a remote client (the iPad's PTT): frames from
     /// the PTT holder arrive through `RigWebSocketServer` into this stream
     /// and are handled in order on the main actor (`handleTXAudio`).
@@ -317,7 +346,7 @@ final class HubService: ObservableObject {
     /// Main/Sub audio channels"). APRS *is* decoded from this channel too,
     /// via the separate `aprsDecoderSub` below.
     private let subAudioStreamEncoder = AudioStreamEncoder()
-    private let subAudioPlayback = AudioPlaybackEngine()
+    private let subAudioPlayback = HubService.makeReceivePlayback()
     private let wpsdMonitor = WPSDCallsignMonitor(
         callerInterval: { PollingSettings.wpsdCallerInterval },
         reflectorInterval: { PollingSettings.wpsdReflectorInterval }
@@ -790,7 +819,7 @@ final class HubService: ObservableObject {
             if let pcm = self.mainAudioStreamEncoder.encode(samples: samples, sampleRate: sampleRate) {
                 Task { await self.server.broadcastAudio(pcm) }
                 if !self.isMainAudioMuted {
-                    self.mainAudioPlayback.push(pcm: pcm)
+                    if !self.hubKeyed { self.mainAudioPlayback.push(pcm: pcm) }
                 }
             }
 
@@ -820,7 +849,7 @@ final class HubService: ObservableObject {
                 self.aprsGateWasActive = isActive
                 Self.aprsGateLogger.debug("APRS gate \(isActive ? "opened" : "closed", privacy: .public) at \(self.rigState.frequencyHz) Hz")
             }
-            guard isActive else { return }
+            guard isActive, self.hubClient == nil else { return }
             self.aprsDecoder.process(samples: samples, sampleRate: sampleRate)
         }
         // Sub channel — fires whenever the active capture source is
@@ -836,7 +865,7 @@ final class HubService: ObservableObject {
             if let pcm = self.subAudioStreamEncoder.encode(samples: samples, sampleRate: sampleRate) {
                 Task { await self.server.broadcastSubAudio(pcm) }
                 if !self.isSubAudioMuted {
-                    self.subAudioPlayback.push(pcm: pcm)
+                    if !self.hubKeyed { self.subAudioPlayback.push(pcm: pcm) }
                 }
             }
 
@@ -857,7 +886,7 @@ final class HubService: ObservableObject {
                 self.aprsGateWasActiveSub = subIsActive
                 Self.aprsGateLogger.debug("APRS Sub gate \(subIsActive ? "opened" : "closed", privacy: .public) at \(self.rigState.secondaryFrequencyHz.map(String.init) ?? "unknown", privacy: .public) Hz")
             }
-            guard subIsActive else { return }
+            guard subIsActive, self.hubClient == nil else { return }
             self.aprsDecoderSub.process(samples: samples, sampleRate: sampleRate)
         }
         aprsDecoder.onStation = { [weak self] callsign, latitude, longitude, symbolTable, symbolCode, comment in
@@ -987,7 +1016,11 @@ final class HubService: ObservableObject {
                 }
             }
         }
-        startWebSocketServer()
+        if hubClient != nil {
+            bindHubClient()
+        } else {
+            startWebSocketServer()
+        }
     }
 
     /// Retries the bind indefinitely (every `webSocketRebindDelay`)
@@ -1145,6 +1178,8 @@ final class HubService: ObservableObject {
             }
             let client = txAudioRemote
             Task { await client?.send(pcm) }
+        case .hub:
+            if hubKeyed { hubClient?.sendInOrder(.audio(pcm)) }
         }
     }
 
@@ -1152,7 +1187,8 @@ final class HubService: ObservableObject {
         txAudioWatchdog?.cancel()
         txAudioWatchdog = Task { [weak self] in
             try? await Task.sleep(for: Self.txAudioSilenceLimit)
-            guard let self, !Task.isCancelled, self.rigState.ptt else { return }
+            guard let self, !Task.isCancelled, self.rigState.ptt,
+                  !RigctldSettings.isHubClient || self.hubKeyed else { return }
             Self.txAudioLogger.notice("transmit audio stopped while keyed — unkeying")
             self.send(.setPTT(false))
         }
@@ -1209,7 +1245,8 @@ final class HubService: ObservableObject {
     /// than through `CommandQueue` because the caller needs the result;
     /// `RigctldClient` serializes it with every other round trip anyway.
     func writeCWKeyerMemory(slot: Int, text: String) async throws -> String {
-        try await rigctld.writeKeyerMemory(slot: slot, text: text)
+        if let hubClient { return try await hubClient.writeCWKeyerMemory(slot: slot, text: text) }
+        return try await rigctld.writeKeyerMemory(slot: slot, text: text)
     }
 
     /// A hub client's `CWKeyerRequest` (the iPad's CW send section on the
@@ -1248,6 +1285,7 @@ final class HubService: ObservableObject {
     /// SETTING → KEYER → CW MEMORY 1-5, "EX" 02 02 06-10: 0 TEXT, 1
     /// MESSAGE); a MESSAGE slot would play recorded audio instead.
     func ensureCWTextMemory(slot: Int) async throws {
+        if let hubClient { return try await hubClient.ensureCWTextMemory(slot: slot) }
         let value = try await rigctld.getMenuItem(p1: 2, p2: 2, p3: 5 + slot)
         if value != "0" {
             Self.connectionLogger.notice("CW MEMORY \(slot) was \(value ?? "unreadable", privacy: .public); setting it to TEXT")
@@ -1299,6 +1337,10 @@ final class HubService: ObservableObject {
     /// on every normal startup.
     func startRigctld() {
         isActive = true
+        if hubClient != nil {
+            connectToHub()
+            return
+        }
         guard RigctldSettings.activeConnectionMode == .local else {
             // Remote mode: rigctld already runs on the configured host (e.g.
             // a Raspberry Pi over Tailscale) — this Mac only ever connects
@@ -1335,6 +1377,10 @@ final class HubService: ObservableObject {
 
     func stopRigctld() {
         isActive = false
+        if hubClient != nil {
+            disconnectFromHub()
+            return
+        }
         disconnectRigctld()
         guard RigctldSettings.activeConnectionMode == .local else { return }
         rigctldProcess.stop()
@@ -1348,6 +1394,10 @@ final class HubService: ObservableObject {
     /// own. This is the only path commands take (local UI and WebSocket-
     /// forwarded mobile commands both call this), so it covers both.
     func send(_ command: RigCommand) {
+        if hubClient != nil {
+            sendThroughHub(command)
+            return
+        }
         send(command, memoryScanStopped: false)
     }
 
@@ -1371,6 +1421,10 @@ final class HubService: ObservableObject {
     /// `RigState.splitEnabled`). No mode to set: the TX VFO follows MAIN's.
     /// Queued as one task so the two can't swap places.
     func quickSplit(offsetHz: Int) {
+        if let hubClient {
+            hubClient.quickSplit(offsetHz: offsetHz)
+            return
+        }
         guard canQuickSplit else {
             Self.connectionLogger.notice("Ignored quick split (offset \(offsetHz) Hz)")
             return
@@ -1703,7 +1757,10 @@ final class HubService: ObservableObject {
     /// The CW key (`StraightKeyController`) gets the same reason through
     /// its own gate and disarms itself.
     private func enforcePrivilegesWhileKeyed() {
-        let keyed = rigState.ptt || rigState.moxEnabled == true
+        // As a hub client only this Mac's own transmission is ours to stop.
+        let keyed = RigctldSettings.isHubClient
+            ? (hubKeyed && rigState.ptt) || (hubMox && rigState.moxEnabled == true)
+            : rigState.ptt || rigState.moxEnabled == true
         guard keyed else {
             privilegeUnkeySent = false
             return
@@ -1731,7 +1788,7 @@ final class HubService: ObservableObject {
     /// `CommandQueue.apply`'s `RigCommand` switches — so a future new
     /// transmit-capable command forces a compile error here rather than
     /// silently slipping past the `transmitEnabled` gate in `send(_:)`.
-    private static func isTransmitCapable(_ command: RigCommand) -> Bool {
+    static func isTransmitCapable(_ command: RigCommand) -> Bool {
         switch command {
         case .setPTT(let on): return on
         case .setMox(let on): return on
@@ -2302,7 +2359,8 @@ final class HubService: ObservableObject {
     }
 
     func readMenuItem(p1: Int, p2: Int, p3: Int) async -> String? {
-        try? await rigctld.getMenuItem(p1: p1, p2: p2, p3: p3)
+        if let hubClient { return await hubClient.readMenuItem(p1: p1, p2: p2, p3: p3) }
+        return try? await rigctld.getMenuItem(p1: p1, p2: p2, p3: p3)
     }
 
     private static let zoomRange: ClosedRange<Float> = 0.25...4
@@ -2403,6 +2461,11 @@ final class HubService: ObservableObject {
     /// front panel while the app wasn't running, or one the heuristic in
     /// `trackExternalSwap` couldn't see).
     func toggleAudioChannelsSwapped() {
+        // The hub swaps the audio before sending it.
+        if hubClient != nil {
+            send(.setAudioChannelsSwapped(!audioChannelsSwapped))
+            return
+        }
         setAudioChannelsSwapped(!audioChannelsSwapped, reason: "manual toggle")
     }
 
@@ -2461,7 +2524,7 @@ final class HubService: ObservableObject {
     /// isn't APRS-specific (the waterfall/scope hop the same way), but
     /// APRS is the first feature in this app where a multi-second delay
     /// is actually noticeable rather than just a dropped animation frame.
-    private func startAudio() {
+    func startAudio() {
         audioCapture.start(deviceUID: AudioInputSettings.deviceUID)
         let outputDeviceID = AudioOutputDeviceLister.deviceID(forUID: AudioOutputSettings.deviceUID)
         mainAudioPlayback.setOutputDevice(outputDeviceID)
@@ -2492,7 +2555,7 @@ final class HubService: ObservableObject {
         startAudio()
     }
 
-    private func beginBackgroundActivity() {
+    func beginBackgroundActivity() {
         guard backgroundActivityToken == nil else { return }
         backgroundActivityToken = ProcessInfo.processInfo.beginActivity(
             options: [.userInitiated, .idleSystemSleepDisabled],
@@ -2500,7 +2563,7 @@ final class HubService: ObservableObject {
         )
     }
 
-    private func endBackgroundActivity() {
+    func endBackgroundActivity() {
         guard let token = backgroundActivityToken else { return }
         ProcessInfo.processInfo.endActivity(token)
         backgroundActivityToken = nil
@@ -2515,15 +2578,19 @@ final class HubService: ObservableObject {
         runLoopTask?.cancel()
         runLoopTask = nil
         connectionState = .disconnected
-        audioCapture.stop()
-        mainAudioPlayback.stop()
-        subAudioPlayback.stop()
+        stopAudio()
         endBackgroundActivity()
-        scopeFrames.clear()
         wpsdMonitor.stop()
         rigState.c4fmCallsign = nil
         rigState.c4fmReflector = nil
         Task { await rigctld.disconnect() }
+    }
+
+    func stopAudio() {
+        audioCapture.stop()
+        mainAudioPlayback.stop()
+        subAudioPlayback.stop()
+        scopeFrames.clear()
     }
 
     /// `isFreshStart` covers just-spawned rigctld's real startup race
@@ -3222,6 +3289,32 @@ final class HubService: ObservableObject {
             return
         }
         wpsdMonitor.start(host: WPSDSettings.host)
+    }
+}
+
+extension HubService {
+    func hubDidChangeConnection(_ state: ConnectionState) {
+        connectionState = state
+    }
+
+    /// A state push; Enable Transmit is the hub's own.
+    func hubDidSend(_ state: RigState) {
+        if transmitEnabled != state.transmitEnabled { transmitEnabled = state.transmitEnabled }
+        audioChannelsSwapped = state.audioChannelsSwapped ?? false
+        rigState = state
+        updateHubSubSpectrumCapture()
+    }
+
+    func updateHubSubSpectrumCapture() {
+        audioCapture.setSubSpectrumEnabled(rigState.activeFilterSide == .sub && ScopeDisplayMode.persisted != .off)
+    }
+
+    func ingestHubAudio(_ pcm: Data, side: FilterSide) {
+        audioCapture.ingestHubAudio(pcm, side: side)
+    }
+
+    func rememberMemoryScanDirection(_ direction: MemoryScanDirection) {
+        lastMemoryScanDirection = direction
     }
 }
 

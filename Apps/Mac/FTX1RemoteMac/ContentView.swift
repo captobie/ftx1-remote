@@ -379,13 +379,17 @@ struct ContentView: View {
                     .onChanged { _ in
                         guard !isPTTPressed, canTransmit else { return }
                         isPTTPressed = true
-                        hub.send(.setPTT(true))
+                        hub.setVoicePTT(true)
                     }
                     .onEnded { _ in
                         isPTTPressed = false
-                        hub.send(.setPTT(false))
+                        hub.setVoicePTT(false)
                     }
             )
+            .alert(hub.voicePTTProblem ?? "", isPresented: Binding(
+                get: { hub.voicePTTProblem != nil },
+                set: { if !$0 { hub.voicePTTProblem = nil; isPTTPressed = false } }
+            )) {}
     }
 
     /// The status lamps in a box like the filter block's, as tall as the

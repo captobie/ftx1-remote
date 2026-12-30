@@ -45,7 +45,7 @@ public sealed partial class MainWindow
             path => new MediaFoundationReader(path),
             AppLog.Write);
         _freeDvSender = new FreeDvSender(new FreeDvTransmitLink(this),
-            new FreeDvMicrophone(() => AppSettings.FreeDv.MicrophoneDeviceId),
+            new WasapiMicrophone(() => AppSettings.FreeDv.MicrophoneDeviceId, () => Loc.S("freeDvMic.notConnected")),
             () => AppSettings.Callsign, post, AppSettings.FreeDv.TxLevelDb, AppLog.Write);
         _freeDvSender.StateChanged += state => _freeDvReceiver.SetSenderActive(state != FreeDvSender.SenderState.Idle);
 
@@ -280,21 +280,7 @@ public sealed partial class MainWindow
     {
         var generation = ++_freeDvKeyGeneration;
         _freeDvSink = null;
-        _lastState.Ptt = true;
-        UpdateTransmitControls();
-        await StopMemoryScanBeforeTransmitAsync();
-        if (generation != _freeDvKeyGeneration || _client is not { } client)
-        {
-            return;
-        }
-        try
-        {
-            await client.SetPttAsync(true);
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = Loc.F("mainWindow.setPTTFailedX", ex.Message);
-        }
+        await _session.KeyForSenderAsync(() => generation == _freeDvKeyGeneration);
     }
 
     private async Task UnkeyForFreeDvAsync()
@@ -303,7 +289,7 @@ public sealed partial class MainWindow
         var sink = _freeDvSink;
         _freeDvSink = null;
         sink?.Finish();
-        await SendPttOffAsync();
+        await _session.SendPttOffAsync();
     }
 
     /// Opens the sink on the first audio of a transmission.
@@ -349,7 +335,7 @@ public sealed partial class MainWindow
                 return null;
             }
             if (window._lastState.Ptt || window._pttHeld || window._lastState.MoxEnabled == true
-                || window._hubTx?.IsKeyed == true || window._digiSender.IsTransmitting
+                || window._hub.IsKeyed || window._digiSender.IsTransmitting
                 || window._aprsTransmitter.IsTransmitting || window._tuning)
             {
                 return Loc.S("digiLink.alreadyTransmitting");
@@ -363,7 +349,7 @@ public sealed partial class MainWindow
             {
                 return Loc.S("digiLink.noTransmitAudioOutput");
             }
-            if (FreeDvMicrophone.Resolve(AppSettings.FreeDv.MicrophoneDeviceId) is not { } microphone)
+            if (WasapiMicrophone.Resolve(AppSettings.FreeDv.MicrophoneDeviceId) is not { } microphone)
             {
                 return Loc.S("freeDvMic.notConnected");
             }

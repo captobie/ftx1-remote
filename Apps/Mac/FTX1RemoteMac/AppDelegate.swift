@@ -40,7 +40,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// so there's no need to re-check this after this point.
     override init() {
         switch RigctldSettings.activeConnectionMode {
-        case .local:
+        // A hub client never opens its rigctld link, so the host is unused.
+        case .local, .hub:
             hub = HubService()
         case .remote:
             hub = HubService(rigctldHost: RigctldSettings.activeRemoteHost)

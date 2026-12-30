@@ -259,7 +259,7 @@ public class HubTransmitTests
         await Task.Delay(100);
         Assert.Contains($"{idA}:audio 320 3", recorder.Events);
         Assert.DoesNotContain(recorder.Events, e => e.Contains(":audio 320 1") || e.Contains(":audio 320 2"));
-        Assert.Contains(AppLog.Lines, l => l.Contains($"client {idB}: TX audio dropped (not the PTT holder)"));
+        Assert.Contains(TestAppLog.Lines, l => l.Contains($"client {idB}: TX audio dropped (not the PTT holder)"));
     }
 
     [Fact]
@@ -329,7 +329,7 @@ public class HubTransmitTests
         client.Send(Chunk(1));
         client.Send(Chunk(2));
         connect.SetResult();
-        await WaitUntilAsync(() => AppLog.Lines.Any(l => l.Contains($"connected to 127.0.0.1:{pi.Port}")));
+        await WaitUntilAsync(() => TestAppLog.Lines.Any(l => l.Contains($"connected to 127.0.0.1:{pi.Port}")));
         client.Send(Chunk(3));
         client.Finish();
         var received = await receiving;
@@ -355,7 +355,7 @@ public class HubTransmitTests
             client.Send(chunk);
         }
         connect.SetResult();
-        await WaitUntilAsync(() => AppLog.Lines.Any(l => l.Contains($"connected to 127.0.0.1:{pi.Port}")));
+        await WaitUntilAsync(() => TestAppLog.Lines.Any(l => l.Contains($"connected to 127.0.0.1:{pi.Port}")));
         client.Finish();
         var received = await receiving;
         Assert.Equal(RemoteTxAudioClient.MaxPendingBytes, received.Length);
@@ -373,7 +373,7 @@ public class HubTransmitTests
             client.Start();
             client.Send(Chunk(transmission));
             client.Send(Chunk((byte)(transmission + 10)));
-            await WaitUntilAsync(() => AppLog.Lines.Count(l => l.Contains($"connected to 127.0.0.1:{pi.Port}")) >= transmission);
+            await WaitUntilAsync(() => TestAppLog.Lines.Count(l => l.Contains($"connected to 127.0.0.1:{pi.Port}")) >= transmission);
             client.Finish();
             Assert.Equal(Chunk(transmission).Concat(Chunk((byte)(transmission + 10))).ToArray(), await receiving);
             await client.Completion.WaitAsync(Timeout);

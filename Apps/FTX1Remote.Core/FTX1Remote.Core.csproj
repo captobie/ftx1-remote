@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The code the Windows app shares with the Linux/Raspberry Pi hub and
+    desktop app (docs/linux-port.md). Nothing here may use a Windows API or a
+    UI framework: it has to build and run on Linux x64 and arm64 too.
+    The files keep the Windows app's namespaces, so moving one here changes
+    no other code.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>FTX1RemoteWindows</RootNamespace>
+    <!-- RadeModem.cs hands buffers to the native FreeDV library in place. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- These were internal to one app before they moved here. -->
+    <InternalsVisibleTo Include="FTX1RemoteWindows" />
+    <InternalsVisibleTo Include="FTX1RemoteWindows.Tests" />
+    <InternalsVisibleTo Include="FTX1Remote.Desktop.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      WdlResampler (DigiDecoder.cs, HubAudioEncoder.cs) only: NAudio.Core is plain .NET. Its audio
+      devices are Windows-only and stay in the app. Same version as the app's
+      NAudio.Wasapi. MIT-licensed.
+    -->
+    <PackageReference Include="NAudio.Core" Version="2.2.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Kestrel + WebSockets for the iPad/iPhone hub (Services/Hub/HubServer.cs). -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+</Project>

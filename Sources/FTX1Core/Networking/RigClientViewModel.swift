@@ -97,8 +97,13 @@ public final class RigClientViewModel: ObservableObject, RigController {
     private var micStartTask: Task<Void, Never>?
     #endif
 
-    public init(port: UInt16 = 8765) {
+    /// False for the Mac as a hub client: it feeds `onReceiveAudio` into its
+    /// own capture pipeline (waterfall, decoders, speakers) instead.
+    private let playsAudio: Bool
+
+    public init(port: UInt16 = 8765, playsAudio: Bool = true) {
         self.port = port
+        self.playsAudio = playsAudio
     }
 
     public func connect(toHost host: String) {
@@ -107,6 +112,8 @@ public final class RigClientViewModel: ObservableObject, RigController {
             return
         }
 
+        outbound?.finish()
+        outbound = nil
         let client = RigWebSocketClient(hubURL: url)
         self.client = client
         connectionState = .connecting
@@ -146,7 +153,7 @@ public final class RigClientViewModel: ObservableObject, RigController {
                     guard let self else { return }
                     self.filterSpectrum.ingest(pcm: data, side: .main)
                     self.onReceiveAudio?(data, .main)
-                    guard !self.isMainAudioMuted, !self.isTransmitting else { return }
+                    guard self.playsAudio, !self.isMainAudioMuted, !self.isTransmitting else { return }
                     self.audioEngine.push(pcm: data)
                 }
             }
@@ -155,7 +162,7 @@ public final class RigClientViewModel: ObservableObject, RigController {
                     guard let self else { return }
                     self.filterSpectrum.ingest(pcm: data, side: .sub)
                     self.onReceiveAudio?(data, .sub)
-                    guard !self.isSubAudioMuted, !self.isTransmitting else { return }
+                    guard self.playsAudio, !self.isSubAudioMuted, !self.isTransmitting else { return }
                     self.subAudioEngine.push(pcm: data)
                 }
             }
@@ -179,6 +186,8 @@ public final class RigClientViewModel: ObservableObject, RigController {
             isTransmitting = false
         }
         #endif
+        outbound?.finish()
+        outbound = nil
         Task { await client.disconnect() }
         self.client = nil
         connectionState = .disconnected
@@ -193,6 +202,34 @@ public final class RigClientViewModel: ObservableObject, RigController {
     public func send(_ command: RigCommand) {
         guard let client else { return }
         Task { try? await client.send(command) }
+    }
+
+    public enum OutboundItem: Sendable {
+        case command(RigCommand)
+        /// 8 kHz Int16 mono transmit audio (`AudioStreamFormat`).
+        case audio(Data)
+    }
+
+    private var outbound: AsyncStream<OutboundItem>.Continuation?
+
+    /// Sends in call order, one at a time (the Mac as a hub client): a key
+    /// must arrive after the mode change before it and ahead of its audio,
+    /// and the unkey behind the last of it. `send` makes no such promise.
+    public func sendInOrder(_ item: OutboundItem) {
+        guard let client else { return }
+        if outbound == nil {
+            let (stream, continuation) = AsyncStream<OutboundItem>.makeStream()
+            outbound = continuation
+            Task {
+                for await item in stream {
+                    switch item {
+                    case .command(let command): try? await client.send(command)
+                    case .audio(let pcm): try? await client.sendTXAudio(pcm)
+                    }
+                }
+            }
+        }
+        outbound?.yield(item)
     }
 
     /// Quick split over the wire: SPLIT on, then the split TX VFO to MAIN's
@@ -483,8 +520,10 @@ public final class RigClientViewModel: ObservableObject, RigController {
             connectionState = .connecting
         case .connected:
             connectionState = .connected
-            audioEngine.start()
-            subAudioEngine.start()
+            if playsAudio {
+                audioEngine.start()
+                subAudioEngine.start()
+            }
         case .failed(let message):
             connectionState = .failed(message)
             finishAllMenuReads()

@@ -1,0 +1,37 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ] || [ "$1" = abort-upgrade ] || [ "$1" = abort-remove ]; then
+    # The operator's file: made once, never replaced.
+    if [ ! -e /etc/ftx1-hub/hub.json ]; then
+        mkdir -p /etc/ftx1-hub
+        cp /usr/share/doc/ftx1-hub/hub.example.json /etc/ftx1-hub/hub.json
+        chmod 644 /etc/ftx1-hub/hub.json
+    fi
+    # Debian's way: on after an install, but left off if the operator turned it off.
+    deb-systemd-helper unmask ftx1-hub.service >/dev/null || true
+    if deb-systemd-helper --quiet was-enabled ftx1-hub.service; then
+        deb-systemd-helper enable ftx1-hub.service >/dev/null || true
+    else
+        deb-systemd-helper update-state ftx1-hub.service >/dev/null || true
+    fi
+    # Ports opened before an update that brought a new one: open that too.
+    /usr/bin/ftx1-hub-ports update
+    if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload
+        udevadm control --reload || true
+        udevadm trigger --action=change --subsystem-match=tty --property-match=ID_MODEL_ID=ea70 || true
+        udevadm settle --timeout=10 || true
+        if [ -e /dev/ftx1-cat ]; then
+            systemctl start --no-block ftx1-hub-rigctld.service || true
+        fi
+        if [ -e /dev/ftx1-key ]; then
+            systemctl start --no-block ftx1-hub-cwkey.service || true
+        fi
+        if ! /usr/lib/ftx1-hub/hub/ftx1-hub --check; then
+            echo "ftx1-hub isn't running yet. Correct /etc/ftx1-hub/hub.json, then:"
+            echo "  sudo systemctl restart ftx1-hub"
+        elif systemctl --quiet is-enabled ftx1-hub.service; then
+            systemctl start ftx1-hub.service || true
+        fi
+    fi
+fi

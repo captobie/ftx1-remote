@@ -22,10 +22,7 @@ public static class Recordings
     {
         get
         {
-            var dir = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "FTX1RemoteWindows",
-                "Recordings");
+            var dir = AppFolder.File("Recordings");
             System.IO.Directory.CreateDirectory(dir);
             return dir;
         }

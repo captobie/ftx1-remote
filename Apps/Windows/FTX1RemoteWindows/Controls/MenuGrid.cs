@@ -11,40 +11,6 @@ using Microsoft.UI.Xaml.Media;
 
 namespace FTX1RemoteWindows.Controls;
 
-/// Port of the Mac's MENU grid (Sources/FTX1Core/UI/MenuPageView.swift):
-/// 7×4 buttons mirroring the FTX-1's own MENU pages, each wired to the raw
-/// CAT command the Mac already uses (CommandQueue.swift for the writes,
-/// HubService.refreshSlowTier for the reads), sent straight to rigctld.
-/// All three pages (SSB, CW, FM/C4FM) are ported. CW's PLAY/RECORD open
-/// the Recordings window and record the rig's Main audio (RecordingsWindow,
-/// AudioRecorder, both through MainWindow); FM's APRS S.LIST/M.LIST open
-/// the decoded APRS lists (AprsListWindow, through MainWindow), and its
-/// bottom row the Deep Settings screens (DeepSettingsDialog).
-///
-/// Only the page on screen is read in the slow poll tier, and switching
-/// pages reads the new one at once — so the tier doesn't grow with every
-/// page. The Mac reads all pages every tier; nothing here depends on a
-/// hidden page's values (Enable Transmit's force-unkey sends MOX off
-/// unconditionally).
-///
-/// Built in code rather than XAML: every cell is a label plus a CAT
-/// mapping, and keeping the two side by side is easier to check against
-/// MenuPageView than 28 XAML blocks with the wiring elsewhere.
-///
-/// Button kinds follow the Mac: on/off settings flip on a tap, small choice
-/// sets (IPO/AMP, AGC, D-PEAK, ANT) cycle to the next value on a tap, and
-/// wide numeric ranges open a flyout stepper (the Mac's popover Stepper),
-/// which sends on every step. RF POWER's flyout is a slider that sends on
-/// release, like the main window's power slider.
-public enum MenuPage
-{
-    Ssb,
-    Cw,
-    Fm,
-    /// The Integrated View's Transmit settings (MenuGrid.TransmitSettings).
-    Transmit,
-}
-
 /// The MENU grid's transmit-side items — the Mac's TransmitMenuItem.
 public enum TransmitMenuItem
 {
@@ -89,6 +55,28 @@ public static class TransmitMenuItems
     }
 }
 
+/// Port of the Mac's MENU grid (Sources/FTX1Core/UI/MenuPageView.swift):
+/// 7×4 buttons mirroring the FTX-1's own MENU pages, each wired to the raw
+/// CAT command the Mac already uses (CommandQueue.swift for the writes,
+/// HubService.refreshSlowTier for the reads), sent straight to rigctld.
+/// All three pages (SSB, CW, FM/C4FM) are ported. CW's PLAY/RECORD open
+/// the Recordings window and record the rig's Main audio (RecordingsWindow,
+/// AudioRecorder, both through MainWindow); FM's APRS S.LIST/M.LIST open
+/// the decoded APRS lists (AprsListWindow, through MainWindow), and its
+/// bottom row the Deep Settings screens (DeepSettingsDialog).
+///
+/// What the buttons send, and the reads behind their values, are in Core's
+/// RigMenuControls.
+///
+/// Built in code rather than XAML: every cell is a label plus a CAT
+/// mapping, and keeping the two side by side is easier to check against
+/// MenuPageView than 28 XAML blocks with the wiring elsewhere.
+///
+/// Button kinds follow the Mac: on/off settings flip on a tap, small choice
+/// sets (IPO/AMP, AGC, D-PEAK, ANT) cycle to the next value on a tap, and
+/// wide numeric ranges open a flyout stepper (the Mac's popover Stepper),
+/// which sends on every step. RF POWER's flyout is a slider that sends on
+/// release, like the main window's power slider.
 public sealed class MenuGrid : UserControl
 {
     private const int PageColumns = 7;
@@ -101,7 +89,6 @@ public sealed class MenuGrid : UserControl
     /// The mode the rig transmits in, for TransmitSettings (C4FM flagged
     /// apart, since RigMode has none). Read each time the page is rebuilt.
     public Func<(RigMode? Mode, bool IsC4fm)>? TransmitMode { get; set; }
-    private (RigMode? Mode, bool IsC4fm) _builtTransmitMode;
 
     /// Shared by every value line, so Settings → Appearance recolors them
     /// all by changing its Color (see ValueColor). Orange by default, like
@@ -109,42 +96,20 @@ public sealed class MenuGrid : UserControl
     private readonly SolidColorBrush _valueBrush = new(AppSettings.ButtonValueColor.Color());
     private static readonly FontFamily ValueFont = new("Consolas");
 
+    /// What the buttons send and where their values are read.
+    public RigMenuControls Controls { get; }
     private readonly RigState _state;
     private readonly Grid _grid = new() { ColumnSpacing = 6, RowSpacing = 6 };
     /// Re-renders every cell's value line (and open flyouts) from _state.
     private readonly List<Action> _refreshers = [];
 
-    private RigctldClient? _client;
-
     private readonly SelectorBar _pageBar = new();
-    private MenuPage _page = MenuPage.Ssb;
-    /// Keeps the poll's read and a page switch's read from running at
-    /// once; a request that arrives mid-read runs when that one finishes.
-    private bool _refreshInFlight;
-    private bool _refreshPending;
-
-    /// Bumped before and after every command. A slow-tier read that saw it
-    /// change was racing that command, so it's thrown away rather than
-    /// overwriting the optimistic value with a stale one — the Mac's
-    /// commandGeneration check in refreshSlowTier.
-    private int _commandGeneration;
-
     /// The value lines' color (Settings → Appearance → Button Value Color).
     public Windows.UI.Color ValueColor
     {
         get => _valueBrush.Color;
         set => _valueBrush.Color = value;
     }
-
-    /// A command or read failed; MainWindow shows it on its status line.
-    public event Action<string>? StatusMessage;
-    /// Awaited right before MOX on or ANT TUNE keys the rig: MainWindow
-    /// stops a running memory scan there, as before PTT.
-    public Func<Task>? BeforeTransmitAsync { get; set; }
-
-    /// RF POWER sent a new level (0.0-1.0), so the main window's power
-    /// slider can move and hold like it does for its own sends.
-    public event Action<double>? PowerLevelSent;
 
     /// HOME wants the Main VFO tuned here. MainWindow owns frequency sets,
     /// since each one also has to reset VFO swap tracking.
@@ -170,25 +135,29 @@ public sealed class MenuGrid : UserControl
         RefreshLabels();
     }
 
-    public MenuGrid(RigState state) : this(state, transmitSettings: false)
+    public MenuGrid(RigMenuControls controls) : this(controls, transmitSettings: false)
     {
     }
 
     /// The Integrated View's Transmit settings: the transmit-side items for
     /// the transmitting mode (TransmitMode), three to a row, smaller. Call
     /// RefreshTransmitMode when the mode may have changed.
-    public static MenuGrid TransmitSettings(RigState state, Func<(RigMode? Mode, bool IsC4fm)> transmitMode) =>
-        new(state, transmitSettings: true, transmitMode);
+    public static MenuGrid TransmitSettings(RigMenuControls controls, Func<(RigMode? Mode, bool IsC4fm)> transmitMode) =>
+        new(controls, transmitSettings: true, transmitMode);
 
-    private MenuGrid(RigState state, bool transmitSettings, Func<(RigMode? Mode, bool IsC4fm)>? transmitMode = null)
+    private MenuGrid(RigMenuControls controls, bool transmitSettings, Func<(RigMode? Mode, bool IsC4fm)>? transmitMode = null)
     {
-        _state = state;
+        Controls = controls;
+        _state = controls.State;
+        controls.Changed += RefreshLabels;
+        controls.ClientChanged += OnClientChanged;
+        IsEnabled = controls.Client is not null;
         _transmitSettings = transmitSettings;
         _columns = transmitSettings ? TransmitColumns : PageColumns;
         TransmitMode = transmitMode;
         if (transmitSettings)
         {
-            _page = MenuPage.Transmit;
+            Controls.Page = MenuPage.Transmit;
             _grid.ColumnSpacing = 4;
             _grid.RowSpacing = 4;
         }
@@ -229,20 +198,20 @@ public sealed class MenuGrid : UserControl
     /// in step.
     private void ShowPage(MenuPage page)
     {
-        if (page == _page)
+        if (page == Controls.Page)
         {
             return;
         }
-        _page = page;
+        Controls.Page = page;
         if (_pageBar.Items.FirstOrDefault(i => i.Tag is MenuPage p && p == page) is { } item
             && !ReferenceEquals(_pageBar.SelectedItem, item))
         {
             _pageBar.SelectedItem = item;
         }
         BuildPage();
-        if (_client is { } client)
+        if (Controls.Client is { } client)
         {
-            _ = RefreshFromRigAsync(client);
+            _ = Controls.RefreshFromRigAsync(client);
         }
     }
 
@@ -250,7 +219,7 @@ public sealed class MenuGrid : UserControl
     {
         _grid.Children.Clear();
         _refreshers.Clear();
-        switch (_page)
+        switch (Controls.Page)
         {
             case MenuPage.Ssb:
                 BuildSsbPage();
@@ -262,7 +231,7 @@ public sealed class MenuGrid : UserControl
                 BuildFmPage();
                 break;
             case MenuPage.Transmit:
-                _builtTransmitMode = TransmitMode?.Invoke() ?? (null, false);
+                Controls.TransmitMode = TransmitMode?.Invoke() ?? (null, false);
                 BuildTransmitPage();
                 break;
         }
@@ -273,7 +242,7 @@ public sealed class MenuGrid : UserControl
     /// changed (they differ by mode), else only the values.
     public void RefreshTransmitMode()
     {
-        if (_transmitSettings && (TransmitMode?.Invoke() ?? (null, false)) != _builtTransmitMode)
+        if (_transmitSettings && (TransmitMode?.Invoke() ?? (null, false)) != Controls.TransmitMode)
         {
             BuildPage();
         }
@@ -283,73 +252,14 @@ public sealed class MenuGrid : UserControl
         }
     }
 
-    /// Set on connect, null on disconnect. The grid is disabled while
-    /// there's no client.
-    public RigctldClient? Client
+    /// The grid is disabled while there's no client.
+    private void OnClientChanged()
     {
-        get => _client;
-        set
+        IsEnabled = Controls.Client is not null;
+        if (Controls.Client is null)
         {
-            _client = value;
-            IsEnabled = value is not null;
-            if (value is null)
-            {
-                _deepSettings?.Hide();
-            }
+            _deepSettings?.Hide();
         }
-    }
-
-    /// Clears the page's values so a new session doesn't show the previous
-    /// one's as current until the first read lands.
-    public void ClearState()
-    {
-        _state.DisplayLevel = null;
-        _state.DisplayPeak = null;
-        _state.DisplayMarker = null;
-        _state.DisplayColor = null;
-        _state.DisplayContrast = null;
-        _state.DisplayDimmer = null;
-        _state.MoxEnabled = null;
-        _state.AttEnabled = null;
-        _state.PreampMode = null;
-        _state.VhfPreampEnabled = null;
-        _state.UhfPreampEnabled = null;
-        _state.MainNarrowEnabled = null;
-        _state.DnfEnabled = null;
-        _state.AgcMode = null;
-        _state.MicEqEnabled = null;
-        _state.ProcLevel = null;
-        _state.TunerEnabled = null;
-        _state.NbLevel = null;
-        _state.DnrLevel = null;
-        _state.AntSelect = null;
-        _state.TxwEnabled = null;
-        _state.MicGain = null;
-        _state.AmcLevel = null;
-        _state.VoxEnabled = null;
-        _state.VoxGain = null;
-        _state.VoxDelayMs = null;
-        _state.MoniLevel = null;
-        _state.MoniEnabled = null;
-        _state.ProcEnabled = null;
-        _state.LockEnabled = null;
-        _state.FineTuningMode = null;
-        _state.TunerTuning = null;
-        _state.CwMessageStatus = null;
-        _state.KeyerEnabled = null;
-        _state.BreakIn = null;
-        _state.CwSpeedWpm = null;
-        _state.CwPitchHz = null;
-        _state.BkDelayMs = null;
-        _state.CwSpot = null;
-        _state.RepeaterShiftMode = null;
-        _state.AprsBeaconType = null;
-        _state.FmChannelStep = null;
-        _state.SquelchType = null;
-        _state.SubSquelchType = null;
-        _state.CtcssToneIndex = null;
-        _state.DcsCodeIndex = null;
-        RefreshLabels();
     }
 
     public void RefreshLabels()
@@ -379,42 +289,42 @@ public sealed class MenuGrid : UserControl
         AddStepper(2, "D-LEVEL", () => DisplayLevelLabel(_state.DisplayLevel),
             current: () => _state.DisplayLevel ?? 0, min: -30, max: 30, step: 0.5,
             valueLabel: db => DisplayLevelLabel(db),
-            set: db => _ = SetDisplayLevelAsync(db));
+            set: db => _ = Controls.SetDisplayLevelAsync(db));
 
         AddCycle(3, "D-PEAK", () => _state.DisplayPeak is { } p ? $"LV{p + 1}" : "—",
-            () => _ = SetDisplayPeakAsync(((_state.DisplayPeak ?? 0) + 1) % 5));
+            () => _ = Controls.SetDisplayPeakAsync(((_state.DisplayPeak ?? 0) + 1) % 5));
 
-        AddToggle(4, "D-MARKER", () => _state.DisplayMarker, on => _ = SetDisplayMarkerAsync(on));
+        AddToggle(4, "D-MARKER", () => _state.DisplayMarker, on => _ = Controls.SetDisplayMarkerAsync(on));
 
         // "SS"'s COLOR sub-function (P2=3), the rig's own scope colors.
         AddStepper(5, "D-COLOR", () => SpectrumScopeColor.Label(_state.DisplayColor),
             current: () => _state.DisplayColor ?? 0, min: 0, max: SpectrumScopeColor.Count - 1, step: 1,
             valueLabel: v => SpectrumScopeColor.Label((int)v),
-            set: v => _ = SetDisplayColorAsync((int)v));
+            set: v => _ = Controls.SetDisplayColorAsync((int)v));
 
         AddStepper(6, "D-CONTRAST", () => IntLabel(_state.DisplayContrast),
             current: () => _state.DisplayContrast ?? 10, min: 0, max: 20, step: 1,
             valueLabel: v => $"{v:0}",
-            set: v => _ = SetDisplayContrastAsync((int)v));
+            set: v => _ = Controls.SetDisplayContrastAsync((int)v));
 
         AddStepper(7, "DIMMER", () => IntLabel(_state.DisplayDimmer),
             current: () => _state.DisplayDimmer ?? 10, min: 0, max: 20, step: 1,
             valueLabel: v => $"{v:0}",
-            set: v => _ = SetDisplayDimmerAsync((int)v));
+            set: v => _ = Controls.SetDisplayDimmerAsync((int)v));
 
         AddMox(8);
 
-        AddToggle(9, "ATT", () => _state.AttEnabled, on => _ = SetAttAsync(on));
+        AddToggle(9, "ATT", () => _state.AttEnabled, on => _ = Controls.SetAttAsync(on));
 
         AddCycle(10, "IPO/AMP", () => PreampLabel(_state.PreampMode),
-            () => _ = SetPreampAsync(((_state.PreampMode ?? 0) + 1) % 3));
+            () => _ = Controls.SetPreampAsync(((_state.PreampMode ?? 0) + 1) % 3));
 
-        AddToggle(11, "DNF", () => _state.DnfEnabled, on => _ = SetDnfAsync(on));
+        AddToggle(11, "DNF", () => _state.DnfEnabled, on => _ = Controls.SetDnfAsync(on));
 
         // The read can report AUTO's sub-states (5/6); the set takes 0-4
         // only, so the cycle collapses them to AUTO before stepping.
         AddCycle(12, "AGC", () => AgcLabel(_state.AgcMode),
-            () => _ = SetAgcAsync((AgcCollapsedMode(_state.AgcMode) + 1) % 5));
+            () => _ = Controls.SetAgcAsync((AgcCollapsedMode(_state.AgcMode) + 1) % 5));
 
         AddTransmitItem(TransmitMenuItem.MicEq, 13);
 
@@ -429,12 +339,12 @@ public sealed class MenuGrid : UserControl
         AddStepper(18, "NB", () => OffOrNumber(_state.NbLevel),
             current: () => _state.NbLevel ?? 5, min: 0, max: 10, step: 1,
             valueLabel: v => OffOrNumber((int)v),
-            set: v => _ = SetNbLevelAsync((int)v));
+            set: v => _ = Controls.SetNbLevelAsync((int)v));
 
         AddStepper(19, "DNR", () => OffOrNumber(_state.DnrLevel),
             current: () => _state.DnrLevel ?? 5, min: 0, max: 10, step: 1,
             valueLabel: v => OffOrNumber((int)v),
-            set: v => _ = SetDnrLevelAsync((int)v));
+            set: v => _ = Controls.SetDnrLevelAsync((int)v));
 
         AddTransmitItem(TransmitMenuItem.Antenna, 20);
 
@@ -532,14 +442,14 @@ public sealed class MenuGrid : UserControl
         AddPair(12, "APRS", "M.LIST").Click += (_, _) => AprsListRequested?.Invoke(AprsListKind.Messages);
 
         AddCycle(13, "BEACON", () => _state.AprsBeaconType switch { 0 => "OFF", 1 => "AUTO", 2 => "SMART", _ => "—" },
-            () => _ = SetAprsBeaconTypeAsync(((_state.AprsBeaconType ?? 0) + 1) % 3));
+            () => _ = Controls.SetAprsBeaconTypeAsync(((_state.AprsBeaconType ?? 0) + 1) % 3));
 
         // Momentary "send beacon now": no mnemonic and no Table 3 entry, and
         // it transmits, so the Mac never probed for one either.
         AddDisabled(14, "BCN-TX");
 
         AddCycle(15, "CH STEP", () => FmChannelStepLabel(_state.FmChannelStep),
-            () => _ = SetFmChannelStepAsync(((_state.FmChannelStep ?? 0) + 1) % 6));
+            () => _ = Controls.SetFmChannelStepAsync(((_state.FmChannelStep ?? 0) + 1) % 6));
 
         AddTransmitItem(TransmitMenuItem.SquelchType, 18);
 
@@ -585,40 +495,40 @@ public sealed class MenuGrid : UserControl
                 AddStepper(index, "MIC GAIN", () => IntLabel(_state.MicGain),
                     current: () => _state.MicGain ?? 50, min: 0, max: 100, step: 1,
                     valueLabel: v => $"{v:0}",
-                    set: v => _ = SetMicGainAsync((int)v));
+                    set: v => _ = Controls.SetMicGainAsync((int)v));
                 break;
             case TransmitMenuItem.ProcLevel:
                 AddStepper(index, "PROC LEVEL", () => OffOrNumber(_state.ProcLevel),
                     current: () => _state.ProcLevel ?? 50, min: 0, max: 100, step: 1,
                     valueLabel: v => OffOrNumber((int)v),
-                    set: v => _ = SetProcLevelAsync((int)v));
+                    set: v => _ = Controls.SetProcLevelAsync((int)v));
                 break;
             case TransmitMenuItem.AmcLevel:
                 AddStepper(index, "AMC LEVEL", () => IntLabel(_state.AmcLevel),
                     current: () => _state.AmcLevel ?? 50, min: 1, max: 100, step: 1,
                     valueLabel: v => $"{v:0}",
-                    set: v => _ = SetAmcLevelAsync((int)v));
+                    set: v => _ = Controls.SetAmcLevelAsync((int)v));
                 break;
             case TransmitMenuItem.MicEq:
-                AddToggle(index, "MIC EQ", () => _state.MicEqEnabled, on => _ = SetMicEqAsync(on));
+                AddToggle(index, "MIC EQ", () => _state.MicEqEnabled, on => _ = Controls.SetMicEqAsync(on));
                 break;
             case TransmitMenuItem.Txw:
-                AddToggle(index, "TXW", () => _state.TxwEnabled, on => _ = SetTxwAsync(on));
+                AddToggle(index, "TXW", () => _state.TxwEnabled, on => _ = Controls.SetTxwAsync(on));
                 break;
             case TransmitMenuItem.MoniLevel:
                 AddStepper(index, "MONI LEVEL", () => OffOrNumber(_state.MoniLevel),
                     current: () => _state.MoniLevel ?? 50, min: 0, max: 100, step: 1,
                     valueLabel: v => OffOrNumber((int)v),
-                    set: v => _ = SetMoniLevelAsync((int)v));
+                    set: v => _ = Controls.SetMoniLevelAsync((int)v));
                 break;
             case TransmitMenuItem.Vox:
-                AddToggle(index, "VOX", () => _state.VoxEnabled, on => _ = SetVoxAsync(on));
+                AddToggle(index, "VOX", () => _state.VoxEnabled, on => _ = Controls.SetVoxAsync(on));
                 break;
             case TransmitMenuItem.VoxGain:
                 AddStepper(index, "VOX GAIN", () => IntLabel(_state.VoxGain),
                     current: () => _state.VoxGain ?? 50, min: 0, max: 100, step: 1,
                     valueLabel: v => $"{v:0}",
-                    set: v => _ = SetVoxGainAsync((int)v));
+                    set: v => _ = Controls.SetVoxGainAsync((int)v));
                 break;
             case TransmitMenuItem.VoxDelay:
                 // Steps through RigDelayCode's 0-33 codes, shown in ms.
@@ -629,7 +539,7 @@ public sealed class MenuGrid : UserControl
                     {
                         if (RigDelayCode.Milliseconds((int)code) is { } ms)
                         {
-                            _ = SetVoxDelayAsync(ms);
+                            _ = Controls.SetVoxDelayAsync(ms);
                         }
                     });
                 break;
@@ -637,19 +547,19 @@ public sealed class MenuGrid : UserControl
                 AddStepper(index, "CW SPEED", () => _state.CwSpeedWpm is { } wpm ? $"{wpm} WPM" : "—",
                     current: () => _state.CwSpeedWpm ?? 20, min: 4, max: 60, step: 1,
                     valueLabel: v => $"{v:0} WPM",
-                    set: v => _ = SetCwSpeedAsync((int)v));
+                    set: v => _ = Controls.SetCwSpeedAsync((int)v));
                 break;
             case TransmitMenuItem.CwPitch:
                 AddStepper(index, "CW PITCH", () => _state.CwPitchHz is { } hz ? $"{hz} Hz" : "—",
                     current: () => _state.CwPitchHz ?? 700, min: 300, max: 1050, step: 10,
                     valueLabel: v => $"{v:0} Hz",
-                    set: v => _ = SetCwPitchAsync((int)v));
+                    set: v => _ = Controls.SetCwPitchAsync((int)v));
                 break;
             case TransmitMenuItem.Keyer:
-                AddToggle(index, "KEYER", () => _state.KeyerEnabled, on => _ = SetKeyerAsync(on));
+                AddToggle(index, "KEYER", () => _state.KeyerEnabled, on => _ = Controls.SetKeyerAsync(on));
                 break;
             case TransmitMenuItem.BreakIn:
-                AddToggle(index, "BK-IN", () => _state.BreakIn, on => _ = SetBreakInAsync(on));
+                AddToggle(index, "BK-IN", () => _state.BreakIn, on => _ = Controls.SetBreakInAsync(on));
                 break;
             case TransmitMenuItem.BkDelay:
                 // "SD" uses the same 00-33 code as VOX DELAY's "VD".
@@ -660,44 +570,44 @@ public sealed class MenuGrid : UserControl
                     {
                         if (RigDelayCode.Milliseconds((int)code) is { } ms)
                         {
-                            _ = SetBreakInDelayAsync(ms);
+                            _ = Controls.SetBreakInDelayAsync(ms);
                         }
                     });
                 break;
             case TransmitMenuItem.CwSpot:
-                AddToggle(index, "CW SPOT", () => _state.CwSpot, on => _ = SetCwSpotAsync(on));
+                AddToggle(index, "CW SPOT", () => _state.CwSpot, on => _ = Controls.SetCwSpotAsync(on));
                 break;
             case TransmitMenuItem.ZeroIn:
                 var zin = AddCell(index, "ZIN", () => "PUSH");
-                zin.Click += (_, _) => _ = TriggerZeroInAsync();
+                zin.Click += (_, _) => _ = Controls.TriggerZeroInAsync();
                 break;
             case TransmitMenuItem.RepeaterShift:
                 AddCycle(index, "RPT SHIFT", () => RepeaterShiftLabel(_state.RepeaterShiftMode),
-                    () => _ = SetRepeaterShiftAsync(((_state.RepeaterShiftMode ?? 0) + 1) % 4));
+                    () => _ = Controls.SetRepeaterShiftAsync(((_state.RepeaterShiftMode ?? 0) + 1) % 4));
                 break;
             case TransmitMenuItem.SquelchType:
                 AddCycle(index, "SQL TYPE", () => SqlTypeLabel(_state.SquelchType),
-                    () => _ = SetSquelchTypeAsync(((_state.SquelchType ?? 0) + 1) % 6));
+                    () => _ = Controls.SetSquelchTypeAsync(((_state.SquelchType ?? 0) + 1) % 6));
                 break;
             case TransmitMenuItem.ToneFreq:
                 // Defaults while unread are the Mac's: 100.0 Hz (index 12) and 023.
                 AddStepper(index, "TONE FREQ", () => ToneLabel(_state.CtcssToneIndex),
                     current: () => _state.CtcssToneIndex ?? 12, min: 0, max: RigCtcssTone.AllValuesHz.Length - 1, step: 1,
                     valueLabel: i => ToneLabel((int)i),
-                    set: i => _ = SetToneIndexAsync((int)i));
+                    set: i => _ = Controls.SetToneIndexAsync((int)i));
                 break;
             case TransmitMenuItem.Dcs:
                 AddStepper(index, "DCS", () => RigDcsCode.Code(_state.DcsCodeIndex ?? -1) ?? "—",
                     current: () => _state.DcsCodeIndex ?? 0, min: 0, max: RigDcsCode.AllValues.Length - 1, step: 1,
                     valueLabel: i => RigDcsCode.Code((int)i) ?? "—",
-                    set: i => _ = SetDcsIndexAsync((int)i));
+                    set: i => _ = Controls.SetDcsIndexAsync((int)i));
                 break;
             case TransmitMenuItem.Tuner:
-                AddToggle(index, "TUNER", () => _state.TunerEnabled, on => _ = SetTunerAsync(on));
+                AddToggle(index, "TUNER", () => _state.TunerEnabled, on => _ = Controls.SetTunerAsync(on));
                 break;
             case TransmitMenuItem.Antenna:
                 AddCycle(index, "ANT", () => _state.AntSelect switch { 0 => "ANT1", 1 => "ANT2", _ => "—" },
-                    () => _ = SetAntSelectAsync(((_state.AntSelect ?? 0) + 1) % 2));
+                    () => _ = Controls.SetAntSelectAsync(((_state.AntSelect ?? 0) + 1) % 2));
                 break;
             case TransmitMenuItem.AntennaTune:
                 AddAntennaTune(index);
@@ -713,203 +623,12 @@ public sealed class MenuGrid : UserControl
     /// unknown), three to a row — the Mac's TransmitMenuItem.items(for:).
     private void BuildTransmitPage()
     {
-        var (mode, isC4fm) = _builtTransmitMode;
+        var (mode, isC4fm) = Controls.TransmitMode;
         var index = 1;
         foreach (var item in TransmitMenuItems.For(mode, isC4fm))
         {
             AddTransmitItem(item, index++);
         }
-    }
-
-    // Settings: what each button sends, with the value applied to the
-    // shared RigState at once (see SendAsync). Public for the Desktop hub,
-    // which runs the iPad's MENU grid through them. Values are the rig's
-    // (the hub checks ranges first, HubCommandPolicy.ValueProblem).
-
-    public Task SetDisplayLevelAsync(double db) =>
-        SendAsync("D-LEVEL", () => _state.DisplayLevel = db, c => c.SetSpectrumScopeLevelAsync(db));
-
-    // "SS"'s PEAK/MARKER sub-functions pack P3 ahead of four fixed "0"s.
-    public Task SetDisplayPeakAsync(int level) =>
-        SendAsync("D-PEAK", () => _state.DisplayPeak = level, c => c.SetRawPackedDigitAsync("SS01", level, 4));
-
-    public Task SetDisplayMarkerAsync(bool on) =>
-        SendAsync("D-MARKER", () => _state.DisplayMarker = on, c => c.SetRawPackedDigitAsync("SS02", on ? 1 : 0, 4));
-
-    // "SS"'s COLOR sub-function: P3 "0"-"9"/"A" ahead of four fixed "0"s.
-    public Task SetDisplayColorAsync(int index) =>
-        SendAsync("D-COLOR", () => _state.DisplayColor = index, c => c.SetSpectrumScopeColorAsync(index));
-
-    // "DA" sets contrast and both brightnesses in one command, so each
-    // reads the current triple first and writes the other two back
-    // unchanged (CommandQueue.swift's .setDisplayContrast).
-    public Task SetDisplayContrastAsync(int value) =>
-        SendAsync("D-CONTRAST", () => _state.DisplayContrast = value, async c =>
-        {
-            var current = await ReadOrNull(() => c.GetDisplaySettingsAsync());
-            await c.SetDisplaySettingsAsync(value, current?.Brightness ?? 10, current?.LedBrightness ?? 10);
-        });
-
-    public Task SetDisplayDimmerAsync(int value) =>
-        SendAsync("DIMMER", () => _state.DisplayDimmer = value, async c =>
-        {
-            var current = await ReadOrNull(() => c.GetDisplaySettingsAsync());
-            await c.SetDisplaySettingsAsync(current?.Contrast ?? 10, value, current?.LedBrightness ?? 10);
-        });
-
-    public Task SetAttAsync(bool on) =>
-        SendAsync("ATT", () => _state.AttEnabled = on, c => c.SetRawBoolAsync("RA0", on));
-
-    // "PA0": P1 fixed to HF/50, P2 = IPO/AMP1/AMP2.
-    public Task SetPreampAsync(int mode) =>
-        SendAsync("IPO/AMP", () => _state.PreampMode = mode, c => c.SetRawIntAsync("PA0", mode, 1));
-
-    public Task SetDnfAsync(bool on) =>
-        SendAsync("DNF", () => _state.DnfEnabled = on, c => c.SetRawBoolAsync("BC0", on));
-
-    public Task SetAgcAsync(int mode) =>
-        SendAsync("AGC", () => _state.AgcMode = mode, c => c.SetRawIntAsync("GT0", mode, 1));
-
-    // "PR1": plain 0/1 — the manual's 1/2 is wrong (hardware-confirmed).
-    public Task SetMicEqAsync(bool on) =>
-        SendAsync("MIC EQ", () => _state.MicEqEnabled = on, c => c.SetRawBoolAsync("PR1", on));
-
-    public Task SetProcLevelAsync(int level) =>
-        SendAsync("PROC LEVEL", () => _state.ProcLevel = level, c => c.SetRawIntAsync("PL", level, 3));
-
-    // "AC10x": P1=1 is what works on this rig's internal tuner, not the
-    // manual's P1=0 (hardware-confirmed on the Mac; don't "fix" it).
-    public Task SetTunerAsync(bool on) =>
-        SendAsync("TUNER", () => _state.TunerEnabled = on, c => c.SetRawBoolAsync("AC10", on));
-
-    public Task SetNbLevelAsync(int level) =>
-        SendAsync("NB", () => _state.NbLevel = level, c => c.SetRawIntAsync("NL0", level, 3));
-
-    public Task SetDnrLevelAsync(int level) =>
-        SendAsync("DNR", () => _state.DnrLevel = level, c => c.SetRawIntAsync("RL0", level, 2));
-
-    // No mnemonic: Table 3's HF ANT SELECT through "EX" 03/07/04.
-    public Task SetAntSelectAsync(int antenna) =>
-        SendAsync("ANT", () => _state.AntSelect = antenna, c => c.SetMenuItemAsync(3, 7, 4, antenna.ToString()));
-
-    // "TS" is a bare 0/1, no MAIN/SUB P1.
-    public Task SetTxwAsync(bool on) =>
-        SendAsync("TXW", () => _state.TxwEnabled = on, c => c.SetRawBoolAsync("TS", on));
-
-    public Task SetMicGainAsync(int value) =>
-        SendAsync("MIC GAIN", () => _state.MicGain = value, c => c.SetRawIntAsync("MG", value, 3));
-
-    public Task SetAmcLevelAsync(int value) =>
-        SendAsync("AMC LEVEL", () => _state.AmcLevel = value, c => c.SetRawIntAsync("AO", value, 3));
-
-    public Task SetVoxAsync(bool on) =>
-        SendAsync("VOX", () => _state.VoxEnabled = on, c => c.SetRawBoolAsync("VX", on));
-
-    public Task SetVoxGainAsync(int value) =>
-        SendAsync("VOX GAIN", () => _state.VoxGain = value, c => c.SetRawIntAsync("VG", value, 3));
-
-    /// <paramref name="ms"/> must be one of RigDelayCode's values; anything
-    /// else sends nothing.
-    public Task SetVoxDelayAsync(int ms) => RigDelayCode.Code(ms) is { } code
-        ? SendAsync("VOX DELAY", () => _state.VoxDelayMs = ms, c => c.SetRawIntAsync("VD", code, 2))
-        : Task.CompletedTask;
-
-    // "ML1" is MONI's level; "ML0" (its on/off) isn't used — a level of
-    // 0 already means off on the rig, so 0 shows as OFF.
-    public Task SetMoniLevelAsync(int level) =>
-        SendAsync("MONI LEVEL", () => _state.MoniLevel = level, c => c.SetRawIntAsync("ML1", level, 3));
-
-    public Task SetKeyerAsync(bool on) =>
-        SendAsync("KEYER", () => _state.KeyerEnabled = on, c => c.SetRawBoolAsync("KR", on));
-
-    public Task SetBreakInAsync(bool on) =>
-        SendAsync("BK-IN", () => _state.BreakIn = on, c => c.SetRawBoolAsync("BI", on));
-
-    public Task SetCwSpeedAsync(int wpm) =>
-        SendAsync("CW SPEED", () => _state.CwSpeedWpm = wpm, c => c.SetRawIntAsync("KS", wpm, 3));
-
-    // "KP" is 00-75: 10 Hz steps above 300 Hz.
-    public Task SetCwPitchAsync(int hz) =>
-        SendAsync("CW PITCH", () => _state.CwPitchHz = hz, c => c.SetRawIntAsync("KP", (hz - 300) / 10, 2));
-
-    /// <paramref name="ms"/> must be one of RigDelayCode's values; anything
-    /// else sends nothing.
-    public Task SetBreakInDelayAsync(int ms) => RigDelayCode.Code(ms) is { } code
-        ? SendAsync("BK-DELAY", () => _state.BkDelayMs = ms, c => c.SetRawIntAsync("SD", code, 2))
-        : Task.CompletedTask;
-
-    // Momentary: "ZI0" zero-ins the MAIN side. Receive-only, so not
-    // transmit-gated (nor is it on the Mac).
-    public Task TriggerZeroInAsync() =>
-        SendAsync("ZIN", () => { }, c => c.SendRawFireAndForgetAsync("ZI0"));
-
-    public Task SetCwSpotAsync(bool on) =>
-        SendAsync("CW SPOT", () => _state.CwSpot = on, c => c.SetRawBoolAsync("CS", on));
-
-    // "OS0": fixed MAIN-side P1.
-    public Task SetRepeaterShiftAsync(int mode) =>
-        SendAsync("RPT SHIFT", () => _state.RepeaterShiftMode = mode, c => c.SetRawIntAsync("OS0", mode, 1));
-
-    // A plain rig setting over CAT (Table 3's BEACON TYPE, "EX" 07/01/01),
-    // so it works without APRS decoding.
-    public Task SetAprsBeaconTypeAsync(int type) =>
-        SendAsync("BEACON", () => _state.AprsBeaconType = type, c => c.SetMenuItemAsync(7, 1, 1, type.ToString()));
-
-    // Table 3's FM CH STEP, "EX" 03/06/06.
-    public Task SetFmChannelStepAsync(int step) =>
-        SendAsync("CH STEP", () => _state.FmChannelStep = step, c => c.SetMenuItemAsync(3, 6, 6, step.ToString()));
-
-    // "CT0": fixed MAIN-side P1.
-    public Task SetSquelchTypeAsync(int mode) =>
-        SendAsync("SQL TYPE", () => _state.SquelchType = mode, c => c.SetRawIntAsync("CT0", mode, 1));
-
-    // "CN00"/"CN01" take an index into the tone/code table.
-    public Task SetToneIndexAsync(int index) =>
-        SendAsync("TONE FREQ", () => _state.CtcssToneIndex = index, c => c.SetRawIntAsync("CN00", index, 3));
-
-    public Task SetDcsIndexAsync(int index) =>
-        SendAsync("DCS", () => _state.DcsCodeIndex = index, c => c.SetRawIntAsync("CN01", index, 3));
-
-    /// MOX. Only the "on" direction is gated; the reason is returned (and
-    /// shown) when it's refused.
-    public async Task<string?> SetMoxAsync(bool on)
-    {
-        if (on && GateReasonFor(TransmitAction.MoxOn) is { } reason)
-        {
-            AppLog.Write($"transmit-gate: blocked MOX on ({reason})");
-            StatusMessage?.Invoke(reason);
-            return reason;
-        }
-        await SendAsync("MOX", () => _state.MoxEnabled = on, async c =>
-        {
-            if (on && BeforeTransmitAsync is { } before)
-            {
-                await before();
-            }
-            await c.SetMoxAsync(on);
-        });
-        return null;
-    }
-
-    /// ANT TUNE, momentary ("AC103", tuning start). It keys the rig to
-    /// tune, hence the gate; the reason is returned when it's refused.
-    public async Task<string?> TriggerAntennaTuneAsync()
-    {
-        if (GateReasonFor(TransmitAction.TriggerAntennaTune) is { } reason)
-        {
-            AppLog.Write($"transmit-gate: blocked ANT TUNE ({reason})");
-            StatusMessage?.Invoke(reason);
-            return reason;
-        }
-        await SendAsync("ANT TUNE", () => { }, async c =>
-        {
-            if (BeforeTransmitAsync is { } before)
-            {
-                await before();
-            }
-            await c.SendRawFireAndForgetAsync("AC103");
-        });
-        return null;
     }
 
     /// The Deep Settings screen that's open, so a disconnect can close it.
@@ -920,7 +639,7 @@ public sealed class MenuGrid : UserControl
         var button = AddPair(item, name, "SETTING");
         button.Click += async (_, _) =>
         {
-            if (_client is not { } client || _deepSettings is not null)
+            if (Controls.Client is not { } client || _deepSettings is not null)
             {
                 return;
             }
@@ -932,324 +651,13 @@ public sealed class MenuGrid : UserControl
             catch (Exception ex)
             {
                 // Only one ContentDialog can be open per window.
-                StatusMessage?.Invoke($"Deep Settings: {ex.Message}");
+                Controls.Report($"Deep Settings: {ex.Message}");
             }
             finally
             {
                 _deepSettings = null;
             }
         };
-    }
-
-    /// Reads the settings of the page on screen, one best-effort read each
-    /// (a failure keeps the last value), then applies them all at once —
-    /// unless a command landed or the page changed meanwhile, in which case
-    /// the snapshot is dropped (see _commandGeneration). Called from
-    /// MainWindow's slow poll tier and on a page switch; same reads as
-    /// HubService.refreshSlowTier.
-    public async Task RefreshFromRigAsync(RigctldClient client)
-    {
-        if (_refreshInFlight)
-        {
-            _refreshPending = true;
-            return;
-        }
-        _refreshInFlight = true;
-        try
-        {
-            do
-            {
-                _refreshPending = false;
-                var generationAtStart = _commandGeneration;
-                var pageAtStart = _page;
-                var apply = pageAtStart switch
-                {
-                    MenuPage.Ssb => await ReadSsbPageAsync(client),
-                    MenuPage.Cw => await ReadCwPageAsync(client),
-                    MenuPage.Fm => await ReadFmPageAsync(client),
-                    MenuPage.Transmit => await ReadTransmitPagesAsync(client),
-                    _ => null,
-                };
-                if (apply is not null && generationAtStart == _commandGeneration
-                    && pageAtStart == _page && ReferenceEquals(client, _client))
-                {
-                    apply();
-                    RefreshLabels();
-                }
-            }
-            while (_refreshPending && ReferenceEquals(client, _client));
-        }
-        finally
-        {
-            _refreshInFlight = false;
-        }
-    }
-
-    /// The CW window's send pane: break-in and keyer speed, through the same
-    /// path as the CW page's BK-IN and CW SPEED buttons (so a slow-tier read
-    /// overlapping the set is dropped, and the buttons follow).
-    public void SetBreakIn(bool on) => _ = SetBreakInAsync(on);
-
-    public void SetCwSpeed(int wpm) => _ = SetCwSpeedAsync(wpm);
-
-    /// Break-in, keyer speed and CW pitch, read for the CW window while it's
-    /// open and the CW page isn't on screen (that page reads them itself).
-    /// Best-effort, dropped if a command landed meanwhile, like
-    /// RefreshFromRigAsync.
-    public async Task RefreshKeyerAsync(RigctldClient client)
-    {
-        if (_page == MenuPage.Cw)
-        {
-            return;
-        }
-        var generationAtStart = _commandGeneration;
-        var breakIn = await ReadOrNull(() => client.GetRawBoolAsync("BI"));
-        var speed = await ReadOrNull(() => client.GetRawIntAsync("KS"));
-        var pitchCode = await ReadOrNull(() => client.GetRawIntAsync("KP"));
-        if (generationAtStart != _commandGeneration || !ReferenceEquals(client, _client))
-        {
-            return;
-        }
-        _state.BreakIn = breakIn ?? _state.BreakIn;
-        _state.CwSpeedWpm = speed ?? _state.CwSpeedWpm;
-        _state.CwPitchHz = pitchCode is { } p ? 300 + p * 10 : _state.CwPitchHz;
-        RefreshLabels();
-    }
-
-    /// The status strip's settings, whichever page is on screen. The pages
-    /// only read their own, so the ones they share are read again here.
-    /// Best-effort, dropped if a command landed meanwhile, like
-    /// RefreshFromRigAsync.
-    public async Task RefreshStatusAsync(RigctldClient client)
-    {
-        var generationAtStart = _commandGeneration;
-        var keyer = await ReadOrNull(() => client.GetRawBoolAsync("KR"));
-        var breakIn = await ReadOrNull(() => client.GetRawBoolAsync("BI"));
-        var vox = await ReadOrNull(() => client.GetRawBoolAsync("VX"));
-        var tuner = await ReadOrNull(() => client.GetTunerEnabledAsync());
-        var repeaterShift = await ReadOrNull(() => client.GetRawDigitAsync("OS0"));
-        // "ML0" answers three digits (000/001), so not GetRawBoolAsync.
-        var moni = await ReadOrNull(() => client.GetRawIntAsync("ML0"));
-        // Skipped in C4FM like "PR1" (see ReadSsbPageAsync).
-        var proc = _state.Mode is not null && _state.MainIsC4fm != true
-            ? await ReadOrNull(() => client.GetRawIntAsync("PR0"))
-            : null;
-        var locked = await ReadOrNull(() => client.GetRawBoolAsync("LK"));
-        var fineFast = await ReadOrNull(() => client.GetRawIntAsync("FN"));
-        // The VFO boxes' FM squelch tags.
-        var squelchType = await ReadOrNull(() => client.GetRawDigitAsync("CT0"));
-        var subSquelchType = await ReadOrNull(() => client.GetRawDigitAsync("CT1"));
-        // The receive lamps.
-        var att = await ReadOrNull(() => client.GetRawBoolAsync("RA0"));
-        var range = _state.MainPreampRange;
-        var preamp = range == PreampRange.Hf ? await ReadOrNull(() => client.GetRawIntAsync("PA0")) : null;
-        var vhfPreamp = range == PreampRange.Vhf ? await ReadOrNull(() => client.GetRawBoolAsync("PA1")) : null;
-        var uhfPreamp = range == PreampRange.Uhf ? await ReadOrNull(() => client.GetRawBoolAsync("PA2")) : null;
-        var dnf = await ReadOrNull(() => client.GetRawBoolAsync("BC0"));
-        var nb = await ReadOrNull(() => client.GetRawIntAsync("NL0"));
-        var dnr = await ReadOrNull(() => client.GetRawIntAsync("RL0"));
-        var narrow = await ReadOrNull(() => client.GetRawBoolAsync("NA0"));
-        // Unanswered in C4FM (see ReadSsbPageAsync).
-        var agc = _state.Mode is not null && _state.MainIsC4fm != true
-            ? await ReadOrNull(() => client.GetRawIntAsync("GT0"))
-            : null;
-        if (generationAtStart != _commandGeneration || !ReferenceEquals(client, _client))
-        {
-            return;
-        }
-        _state.AttEnabled = att ?? _state.AttEnabled;
-        _state.PreampMode = preamp ?? _state.PreampMode;
-        _state.VhfPreampEnabled = vhfPreamp ?? _state.VhfPreampEnabled;
-        _state.UhfPreampEnabled = uhfPreamp ?? _state.UhfPreampEnabled;
-        _state.DnfEnabled = dnf ?? _state.DnfEnabled;
-        _state.NbLevel = nb ?? _state.NbLevel;
-        _state.DnrLevel = dnr ?? _state.DnrLevel;
-        _state.MainNarrowEnabled = narrow ?? _state.MainNarrowEnabled;
-        _state.AgcMode = agc ?? _state.AgcMode;
-        _state.KeyerEnabled = keyer ?? _state.KeyerEnabled;
-        _state.BreakIn = breakIn ?? _state.BreakIn;
-        _state.VoxEnabled = vox ?? _state.VoxEnabled;
-        _state.TunerEnabled = tuner ?? _state.TunerEnabled;
-        _state.RepeaterShiftMode = repeaterShift ?? _state.RepeaterShiftMode;
-        _state.MoniEnabled = moni is { } m ? m != 0 : _state.MoniEnabled;
-        _state.ProcEnabled = proc is { } p ? p != 0 : _state.ProcEnabled;
-        _state.LockEnabled = locked ?? _state.LockEnabled;
-        _state.FineTuningMode = fineFast ?? _state.FineTuningMode;
-        _state.SquelchType = squelchType ?? _state.SquelchType;
-        _state.SubSquelchType = subSquelchType ?? _state.SubSquelchType;
-        RefreshLabels();
-    }
-
-    /// TransmitSettings: the SSB page (MOX, TUNER, ANT, the mic settings),
-    /// plus the CW or FM page for those modes' items.
-    private async Task<Action> ReadTransmitPagesAsync(RigctldClient client)
-    {
-        var (mode, isC4fm) = _builtTransmitMode;
-        var ssb = await ReadSsbPageAsync(client);
-        var extra = isC4fm || mode is RigMode.Fm or RigMode.DataFm ? await ReadFmPageAsync(client)
-            : mode == RigMode.Cw ? await ReadCwPageAsync(client)
-            : null;
-        return () =>
-        {
-            ssb();
-            extra?.Invoke();
-        };
-    }
-
-    private async Task<Action> ReadCwPageAsync(RigctldClient client)
-    {
-        var moniLevel = await ReadOrNull(() => client.GetRawIntAsync("ML1"));
-        var keyer = await ReadOrNull(() => client.GetRawBoolAsync("KR"));
-        var breakIn = await ReadOrNull(() => client.GetRawBoolAsync("BI"));
-        var speed = await ReadOrNull(() => client.GetRawIntAsync("KS"));
-        var pitchCode = await ReadOrNull(() => client.GetRawIntAsync("KP"));
-        var delayCode = await ReadOrNull(() => client.GetRawIntAsync("SD"));
-        var spot = await ReadOrNull(() => client.GetRawBoolAsync("CS"));
-
-        return () =>
-        {
-            _state.MoniLevel = moniLevel ?? _state.MoniLevel;
-            _state.KeyerEnabled = keyer ?? _state.KeyerEnabled;
-            _state.BreakIn = breakIn ?? _state.BreakIn;
-            _state.CwSpeedWpm = speed ?? _state.CwSpeedWpm;
-            _state.CwPitchHz = pitchCode is { } p ? 300 + p * 10 : _state.CwPitchHz;
-            _state.BkDelayMs = delayCode is { } code ? RigDelayCode.Milliseconds(code) ?? _state.BkDelayMs : _state.BkDelayMs;
-            _state.CwSpot = spot ?? _state.CwSpot;
-        };
-    }
-
-    private async Task<Action> ReadFmPageAsync(RigctldClient client)
-    {
-        // "OS0"/"CT0" answers are read as one digit, like the Mac's.
-        var repeaterShift = await ReadOrNull(() => client.GetRawDigitAsync("OS0"));
-        var beaconRaw = await ReadStringOrNull(() => client.GetMenuItemAsync(7, 1, 1));
-        var channelStepRaw = await ReadStringOrNull(() => client.GetMenuItemAsync(3, 6, 6));
-        var squelchType = await ReadOrNull(() => client.GetRawDigitAsync("CT0"));
-        var toneIndex = await ReadOrNull(() => client.GetRawIntAsync("CN00"));
-        var dcsIndex = await ReadOrNull(() => client.GetRawIntAsync("CN01"));
-
-        return () =>
-        {
-            _state.RepeaterShiftMode = repeaterShift ?? _state.RepeaterShiftMode;
-            _state.AprsBeaconType = int.TryParse(beaconRaw, out var beacon) ? beacon : _state.AprsBeaconType;
-            _state.FmChannelStep = int.TryParse(channelStepRaw, out var step) ? step : _state.FmChannelStep;
-            _state.SquelchType = squelchType ?? _state.SquelchType;
-            _state.CtcssToneIndex = toneIndex ?? _state.CtcssToneIndex;
-            _state.DcsCodeIndex = dcsIndex ?? _state.DcsCodeIndex;
-        };
-    }
-
-    private async Task<Action> ReadSsbPageAsync(RigctldClient client)
-    {
-        var displaySettings = await ReadOrNull(() => client.GetDisplaySettingsAsync());
-        var displayLevel = await ReadOrNull(() => client.GetSpectrumScopeLevelAsync());
-        var displayPeak = await ReadOrNull(() => client.GetRawDigitAsync("SS01"));
-        var displayMarker = await ReadOrNull(() => client.GetRawBoolAsync("SS02"));
-        var displayColor = await ReadOrNull(() => client.GetSpectrumScopeColorAsync());
-        var mox = await ReadOrNull(() => client.GetRawBoolAsync("MX"));
-        var att = await ReadOrNull(() => client.GetRawBoolAsync("RA0"));
-        var preamp = await ReadOrNull(() => client.GetRawIntAsync("PA0"));
-        var dnf = await ReadOrNull(() => client.GetRawBoolAsync("BC0"));
-        // "GT0"/"PR1" get no reply at all in C4FM, and each unanswered read
-        // costs the 1 s timeout plus a reconnect. The Mac skips them in
-        // C4FM; this app's RigMode has no C4FM (it reads back as null), so
-        // they're skipped whenever the mode isn't one we recognize, or the
-        // raw "MD0" read (RigState.MainIsC4fm) says C4FM.
-        int? agc = null;
-        bool? micEq = null;
-        if (_state.Mode is not null && _state.MainIsC4fm != true)
-        {
-            agc = await ReadOrNull(() => client.GetRawIntAsync("GT0"));
-            micEq = await ReadOrNull(() => client.GetRawBoolAsync("PR1"));
-        }
-        var procLevel = await ReadOrNull(() => client.GetRawIntAsync("PL"));
-        var tuner = await ReadOrNull(() => client.GetTunerEnabledAsync());
-        var nbLevel = await ReadOrNull(() => client.GetRawIntAsync("NL0"));
-        var dnrLevel = await ReadOrNull(() => client.GetRawIntAsync("RL0"));
-        var antSelectRaw = await ReadStringOrNull(() => client.GetMenuItemAsync(3, 7, 4));
-        var txw = await ReadOrNull(() => client.GetRawBoolAsync("TS"));
-        var micGain = await ReadOrNull(() => client.GetRawIntAsync("MG"));
-        var amcLevel = await ReadOrNull(() => client.GetRawIntAsync("AO"));
-        var vox = await ReadOrNull(() => client.GetRawBoolAsync("VX"));
-        var voxGain = await ReadOrNull(() => client.GetRawIntAsync("VG"));
-        var voxDelayCode = await ReadOrNull(() => client.GetRawIntAsync("VD"));
-
-        return () =>
-        {
-            _state.DisplayContrast = displaySettings?.Contrast ?? _state.DisplayContrast;
-            _state.DisplayDimmer = displaySettings?.Brightness ?? _state.DisplayDimmer;
-            _state.DisplayLevel = displayLevel ?? _state.DisplayLevel;
-            _state.DisplayPeak = displayPeak ?? _state.DisplayPeak;
-            _state.DisplayMarker = displayMarker ?? _state.DisplayMarker;
-            _state.DisplayColor = displayColor ?? _state.DisplayColor;
-            _state.MoxEnabled = mox ?? _state.MoxEnabled;
-            _state.AttEnabled = att ?? _state.AttEnabled;
-            _state.PreampMode = preamp ?? _state.PreampMode;
-            _state.DnfEnabled = dnf ?? _state.DnfEnabled;
-            _state.AgcMode = agc ?? _state.AgcMode;
-            _state.MicEqEnabled = micEq ?? _state.MicEqEnabled;
-            _state.ProcLevel = procLevel ?? _state.ProcLevel;
-            _state.TunerEnabled = tuner ?? _state.TunerEnabled;
-            _state.NbLevel = nbLevel ?? _state.NbLevel;
-            _state.DnrLevel = dnrLevel ?? _state.DnrLevel;
-            _state.AntSelect = int.TryParse(antSelectRaw, out var ant) ? ant : _state.AntSelect;
-            _state.TxwEnabled = txw ?? _state.TxwEnabled;
-            _state.MicGain = micGain ?? _state.MicGain;
-            _state.AmcLevel = amcLevel ?? _state.AmcLevel;
-            _state.VoxEnabled = vox ?? _state.VoxEnabled;
-            _state.VoxGain = voxGain ?? _state.VoxGain;
-            _state.VoxDelayMs = voxDelayCode is { } code ? RigDelayCode.Milliseconds(code) ?? _state.VoxDelayMs : _state.VoxDelayMs;
-        };
-    }
-
-    private static async Task<T?> ReadOrNull<T>(Func<Task<T?>> read) where T : struct
-    {
-        try
-        {
-            return await read();
-        }
-        catch (Exception ex)
-        {
-            AppLog.Write($"menu-grid: read failed: {ex.Message}");
-            return null;
-        }
-    }
-
-    private static async Task<string?> ReadStringOrNull(Func<Task<string?>> read)
-    {
-        try
-        {
-            return await read();
-        }
-        catch (Exception ex)
-        {
-            AppLog.Write($"menu-grid: read failed: {ex.Message}");
-            return null;
-        }
-    }
-
-    /// Applies the new value at once (so the button updates without
-    /// waiting for the next slow poll, like the Mac's applyOptimistically),
-    /// then sends it. A failed send is reported; the next poll puts the
-    /// rig's real value back. Never throws.
-    private async Task SendAsync(string what, Action applyOptimistic, Func<RigctldClient, Task> command)
-    {
-        if (_client is not { } client)
-        {
-            return;
-        }
-        _commandGeneration++;
-        applyOptimistic();
-        RefreshLabels();
-        try
-        {
-            await command(client);
-        }
-        catch (Exception ex)
-        {
-            StatusMessage?.Invoke($"{what} failed: {ex.Message}");
-        }
-        _commandGeneration++;
     }
 
     // Transmit-capable buttons. Both check TransmitGate on click as well as
@@ -1261,10 +669,10 @@ public sealed class MenuGrid : UserControl
     private void AddMox(int item)
     {
         var button = AddCell(item, "MOX", () => OnOff(_state.MoxEnabled));
-        button.Click += (_, _) => _ = SetMoxAsync(!(_state.MoxEnabled ?? false));
+        button.Click += (_, _) => _ = Controls.SetMoxAsync(!(_state.MoxEnabled ?? false));
         _refreshers.Add(() =>
         {
-            var reason = _state.MoxEnabled == true ? null : GateReasonFor(TransmitAction.MoxOn);
+            var reason = _state.MoxEnabled == true ? null : Controls.GateReasonFor(TransmitAction.MoxOn);
             button.IsEnabled = reason is null;
             ToolTipService.SetToolTip(button, reason);
         });
@@ -1274,29 +682,13 @@ public sealed class MenuGrid : UserControl
     private void AddAntennaTune(int item)
     {
         var button = AddCell(item, "ANT TUNE", () => "PUSH");
-        button.Click += (_, _) => _ = TriggerAntennaTuneAsync();
+        button.Click += (_, _) => _ = Controls.TriggerAntennaTuneAsync();
         _refreshers.Add(() =>
         {
-            var reason = GateReasonFor(TransmitAction.TriggerAntennaTune);
+            var reason = Controls.GateReasonFor(TransmitAction.TriggerAntennaTune);
             button.IsEnabled = reason is null;
             ToolTipService.SetToolTip(button, reason);
         });
-    }
-
-    /// MainWindow's transmit gate (Enable Transmit, the transmitting side's
-    /// band and license privileges) — it knows the TX side, which RigState
-    /// doesn't carry. Until set, everything is blocked.
-    public Func<TransmitAction, string?>? GateReason { get; set; }
-
-    private string? GateReasonFor(TransmitAction action) => GateReason is { } gate ? gate(action) : Loc.S("transmitGate.transmitDisabled");
-
-    /// RF POWER (5-100 %, read ×100 W): the button's slider, and the
-    /// Integrated View's.
-    public Task SetPowerLevelAsync(double level)
-    {
-        level = Math.Clamp(Math.Round(level * 100) / 100, RigState.MinimumPowerLevel, 1);
-        PowerLevelSent?.Invoke(level);
-        return SendAsync("RF POWER", () => _state.PowerLevel = level, c => c.SetPowerLevelAsync(level));
     }
 
     /// 22: RF POWER (the "RFPOWER" level, 5-100%; the rig's floor is 5 W). A slider rather than a
@@ -1310,7 +702,7 @@ public sealed class MenuGrid : UserControl
         var dragging = false;
         var suppress = false;
 
-        void SendLevel() => _ = SetPowerLevelAsync(slider.Value / 100.0);
+        void SendLevel() => _ = Controls.SetPowerLevelAsync(slider.Value / 100.0);
 
         slider.ValueChanged += (_, e) =>
         {

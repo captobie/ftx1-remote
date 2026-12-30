@@ -1,0 +1,265 @@
+# filter — written by RigRecorder, don't edit
+connect
+  (connects)
+  W RI0; ;
+  W FA; ;
+  f Sub
+  W VM0; ;
+  W VM1; ;
+  W IF; ;
+  W FR; ;
+  W ST; ;
+  W FT; ;
+  W MD0; ;
+  W MD1; ;
+  W MD0; ;
+  t currVFO
+  l currVFO RFPOWER
+  l currVFO RFPOWER_METER_WATTS
+  l currVFO SWR
+  l currVFO STRENGTH
+  W RM2; ;
+  W DA; ;
+  W SS04; ;
+  W SS01; ;
+  W SS02; ;
+  W SS03; ;
+  W MX; ;
+  W RA0; ;
+  W PA0; ;
+  W BC0; ;
+  W GT0; ;
+  W PR1; ;
+  W PL; ;
+  W AC; ;
+  W NL0; ;
+  W RL0; ;
+  W EX030704; ;
+  W TS; ;
+  W MG; ;
+  W AO; ;
+  W VX; ;
+  W VG; ;
+  W VD; ;
+  W KR; ;
+  W BI; ;
+  W VX; ;
+  W AC; ;
+  W OS0; ;
+  W ML0; ;
+  W PR0; ;
+  W LK; ;
+  W FN; ;
+  W CT0; ;
+  W CT1; ;
+  W RA0; ;
+  W PA0; ;
+  W BC0; ;
+  W NL0; ;
+  W RL0; ;
+  W NA0; ;
+  W GT0; ;
+  W SH0; ;
+  W IS0; ;
+  W BP00; ;
+  W BP01; ;
+  W CO00; ;
+  W CO01; ;
+  W CO02; ;
+  W CO03; ;
+  W NA0; ;
+  W EX020113; ;
+  W KP; ;
+hub client connects
+  W BI; ;
+  W KS; ;
+  W KP; ;
+poll A:
+  W RI0; ;
+  W FA; ;
+  f Sub
+  W VM0; ;
+  W VM1; ;
+  W IF; ;
+  W MD0; ;
+  t currVFO
+  l currVFO RFPOWER
+  l currVFO RFPOWER_METER_WATTS
+  l currVFO SWR
+  l currVFO STRENGTH
+  W RM2; ;
+poll A
+poll A
+  = agcMode 2
+  = amcLevel 50
+  = antSelect 0
+  = apfEnabled false
+  = apfHz 0
+  = aprsActive false
+  = aprsSubActive false
+  = attEnabled false
+  = audioChannelsSwapped false
+  = band "20m"
+  = breakIn true
+  = contourEnabled false
+  = contourHz 1000
+  = cwMessageStatus 0
+  = cwPitchHz 700
+  = cwSpeedWpm 20
+  = displayColor 0
+  = displayContrast 10
+  = displayDimmer 10
+  = displayLevel 0
+  = displayMarker true
+  = displayPeak 2
+  = dnfEnabled false
+  = dnrLevel 5
+  = filterSide 0
+  = filterWidthIndex 10
+  = fineTuningMode 0
+  = frequencyHz 14047500
+  = highSWR false
+  = ifShiftHz 0
+  = keyerEnabled true
+  = lockEnabled false
+  = mainClarifier {"offsetHz":0,"rxOn":false,"txOn":false}
+  = micEQEnabled false
+  = mode "CW"
+  = moniEnabled false
+  = moxEnabled false
+  = narrowEnabled false
+  = narrowWidthHz 50
+  = nbLevel 5
+  = notchEnabled false
+  = notchHz 1500
+  = powerLevel 0.05
+  = powerWatts 0
+  = preampMode 0
+  = procEnabled false
+  = procLevel 50
+  = ptt false
+  = repeaterShiftMode 0
+  = secondaryFrequencyHz 144390000
+  = secondaryMode "FM"
+  = singleReceive false
+  = smeterDb -20
+  = splitEnabled false
+  = squelchType 0
+  = subSmeterDb -54
+  = subSquelchType 0
+  = subVfoMemoryMode {"vfo":{}}
+  = swr 1
+  = transmitEnabled true
+  = tunerEnabled false
+  = tunerTuning false
+  = txSide 0
+  = txwEnabled false
+  = vfoMemoryMode {"vfo":{}}
+  = voxDelayMs 250
+  = voxEnabled false
+  = voxGain 50
+> set_filter_width 9
+  W SH0009; 0
+poll A
+  = filterWidthIndex 9
+> set_if_shift -120
+  W IS00-0120; 0
+poll A
+  = ifShiftHz -120
+> set_notch true
+  W BP00001; 0
+poll A
+  = notchEnabled true
+> set_notch_freq 1500
+  W BP01150; 0
+poll A
+> set_apf true
+  W CO020001; 0
+poll A
+  = apfEnabled true
+> set_apf_offset -20
+  W CO030023; 0
+poll A
+  = apfHz -20
+> set_narrow true
+  W NA01; 0
+  W SH0; ;
+  W EX020113; ;
+poll A
+  = narrowEnabled true
+> set_mode "USB"
+  W MD02; 0
+poll A
+  = mode "USB"
+> set_contour false
+  W CO000000; 0
+poll A
+> set_contour_freq 800
+  W CO010800; 0
+poll A
+  = contourHz 800
+> set_filter_side 1
+  W MD1; ;
+  W SH1; ;
+  W IS1; ;
+  W BP10; ;
+  W BP11; ;
+  W CO10; ;
+  W CO11; ;
+  W CO12; ;
+  W CO13; ;
+  W NA1; ;
+poll A
+  = apfEnabled false
+  = apfHz 0
+  = contourHz 1000
+  = filterSide 1
+  = filterWidthIndex 3
+  = ifShiftHz 0
+  = narrowEnabled false
+  = narrowWidthHz (none)
+  = notchEnabled false
+> set_narrow true
+  W NA11; 0
+  W SH1; ;
+poll A
+  = narrowEnabled true
+> set_filter_side 0
+  W SH0; ;
+  W IS0; ;
+  W BP00; ;
+  W BP01; ;
+  W CO00; ;
+  W CO01; ;
+  W CO02; ;
+  W CO03; ;
+  W NA0; ;
+  W EX010116; ;
+poll A
+  = apfEnabled true
+  = apfHz -20
+  = contourHz 800
+  = filterSide 0
+  = filterWidthIndex 13
+  = ifShiftHz -120
+  = narrowWidthHz 300
+  = notchEnabled true
+> set_clarifier_offset {"hz":-150,"side":0}
+  W CF001-0150; 0
+poll A
+  = mainClarifier {"offsetHz":-150,"rxOn":false,"txOn":false}
+> set_clarifier_rx {"on":true,"side":0}
+  W CF000; ;
+  W CF00010000; 0
+poll A
+  = frequencyHz 14047350
+  = mainClarifier {"offsetHz":-150,"rxOn":true,"txOn":false}
+> set_clarifier_tx {"on":true,"side":0}
+  W CF000; ;
+  W CF00011000; 0
+poll A
+  = mainClarifier {"offsetHz":-150,"rxOn":true,"txOn":true}
+> set_clarifier_offset {"hz":50,"side":1}
+  W CF101+0050; 0
+poll A
+  = subClarifier {"offsetHz":50,"rxOn":false,"txOn":false}
