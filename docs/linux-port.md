@@ -538,12 +538,17 @@ real Linux.
 
 Phase 2's step 5 tests, which had to come before step 3, are done.
 
-### HaliKey from anywhere (decided 2026-12-29, not started; right after step 5)
+### HaliKey from anywhere (decided 2026-12-29; part 1 built 2026-12-30)
 
 Works today: the Mac and Windows CW Key windows, in Local mode and in Remote mode with
 a computer that runs `Pi/ftx1-cwkey.py` (`ftx1pi`; `raspberrypi` doesn't have it).
 1. `ftx1-cwkey` in the hub package, and port 8534 in `ftx1-hub-ports`: Mac and Windows
    key the radio on `raspberrypi`.
+   **Built 2026-12-30 in hub 0.3.0, not yet installed or keyed.** `ftx1-hub-cwkey`
+   runs only while `/dev/ftx1-key` (the radio's second USB port, a new udev rule) is
+   there, like rigctld. An update opens 8534 too if the operator had opened the others.
+   Element timing on the Pi with a stand-in port, 20 s at 25 WPM: median error 0.01 ms,
+   at most 0.3 ms, or 6.4 ms with all four cores busy.
 2. The CW Key window in the Linux app, with ALSA MIDI and Linux serial input in place
    of `CwMidiKeySource` and `CwSerialPort`; the rest is already in Core.
 3. A key plugged into `raspberrypi` itself, keyed there by the hub.

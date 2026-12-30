@@ -15,7 +15,7 @@ opens it.
 
 ## Day to day
 
-    systemctl status 'ftx1-hub*'            # are all four running?
+    systemctl status 'ftx1-hub*'            # are all five running?
     journalctl -u 'ftx1-hub*' -f            # the log
     ftx1-hub --check                        # check the settings
     sudo systemctl stop ftx1-hub            # stop it; unkeys the radio first
@@ -28,9 +28,11 @@ ftx1-hub` keeps the settings, `sudo apt purge ftx1-hub` deletes them too.
 - `ftx1-hub`: the hub, port 8765, for the home network and Tailscale.
 - `ftx1-hub-rigctld`: Hamlib's rigctld, only while the radio's USB is plugged in.
 - `ftx1-hub-audio`, `ftx1-hub-txaudio`: the radio's audio, both ways.
+- `ftx1-hub-cwkey`: keys CW from the Windows and Mac apps' **CW Key** window, also
+  only while the radio is plugged in.
 
-The last three can be reached from this computer only, unless you open them (below).
-If something else already uses port 4532, 8532 or 8533 here, stop that first.
+The last four can be reached from this computer only, unless you open them (below).
+If something else already uses port 4532, 8532, 8533 or 8534 here, stop that first.
 
 ## The Linux app, and Remote mode of the Windows and Mac apps
 
@@ -43,3 +45,9 @@ These use the radio directly, not through the hub. To let them, over Tailscale o
 that may reach this computer over your Tailscale network could then transmit. The
 home network stays shut out. Opening or closing restarts the hub, so transmit is
 locked again afterwards. An update keeps the setting.
+
+## A CW key on another computer
+
+Open the ports (above). In the Windows or Mac app, choose Remote mode with this
+computer's name, then **CW Key**. On the radio: CW SETTING → MODE CW → **PC KEYING**
+to the line chosen in that window (RTS, unless you changed it), **RPTT SELECT** OFF.

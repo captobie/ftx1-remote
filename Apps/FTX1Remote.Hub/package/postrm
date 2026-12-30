@@ -10,7 +10,7 @@ if [ "$1" = purge ]; then
     # systemd's link to the folder above.
     rm -rf /var/lib/ftx1-hub
     # What ftx1-hub-ports wrote.
-    for service in ftx1-hub-rigctld ftx1-hub-audio ftx1-hub-txaudio; do
+    for service in ftx1-hub-rigctld ftx1-hub-audio ftx1-hub-txaudio ftx1-hub-cwkey; do
         rm -f "/etc/systemd/system/$service.service.d/ftx1-hub-ports.conf"
         rmdir "/etc/systemd/system/$service.service.d" 2>/dev/null || true
     done

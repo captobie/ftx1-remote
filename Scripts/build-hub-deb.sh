@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds the ftx1-hub package for a Raspberry Pi (docs/linux-port.md, phase 2):
-# the hub with .NET inside, rigctld, and the two audio scripts from Pi/, with
+# the hub with .NET inside, rigctld, and the audio and CW keying scripts from Pi/, with
 # their services. Writes build/ftx1-hub_<version>_<arch>.deb; installs nothing.
 #
 # Usage: Scripts/build-hub-deb.sh [version]     (default: the project's version)
@@ -43,7 +43,7 @@ chmod 755 "$LIB/hub/ftx1-hub"
 ln -s ../lib/ftx1-hub/hub/ftx1-hub "$T/usr/bin/ftx1-hub"
 install -m 755 "$RIGCTLD" "$LIB/rigctld"
 install -m 755 "$PKG/ftx1-hub-ports" "$T/usr/bin/"
-install -m 644 "$ROOT/Pi/ftx1-audiostream.py" "$ROOT/Pi/ftx1-txaudio.py" "$LIB/"
+install -m 644 "$ROOT/Pi/ftx1-audiostream.py" "$ROOT/Pi/ftx1-txaudio.py" "$ROOT/Pi/ftx1-cwkey.py" "$LIB/"
 # Read through ALSA_CONFIG_PATH instead of ALSA's own file, so it has to bring
 # that in; /etc/asound.conf stays the operator's.
 { echo '</usr/share/alsa/alsa.conf>'; cat "$ROOT/Pi/asound-ftx1.conf"; } > "$LIB/asound.conf"

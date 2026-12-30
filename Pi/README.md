@@ -9,7 +9,7 @@ it over your network (Tailscale works well for access from anywhere):
 | `rigctld` (Hamlib) | 4532 | Rig control: frequency, mode, menus, PTT |
 | `ftx1-audiostream.py` | 8532 | Streams the rig's receive audio (Main = left, Sub = right) |
 | `ftx1-txaudio.py` | 8533 | Plays transmit audio from the iPad into the rig; unkeys the rig if a client goes silent |
-| `ftx1-cwkey.py` | 8534 | CW from a straight key or iambic paddle on the Mac: plays the keying out and sets RTS/DTR on the rig's second USB port |
+| `ftx1-cwkey.py` | 8534 | CW from a straight key or iambic paddle on the Mac or Windows PC: plays the keying out and sets RTS/DTR on the rig's second USB port |
 
 The Mac app uses the Pi in **Remote** mode; the iPad and iPhone apps can also
 connect to it directly with **Pi direct**. Up to eight can

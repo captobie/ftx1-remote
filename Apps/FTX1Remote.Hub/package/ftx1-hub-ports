@@ -1,11 +1,11 @@
 #!/bin/sh
 # Opens the radio's own services (rigctld 4532, receive audio 8532, transmit
-# audio 8533) to this computer's Tailscale network, or closes them again. The hub
+# audio 8533, CW keying 8534) to this computer's Tailscale network, or closes them again. The hub
 # itself (8765) isn't changed. The setting survives updates; a purge removes it.
 set -e
 DIR="${FTX1_SYSTEMD_DIR:-/etc/systemd/system}"
 NAME=ftx1-hub-ports.conf
-SERVICES="ftx1-hub-rigctld ftx1-hub-audio ftx1-hub-txaudio"
+SERVICES="ftx1-hub-rigctld ftx1-hub-audio ftx1-hub-txaudio ftx1-hub-cwkey"
 
 usage() {
     cat <<TEXT
@@ -26,23 +26,14 @@ apply() {
     systemctl daemon-reload
     # All in one command: the hub stops first and unkeys the radio. Only what runs
     # is restarted.
-    systemctl try-restart ftx1-hub.service ftx1-hub-txaudio.service ftx1-hub-audio.service ftx1-hub-rigctld.service
+    systemctl try-restart ftx1-hub.service ftx1-hub-cwkey.service ftx1-hub-txaudio.service ftx1-hub-audio.service ftx1-hub-rigctld.service
 }
 
 need_root() {
     [ -w "$DIR" ] || { echo "This needs sudo: sudo ftx1-hub-ports $1" >&2; exit 1; }
 }
 
-case "${1:-status}" in
-status)
-    if is_open; then
-        echo "Open: Tailscale devices can use the radio directly (ports 4532, 8532, 8533)."
-    else
-        echo "Closed: only this computer can use ports 4532, 8532 and 8533."
-    fi
-    ;;
-open)
-    need_root open
+write_all() {
     for service in $SERVICES; do
         mkdir -p "$DIR/$service.service.d"
         cat > "$DIR/$service.service.d/$NAME" <<CONF
@@ -54,10 +45,27 @@ IPAddressAllow=100.64.0.0/10
 CONF
         chmod 644 "$DIR/$service.service.d/$NAME"
     done
+}
+
+case "${1:-status}" in
+status)
+    if is_open; then
+        echo "Open: Tailscale devices can use the radio directly (ports 4532, 8532, 8533, 8534)."
+    else
+        echo "Closed: only this computer can use ports 4532, 8532, 8533 and 8534."
+    fi
+    ;;
+open)
+    need_root open
+    write_all
     apply
     echo "Open. Every device on your Tailscale network that may reach this computer can"
     echo "now control the radio and transmit, without the hub's lock. To close it again:"
     echo "  sudo ftx1-hub-ports close"
+    ;;
+update)
+    # For the package's own update; it restarts the services itself.
+    if is_open; then write_all; fi
     ;;
 close)
     need_root close
@@ -66,7 +74,7 @@ close)
         rmdir "$DIR/$service.service.d" 2>/dev/null || true
     done
     apply
-    echo "Closed: only this computer can use ports 4532, 8532 and 8533."
+    echo "Closed: only this computer can use ports 4532, 8532, 8533 and 8534."
     ;;
 *)
     usage

@@ -14,6 +14,8 @@ if [ "$1" = configure ] || [ "$1" = abort-upgrade ] || [ "$1" = abort-remove ]; 
     else
         deb-systemd-helper update-state ftx1-hub.service >/dev/null || true
     fi
+    # Ports opened before an update that brought a new one: open that too.
+    /usr/bin/ftx1-hub-ports update
     if [ -d /run/systemd/system ]; then
         systemctl daemon-reload
         udevadm control --reload || true
@@ -21,6 +23,9 @@ if [ "$1" = configure ] || [ "$1" = abort-upgrade ] || [ "$1" = abort-remove ]; 
         udevadm settle --timeout=10 || true
         if [ -e /dev/ftx1-cat ]; then
             systemctl start --no-block ftx1-hub-rigctld.service || true
+        fi
+        if [ -e /dev/ftx1-key ]; then
+            systemctl start --no-block ftx1-hub-cwkey.service || true
         fi
         if ! /usr/lib/ftx1-hub/hub/ftx1-hub --check; then
             echo "ftx1-hub isn't running yet. Correct /etc/ftx1-hub/hub.json, then:"

@@ -4,8 +4,8 @@ one client at a time on TCP port 8534 and keys the rig by setting RTS or
 DTR on its second USB serial port (CP2105 interface 1, the "Standard COM
 Port"). rigctld keeps interface 0 (CAT); this never touches it.
 
-The client is the Mac hub in Remote mode, relaying the operator's Arduino
-key interface (cw_keyer/cw_keyer.ino). Messages are newline-delimited JSON,
+The client is the Mac or Windows app in Remote mode, relaying the operator's
+key interface (cw_keyer/cw_keyer.ino, or a HaliKey MIDI). Messages are newline-delimited JSON,
 the ones in docs/cw-protocol.md:
 
   client -> Pi  {"type":"cw_hello","seq":0,"id":"Mac","version":1,
@@ -46,7 +46,8 @@ key-up with normal polarity. Opening a tty raises DTR/RTS until we clear
 them a moment later; the rig's PC KEYING must be set to the line in use.
 
 Run as a user in the dialout group. Environment: FTX1_CW_PORT (8534),
-FTX1_CW_DEVICE (the CP2105's if01 by-id path).
+FTX1_CW_DEVICE (the CP2105's if01 by-id path), FTX1_BIND (address to listen
+on, all by default; the ftx1-hub package uses 127.0.0.1).
 """
 import fcntl
 import json
@@ -60,6 +61,7 @@ import termios
 import time
 
 PORT = int(os.environ.get("FTX1_CW_PORT", "8534"))
+BIND = os.environ.get("FTX1_BIND", "0.0.0.0")
 DEVICE = os.environ.get(
     "FTX1_CW_DEVICE",
     "/dev/serial/by-id/usb-Silicon_Labs_CP2105_Dual_USB_to_UART_Bridge_Controller_01C7A9C5-if01-port0",
@@ -609,7 +611,7 @@ def main():
     signal.signal(signal.SIGTERM, lambda *_: stopping.append(True))
     listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    listener.bind(("0.0.0.0", PORT))
+    listener.bind((BIND, PORT))
     listener.listen(2)
     log(f"listening on :{PORT}, keying {DEVICE}")
     try:
