@@ -78,6 +78,7 @@ public partial class MainWindow
     private void ArrangeButtons(bool wide)
     {
         HostBox.Width = wide ? 220 : 140;
+        HostLabel.IsVisible = wide;
         Grid.SetRow(SideButtons, wide ? 0 : 1);
         Grid.SetColumn(SideButtons, wide ? 1 : 0);
         Grid.SetColumnSpan(SideButtons, wide ? 1 : 3);

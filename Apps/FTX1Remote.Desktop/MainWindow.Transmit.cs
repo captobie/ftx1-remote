@@ -24,12 +24,15 @@ public partial class MainWindow
     {
         _microphones = microphone as IMicrophoneList;
         _session.Options.TransmitEnabled = () => TransmitButton.IsChecked == true;
-        _voice = new VoicePtt(_session, microphone, () => true, () =>
+        RemoteTxAudioClient OpenLink()
         {
             var link = new RemoteTxAudioClient(_connection.Host, port);
             link.Start();
-            return (link, null);
-        });
+            return link;
+        }
+        _voice = new VoicePtt(_session, microphone, () => true, () => (OpenLink(), null));
+        _session.Options.OpenTuneLink = OpenLink;
+        TuneButton.Click += async (_, _) => await _session.ToggleTuneAsync();
         _voice.Message += Say;
         _voice.ActiveChanged += () => _audio.IsSilenced = _voice.IsActive;
 
@@ -82,7 +85,18 @@ public partial class MainWindow
         {
             PttText.ClearValue(TextBlock.ForegroundProperty);
         }
+        ShowTune();
         _menu?.Refresh();   // MOX and ANT TUNE go by the same gate
         ToolTip.SetTip(PttButton, reason ?? Loc.S("mainWindow.holdToTransmit"));
+    }
+
+    private void ShowTune()
+    {
+        var reason = _session.TuneBlockReason();
+        TuneButton.Content = _session.IsTuning ? $"TUNE {_session.TuneSecondsLeft}" : "TUNE";
+        TuneButton.Classes.Set("tuning", _session.IsTuning);
+        TuneButton.IsEnabled = _session.IsTuning || reason is null;
+        ToolTip.SetTip(TuneButton, _session.IsTuning ? Loc.S("tune.helpStop")
+            : reason ?? _session.TuneMessage ?? Loc.F("tune.help", RigSession.TuneTimeoutSeconds));
     }
 }

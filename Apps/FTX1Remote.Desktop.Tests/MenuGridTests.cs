@@ -120,7 +120,7 @@ public sealed class MenuGridTests : IDisposable
         {
             await ConnectAsync(window);
             var section = window.Find<Panel>("MenuSection");
-            Assert.Equal((1, 0), (Grid.GetRow(section), Grid.GetColumn(section)));
+            Assert.Equal((2, 0), (Grid.GetRow(section), Grid.GetColumn(section)));
             window.Width = 1500;
             await Task.Delay(50);
             Assert.Equal((0, 1), (Grid.GetRow(section), Grid.GetColumn(section)));

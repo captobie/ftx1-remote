@@ -397,6 +397,117 @@ public class RigSessionTransmitTests
         }
     }
 
+    // TUNE's guard: silence on the transmit audio link
+
+    private static VoicePttTests.FakeTxAudio GuardTune(Bench b)
+    {
+        var audio = new VoicePttTests.FakeTxAudio();
+        b.Session.Options.OpenTuneLink = () =>
+        {
+            var link = new RemoteTxAudioClient("127.0.0.1", audio.Port);
+            link.Start();
+            return link;
+        };
+        return audio;
+    }
+
+    private static async Task UntilAsync(Func<bool> done, string what)
+    {
+        for (var i = 0; !done(); i++)
+        {
+            Assert.True(i < 500, $"waited 10 s for {what}");
+            await Task.Delay(20);
+        }
+    }
+
+    [Fact]
+    public Task TuneKeepsSilenceOnTheLinkUntilItIsUnkeyed() => RunAsync(async b =>
+    {
+        using var audio = GuardTune(b);
+        b.Mark();
+        await b.Session.ToggleTuneAsync();
+        Assert.True(await b.IsKeyedAsync());
+        Assert.Equal(1, audio.Connections);
+        await Task.Delay(700);
+        // Real-time pace, with a little ahead.
+        Assert.InRange(audio.Samples.Length, 5_000, 24_000);
+        Assert.All(audio.Samples, sample => Assert.Equal(0, sample));
+        Assert.Equal(0, audio.Ended);
+        await b.Session.ToggleTuneAsync();
+        Assert.Contains("T currVFO 0", b.Sets);
+        await UntilAsync(() => audio.Ended == 1, "the link to end");
+    });
+
+    [Fact]
+    public Task TuneIsRefusedWithoutTheLink() => RunAsync(async b =>
+    {
+        GuardTune(b).Dispose();   // nobody listens there now
+        b.Mark();
+        await b.Session.ToggleTuneAsync();
+        Assert.False(b.Session.IsTuning);
+        Assert.Empty(b.Sets);
+        Assert.NotNull(b.Session.TuneMessage);
+    });
+
+    /// The link can take seconds to open.
+    [Fact]
+    public Task LockedOrTakenBackWhileTheLinkOpensNothingIsKeyed() => RunAsync(async b =>
+    {
+        SlowLink? link = null;
+        b.Session.Options.OpenTuneLink = () => link = new SlowLink();
+        b.Mark();
+        var start = b.Session.ToggleTuneAsync();
+        var enabled = b.Session.Options.TransmitEnabled;
+        b.Session.Options.TransmitEnabled = () => false;
+        link!.Opened.SetResult(null);
+        await start;
+        Assert.False(b.Session.IsTuning);
+        Assert.True(link.Finished);
+        Assert.Empty(b.Sets);
+        Assert.Equal(Loc.S("transmitGate.transmitDisabled"), b.Session.TuneMessage);
+
+        b.Session.Options.TransmitEnabled = enabled;
+        start = b.Session.ToggleTuneAsync();
+        await b.Session.ToggleTuneAsync();
+        link.Opened.SetResult(null);
+        await start;
+        Assert.True(link.Finished);
+        Assert.DoesNotContain("T currVFO 1", b.Sets);
+    });
+
+    private sealed class SlowLink : FTX1RemoteWindows.Services.Hub.ITxAudioLink
+    {
+        public readonly TaskCompletionSource<string?> Opened = new();
+        public bool Finished;
+        public Task<string?> Connected => Opened.Task;
+        public string? Failure => null;
+        public void Send(byte[] pcm) { }
+        public void Finish() => Finished = true;
+    }
+
+    [Fact]
+    public Task TuneStopsWhenTheLinkBreaks() => RunAsync(async b =>
+    {
+        using var audio = GuardTune(b);
+        await b.Session.ToggleTuneAsync();
+        Assert.True(await b.IsKeyedAsync());
+        audio.Drop();
+        await UntilAsync(() => !b.Session.IsTuning, "TUNE to stop");
+        await UntilAsync(() => b.Sets.Contains("T currVFO 0"), "the unkey");
+        Assert.NotNull(b.Session.TuneMessage);
+    });
+
+    [Fact]
+    public Task DisconnectingMidTuneEndsTheLinkToo() => RunAsync(async b =>
+    {
+        using var audio = GuardTune(b);
+        await b.Session.ToggleTuneAsync();
+        b.Mark();
+        b.Session.UnkeyBeforeDetach();
+        Assert.Equal("T currVFO 0", b.Sets[0]);
+        await UntilAsync(() => audio.Ended == 1, "the link to end");
+    });
+
     /// The program closes while a poll waits for a slow answer: the unkey doesn't
     /// wait behind it.
     [Fact]

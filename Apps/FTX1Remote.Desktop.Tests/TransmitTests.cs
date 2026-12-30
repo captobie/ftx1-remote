@@ -186,6 +186,23 @@ public sealed class TransmitTests : IDisposable
     }, closes: false);
 
     [Fact]
+    public Task TuneCountsDownAndASecondPressEndsIt() => RunAsync(async (window, server) =>
+    {
+        var tune = window.Find<Button>("TuneButton");
+        Assert.False(tune.IsEnabled);
+        window.Click(window.Find<ToggleButton>("TransmitButton"));
+        Assert.True(tune.IsEnabled);
+        window.Click(tune);
+        await Ui.UntilAsync(() => window.Session.State.Ptt && tune.Content is "TUNE 19", "the countdown");
+        Assert.Contains("tuning", tune.Classes);
+        window.Picture("tune");
+        window.Click(tune);
+        await Ui.UntilAsync(() => !window.Session.State.Ptt && _audio.Ended == 1, "the end");
+        Assert.Equal("TUNE", tune.Content);
+        Assert.False(_audio.HearsVoice);
+    });
+
+    [Fact]
     public Task TheLicenseIsKeptAndApplied() => RunAsync(async (window, server) =>
     {
         window.Click(window.Find<ToggleButton>("TransmitButton"));

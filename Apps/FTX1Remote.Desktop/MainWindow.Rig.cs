@@ -115,7 +115,8 @@ public partial class MainWindow
                 ShowMeters();
                 break;
             case RigChange.PollDone:
-                ShowStatus();   // TUNE and the message lamps are read with the meters
+                ShowStatus();   // the TUNE and message lamps are read with the meters
+                _filter?.Refresh();
                 break;
             case RigChange.PowerMeter or RigChange.Filter:
                 break;
@@ -141,6 +142,7 @@ public partial class MainWindow
         ShowControls();
         ShowTransmit();
         ShowStatus();
+        _filter?.Refresh();   // made after the first drawing
     }
 
     private void ShowControls()

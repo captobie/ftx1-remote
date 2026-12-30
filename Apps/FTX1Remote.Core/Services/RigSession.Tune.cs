@@ -23,6 +23,7 @@ public sealed partial class RigSession
     private long? _tuneKeyLostAtMs;
     private RigMode? _tunePreviousMode;
     private double? _tunePreviousPower;
+    private TuneGuard? _tuneGuard;
 
     public bool IsTuning { get; private set; }
     public int TuneSecondsLeft { get; private set; } = TuneTimeoutSeconds;
@@ -30,12 +31,10 @@ public sealed partial class RigSession
     public string? TuneMessage { get; private set; }
 
     /// Why TUNE would be refused now; null when it would start.
-    public string? TuneBlockReason()
+    public string? TuneBlockReason() => IsTuning ? null : TuneRefusal();
+
+    private string? TuneRefusal()
     {
-        if (IsTuning)
-        {
-            return null;
-        }
         if (!IsConnected)
         {
             return Loc.S("digiLink.notConnected");
@@ -71,6 +70,10 @@ public sealed partial class RigSession
         }
         TuneMessage = null;
         TuneSecondsLeft = TuneTimeoutSeconds;
+        if (Options.OpenTuneLink is { } open && !await OpenTuneGuardAsync(open))
+        {
+            return;
+        }
         _tunePreviousMode = State.Mode;
         string powerNote;
         if (State.PowerLevel is not { } power)
@@ -131,6 +134,33 @@ public sealed partial class RigSession
         }
     }
 
+    /// The link must be open before anything is changed or keyed. That can take seconds,
+    /// so the rules are checked again after it.
+    private async Task<bool> OpenTuneGuardAsync(Func<Hub.ITxAudioLink> open)
+    {
+        IsTuning = true;   // a second press takes it back
+        var guard = _tuneGuard = new TuneGuard(open());
+        Notify(RigChange.Tune);
+        var failure = await guard.Connected;
+        if (_tuneGuard != guard)
+        {
+            return false;
+        }
+        if ((failure is null ? TuneRefusal() : Loc.F("voicePtt.audioLinkFailed", failure)) is not { } reason)
+        {
+            return true;
+        }
+        // Nothing to unkey: if the radio is keyed now, it isn't by this.
+        AppLog.Write($"tune: not started: {reason}");
+        IsTuning = false;
+        _tuneGuard = null;
+        guard.Finish();
+        TuneMessage = reason;
+        Say(reason);
+        Notify(RigChange.Tune);
+        return false;
+    }
+
     /// Unkeys and restores the mode. <paramref name="reason"/> becomes the
     /// button's tooltip and the status line.
     private async Task StopTuneAsync(string? reason)
@@ -148,12 +178,16 @@ public sealed partial class RigSession
         }
         Notify(RigChange.Tune);
         AppLog.Write($"tune: stopped{(reason is null ? "" : $": {reason}")}");
+        var guard = _tuneGuard;
+        _tuneGuard = null;
         if (Client is not { } client)
         {
+            guard?.Finish();
             return;
         }
         // Never gated, like every unkey.
         await SendPttOffAsync();
+        guard?.Finish();
         await RestoreTuneModeAsync(client);
         await RestoreTunePowerAsync(client);
     }
@@ -226,6 +260,11 @@ public sealed partial class RigSession
             await StopTuneAsync(Loc.S("digiLink.notConnected"));
             return;
         }
+        if (_tuneGuard?.Failure is { } broken)
+        {
+            await StopTuneAsync(Loc.F("voicePtt.audioLinkFailed", broken));
+            return;
+        }
         if (!Options.TransmitEnabled())
         {
             await StopTuneAsync(Loc.S("tune.transmitOff"));
@@ -286,6 +325,8 @@ public sealed partial class RigSession
                 AppLog.Write($"tune: unkey before disconnect failed: {ex.Message}");
             }
         }
+        _tuneGuard?.Finish();
+        _tuneGuard = null;
         Notify(RigChange.Tune);
     }
 }

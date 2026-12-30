@@ -84,6 +84,7 @@ public sealed class SettingsWindowTests : IDisposable
             await RunAsync(async window =>
             {
                 window.Click(window.Find<ToggleButton>("MenuButton"));
+                window.Click(window.Find<ToggleButton>("FilterButton"));
                 foreach (var (width, height) in new[] { (1500, 800), (1000, 700), (800, 450), (700, 400) })
                 {
                     (window.Width, window.Height) = (width, height);

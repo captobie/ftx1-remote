@@ -55,6 +55,7 @@ public sealed class DesktopSettings
 
     /// Which sections of the main window are open.
     public bool ShowsMenu { get; set; }
+    public bool ShowsFilter { get; set; }
 
     /// The HOME button's frequency for each group, by HomeBand.Name; only the changed ones.
     public Dictionary<string, long> HomeFrequencies { get; set; } = new();

@@ -20,6 +20,10 @@ public sealed class RigSessionOptions
     /// Something outside the session is transmitting through it (RTTY/PSK,
     /// FreeDV, APRS). A hub client's PTT is counted without it.
     public Func<bool> SenderTransmits { get; set; } = () => false;
+    /// Opens the transmit audio link TUNE keeps silence on, so the radio's computer
+    /// unkeys if this program can't (TuneGuard). TUNE is refused if it can't be opened.
+    /// Null: TUNE goes unguarded.
+    public Func<Hub.ITxAudioLink>? OpenTuneLink { get; set; }
 }
 
 /// What changed, so a window can redraw just that. Raised in the order the

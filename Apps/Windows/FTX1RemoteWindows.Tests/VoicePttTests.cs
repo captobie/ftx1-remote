@@ -55,7 +55,7 @@ public class VoicePttTests
     }
 
     /// Takes the audio in; says when a transmission is over.
-    private sealed class FakeTxAudio : IDisposable
+    internal sealed class FakeTxAudio : IDisposable
     {
         private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
         private readonly List<byte> _received = [];

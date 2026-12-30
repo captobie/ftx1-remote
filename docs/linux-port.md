@@ -23,7 +23,7 @@ session can pick up the work. Update this file as phases finish.
 | 1 | Shared `FTX1Remote.Core` project + a UI-free `RigSession`; audio, serial, passwords and UI timers behind interfaces; move to .NET 10 | done 2026-12-29, apart from the neural CW decoder's check on the Pi |
 | 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | done and tested on `raspberrypi` 2026-12-29 |
 | 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; all six steps built 2026-12-30; the Linux app's PTT and CW key not yet tried on the radio |
-| 4 | Rig-control parity | design approved 2026-12-30; step 1 built, not yet tried on the radio |
+| 4 | Rig-control parity | design approved 2026-12-30; steps 1 and 2 built, not yet tried on the radio |
 | 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | |
 | 6 | SDR | |
 | 7 | Release: `.deb` for x64 and arm64, bundled rigctld 4.7 or later, updates, docs | |
@@ -725,6 +725,28 @@ touches the real radio.
   there) and the Pi, and the Windows recordings match. Two older tests that depended on
   timing failed on the Pi and were fixed (a fake microphone delivering from two threads
   at once, and a tuning test the fake radio could answer too fast for).
+
+### Step 2: filters, clarifier, TUNE (built 2026-12-30; not yet tried on the radio)
+
+- **FILTER**, a section like MENU (button in the top row, remembered in
+  `ShowsFilter`), above MENU: `Controls/FilterView.cs`, `FilterDisplay.cs` (no
+  spectrum until step 6) and `CommitSlider.cs`, over Core's `RigFilterControls`.
+  Same rules as the Windows panel: a slider sends once it is let go, and moving
+  CONTOUR/APF/NOTCH while off turns it on, frequency first. The clarifier is always
+  MAIN's.
+- **TUNE** is beside RF POWER: Core's `RigSession.Tune`, as in Windows.
+- **TUNE's guard** (`TuneGuard`, `RigSessionOptions.OpenTuneLink`): silence to port
+  8533 while the carrier is on, so `ftx1-txaudio.py` unkeys within about 2 s if the
+  app dies, hangs or loses the network. The link is open before anything is changed or
+  keyed, TUNE is refused without it, and it ends the carrier if it breaks. The rules
+  are checked again after the link opens, since that can take seconds. **Only the
+  Linux app sets it**; without it the Windows app's TUNE is as before. It doesn't
+  guard while another program holds port 8533 (that service takes one at a time).
+- Below 960 px the host box loses its caption, to make room for FILTER.
+- **Tests**: `FilterTests` presses and moves every control through the window and
+  compares what the fake radio got; five TUNE guard tests in `RigSessionTransmitTests`,
+  one through the window. 964 shared tests pass on WSL, Windows and the Pi, and the
+  Windows recordings match. Package 0.3.0.
 
 ## Mac app as a hub client (started 2026-12-29)
 
