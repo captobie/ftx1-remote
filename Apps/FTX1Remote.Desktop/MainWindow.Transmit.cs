@@ -17,6 +17,7 @@ public partial class MainWindow
     private VoicePtt _voice = null!;
     private IMicrophoneList? _microphones;
     private bool _pttPressed;
+    private Func<FTX1RemoteWindows.Services.Hub.ITxAudioLink> _openTuneLink = null!;
 
     internal VoicePtt Voice => _voice;
 
@@ -30,8 +31,8 @@ public partial class MainWindow
             link.Start();
             return link;
         }
-        _voice = new VoicePtt(_session, microphone, () => true, () => (OpenLink(), null));
-        _session.Options.OpenTuneLink = OpenLink;
+        _voice = new VoicePtt(_session, microphone, () => true, () => (_isLocal ? _local.TransmitAudio.Open() : OpenLink(), null));
+        _openTuneLink = OpenLink;
         TuneButton.Click += async (_, _) => await _session.ToggleTuneAsync();
         _voice.Message += Say;
         _voice.ActiveChanged += () => _audio.IsSilenced = _voice.IsActive;

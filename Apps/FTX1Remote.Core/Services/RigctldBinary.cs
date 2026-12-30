@@ -4,12 +4,12 @@ using System.Text.RegularExpressions;
 
 namespace FTX1RemoteWindows.Services;
 
-/// Which rigctld.exe Local mode launches, and how that choice is turned
+/// Which rigctld Local mode launches, and how that choice is turned
 /// into a path — port of Apps/Mac/FTX1RemoteMac/RigctldBinary.swift (see
-/// Apps/Windows/README.md, "Bundled rigctld").
+/// Apps/Windows/README.md, "Bundled rigctld"), for the Windows and Linux apps.
 ///
-/// The app ships Hamlib's official Windows rigctld.exe in hamlib\ next to
-/// the exe as a fallback: the FTX-1 (model 1051) first appears in Hamlib
+/// Each app ships a rigctld (Windows: Hamlib's official build) in hamlib/ next to
+/// itself as a fallback: the FTX-1 (model 1051) first appears in Hamlib
 /// 4.7, and an older installed rigctld just exits at once when started with
 /// it. Automatic prefers a suitable installed copy (it may be newer, with
 /// backend fixes) and falls back to the built-in one.
@@ -48,10 +48,15 @@ public static partial class RigctldBinary
     /// The oldest Hamlib with the FTX-1 backend.
     public static readonly HamlibVersion MinimumVersion = new(4, 7, 0);
 
-    public static string BuiltInPath => Path.Combine(AppContext.BaseDirectory, "hamlib", "rigctld.exe");
+    private static readonly string FileName = OperatingSystem.IsWindows() ? "rigctld.exe" : "rigctld";
 
-    /// Where Automatic looks, in order: the rigctld.exe PATH resolves to,
-    /// Hamlib's installer folders (C:\Program Files[ (x86)]\hamlib*\bin,
+    private static readonly StringComparer PathComparer =
+        OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+
+    public static string BuiltInPath => Path.Combine(AppContext.BaseDirectory, "hamlib", FileName);
+
+    /// Where Automatic looks, in order: the rigctld PATH resolves to; on Linux
+    /// /usr/local/bin, where one built from source lands; on Windows Hamlib's installer folders (C:\Program Files[ (x86)]\hamlib*\bin,
     /// newest version first, from the folder name), and C:\Tools\hamlib\bin.
     /// Only existing files, without duplicates.
     ///
@@ -77,6 +82,11 @@ public static partial class RigctldBinary
         {
             candidates.Add(onPath);
         }
+        if (!OperatingSystem.IsWindows())
+        {
+            candidates.Add("/usr/local/bin/rigctld");
+            return Usable(candidates);
+        }
         var installerDirs = new[]
             {
                 Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
@@ -98,12 +108,14 @@ public static partial class RigctldBinary
             .OrderByDescending(dir => HamlibVersion.ParseLoose(Path.GetFileName(dir)) ?? new HamlibVersion(0, 0, 0));
         candidates.AddRange(installerDirs.Select(dir => Path.Combine(dir, "bin", "rigctld.exe")));
         candidates.Add(@"C:\Tools\hamlib\bin\rigctld.exe");
-        return candidates
-            .Where(File.Exists)
-            .Select(Path.GetFullPath)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        return Usable(candidates);
     }
+
+    private static List<string> Usable(IEnumerable<string> candidates) => candidates
+        .Where(File.Exists)
+        .Select(Path.GetFullPath)
+        .Distinct(PathComparer)
+        .ToList();
 
 #if DEBUG
     public const string SearchPathsOverrideVariable = "FTX1REMOTE_RIGCTLD_SEARCH_PATHS";
@@ -112,11 +124,11 @@ public static partial class RigctldBinary
     private static string? FindOnPath()
     {
         var path = Environment.GetEnvironmentVariable("PATH") ?? "";
-        foreach (var dir in path.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var dir in path.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             try
             {
-                var candidate = Path.Combine(dir.Trim('"'), "rigctld.exe");
+                var candidate = Path.Combine(dir.Trim('"'), FileName);
                 if (File.Exists(candidate))
                 {
                     return candidate;

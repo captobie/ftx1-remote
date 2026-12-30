@@ -32,7 +32,17 @@ public enum RigConnectionState
     Connected,
 }
 
-/// Connects a <see cref="RigSession"/> to a rigctld on another computer and
+/// Provides the rigctld to connect to, for one this computer runs itself.
+public interface IRigctldHost
+{
+    /// Before every try to connect, and every few seconds while a connected radio is
+    /// lost: makes sure rigctld runs. Throws with a message for the window if it can't.
+    Task PrepareAsync(CancellationToken cancellationToken);
+    /// After disconnecting, the radio unkeyed.
+    Task ReleaseAsync();
+}
+
+/// Connects a <see cref="RigSession"/> to a rigctld and
 /// keeps trying until told to stop. Runs on the session's thread.
 public sealed class RigConnection
 {
@@ -45,6 +55,8 @@ public sealed class RigConnection
     private CancellationTokenSource? _stop;
     private Task _connecting = Task.CompletedTask;
     private RigLinkProblem? _connectProblem;
+    private IRigctldHost? _rigctld;
+    private Task _mending = Task.CompletedTask;
 
     public RigConnection(RigSession session, TimeSpan? retry = null)
     {
@@ -54,6 +66,10 @@ public sealed class RigConnection
         {
             if (change is RigChange.Link or RigChange.RigSilent)
             {
+                if (_mending.IsCompleted)
+                {
+                    _mending = MendAsync();
+                }
                 Changed?.Invoke();
             }
         };
@@ -72,16 +88,20 @@ public sealed class RigConnection
     /// WrongRadio: the other radio. Other: the error's own text.
     public string Detail { get; private set; } = "";
 
+    /// While <see cref="Problem"/>: why this computer's rigctld can't be started again.
+    public string? MendProblem { get; private set; }
+
     public event Action? Changed;
 
     /// Starts connecting; does nothing unless disconnected.
-    public void Start(string host, int port = DefaultPort)
+    public void Start(string host, int port = DefaultPort, IRigctldHost? rigctld = null)
     {
         if (State != RigConnectionState.Disconnected || !_connecting.IsCompleted)
         {
             return;
         }
         Host = host;
+        _rigctld = rigctld;
         _connectProblem = null;
         Detail = "";
         State = RigConnectionState.Connecting;
@@ -110,12 +130,52 @@ public sealed class RigConnection
             _session.UnkeyBeforeDetach();
         }
         var client = _session.Detach();
+        var rigctld = _rigctld;
+        _rigctld = null;
         State = RigConnectionState.Disconnected;
         Changed?.Invoke();
         if (client is not null)
         {
             await client.DisposeAsync();
         }
+        if (rigctld is not null)
+        {
+            await _mending;   // it may be starting one
+            await rigctld.ReleaseAsync();
+        }
+    }
+
+    /// The client reopens a dropped link by itself, but a rigctld of ours may have to
+    /// be started again first.
+    private async Task MendAsync()
+    {
+        if (_rigctld is not { } rigctld || _stop is not { } stop)
+        {
+            return;
+        }
+        while (State == RigConnectionState.Connected && Problem is not null && !stop.IsCancellationRequested)
+        {
+            try
+            {
+                await rigctld.PrepareAsync(stop.Token);
+                MendProblem = null;
+            }
+            catch (Exception ex) when (!stop.IsCancellationRequested)
+            {
+                if (ex.Message != MendProblem)
+                {
+                    AppLog.Write($"connection: {ex.Message}");
+                }
+                MendProblem = ex.Message;
+            }
+            catch (Exception)
+            {
+                break;
+            }
+            Changed?.Invoke();
+            await Task.Delay(_retry, stop.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+        }
+        MendProblem = null;
     }
 
     private async Task ConnectAsync(string host, int port, CancellationToken token)
@@ -125,6 +185,10 @@ public sealed class RigConnection
         {
             try
             {
+                if (_rigctld is { } rigctld)
+                {
+                    await rigctld.PrepareAsync(token);
+                }
                 await ConnectOnceAsync(host, port, token);
                 return;
             }

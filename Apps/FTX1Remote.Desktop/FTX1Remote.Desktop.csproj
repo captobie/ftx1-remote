@@ -10,7 +10,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>ftx1-remote</AssemblyName>
     <RootNamespace>FTX1Remote.Desktop</RootNamespace>
-    <Version>0.7.0</Version>
+    <Version>0.8.0</Version>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -25,6 +25,16 @@
 
   <ItemGroup>
     <AvaloniaResource Include="..\Mac\FTX1RemoteMac\Assets.xcassets\AppIcon.appiconset\icon_256x256.png" Link="Assets\icon.png" />
+  </ItemGroup>
+
+  <!-- Local mode's rigctld (Scripts/build-rigctld-linux.sh), a program of its own: GPL. -->
+  <PropertyGroup>
+    <RigctldMachine>x86_64</RigctldMachine>
+    <RigctldMachine Condition="'$(RuntimeIdentifier)' == 'linux-arm64' Or ('$(RuntimeIdentifier)' == '' And '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'Arm64')">aarch64</RigctldMachine>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="..\..\Vendor\linux\$(RigctldMachine)\rigctld" Link="hamlib\rigctld" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"
+          Condition="Exists('..\..\Vendor\linux\$(RigctldMachine)\rigctld')" />
   </ItemGroup>
 
   <ItemGroup>

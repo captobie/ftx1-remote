@@ -7,7 +7,7 @@ using FTX1RemoteWindows.Services;
 
 namespace FTX1Remote.Desktop;
 
-public enum SettingsChange { Output, SquelchTail, License, Polling, Theme, Hotspot }
+public enum SettingsChange { Connection, Output, SquelchTail, License, Polling, Theme, Hotspot }
 
 /// What isn't needed while operating. Everything applies at once and is saved.
 public sealed class SettingsWindow : Window
@@ -17,6 +17,9 @@ public sealed class SettingsWindow : Window
     private readonly Control _hotspotHeader;
     private bool _listing;
 
+    internal ComboBox ConnectionBox { get; } = new() { ItemsSource = new[] { Loc.S("desktopSettings.connectionRemote"), Loc.S("desktopSettings.connectionLocal") } };
+    internal ComboBox RadioPortBox { get; } = FormPanel.Names();
+    internal ComboBox BaudRateBox { get; } = new() { ItemsSource = DesktopSettings.BaudRates };
     internal ComboBox OutputBox { get; } = FormPanel.Names();
     internal ComboBox MicrophoneBox { get; } = FormPanel.Names();
     internal Slider SquelchTail { get; } = new() { Minimum = 0.3, Maximum = 5, SmallChange = 0.1, LargeChange = 0.5, TickFrequency = 0.1, IsSnapToTickEnabled = true };
@@ -47,6 +50,11 @@ public sealed class SettingsWindow : Window
         FormPanel.FitScreen(this);
 
         var form = new FormPanel();
+        form.Header("settings.connection");
+        form.Row("settings.connection", ConnectionBox);
+        Control[] local = [form.Row("desktopSettings.radioPort", RadioPortBox), form.Row("settings.baudRate", BaudRateBox)];
+        form.Note("desktopSettings.connectionHelp");
+        InitConnection(local);
         form.Header("settings.audio");
         form.Row("settings.outputDevice", OutputBox);
         form.Row("voicePtt.microphone", MicrophoneBox);
@@ -127,6 +135,38 @@ public sealed class SettingsWindow : Window
 
         OnNumber(PollInterval, settings.PollIntervalMs, value => settings.PollIntervalMs = value);
         OnNumber(SlowPollEvery, settings.SlowPollEvery, value => settings.SlowPollEvery = value);
+    }
+
+    private void InitConnection(Control[] local)
+    {
+        ConnectionBox.SelectedIndex = (int)_settings.Connection;
+        ShowLocal();
+        ConnectionBox.SelectionChanged += (_, _) =>
+        {
+            _settings.Connection = (RadioConnection)Math.Max(0, ConnectionBox.SelectedIndex);
+            ShowLocal();
+            Apply(SettingsChange.Connection);
+        };
+        List(RadioPortBox, () => [.. RadioPorts.Cat().Select(port => new AudioDevice(port, Path.GetFileName(port)))],
+            () => new(_settings.RadioPort, Path.GetFileName(_settings.RadioPort)), port =>
+            {
+                _settings.RadioPort = port.Id;
+                Apply(SettingsChange.Connection);
+            }, "desktopSettings.automatic");
+        BaudRateBox.SelectedItem = _settings.BaudRate;
+        BaudRateBox.SelectionChanged += (_, _) =>
+        {
+            _settings.BaudRate = BaudRateBox.SelectedItem as int? ?? DesktopSettings.DefaultBaudRate;
+            Apply(SettingsChange.Connection);
+        };
+
+        void ShowLocal()
+        {
+            foreach (var row in local)
+            {
+                row.IsVisible = _settings.Connection == RadioConnection.Local;
+            }
+        }
     }
 
     /// For the control panel's "Settings…".
@@ -262,7 +302,8 @@ public sealed class SettingsWindow : Window
 
     /// The system default, the devices there are, and the chosen one even if it is
     /// unplugged: it is used again once it is back. Listed anew at each opening.
-    private void List(ComboBox box, Func<IReadOnlyList<AudioDevice>> present, Func<AudioDevice> chosen, Action<AudioDevice> choose)
+    private void List(ComboBox box, Func<IReadOnlyList<AudioDevice>> present, Func<AudioDevice> chosen, Action<AudioDevice> choose,
+        string defaultKey = "desktopAudio.systemDefault")
     {
         Fill();
         box.DropDownOpened += (_, _) => Fill();
@@ -276,7 +317,7 @@ public sealed class SettingsWindow : Window
 
         void Fill()
         {
-            List<AudioDevice> devices = [new(IAudioOutput.SystemDefault, Loc.S("desktopAudio.systemDefault")), .. present()];
+            List<AudioDevice> devices = [new(IAudioOutput.SystemDefault, Loc.S(defaultKey)), .. present()];
             var saved = chosen();
             if (devices.All(d => d.Id != saved.Id))
             {

@@ -24,6 +24,9 @@ public sealed class CwKeyControllerOptions
     public required ICwSidetone Sidetone { get; init; }
     /// Local mode's keyer on this computer's port; null = this app has no Local mode.
     public Func<string, CwKeyingLine, bool, ICwKeyer>? MakeKeyer { get; init; }
+    /// Local mode's keying port where the app finds it itself; null = the operator's
+    /// choice in the settings.
+    public Func<string>? KeyingPort { get; init; }
     /// Local mode's rigctld port, never to be keyed.
     public Func<string> CatPort { get; init; } = () => "";
 }
@@ -116,7 +119,7 @@ public sealed class CwKeyController
             _remoteDriver = null;
             _driver = new CwKeyingDriver(_source, () =>
             {
-                var keyingPort = Settings.KeyingPort;
+                var keyingPort = KeyingPort;
                 return keyingPort.Length == 0 ? null : _options.MakeKeyer?.Invoke(keyingPort, Settings.KeyingLine, Settings.InvertedPolarity);
             }, OnSnapshot, new CwStraightKeyEngine(Settings.PlayoutDelayMs / 1000.0, maxKeyDown: Settings.MaxKeyDownSeconds));
         }
@@ -203,6 +206,8 @@ public sealed class CwKeyController
     public int EffectiveKeyerWpm => Settings.KeyerFollowsRig && RigKeyerWpm is { } rig
         ? Math.Clamp(rig, 5, 50) : Settings.KeyerWpm;
 
+    private string KeyingPort => _options.KeyingPort?.Invoke() ?? Settings.KeyingPort;
+
     private string? ArmRefusalReason()
     {
         if (!Settings.UseMidi && Settings.InterfacePort.Length == 0)
@@ -213,7 +218,7 @@ public sealed class CwKeyController
         {
             return null;   // the keying port is the Pi's
         }
-        var keyingPort = Settings.KeyingPort;
+        var keyingPort = KeyingPort;
         if (keyingPort.Length == 0)
         {
             return Loc.S("straightKeyController.pickTheRigsKeying");

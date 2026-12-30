@@ -16,12 +16,23 @@ public sealed class ChannelAudio
 
 public enum DesktopTheme { System, Light, Dark }
 
+/// Where the radio's USB is: on another computer, or on this one.
+public enum RadioConnection { Remote, Local }
+
 /// This app's settings, ~/.config/ftx1-remote/settings.json. Saved whenever one
 /// changes.
 public sealed class DesktopSettings
 {
     /// The computer the radio is connected to: a name or an address.
     public string Host { get; set; } = "";
+    /// Taken at Connect.
+    public RadioConnection Connection { get; set; }
+    /// Local: the radio's first serial port, "" for the one that is plugged in; and its
+    /// CAT-1 RATE.
+    public string RadioPort { get; set; } = "";
+    public const int DefaultBaudRate = 115_200;
+    internal static readonly int[] BaudRates = [4_800, 9_600, 19_200, 38_400, 115_200];
+    public int BaudRate { get; set; } = DefaultBaudRate;
     public double WindowWidth { get; set; } = 1000;
     public double WindowHeight { get; set; } = 700;
     /// The step of the frequency entry's arrows.
@@ -131,6 +142,11 @@ public sealed class DesktopSettings
             AppLog.Write($"settings: can't read {path}: {ex.Message}");
         }
         settings.Host ??= "";
+        settings.RadioPort ??= "";
+        if (!BaudRates.Contains(settings.BaudRate))
+        {
+            settings.BaudRate = DefaultBaudRate;
+        }
         settings.HomeFrequencies ??= new();
         settings.HotspotHost ??= "";
         settings.HotspotUser ??= "";

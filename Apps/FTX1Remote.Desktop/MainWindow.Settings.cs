@@ -12,6 +12,7 @@ public partial class MainWindow
     private const double WideWidth = 960;
 
     private SettingsWindow? _settingsWindow;
+    private bool _wide;
 
     internal SettingsWindow? SettingsWindow => _settingsWindow;
 
@@ -42,6 +43,10 @@ public partial class MainWindow
     {
         switch (change)
         {
+            case SettingsChange.Connection:
+                ShowConnection();
+                PushRigToCwKey();
+                break;
             case SettingsChange.Output:
                 _audio.RestartOutput();
                 break;
@@ -81,7 +86,8 @@ public partial class MainWindow
     private void ArrangeButtons(bool wide)
     {
         HostBox.Width = wide ? 220 : 140;
-        HostLabel.IsVisible = wide;
+        _wide = wide;
+        ShowHost();
         Grid.SetRow(SideButtons, wide ? 0 : 1);
         Grid.SetColumn(SideButtons, wide ? 1 : 0);
         Grid.SetColumnSpan(SideButtons, wide ? 1 : 3);

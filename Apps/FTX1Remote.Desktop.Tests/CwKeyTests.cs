@@ -28,7 +28,7 @@ public sealed partial class CwKeyTests : IDisposable
         Directory.Delete(_folder, recursive: true);
     }
 
-    private sealed class FakeMidi : ICwMidiInput
+    internal sealed class FakeMidi : ICwMidiInput
     {
         private volatile Action<byte, bool, double>? _onNote;
         public volatile string[] Present = [];

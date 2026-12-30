@@ -12,6 +12,10 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        if (args is [RigGuard.Argument, .. var guarded])
+        {
+            return RigGuard.Run(guarded);
+        }
         AppLog.SetDestination(new FileLog(Path.Combine(DesktopFolders.Data, "app.log")).Write);
         AppDomain.CurrentDomain.UnhandledException += (_, e) => AppLog.Write($"crash: {e.ExceptionObject}");
         TaskScheduler.UnobservedTaskException += (_, e) => AppLog.Write($"unobserved: {e.Exception}");

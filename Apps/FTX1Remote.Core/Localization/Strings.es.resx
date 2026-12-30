@@ -807,6 +807,42 @@
   <data name="desktopSettings.squelchTailHelp" xml:space="preserve">
     <value>Cuánto tiempo sigue abierto el squelch cuando termina una señal.</value>
   </data>
+  <data name="desktopLocal.hubIsHere" xml:space="preserve">
+    <value>ftx1-hub se ejecuta en este ordenador y usa el equipo. En Ajustes, elegir Remoto y conectar con 127.0.0.1.</value>
+  </data>
+  <data name="desktopLocal.noRadio" xml:space="preserve">
+    <value>No hay ningún equipo en el USB de este ordenador. Comprobar la alimentación y el cable USB.</value>
+  </data>
+  <data name="desktopLocal.noSoundCard" xml:space="preserve">
+    <value>no se encuentra la tarjeta de sonido del equipo</value>
+  </data>
+  <data name="desktopLocal.notAllowed" xml:space="preserve">
+    <value>Sin permiso para usar los puertos serie ({0}). Ejecutar «sudo usermod -aG dialout $USER» en un terminal, cerrar la sesión y volver a iniciarla.</value>
+  </data>
+  <data name="desktopLocal.rigNotResponding" xml:space="preserve">
+    <value>rigctld está en marcha, pero el equipo no responde.</value>
+  </data>
+  <data name="desktopLocal.rigNotRespondingAdvice" xml:space="preserve">
+    <value>Comprobar la alimentación y el cable USB, y que la velocidad en baudios de Ajustes sea la CAT-1 RATE del equipo.</value>
+  </data>
+  <data name="desktopLocal.soundCardSilent" xml:space="preserve">
+    <value>la tarjeta de sonido del equipo no entrega nada</value>
+  </data>
+  <data name="desktopSettings.automatic" xml:space="preserve">
+    <value>Automático</value>
+  </data>
+  <data name="desktopSettings.connectionHelp" xml:space="preserve">
+    <value>Se aplica en la próxima conexión. Local inicia rigctld en este ordenador, puerto 4532, o usa uno que ya esté en marcha. Remoto conecta con el del ordenador del equipo.</value>
+  </data>
+  <data name="desktopSettings.connectionLocal" xml:space="preserve">
+    <value>Local (USB)</value>
+  </data>
+  <data name="desktopSettings.connectionRemote" xml:space="preserve">
+    <value>Remoto</value>
+  </data>
+  <data name="desktopSettings.radioPort" xml:space="preserve">
+    <value>Puerto USB del equipo</value>
+  </data>
   <data name="desktopRecordings.empty" xml:space="preserve">
     <value>Las grabaciones hechas con el botón RECORD de la página CW aparecerán aquí.</value>
   </data>

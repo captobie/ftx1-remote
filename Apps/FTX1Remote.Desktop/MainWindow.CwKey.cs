@@ -7,7 +7,7 @@ using FTX1RemoteWindows.Services.CwKey;
 namespace FTX1Remote.Desktop;
 
 /// A CW key at this computer keys the radio through the keying service (port 8534)
-/// on the radio's. It runs whether or not its window is open.
+/// on the radio's, or directly when the radio is on this one. It runs whether or not its window is open.
 public partial class MainWindow
 {
     private CwKeyController _cwKey = null!;
@@ -30,6 +30,9 @@ public partial class MainWindow
             Midi = parts.Midi,
             MakeSerialPort = parts.MakeSerialPort,
             Sidetone = _keySidetone,
+            MakeKeyer = parts.MakeKeyer,
+            KeyingPort = () => RadioPorts.KeyingFor(_local.Rigctld.Device),
+            CatPort = () => _local.Rigctld.Device,
         });
         CwKeyButton.Click += (_, _) => ShowCwKeyWindow();
         _session.Changed += _ => PushRigToCwKey();
@@ -56,7 +59,8 @@ public partial class MainWindow
             return;
         }
         var host = _connection.Host.Length > 0 ? _connection.Host : _settings.Host;
-        _cwKey.Configure(remote: true, host, _cwKeyPort);
+        var local = _connection.State == RigConnectionState.Disconnected ? _settings.Connection == RadioConnection.Local : _isLocal;
+        _cwKey.Configure(remote: !local, host, _cwKeyPort);
         var state = _session.State;
         if (!_session.IsConnected || _session.RigSilent)
         {

@@ -10,7 +10,7 @@ using FTX1RemoteWindows.Services.CwKey;
 namespace FTX1Remote.Desktop;
 
 /// The key interface's link, its paddle keyer's settings, the Armed switch and the
-/// keying settings: the Windows app's CwKeyWindow, without its Local mode.
+/// keying settings: the Windows app's CwKeyWindow.
 public sealed class CwKeyWindow : Window
 {
     private static readonly IBrush Unlit = new SolidColorBrush(Color.FromArgb(0x40, 128, 128, 128));
@@ -52,6 +52,8 @@ public sealed class CwKeyWindow : Window
     private readonly NumericUpDown _maxKeyDown = FormPanel.Number(1, 60, 1);
     private readonly NumericUpDown _heartbeat = FormPanel.Number(300, 5000, 100);
 
+    private readonly Control _addressRow;
+    private readonly Control _heartbeatRow;
     private readonly Control _serialRow;
     private readonly Control _midiRow;
     private readonly Control _keyTypeRow;
@@ -99,7 +101,7 @@ public sealed class CwKeyWindow : Window
         _panel.Children.AddRange([Armed, _refusal, _keyerError, Cutoff, _modeWarning]);
 
         _panel.Header("straightKey.keyingPort");
-        _panel.Row("straightKey.piKeyer", _address);
+        _addressRow = _panel.Row("straightKey.piKeyer", _address);
         _panel.Row("straightKey.line", _line);
         _invertedWarning.Text = Loc.S("straightKey.invertedUnpluggingOrThe");
         _invertedWarning.Foreground = Brushes.Red;
@@ -108,7 +110,7 @@ public sealed class CwKeyWindow : Window
         _panel.Header("straightKey.timing");
         _panel.Row("straightKey.playoutDelay", _delay, "ms");
         _panel.Row("straightKey.maxKeyDown", _maxKeyDown, "s");
-        _panel.Row("straightKey.piKeysUpAfter", _heartbeat, "ms");
+        _heartbeatRow = _panel.Row("straightKey.piKeysUpAfter", _heartbeat, "ms");
 
         LoadSettings();
         ListPorts();
@@ -133,7 +135,6 @@ public sealed class CwKeyWindow : Window
         _volume.Value = Settings.SidetoneLevel * 100;
         _line.SelectedIndex = Settings.KeyingLine == CwKeyingLine.Dtr ? 1 : 0;
         _inverted.IsChecked = Settings.InvertedPolarity;
-        _delay.Value = Settings.RemotePlayoutDelayMs;
         _maxKeyDown.Value = Settings.MaxKeyDownSeconds;
         _heartbeat.Value = Settings.RemoteHeartbeatTimeoutMs;
     }
@@ -158,7 +159,17 @@ public sealed class CwKeyWindow : Window
 
         _line.SelectionChanged += (_, _) => Apply(() => _key.SetKeying(d => d.KeyingLine = _line.SelectedIndex == 1 ? CwKeyingLine.Dtr : CwKeyingLine.Rts));
         _inverted.IsCheckedChanged += (_, _) => Apply(() => _key.SetKeying(d => d.InvertedPolarity = _inverted.IsChecked == true));
-        OnNumber(_delay, value => _key.SetTiming(d => d.RemotePlayoutDelayMs = value));
+        OnNumber(_delay, value => _key.SetTiming(d =>
+        {
+            if (_key.IsRemote)
+            {
+                d.RemotePlayoutDelayMs = value;
+            }
+            else
+            {
+                d.PlayoutDelayMs = value;
+            }
+        }));
         OnNumber(_maxKeyDown, value => _key.SetTiming(d => d.MaxKeyDownSeconds = value));
         OnNumber(_heartbeat, value => _key.SetTiming(d => d.RemoteHeartbeatTimeoutMs = value));
 
@@ -243,9 +254,15 @@ public sealed class CwKeyWindow : Window
         }
         Message(_modeWarning, _key.ModeWarning, Brushes.Orange);
 
+        // The mode can change while this is open.
+        _addressRow.IsVisible = _heartbeatRow.IsVisible = _key.IsRemote;
+        if (!_delay.IsKeyboardFocusWithin)
+        {
+            _delay.Value = _key.IsRemote ? Settings.RemotePlayoutDelayMs : Settings.PlayoutDelayMs;
+        }
         _address.Text = _key.PiKeyerAddress;
         _invertedWarning.IsVisible = Settings.InvertedPolarity;
-        _portFooter.Text = Loc.F("straightKey.remoteModeThePis", Settings.KeyingLine.WireName());
+        _portFooter.Text = Loc.F(_key.IsRemote ? "straightKey.remoteModeThePis" : "straightKey.theRigsSecondUsb", Settings.KeyingLine.WireName());
         _updating = false;
     }
 

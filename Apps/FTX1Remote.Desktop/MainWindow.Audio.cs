@@ -59,7 +59,14 @@ public partial class MainWindow
         switch (_connection.State)
         {
             case RigConnectionState.Connected:
-                _audio.Start(_connection.Host);
+                if (_isLocal)
+                {
+                    _audio.Start(_local.OpenReceiveAudio);
+                }
+                else
+                {
+                    _audio.Start(_connection.Host);
+                }
                 break;
             case RigConnectionState.Disconnected:
                 StopRecording();

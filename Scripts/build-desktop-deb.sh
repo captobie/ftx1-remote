@@ -13,12 +13,18 @@ APP="$ROOT/Apps/FTX1Remote.Desktop"; PKG="$APP/package"
 DOTNET="${DOTNET:-$([ -x ~/.dotnet/dotnet ] && echo ~/.dotnet/dotnet || command -v dotnet)}"
 ARCH="${ARCH:-amd64}"
 case "$ARCH" in
-  arm64) RID=linux-arm64 ;;
-  amd64) RID=linux-x64 ;;
+  arm64) RID=linux-arm64; MACHINE=aarch64 ;;
+  amd64) RID=linux-x64; MACHINE=x86_64 ;;
   *) echo "error: ARCH is arm64 or amd64" >&2; exit 1 ;;
 esac
 VERSION="${1:-$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$APP/FTX1Remote.Desktop.csproj")}"
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "error: version '$VERSION' isn't like 0.1.0" >&2; exit 1; }
+
+RIGCTLD="$ROOT/Vendor/linux/$MACHINE/rigctld"
+[ -x "$RIGCTLD" ] || { echo "error: no $RIGCTLD: run Scripts/build-rigctld-linux.sh" >&2; exit 1; }
+# The exact Hamlib sources are pinned there; its notice has to name the ones shipped.
+pin() { sed -n "s/^$1=\"\(.*\)\"$/\1/p" "$ROOT/Scripts/build-rigctld.sh"; }
+grep -aqF "$(pin HAMLIB_VERSION)" "$RIGCTLD" || { echo "error: $RIGCTLD isn't Hamlib $(pin HAMLIB_VERSION)" >&2; exit 1; }
 
 WORK="$(mktemp -d -t build-desktop-deb-XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
@@ -27,10 +33,11 @@ T="$WORK/deb"; LIB="$T/usr/lib/ftx1-remote"; DOC="$T/usr/share/doc/ftx1-remote"
 "$DOTNET" publish "$APP" -c Release -r "$RID" --self-contained -p:Version="$VERSION" \
   -p:DebugType=none -p:PublishReadyToRun=true -o "$WORK/app" --nologo -v quiet
 
-mkdir -p "$(dirname "$LIB")" "$DOC/dotnet" "$DOC/skiasharp" "$DOC/harfbuzzsharp" "$T/usr/bin" "$T/usr/share/applications" "$T/DEBIAN"
+mkdir -p "$(dirname "$LIB")" "$DOC/hamlib" "$DOC/dotnet" "$DOC/skiasharp" "$DOC/harfbuzzsharp" "$T/usr/bin" "$T/usr/share/applications" "$T/DEBIAN"
 cp -r "$WORK/app" "$LIB"
 find "$LIB" -type f -exec chmod 644 {} +
 chmod 755 "$LIB/ftx1-remote"
+install -D -m 755 "$RIGCTLD" "$LIB/hamlib/rigctld"
 [ ! -e "$LIB/createdump" ] || chmod 755 "$LIB/createdump"
 ln -s ../lib/ftx1-remote/ftx1-remote "$T/usr/bin/ftx1-remote"
 install -m 644 "$PKG/ftx1-remote.desktop" "$T/usr/share/applications/"
@@ -39,7 +46,9 @@ for size in 16 32 128 256 512; do
     "$T/usr/share/icons/hicolor/${size}x$size/apps/ftx1-remote.png"
 done
 
-install -m 644 "$PKG/README.md" "$PKG/copyright" "$PKG/OFL-Inter.txt" "$ROOT/LICENSE" "$DOC/"
+install -m 644 "$PKG/README.md" "$PKG/OFL-Inter.txt" "$ROOT/LICENSE" "$DOC/"
+install -m 644 "$ROOT/Vendor/hamlib/COPYING" "$ROOT/Vendor/hamlib/COPYING.LIB" "$ROOT/Vendor/hamlib/LICENSE" "$DOC/hamlib/"
+sed "s/@HAMLIB@/$(pin HAMLIB_VERSION)/g; s/@SHA256@/$(pin DEFAULT_SHA256)/" "$PKG/copyright" > "$DOC/copyright"
 SDK="$(dirname "$(readlink -f "$DOTNET")")"
 install -m 644 "$SDK/LICENSE.txt" "$SDK/ThirdPartyNotices.txt" "$DOC/dotnet/"
 # The notices of the versions that were built in.
@@ -64,8 +73,8 @@ Depends: libc6 (>= 2.35), libgcc-s1, libstdc++6, libicu78 | libicu77 | libicu76 
 Recommends: pipewire-alsa | pulseaudio | libasound2-plugins
 Homepage: https://github.com/captobie/ftx1-remote
 Description: Remote control for the Yaesu FTX-1
- Controls a Yaesu FTX-1 connected to another computer over the network: both
- receivers with audio, meters, split and memories, voice with this computer's
+ Controls a Yaesu FTX-1 on this computer's USB, or connected to another
+ computer over the network: both receivers with audio, meters, split and memories, voice with this computer's
  microphone, and CW with a key plugged into it.
 CONTROL
 find "$T" -type d -exec chmod 755 {} +

@@ -807,6 +807,42 @@
   <data name="desktopSettings.squelchTailHelp" xml:space="preserve">
     <value>Durée pendant laquelle le squelch reste ouvert après la fin d'un signal.</value>
   </data>
+  <data name="desktopLocal.hubIsHere" xml:space="preserve">
+    <value>ftx1-hub fonctionne sur cet ordinateur et utilise le poste. Dans les Paramètres, choisir Distant et se connecter à 127.0.0.1.</value>
+  </data>
+  <data name="desktopLocal.noRadio" xml:space="preserve">
+    <value>Aucun poste sur l'USB de cet ordinateur. Vérifier l'alimentation et le câble USB.</value>
+  </data>
+  <data name="desktopLocal.noSoundCard" xml:space="preserve">
+    <value>la carte son du poste est absente</value>
+  </data>
+  <data name="desktopLocal.notAllowed" xml:space="preserve">
+    <value>Pas d'autorisation pour les ports série ({0}). Exécuter « sudo usermod -aG dialout $USER » dans un terminal, puis fermer et rouvrir la session.</value>
+  </data>
+  <data name="desktopLocal.rigNotResponding" xml:space="preserve">
+    <value>rigctld fonctionne, mais le poste ne répond pas.</value>
+  </data>
+  <data name="desktopLocal.rigNotRespondingAdvice" xml:space="preserve">
+    <value>Vérifier l'alimentation et le câble USB, et que le débit en bauds des Paramètres est le CAT-1 RATE du poste.</value>
+  </data>
+  <data name="desktopLocal.soundCardSilent" xml:space="preserve">
+    <value>la carte son du poste ne fournit rien</value>
+  </data>
+  <data name="desktopSettings.automatic" xml:space="preserve">
+    <value>Automatique</value>
+  </data>
+  <data name="desktopSettings.connectionHelp" xml:space="preserve">
+    <value>Pris en compte à la prochaine connexion. Local démarre rigctld sur cet ordinateur, port 4532, ou utilise celui qui fonctionne déjà. Distant se connecte à celui de l'ordinateur du poste.</value>
+  </data>
+  <data name="desktopSettings.connectionLocal" xml:space="preserve">
+    <value>Local (USB)</value>
+  </data>
+  <data name="desktopSettings.connectionRemote" xml:space="preserve">
+    <value>Distant</value>
+  </data>
+  <data name="desktopSettings.radioPort" xml:space="preserve">
+    <value>Port USB du poste</value>
+  </data>
   <data name="desktopRecordings.empty" xml:space="preserve">
     <value>Les enregistrements faits avec le bouton RECORD de la page CW apparaîtront ici.</value>
   </data>

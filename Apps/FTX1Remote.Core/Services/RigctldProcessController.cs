@@ -3,8 +3,8 @@ using System.Diagnostics;
 
 namespace FTX1RemoteWindows.Services;
 
-/// Launches hamlib's rigctld.exe on this PC for Local mode — the Windows
-/// counterpart of Apps/Mac/FTX1RemoteMac/RigctldProcessController.swift.
+/// Launches hamlib's rigctld on this computer for Local mode, in the Windows and Linux
+/// apps — the counterpart of Apps/Mac/FTX1RemoteMac/RigctldProcessController.swift.
 /// The rest of the app still only talks to rigctld over TCP (localhost
 /// here, the Pi in Remote mode); this class just makes sure one is there.
 ///
@@ -22,7 +22,14 @@ public sealed class RigctldProcessController
         string ComPort,
         int BaudRate,
         string Host,
-        int Port);
+        int Port)
+    {
+        /// hamlib's backend settings ("-C").
+        public string Tuning { get; init; } = "timeout=300,retry=0";
+        /// Starts rigctld through another program, which ends it when its own input
+        /// ends (Linux: RigGuard). Null = directly.
+        public Func<ProcessStartInfo, ProcessStartInfo>? Wrap { get; init; }
+    }
 
     public enum StartResult
     {
@@ -47,6 +54,9 @@ public sealed class RigctldProcessController
     public event Action<string>? UnexpectedExit;
 
     public bool IsOwnedProcessRunning => _process is { HasExited: false };
+
+    /// The running wrapper's input (<see cref="Configuration.Wrap"/>).
+    public StreamWriter? Input => _process is { HasExited: false, StartInfo.RedirectStandardInput: true } process ? process.StandardInput : null;
 
     /// Which rigctld.exe the last start launched and why (the Mac's
     /// HubService.rigctldBinaryInUse) — null after an adopt or before any
@@ -83,7 +93,7 @@ public sealed class RigctldProcessController
                 LastResolution = null;
                 return StartResult.Adopted;
             case ProbeResult.Unresponsive:
-                await KillStaleRigctldAsync().ConfigureAwait(false);
+                await KillStaleRigctldAsync(config.Port).ConfigureAwait(false);
                 break;
             case ProbeResult.NothingListening:
                 break;
@@ -127,10 +137,15 @@ public sealed class RigctldProcessController
             "-t", config.Port.ToString(),
             "-T", config.Host,
             "-o",
-            "-C", "timeout=300,retry=0",
+            "-C", config.Tuning,
         })
         {
             startInfo.ArgumentList.Add(arg);
+        }
+
+        if (config.Wrap is { } wrap)
+        {
+            startInfo = wrap(startInfo);
         }
 
         var process = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
@@ -171,13 +186,18 @@ public sealed class RigctldProcessController
         }
         try
         {
+            if (process.StartInfo.RedirectStandardInput)
+            {
+                process.StandardInput.Close();
+                process.WaitForExit(4000);
+            }
             if (!process.HasExited)
             {
                 process.Kill();
                 process.WaitForExit(2000);
             }
         }
-        catch (Exception ex) when (ex is InvalidOperationException or Win32Exception)
+        catch (Exception ex) when (ex is InvalidOperationException or Win32Exception or IOException)
         {
             // Already gone.
         }
@@ -298,17 +318,21 @@ public sealed class RigctldProcessController
 
     /// Clears out a stale rigctld still holding the port — typically one
     /// orphaned when this app was killed from the debugger or crashed
-    /// without its window's Closed handler running. Unlike the Mac (which
-    /// asks lsof for the listening PID), Windows has no port→PID lookup
-    /// without P/Invoke, so this kills processes *named* rigctld; it never
-    /// touches anything else that happens to be on the port.
-    private static async Task KillStaleRigctldAsync()
+    /// without its window's Closed handler running. Linux tells whose the port is;
+    /// on Windows this kills every process *named* rigctld. Neither touches
+    /// anything else that happens to be on the port.
+    private static async Task KillStaleRigctldAsync(int port)
     {
+        var listener = OperatingSystem.IsWindows() ? null : LinuxListener(port);
         foreach (var stale in Process.GetProcessesByName("rigctld"))
         {
             using (stale)
             using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(1)))
             {
+                if (!OperatingSystem.IsWindows() && stale.Id != listener)
+                {
+                    continue;
+                }
                 try
                 {
                     stale.Kill();
@@ -321,5 +345,41 @@ public sealed class RigctldProcessController
                 }
             }
         }
+    }
+
+    /// The process listening on a TCP port, if it is this user's.
+    internal static int? LinuxListener(int port)
+    {
+        try
+        {
+            // "sl local_address rem_address st … inode": the port in hex, 0A = listening.
+            var sockets = new[] { "/proc/net/tcp", "/proc/net/tcp6" }.Where(File.Exists).SelectMany(File.ReadLines)
+                .Select(line => line.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                .Where(field => field.Length > 9 && field[3] == "0A" && field[1].EndsWith($":{port:X4}", StringComparison.Ordinal))
+                .Select(field => $"socket:[{field[9]}]")
+                .ToHashSet();
+            foreach (var process in Directory.EnumerateDirectories("/proc"))
+            {
+                if (!int.TryParse(Path.GetFileName(process), out var id))
+                {
+                    continue;
+                }
+                try
+                {
+                    if (Directory.EnumerateFiles(Path.Combine(process, "fd")).Any(file => new FileInfo(file).LinkTarget is { } target && sockets.Contains(target)))
+                    {
+                        return id;
+                    }
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    // Another user's, or just gone.
+                }
+            }
+        }
+        catch (IOException)
+        {
+        }
+        return null;
     }
 }

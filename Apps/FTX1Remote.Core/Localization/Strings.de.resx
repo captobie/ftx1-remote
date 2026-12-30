@@ -807,6 +807,42 @@
   <data name="desktopSettings.squelchTailHelp" xml:space="preserve">
     <value>Wie lange die Rauschsperre nach dem Ende eines Signals offen bleibt.</value>
   </data>
+  <data name="desktopLocal.hubIsHere" xml:space="preserve">
+    <value>ftx1-hub läuft auf diesem Rechner und verwendet das Gerät. In den Einstellungen Remote wählen und mit 127.0.0.1 verbinden.</value>
+  </data>
+  <data name="desktopLocal.noRadio" xml:space="preserve">
+    <value>Kein Gerät am USB dieses Rechners. Stromversorgung und USB-Kabel prüfen.</value>
+  </data>
+  <data name="desktopLocal.noSoundCard" xml:space="preserve">
+    <value>die Soundkarte des Geräts fehlt</value>
+  </data>
+  <data name="desktopLocal.notAllowed" xml:space="preserve">
+    <value>Keine Berechtigung für serielle Ports ({0}). Im Terminal „sudo usermod -aG dialout $USER“ ausführen, dann ab- und wieder anmelden.</value>
+  </data>
+  <data name="desktopLocal.rigNotResponding" xml:space="preserve">
+    <value>rigctld läuft, aber das Gerät antwortet nicht.</value>
+  </data>
+  <data name="desktopLocal.rigNotRespondingAdvice" xml:space="preserve">
+    <value>Stromversorgung und USB-Kabel prüfen, und ob die Baudrate in den Einstellungen der CAT-1 RATE des Geräts entspricht.</value>
+  </data>
+  <data name="desktopLocal.soundCardSilent" xml:space="preserve">
+    <value>die Soundkarte des Geräts liefert nichts</value>
+  </data>
+  <data name="desktopSettings.automatic" xml:space="preserve">
+    <value>Automatisch</value>
+  </data>
+  <data name="desktopSettings.connectionHelp" xml:space="preserve">
+    <value>Gilt ab dem nächsten Verbinden. Lokal startet rigctld auf diesem Rechner, Port 4532, oder verwendet ein bereits laufendes. Remote verbindet mit dem auf dem Rechner des Geräts.</value>
+  </data>
+  <data name="desktopSettings.connectionLocal" xml:space="preserve">
+    <value>Lokal (USB)</value>
+  </data>
+  <data name="desktopSettings.connectionRemote" xml:space="preserve">
+    <value>Remote</value>
+  </data>
+  <data name="desktopSettings.radioPort" xml:space="preserve">
+    <value>USB-Port des Geräts</value>
+  </data>
   <data name="desktopRecordings.empty" xml:space="preserve">
     <value>Aufnahmen mit der RECORD-Taste der CW-Seite erscheinen hier.</value>
   </data>

@@ -3,6 +3,12 @@ Copyright (c) 2026 Carl Obermeier. MIT License: see LICENSE in this folder.
 
 It comes with, each under its own license:
 
+rigctld (Hamlib @HAMLIB@), a separate program, unmodified.
+  GPL-2.0-or-later, its library LGPL-2.1-or-later: see hamlib/.
+  Source: https://github.com/Hamlib/Hamlib/releases/download/@HAMLIB@/hamlib-@HAMLIB@.tar.gz
+  sha256 @SHA256@
+  Built by Scripts/build-rigctld-linux.sh in the FTX1Remote repository.
+
 The .NET and ASP.NET Core runtime, Copyright (c) .NET Foundation and
   Contributors. MIT License: see dotnet/, with its third-party notices.
 

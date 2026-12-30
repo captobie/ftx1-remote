@@ -807,6 +807,42 @@
   <data name="desktopSettings.squelchTailHelp" xml:space="preserve">
     <value>How long the squelch stays open after a signal ends.</value>
   </data>
+  <data name="desktopLocal.hubIsHere" xml:space="preserve">
+    <value>ftx1-hub runs on this computer and uses the radio. In Settings, choose Remote and connect to 127.0.0.1.</value>
+  </data>
+  <data name="desktopLocal.noRadio" xml:space="preserve">
+    <value>No radio on this computer's USB. Check its power and the USB cable.</value>
+  </data>
+  <data name="desktopLocal.noSoundCard" xml:space="preserve">
+    <value>the radio's sound card isn't there</value>
+  </data>
+  <data name="desktopLocal.notAllowed" xml:space="preserve">
+    <value>No permission to use serial ports ({0}). Run “sudo usermod -aG dialout $USER” in a terminal, then log out and in again.</value>
+  </data>
+  <data name="desktopLocal.rigNotResponding" xml:space="preserve">
+    <value>rigctld is running, but the radio isn't answering.</value>
+  </data>
+  <data name="desktopLocal.rigNotRespondingAdvice" xml:space="preserve">
+    <value>Check the radio's power and USB cable, and that the baud rate in Settings is the radio's CAT-1 RATE.</value>
+  </data>
+  <data name="desktopLocal.soundCardSilent" xml:space="preserve">
+    <value>the radio's sound card delivers nothing</value>
+  </data>
+  <data name="desktopSettings.automatic" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="desktopSettings.connectionHelp" xml:space="preserve">
+    <value>Taken at the next Connect. Local starts rigctld on this computer, port 4532, or uses one that is already running. Remote connects to one on the radio's computer.</value>
+  </data>
+  <data name="desktopSettings.connectionLocal" xml:space="preserve">
+    <value>Local (USB)</value>
+  </data>
+  <data name="desktopSettings.connectionRemote" xml:space="preserve">
+    <value>Remote</value>
+  </data>
+  <data name="desktopSettings.radioPort" xml:space="preserve">
+    <value>Radio's USB port</value>
+  </data>
   <data name="desktopRecordings.empty" xml:space="preserve">
     <value>Recordings made with the CW page's RECORD button will appear here.</value>
   </data>

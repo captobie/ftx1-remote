@@ -5,7 +5,7 @@ using FTX1RemoteWindows.Services;
 namespace FTX1Remote.Desktop.Audio;
 
 /// The radio's MAIN and SUB audio while connected: from the audio stream on the
-/// radio's computer, through each side's squelch, volume and mute, to the output.
+/// radio's computer, or its sound card on this one, through each side's squelch, volume and mute, to the output.
 /// Belongs to the UI thread; only <see cref="Route"/> runs on the network's.
 public sealed class RigAudio : IDisposable
 {
@@ -20,7 +20,7 @@ public sealed class RigAudio : IDisposable
     private readonly IAudioOutput _output;
     private readonly int _port;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(250) };
-    private RemoteAudioStreamClient? _source;
+    private IAudioSource? _source;
     private DateTime? _retryAt;
     /// By when the output should have started playing.
     private DateTime _playingBy;
@@ -89,13 +89,17 @@ public sealed class RigAudio : IDisposable
         }
     }
 
-    public void Start(string host)
+    /// From another computer.
+    public void Start(string host) => Start(samples => new RemoteAudioStreamClient(host, samples, _port));
+
+    /// The source has to have the stream's rate.
+    public void Start(Func<Action<float[], float[]>, IAudioSource> open)
     {
         if (_source is not null)
         {
             return;
         }
-        _source = new RemoteAudioStreamClient(host, Route, _port);
+        _source = open(Route);
         StartOutput();
         _source.Start();
         _timer.Start();
@@ -276,6 +280,8 @@ public sealed class RigAudio : IDisposable
         {
             AudioLinkPhase.Streaming => (Loc.S("mainWindow.streaming"), true),
             AudioLinkPhase.Unreachable => (Loc.F("mainWindow.cantReachThePis", status.Detail), false),
+            AudioLinkPhase.DeviceUnavailable => (status.Detail ?? "", false),
+            _ when _source is not RemoteAudioStreamClient => ("", true),   // about to open
             AudioLinkPhase.WaitingForStream => (Loc.S("mainWindow.connectedNoAudioAnother"), false),
             _ => (Loc.S("mainWindow.connectingTo8532"), false),
         };

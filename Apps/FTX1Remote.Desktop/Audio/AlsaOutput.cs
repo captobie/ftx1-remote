@@ -7,7 +7,8 @@ namespace FTX1Remote.Desktop.Audio;
 /// Plays through ALSA. Every call that can wait for the device, opening and closing
 /// too, is on the playback's own thread, so a sound server that hangs can't hold up
 /// the window.
-public sealed class AlsaOutput(uint latencyMicroseconds = 80_000) : IAudioOutput
+/// <paramref name="forRadio"/>: plays into the radio, which is refused otherwise.
+public sealed class AlsaOutput(uint latencyMicroseconds = 80_000, bool forRadio = false) : IAudioOutput
 {
     private const int Channels = 2;
     private readonly uint _latency = latencyMicroseconds;
@@ -51,7 +52,7 @@ public sealed class AlsaOutput(uint latencyMicroseconds = 80_000) : IAudioOutput
         Stop();
         try
         {
-            if (RadioSoundCard.Is(deviceId, RadioSoundCard.Find()))
+            if (!forRadio && RadioSoundCard.Is(deviceId, RadioSoundCard.Find()))
             {
                 return Loc.S("desktopAudio.thatIsTheRadio");
             }

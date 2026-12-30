@@ -28,10 +28,11 @@ public partial class MainWindow : Window
     public MainWindow(DesktopSettings settings, int port = RigConnection.DefaultPort, TimeSpan? retry = null,
         IAudioOutput? output = null, int audioPort = RemoteAudioStreamClient.DefaultPort,
         IMicrophone? microphone = null, int txAudioPort = RemoteTxAudioClient.DefaultPort, CwKeyParts? key = null,
-        string? dataFolder = null)
+        string? dataFolder = null, LocalParts? local = null)
     {
         _settings = settings;
         _port = port;
+        _local = local ?? LocalParts.Real(settings);
         InitializeComponent();
         Width = Math.Max(MinWidth, settings.WindowWidth);
         Height = Math.Max(MinHeight, settings.WindowHeight);
@@ -73,6 +74,7 @@ public partial class MainWindow : Window
         Say("");
         ShowConnection();
         StartCwKey();
+        InitLocal();
     }
 
     internal RigSession Session => _session;
@@ -80,6 +82,13 @@ public partial class MainWindow : Window
 
     private void Connect()
     {
+        _isLocal = _settings.Connection == RadioConnection.Local;
+        _session.Options.OpenTuneLink = _isLocal ? null : _openTuneLink;
+        if (_isLocal)
+        {
+            _connection.Start("127.0.0.1", _port, _local.Rigctld);
+            return;
+        }
         var host = (HostBox.Text ?? "").Trim();
         if (host.Length == 0)
         {
@@ -106,13 +115,14 @@ public partial class MainWindow : Window
     {
         var state = _connection.State;
         var problem = _connection.Problem;
+        ShowHost();
         HostBox.IsEnabled = state == RigConnectionState.Disconnected;
         ConnectButton.Content = Loc.S(state == RigConnectionState.Disconnected ? "common.connect" : "common.disconnect");
         StateText.Text = state switch
         {
             RigConnectionState.Disconnected => Loc.S("mainWindow.disconnected"),
-            RigConnectionState.Connecting => Loc.F("connection.connectingToX", _connection.Host),
-            _ => Loc.F("mainWindow.connectedToX", _connection.Host),
+            RigConnectionState.Connecting => Loc.F("connection.connectingToX", RadioPlace),
+            _ => Loc.F("mainWindow.connectedToX", RadioPlace),
         };
         StateDot.Fill = (state, problem) switch
         {
@@ -128,6 +138,13 @@ public partial class MainWindow : Window
     private (string Text, string Advice) Describe(RigLinkProblem? problem)
     {
         var host = _connection.Host;
+        if (_isLocal && problem is not (null or RigLinkProblem.WrongRadio))
+        {
+            return _connection.MendProblem is { } mend ? (mend, "")
+                : problem == RigLinkProblem.Other ? (_connection.Detail, "")
+                : problem == RigLinkProblem.ConnectionLost ? (Loc.S("connection.connectionLost"), "")
+                : (Loc.S("desktopLocal.rigNotResponding"), Loc.S("desktopLocal.rigNotRespondingAdvice"));
+        }
         return problem switch
         {
             RigLinkProblem.HostNotFound => (Loc.F("connection.hostNotFoundX", host), Loc.S("connection.hostNotFoundAdvice")),
@@ -184,6 +201,7 @@ public partial class MainWindow : Window
         SaveAudio();
         await _audio.StopAsync();
         _audio.Dispose();
+        _local.TransmitAudio.Dispose();
         _session.Dispose();
         AppLog.Write("app: closed");
         _mayClose = true;

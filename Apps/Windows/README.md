@@ -214,7 +214,7 @@ reconnecting…" meanwhile (`RigctldReconnectTests`).
 
 ## Local mode
 
-`Services/RigctldProcessController.cs` is a port of the Mac's
+`Services/RigctldProcessController.cs` (in Core, shared with the Linux app) is a port of the Mac's
 `RigctldProcessController.swift`, same behavior:
 
 - On Connect it probes `127.0.0.1:4532`, first with `\dump_caps`
@@ -309,7 +309,7 @@ build; it runs under emulation there).
   covers both.
 - **Shipping**: `.csproj` Content items copy `Vendor\hamlib\*` to
   `<output>\hamlib\` for both `dotnet build` and `dotnet publish`.
-- **Selection** (`Services/RigctldBinary.cs`, a port of the Mac's
+- **Selection** (`Services/RigctldBinary.cs` in Core, a port of the Mac's
   `RigctldBinary.swift`; `AppSettings.RigctldChoice`): **Automatic**
   (default) tries, in order, the `rigctld.exe` on PATH, `C:\Program
   Files[ (x86)]\hamlib*\bin` (newest folder version first) and

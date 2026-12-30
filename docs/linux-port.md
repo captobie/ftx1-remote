@@ -823,6 +823,36 @@ touches the real radio.
 - **Tests**: `ScopeTests`; in the shared tests `ScopeProcessorTests`, `TransmitHoldTests`
   and `RecordingsTests`, which this code had none of before.
 
+### Step 7: the radio on this computer (built 2026-12-30; not yet tried with the radio)
+
+**Settings → Connection**: Remote (as before) or Local (USB), taken at the next Connect.
+
+- **rigctld**: `RigctldProcessController` and `RigctldBinary` are in Core now, with names
+  and paths per system. `LocalRigctld` finds the radio's first port under
+  `/dev/serial/by-id` (or takes the one chosen), starts the package's own rigctld with
+  `post_write_delay=10` as on the hub, and starts it again when the cable was out or it
+  died. One already running is used and never stopped; one for another radio is refused.
+  A stale one is killed only if it holds the port (Windows kills all by name, as before).
+  It says so when `ftx1-hub` has the radio, when the user isn't in `dialout`, and when no
+  radio is plugged in.
+- **The guard** (`RigGuard`, process name `ftx1-rig-guard`): measured on a stand-in radio,
+  rigctld never unkeys when it ends, however it is ended. So the app starts itself a second
+  time around rigctld and tells that process twice a second whether it has keyed the
+  radio (PTT, TUNE, MOX). It sends PTT and MOX off when the app dies, hangs for 2.5 s
+  while keyed, or rigctld dies while keyed (then through a new one). Beside a rigctld that
+  was already running it does the same without owning it. It can't help if it is killed
+  too, or the USB cable comes out.
+- **Audio**: `LocalRadioAudio.cs`: MAIN and SUB from the radio's sound card, the voice into
+  it. The card takes one program, so WSJT-X can't share it while the app is connected.
+- **CW key**: `LinuxKeyLine`, RTS or DTR of the radio's second port. Linux raises both on
+  opening a port, so arming can key the radio for an instant until the next call clears
+  them, as `ftx1-cwkey` already does. **Dummy load first**: a pseudo-terminal has no such
+  lines, so the keying itself is untested.
+- **Package** 0.8.0 brings rigctld (`Vendor/linux/`), Hamlib's licenses and the source's
+  address. Before a *release*, attach the Hamlib source as for the other apps.
+- **Tests**: `LocalModeTests`, with the real rigctld and guard; the radio is a
+  pseudo-terminal (`StandInRadio`).
+
 ## Mac app as a hub client (started 2026-12-29)
 
 User request: the Mac app can connect to a hub. Settings → rigctld →
