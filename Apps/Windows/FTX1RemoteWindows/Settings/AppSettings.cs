@@ -1148,38 +1148,25 @@ public static class AppSettings
         }
     }
 
-    /// The CW window's receiver (MAIN/SUB) — the Mac's cw.channel.
-    public static CwAudioChannel CwChannel
+    /// The CW window's receiver: source, manual tone, auto-tune, squelch and decoder
+    /// (the Mac's cw.*, same defaults).
+    public static CwReceiverSettings CwReceiver
     {
-        get => _cache.CwChannel;
+        get => new()
+        {
+            Channel = _cache.CwChannel,
+            ToneFrequency = _cache.CwToneFrequency,
+            AutoTune = _cache.CwAutoTune,
+            SquelchDb = _cache.CwSquelchDb,
+            Decoder = _cache.CwDecoder,
+        };
         set
         {
-            _cache.CwChannel = value;
-            Save();
-        }
-    }
-
-    /// The CW decoder's manual tone, auto-tune and squelch (the Mac's
-    /// cw.toneFrequency/autoTune/squelchDB, same defaults: CWKit's).
-    public static double CwToneFrequency => _cache.CwToneFrequency;
-    public static bool CwAutoTune => _cache.CwAutoTune;
-    public static double CwSquelchDb => _cache.CwSquelchDb;
-
-    public static void SaveCw(double toneFrequency, bool autoTune, double squelchDb)
-    {
-        _cache.CwToneFrequency = toneFrequency;
-        _cache.CwAutoTune = autoTune;
-        _cache.CwSquelchDb = squelchDb;
-        Save();
-    }
-
-    /// The CW window's decoder — the Mac's cw.decoder, Neural by default.
-    public static CwDecoderKind CwDecoder
-    {
-        get => _cache.CwDecoder;
-        set
-        {
-            _cache.CwDecoder = value;
+            _cache.CwChannel = value.Channel;
+            _cache.CwToneFrequency = value.ToneFrequency;
+            _cache.CwAutoTune = value.AutoTune;
+            _cache.CwSquelchDb = value.SquelchDb;
+            _cache.CwDecoder = value.Decoder;
             Save();
         }
     }

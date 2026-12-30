@@ -1,7 +1,7 @@
-# Radio checks for phase 4 of the Linux app
+# Radio checks for phases 4 and 5 of the Linux app
 
-On `raspberrypi`'s desktop, with version 0.8.0
-(`sudo apt install /tmp/ftx1-remote_0.8.0_arm64.deb`), Connection **Remote**, address
+On `raspberrypi`'s desktop, with version 0.9.0
+(`sudo apt install /tmp/ftx1-remote_0.9.0_arm64.deb`), Connection **Remote**, address
 `127.0.0.1`. If something fails, note the number and what you saw; the log is in
 `~/.local/share/ftx1-remote`.
 
@@ -23,6 +23,8 @@ On `raspberrypi`'s desktop, with version 0.8.0
 11. **SCOPE**: a signal is where it should be; the filter display shows it too.
 12. **RECORD** a minute on the CW page, then PLAY it.
 13. Sound, squelch, Mute, and the swap button.
+13a. **Modes → CW**: tune MAIN to a CW signal; the text appears, about 3½ s behind with
+    Neural. Try Classic, SUB, Rig Pitch, and Open Audio File with the recording of step 12.
 
 ## Transmitting: dummy load, low power
 
@@ -39,7 +41,7 @@ On `raspberrypi`'s desktop, with version 0.8.0
 ## Windows app: a short look, as code was moved
 
 22. MENU pages, Filter, TUNE (dummy load), Deep Settings, Profiles, WPSD, the scope and a
-    short recording. Local mode if the radio is ever on the PC again.
+    short recording, and decoding in the CW window. Local mode if the radio is ever on the PC again.
 
 ## Another evening: the radio's USB on a Linux computer without the hub
 

@@ -792,6 +792,12 @@
   <data name="desktopAudio.xIsntConnected" xml:space="preserve">
     <value>„{0}“ ist nicht verbunden, Wiedergabe über die Standardausgabe des Systems</value>
   </data>
+  <data name="desktopModes.help" xml:space="preserve">
+    <value>CW und andere Betriebsarten aus dem Ton des Geräts dekodieren</value>
+  </data>
+  <data name="desktopModes.modes" xml:space="preserve">
+    <value>Betriebsarten</value>
+  </data>
   <data name="desktopSettings.dark" xml:space="preserve">
     <value>Dunkel</value>
   </data>
@@ -848,6 +854,9 @@
   </data>
   <data name="desktopRecordings.showFolder" xml:space="preserve">
     <value>Den Ordner Aufnahmen im Dateimanager zeigen</value>
+  </data>
+  <data name="desktopSettings.stationHelp" xml:space="preserve">
+    <value>Eigenes Rufzeichen und Maidenhead-Locator (4 oder 6 Zeichen), für Nachrichten und das Log.</value>
   </data>
   <data name="desktopWpsd.noHost" xml:space="preserve">
     <value>Keine Hotspot-Adresse: in den Einstellungen festlegen.</value>

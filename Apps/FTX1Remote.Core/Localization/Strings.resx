@@ -792,6 +792,12 @@
   <data name="desktopAudio.xIsntConnected" xml:space="preserve">
     <value>"{0}" isn't connected, playing on the system default</value>
   </data>
+  <data name="desktopModes.help" xml:space="preserve">
+    <value>Decode CW and other modes from the radio's sound</value>
+  </data>
+  <data name="desktopModes.modes" xml:space="preserve">
+    <value>Modes</value>
+  </data>
   <data name="desktopSettings.dark" xml:space="preserve">
     <value>Dark</value>
   </data>
@@ -848,6 +854,9 @@
   </data>
   <data name="desktopRecordings.showFolder" xml:space="preserve">
     <value>Show the Recordings folder in the file manager</value>
+  </data>
+  <data name="desktopSettings.stationHelp" xml:space="preserve">
+    <value>Your callsign and Maidenhead locator (4 or 6 characters), for messages and the log.</value>
   </data>
   <data name="desktopWpsd.noHost" xml:space="preserve">
     <value>No hotspot address: set it in Settings.</value>

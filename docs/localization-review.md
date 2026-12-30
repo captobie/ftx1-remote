@@ -233,3 +233,13 @@ the rig's own menus.
 Judgment calls: "snapshot" is Momentaufnahme/instantánea; "Apply" is used
 for writing a profile to the radio. The counted strings are worded as
 "Settings written: N" rather than with plural forms.
+
+# Linux app: Modes menu and Station settings (2026-12-30)
+
+New strings `desktopModes.*` and `desktopSettings.stationHelp`, machine-written.
+
+| English | German | Spanish | Italian | French |
+|---|---|---|---|---|
+| Modes | Betriebsarten | Modos | Modi | Modes |
+
+Judgment calls: "Modes" opens the windows for CW and, later, the digital modes.

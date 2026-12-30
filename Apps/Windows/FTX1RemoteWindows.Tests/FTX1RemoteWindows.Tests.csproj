@@ -28,6 +28,8 @@
     <!-- Tools → FreeDV: the native modem, models, receiver and sender (not the window, microphone or player), checked on the Mac's FreeDVKit fixture. -->
     <Content Include="..\FTX1RemoteWindows\Vendor\rade\ftx1rade.dll" Link="rade\ftx1rade.dll" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\..\Tests\FreeDVKitTests\Resources\*.wav" Link="FreeDvFixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The CW window's neural decoder. -->
+    <Content Include="..\FTX1RemoteWindows\Assets\CWNet.onnx" Link="Assets\CWNet.onnx" CopyToOutputDirectory="PreserveNewest" />
     <!-- Tools → CW Key: the keying logic, drivers and key sources (not the controller, sidetone or window). -->
     <Compile Include="..\FTX1RemoteWindows\Services\CwKey\CwSerialPort.cs" Link="Linked\CwSerialPort.cs" />
     <Compile Include="..\FTX1RemoteWindows\Services\CwKey\WinMmMidiInput.cs" Link="Linked\WinMmMidiInput.cs" />
@@ -46,6 +48,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.30.0" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.0" />
   </ItemGroup>

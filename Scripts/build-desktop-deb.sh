@@ -33,7 +33,10 @@ T="$WORK/deb"; LIB="$T/usr/lib/ftx1-remote"; DOC="$T/usr/share/doc/ftx1-remote"
 "$DOTNET" publish "$APP" -c Release -r "$RID" --self-contained -p:Version="$VERSION" \
   -p:DebugType=none -p:PublishReadyToRun=true -o "$WORK/app" --nologo -v quiet
 
-mkdir -p "$(dirname "$LIB")" "$DOC/hamlib" "$DOC/dotnet" "$DOC/skiasharp" "$DOC/harfbuzzsharp" "$T/usr/bin" "$T/usr/share/applications" "$T/DEBIAN"
+# ONNX Runtime brings its Windows libraries along, 17 MB.
+rm -f "$WORK/app/onnxruntime.dll" "$WORK/app/onnxruntime_providers_shared.dll"
+
+mkdir -p "$(dirname "$LIB")" "$DOC/hamlib" "$DOC/dotnet" "$DOC/skiasharp" "$DOC/harfbuzzsharp" "$DOC/onnxruntime" "$T/usr/bin" "$T/usr/share/applications" "$T/DEBIAN"
 cp -r "$WORK/app" "$LIB"
 find "$LIB" -type f -exec chmod 644 {} +
 chmod 755 "$LIB/ftx1-remote"
@@ -59,6 +62,8 @@ for name in skiasharp harfbuzzsharp; do
   install -m 644 "$from/LICENSE.txt" "$from/THIRD-PARTY-NOTICES.txt" "$DOC/$name/"
 done
 
+install -m 644 "${NUGET_PACKAGES:-$HOME/.nuget/packages}/microsoft.ml.onnxruntime/$(version_of microsoft.ml.onnxruntime)"/{LICENSE,ThirdPartyNotices.txt} "$DOC/onnxruntime/"
+
 # ICU: .NET needs it for the languages, any version. X11 and fontconfig: Avalonia.
 # pipewire-alsa: without it ALSA's default device isn't the desktop's.
 cat > "$T/DEBIAN/control" <<CONTROL
@@ -75,7 +80,7 @@ Homepage: https://github.com/captobie/ftx1-remote
 Description: Remote control for the Yaesu FTX-1
  Controls a Yaesu FTX-1 on this computer's USB, or connected to another
  computer over the network: both receivers with audio, meters, split and memories, voice with this computer's
- microphone, and CW with a key plugged into it.
+ microphone, CW with a key plugged into it, and decoded CW.
 CONTROL
 find "$T" -type d -exec chmod 755 {} +
 mkdir -p "$ROOT/build"

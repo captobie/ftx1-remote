@@ -13,6 +13,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using NAudio.Wave;
 
 namespace FTX1RemoteWindows;
 
@@ -260,9 +261,19 @@ public sealed partial class MainWindow : Window
         MainMeterHost.Child = _mainMeter;
         SubMeterHost.Child = _subMeter;
 
-        _cwReceiver = new CwReceiver(DispatcherQueue, () => _webSdrWindow is { } webSdr
-            ? new WebSdrState(webSdr.BrowserProcessId, webSdr.Model.IsConnected, webSdr.Model.IsMuted)
-            : null);
+        var cwSettings = AppSettings.CwReceiver;
+        _cwReceiver = new CwReceiver(new CwReceiverOptions
+        {
+            Settings = cwSettings,
+            SaveSettings = () => AppSettings.CwReceiver = cwSettings,
+            // Media Foundation reads WAV, MP3, M4A/AAC, WMA, … (CWKit's
+            // AudioFileReader reads whatever AVFoundation does).
+            OpenFile = path => new MediaFoundationReader(path),
+            WebSdr = () => _webSdrWindow is { } webSdr
+                ? new WebSdrState(webSdr.BrowserProcessId, webSdr.Model.IsConnected, webSdr.Model.IsMuted)
+                : null,
+            MakeWebSdrTap = (onSamples, onStatus) => new WebSdrAudioTap(onSamples, onStatus),
+        });
         _cwSender = new CwSender(new CwRigLink
         {
             Client = () => _client,

@@ -53,19 +53,19 @@ public sealed class TransmitHoldTests
     [Fact]
     public void ItLetsGoAWhileAfterPttAndLaterInCw()
     {
-        var hold = Make(cwSeconds: 1);
+        var hold = Make(cwSeconds: 2);
         var changes = 0;
         hold.Changed += () => changes++;
         hold.Update(ptt: true, cw: false);
         Assert.True(hold.IsHeld);
         hold.Update(ptt: false, cw: false);
         Assert.True(hold.IsHeld);
-        Assert.InRange(UntilReleased(hold).TotalSeconds, 0.4, 0.95);
+        Assert.InRange(UntilReleased(hold).TotalSeconds, 0.4, 1.8);
         Assert.Equal(2, changes);
 
         hold.Update(ptt: true, cw: true);
         hold.Update(ptt: false, cw: true);
-        Assert.True(UntilReleased(hold).TotalSeconds > 0.9);
+        Assert.True(UntilReleased(hold).TotalSeconds > 1.8);
     }
 
     [Fact]

@@ -6,23 +6,6 @@ using NAudio.Wave;
 
 namespace FTX1RemoteWindows.Services;
 
-/// The WebSDR window as MainWindow sees it, for the CW window's WebSDR
-/// source: its WebView2 browser process (whose process tree plays the
-/// page's audio), and whether it's connected and muted.
-public readonly record struct WebSdrState(uint? BrowserProcessId, bool Connected, bool Muted);
-
-public enum WebSdrTapPhase
-{
-    Stopped,
-    /// The WebSDR window isn't open, or its web view hasn't started.
-    WaitingForWebSdr,
-    Capturing,
-    /// Capturing, but next to nothing for a while: the page is muted, not
-    /// connected, or not playing.
-    Silent,
-    Failed,
-}
-
 /// Captures what the WebSDR window is playing, for the CW decoder's WebSDR
 /// source — the Mac's WebSDRAudioTap (a Core Audio process tap there), done
 /// here with Windows' process-loopback capture (Windows 10 2004 / Windows 11):
@@ -40,7 +23,7 @@ public enum WebSdrTapPhase
 /// capture thread; status changes come on that thread too. The target
 /// process is set from the UI thread (<see cref="SetTarget"/>); a new one
 /// restarts the capture.
-public sealed class WebSdrAudioTap : IDisposable
+public sealed class WebSdrAudioTap : IWebSdrTap
 {
     private readonly Action<float[], int> _onSamples;
     private readonly Action<WebSdrTapPhase, string?> _onStatus;

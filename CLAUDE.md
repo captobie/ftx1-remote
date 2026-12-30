@@ -1947,8 +1947,8 @@ yet on the rig; WebView2 needs no hash-navigation workaround (Chromium
 keeps OpenWebRX's hash updates same-document).
 The CW window was ported 2026-10-03: decode with both of CWKit's decoders
 translated to C# — cwdecode stays the source of truth for both
-(`Services/CwClassicDecoder.cs`, `Services/CwNeuralDecoder.cs`,
-`Services/CwReceiver.cs`, `Controls/CwWindow.cs`), checked against
+(Core's `CwClassicDecoder.cs`, `CwNeuralDecoder.cs`,
+`CwReceiver.cs`; `Controls/CwWindow.cs`), checked against
 CWKit's own tests and golden files in a harness and a fake Pi; and the
 send pane (`Services/CwSender.cs`, `Controls/CwSendPane.cs`,
 `RigctldClient.WriteKeyerMemoryAsync`, a Callsign field in Settings →
@@ -5030,7 +5030,7 @@ beside Mute on TX and covers every waterfall, the main scope included. The
   (`CwKeying/`; the controller is Core's `CwKeyController`, shared with Windows; not yet tried with a real key). What a box
   shows is Core's `VfoBox`, shared with the Windows window. Settings window, small-screen layout and
   `.deb` (`Scripts/build-desktop-deb.sh`) since 2026-12-30, not yet installed anywhere.
-  Phase 4 step 1 the same day: MENU grid, status lamps, HOME (Core's `MenuCells`, which the Windows grid draws too); step 2: FILTER section, clarifier, TUNE (guarded by silence on port 8533, `TuneGuard`, this app only); step 3: memory list, scan, skip (`MemoryListWindow`); step 4: Deep Settings and Profiles (`DeepSettingsWindow`, `ProfilesWindow`); step 5: the WPSD hotspot (`WpsdWindow`, caller in the boxes; its password in a 0600 file); step 6: SCOPE section, filter spectrum, RECORD/PLAY (`ScopeView`, `RecordingsWindow`; `ScopeProcessor`/`AudioRecorder`/`Recordings`/`TransmitHold` are Core's now); step 7: Local mode (Core's `LocalRigctld`; `RigGuard`, a second process that unkeys if the app dies, since rigctld never does). None tried on the radio yet. Tests: `Apps/FTX1Remote.Desktop.Tests/`.
+  Phase 4 step 1 the same day: MENU grid, status lamps, HOME (Core's `MenuCells`, which the Windows grid draws too); step 2: FILTER section, clarifier, TUNE (guarded by silence on port 8533, `TuneGuard`, this app only); step 3: memory list, scan, skip (`MemoryListWindow`); step 4: Deep Settings and Profiles (`DeepSettingsWindow`, `ProfilesWindow`); step 5: the WPSD hotspot (`WpsdWindow`, caller in the boxes; its password in a 0600 file); step 6: SCOPE section, filter spectrum, RECORD/PLAY (`ScopeView`, `RecordingsWindow`; `ScopeProcessor`/`AudioRecorder`/`Recordings`/`TransmitHold` are Core's now); step 7: Local mode (Core's `LocalRigctld`; `RigGuard`, a second process that unkeys if the app dies, since rigctld never does). None tried on the radio yet (list: `docs/linux-phase4-tests.md`). Phase 5 step 1 the same day: Modes → CW, receive only (`MainWindow.Modes.cs`, `CwWindow`; `CwReceiver` and both decoders are Core's; WAV files only). Tests: `Apps/FTX1Remote.Desktop.Tests/`.
 - `Apps/Windows/` — Windows app (C# + WinUI 3, Remote direct to the
   Pi, or Local via a spawned `rigctld.exe`). `FTX1RemoteWindows/` has a
   build-verified v1 skeleton (core rig control only; Local mode added

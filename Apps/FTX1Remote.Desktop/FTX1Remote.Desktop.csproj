@@ -10,7 +10,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>ftx1-remote</AssemblyName>
     <RootNamespace>FTX1Remote.Desktop</RootNamespace>
-    <Version>0.8.0</Version>
+    <Version>0.9.0</Version>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -21,6 +21,12 @@
     <InternalsVisibleTo Include="FTX1Remote.Desktop.Tests" />
     <ProjectReference Include="..\FTX1Remote.Core\FTX1Remote.Core.csproj" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The CW window's neural decoder: the native library behind Core's, and the model. -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.30.0" />
+    <Content Include="..\Windows\FTX1RemoteWindows\Assets\CWNet.onnx" Link="Assets\CWNet.onnx" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

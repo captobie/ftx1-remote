@@ -100,6 +100,11 @@ public sealed class DesktopSettings
     [JsonIgnore]
     public PrivateFile HotspotPassword => new(Path.Combine(Path.GetDirectoryName(_path) ?? "", "wpsd-password"));
 
+    /// The operator's own, for the macros and the log.
+    public string Callsign { get; set; } = "";
+    public string GridSquare { get; set; } = "";
+    public CwReceiverSettings Cw { get; set; } = new();
+
     public CwKeySettings CwKey { get; set; } = new() { UseMidi = true };
 
     /// A newer version's settings survive being saved by this one.
@@ -153,6 +158,9 @@ public sealed class DesktopSettings
         settings.MainAudio ??= new();
         settings.SubAudio ??= new();
         settings.CwKey ??= new() { UseMidi = true };
+        settings.Cw ??= new();
+        settings.Callsign ??= "";
+        settings.GridSquare ??= "";
         settings.OutputDevice ??= "";
         settings.OutputDeviceName ??= "";
         settings.MicrophoneDevice ??= "";

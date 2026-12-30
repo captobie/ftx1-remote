@@ -55,6 +55,7 @@ public partial class MainWindow
         {
             _scopeProcessor.Process(main, sub, rate);
             _recorder.Ingest(main, rate);
+            _cw.Ingest(main, sub, rate);
         };
         ShowScope();
     }

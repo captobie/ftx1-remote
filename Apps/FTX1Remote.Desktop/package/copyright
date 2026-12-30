@@ -18,6 +18,12 @@ Under the MIT License, whose text is the one in LICENSE:
   Tmds.DBus.Protocol, Copyright (c) Tom Deseyn
   NAudio.Core, Copyright (c) Mark Heath 2023
 
+ONNX Runtime, Copyright (c) Microsoft Corporation. MIT License: see onnxruntime/, with
+  its third-party notices.
+
+CWNet.onnx, the CW decoder's model, from CWDecode (https://github.com/captobie/cwdecode)
+  by Carl Obermeier. MIT License, whose text is the one in LICENSE.
+
 SkiaSharp and HarfBuzzSharp, Copyright (c) Microsoft Corporation and Xamarin, Inc.
   MIT License: see skiasharp/ and harfbuzzsharp/, with the notices of Skia, HarfBuzz
   and what they contain.

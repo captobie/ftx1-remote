@@ -792,6 +792,12 @@
   <data name="desktopAudio.xIsntConnected" xml:space="preserve">
     <value>«{0}» no está conectado; se reproduce en la salida predeterminada del sistema</value>
   </data>
+  <data name="desktopModes.help" xml:space="preserve">
+    <value>Decodificar CW y otros modos a partir del sonido del equipo</value>
+  </data>
+  <data name="desktopModes.modes" xml:space="preserve">
+    <value>Modos</value>
+  </data>
   <data name="desktopSettings.dark" xml:space="preserve">
     <value>Oscuro</value>
   </data>
@@ -848,6 +854,9 @@
   </data>
   <data name="desktopRecordings.showFolder" xml:space="preserve">
     <value>Mostrar la carpeta Grabaciones en el gestor de archivos</value>
+  </data>
+  <data name="desktopSettings.stationHelp" xml:space="preserve">
+    <value>El indicativo propio y el localizador Maidenhead (4 o 6 caracteres), para los mensajes y el log.</value>
   </data>
   <data name="desktopWpsd.noHost" xml:space="preserve">
     <value>Sin dirección del hotspot: configurarla en Ajustes.</value>

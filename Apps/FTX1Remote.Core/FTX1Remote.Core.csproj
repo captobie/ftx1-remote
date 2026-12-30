@@ -30,6 +30,12 @@
       NAudio.Wasapi. MIT-licensed.
     -->
     <PackageReference Include="NAudio.Core" Version="2.2.1" />
+    <!--
+      Runs the neural CW decoder (CwNeuralDecoder.cs). Only its .NET half: a program that
+      decodes CW also references Microsoft.ML.OnnxRuntime, whose native library is 25 MB,
+      and ships Assets/CWNet.onnx; the hub doesn't. Same version there. MIT-licensed.
+    -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.Managed" Version="1.30.0" />
   </ItemGroup>
 
   <ItemGroup>

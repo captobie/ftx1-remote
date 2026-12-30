@@ -1132,7 +1132,7 @@ decoder (step 1 of the CW port), the send pane (step 2), the neural
 decoder (step 3) and the WebSDR window as a third source (step 4). Opened
 from the **CW** button in the connection bar.
 
-- `Services/CwClassicDecoder.cs` is CWKit's classic decoder
+- Core's `Services/CwClassicDecoder.cs` is CWKit's classic decoder
   (`captobie/cwdecode`, `Sources/CWKit`: `Goertzel`, `ToneDetector`,
   `FrequencyTracker`, `MorseCode`, `MorseDecoder`, `DecoderPipeline`)
   translated line for line, same constants and Float/Double split. CWKit
@@ -1141,7 +1141,7 @@ from the **CW** button in the connection bar.
   `DecoderPipelineTests` cases against the C# code (all pass, same
   tolerances: 8-45 WPM, Farnsworth, noise, auto-tune from 600 to 860 Hz,
   44.1 kHz in 256/1000/44100-sample chunks, silence on pure noise).
-- `Services/CwReceiver.cs` is the Mac's `CWReceiver` plus CWKit's
+- Core's `Services/CwReceiver.cs` is the Mac's `CWReceiver` plus CWKit's
   `PipelineRunner`: MainWindow's audio routing feeds it both receivers'
   routed chunks (so MAIN/SUB follow a swap); it keeps the selected one
   only while the window is open and decodes on its own worker thread.
@@ -1215,7 +1215,7 @@ Neural decoder (step 3), CWKit's `Neural/` (`NeuralFeatures`,
   thread), loaded on the CW worker the first time the window opens (~90 ms).
   If it can't load, the classic decoder runs, the Neural/Classic picker is
   disabled and its tooltip says why; the saved choice isn't changed.
-- `Services/CwNeuralDecoder.cs` is the rest, translated from the Swift:
+- Core's `Services/CwNeuralDecoder.cs` is the rest, translated from the Swift:
   the 8 kHz spectrogram (a DFT over just the 33 bins kept, SIMD dot
   products), the streaming CTC decoder (6 s windows every 1 s, 2.5 s of
   context, handoff in the widest gap, reconcile), and the pipeline (the
@@ -3020,9 +3020,6 @@ Apps/Windows/FTX1RemoteWindows/
     AudioRecorder.cs             the CW page's RECORD: Main audio to a WAV (AudioRecorder.swift)
     RecordingPlayer.cs           plays a recording for the Recordings window (RecordingsListView.swift's RecordingPlayer)
     SdrAudioFileWriter.cs        16-bit mono WAV writer: the OpenWebRX recorder tap and AudioRecorder (SDRAudioFileWriter.swift)
-    CwClassicDecoder.cs          CWKit's classic CW decoder (captobie/cwdecode DSP/ + Morse/)
-    CwNeuralDecoder.cs           CWKit's neural CW decoder: spectrogram, resampler, streaming CTC, ONNX model, pipeline (Neural/)
-    CwReceiver.cs                CW decode worker + window state (CWReceiver.swift + CWKit's PipelineRunner)
     CwSender.cs                  CW send queue via the rig's keyer memory, CwText, macros, callsign finder (CWSender/CWCallsigns.swift)
     CwMonitor.cs                 CW send pane's local sidetone (CWMonitor.swift)
     HrdLogbook.cs                HRD Logbook: its settings, ADIF receiver, SQLite log reads (MacLoggerDX.swift's counterpart)

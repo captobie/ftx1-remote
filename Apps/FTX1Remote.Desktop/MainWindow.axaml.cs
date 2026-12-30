@@ -41,6 +41,7 @@ public partial class MainWindow : Window
         InitAudio(output ?? new AlsaOutput(), audioPort);
         InitTransmit(microphone ?? new AlsaMicrophone(() => _settings.MicrophoneDevice), txAudioPort);
         InitRecorder(dataFolder ?? DesktopFolders.Data);
+        InitModes();
         InitMenu();
         InitMemory(dataFolder ?? DesktopFolders.Data);
         InitProfiles(dataFolder ?? DesktopFolders.Data);
@@ -50,6 +51,7 @@ public partial class MainWindow : Window
         _connection = new RigConnection(_session, retry);
         _connection.Changed += ShowConnection;
         _connection.Changed += FollowConnection;
+        _connection.Changed += PushRigToModes;
         HostBox.Text = settings.Host;
         HostBox.KeyDown += (_, e) =>
         {
@@ -181,6 +183,7 @@ public partial class MainWindow : Window
         }
         _closing = true;
         StopCwKey();   // unkeys
+        StopModes();
         StopMemory();
         StopSettingWindows();
         StopHotspot();

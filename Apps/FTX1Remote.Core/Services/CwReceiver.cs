@@ -2,13 +2,34 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text;
 using FTX1RemoteWindows.Models;
-using FTX1RemoteWindows.Settings;
-using Microsoft.UI.Dispatching;
 using NAudio.Wave;
 
 namespace FTX1RemoteWindows.Services;
 
-/// What the receiver needs from the rig, so MainWindow only forwards
+/// The receiver's settings, as each app saves them (the Mac's cw.* defaults).
+public sealed class CwReceiverSettings
+{
+    public CwAudioChannel Channel { get; set; } = CwAudioChannel.Main;
+    public double ToneFrequency { get; set; } = 700;
+    public bool AutoTune { get; set; } = true;
+    public double SquelchDb { get; set; } = 12;
+    public CwDecoderKind Decoder { get; set; } = CwDecoderKind.Neural;
+}
+
+public sealed class CwReceiverOptions
+{
+    public required CwReceiverSettings Settings { get; init; }
+    /// After each change to <see cref="Settings"/>.
+    public required Action SaveSettings { get; init; }
+    /// Opens an audio file, on the decoder's thread. WAV by itself; Windows reads more.
+    public Func<string, WaveStream> OpenFile { get; init; } = path => new WaveFileReader(path);
+    /// The WebSDR window's state, or null while it isn't open; and what captures its
+    /// page's sound. Without them there is no such source.
+    public Func<WebSdrState?> WebSdr { get; init; } = () => null;
+    public MakeWebSdrTap? MakeWebSdrTap { get; init; }
+}
+
+/// What the receiver needs from the rig, so each app only forwards
 /// changes (the Mac's CWRigInfo). Modes are null while disconnected or
 /// unknown (C4FM has no RigMode here).
 public readonly record struct CwRigInfo(bool Transmitting, int? PitchHz, RigMode? MainMode, RigMode? SubMode);
@@ -21,16 +42,17 @@ public readonly record struct CwRigInfo(bool Transmitting, int? PitchHz, RigMode
 /// window opens, on the worker; if it can't, the classic decoder is used and
 /// <see cref="NeuralUnavailableReason"/> says why.
 ///
-/// MainWindow feeds it both receivers' audio from the audio thread
+/// The main window feeds it both receivers' audio from the audio thread
 /// (<see cref="Ingest"/>); it keeps only the selected channel, and drops
 /// everything while the window is closed (<see cref="Start"/>/
 /// <see cref="Stop"/>), the same "decode only while the window is open"
 /// shape as the Mac. Decoding runs on this object's own worker thread;
-/// everything else (text, settings, state) lives on the UI thread, and the
+/// everything else (text, settings, state) lives on the UI thread, the
+/// SynchronizationContext it was created on, and the
 /// worker's results are marshaled there in order. Owned by MainWindow, not
 /// the window, so the decoded text survives closing and reopening it.
 ///
-/// The third source, WebSDR, comes from <see cref="WebSdrAudioTap"/>,
+/// The third source, WebSDR, comes from <see cref="IWebSdrTap"/>,
 /// started only while the window is open with WebSDR selected; the WebSDR
 /// window's state (its browser process, connected, muted) is re-read every
 /// 2 s meanwhile, so opening it or reconnecting is picked up.
@@ -54,7 +76,8 @@ public sealed class CwReceiver : IDisposable
     private sealed record FileWork(string Path) : Work;
     private sealed record LoadModelWork : Work;
 
-    private readonly DispatcherQueue _dispatcher;
+    private readonly CwReceiverOptions _options;
+    private readonly SynchronizationContext _context;
     private readonly BlockingCollection<Work> _queue = new(boundedCapacity: 256);
     private readonly Thread _worker;
 
@@ -82,9 +105,8 @@ public sealed class CwReceiver : IDisposable
     private CwDecoderKind _decoderKind;
     private string _tentative = "";
     private bool _modelLoadQueued;
-    private readonly Func<WebSdrState?> _webSdrState;
-    private WebSdrAudioTap? _webSdrTap;
-    private readonly DispatcherQueueTimer _webSdrTimer;
+    private IWebSdrTap? _webSdrTap;
+    private readonly RigPollTimer _webSdrTimer;
     private WebSdrState? _lastWebSdrState;
 
     private const int MaxTextLength = 100_000;
@@ -95,21 +117,26 @@ public sealed class CwReceiver : IDisposable
     /// File decoding's chunk size, in frames (CWKit's AudioFileReader).
     private const int FileChunkFrames = 16_384;
 
-    /// <param name="webSdrState">The WebSDR window's state, or null while
-    /// it isn't open (UI thread).</param>
-    public CwReceiver(DispatcherQueue dispatcher, Func<WebSdrState?> webSdrState)
+    public CwReceiver(CwReceiverOptions options)
     {
-        _dispatcher = dispatcher;
-        _webSdrState = webSdrState;
-        _webSdrTimer = dispatcher.CreateTimer();
-        _webSdrTimer.Interval = TimeSpan.FromSeconds(2);
-        _webSdrTimer.Tick += (_, _) => RefreshWebSdrState();
-        _channelSetting = AppSettings.CwChannel.Normalized();
+        _options = options;
+        _context = SynchronizationContext.Current
+            ?? throw new InvalidOperationException("A CwReceiver needs a SynchronizationContext to run on.");
+        _webSdrTimer = new RigPollTimer(() =>
+        {
+            RefreshWebSdrState();
+            return Task.CompletedTask;
+        })
+        {
+            Interval = TimeSpan.FromSeconds(2),
+        };
+        var settings = options.Settings;
+        _channelSetting = settings.Channel.Normalized();
         _channel = _channelSetting;
-        _toneFrequency = Math.Clamp(AppSettings.CwToneFrequency, FrequencyTracker.SearchMin, FrequencyTracker.SearchMax);
-        _autoTune = AppSettings.CwAutoTune;
-        _squelchDb = AppSettings.CwSquelchDb;
-        _decoderKind = AppSettings.CwDecoder;
+        _toneFrequency = Math.Clamp(settings.ToneFrequency, FrequencyTracker.SearchMin, FrequencyTracker.SearchMax);
+        _autoTune = settings.AutoTune;
+        _squelchDb = settings.SquelchDb;
+        _decoderKind = settings.Decoder;
         _workerSettings = CurrentSettings;
         _meters = new CwMeters(false, 0, 0, _toneFrequency, 0, "");
         _worker = new Thread(Run) { IsBackground = true, Name = "CW decoder" };
@@ -161,7 +188,7 @@ public sealed class CwReceiver : IDisposable
 
     // Audio
 
-    /// From MainWindow's audio routing (audio thread), for every chunk,
+    /// From the main window's audio routing (audio thread), for every chunk,
     /// whether or not the window is open — cheap when it isn't. The arrays
     /// are fresh per chunk, so they can be queued as they are.
     public void Ingest(float[] main, float[] sub, int sampleRate)
@@ -237,9 +264,9 @@ public sealed class CwReceiver : IDisposable
     /// SDR window shows a web page (not a native Kiwi session).
     private void UpdateWebSdrTap()
     {
-        if (_running && _channelSetting == CwAudioChannel.WebSdr && !_nativeActive)
+        if (_running && _channelSetting == CwAudioChannel.WebSdr && !_nativeActive && _options.MakeWebSdrTap is { } make)
         {
-            _webSdrTap ??= new WebSdrAudioTap(IngestWebSdr, (phase, detail) => _dispatcher.TryEnqueue(() =>
+            _webSdrTap ??= make(IngestWebSdr, (phase, detail) => OnUi(() =>
             {
                 WebSdrPhase = phase;
                 WebSdrFailure = detail;
@@ -258,7 +285,7 @@ public sealed class CwReceiver : IDisposable
 
     private void RefreshWebSdrState()
     {
-        var state = _webSdrState();
+        var state = _options.WebSdr();
         _webSdrTap?.SetTarget(state?.BrowserProcessId);
         if (state != _lastWebSdrState)
         {
@@ -304,7 +331,8 @@ public sealed class CwReceiver : IDisposable
             }
             _channelSetting = value;
             _channel = value;
-            AppSettings.CwChannel = value;
+            _options.Settings.Channel = value;
+            _options.SaveSettings();
             // Flush what the old channel's decoder still holds; the next
             // audio starts a fresh one on the new channel.
             if (_running && !_decodingFile)
@@ -378,7 +406,7 @@ public sealed class CwReceiver : IDisposable
                 return;
             }
             _decoderKind = value;
-            AppSettings.CwDecoder = value;
+            _options.Settings.Decoder = value;
             SettingsChanged();
         }
     }
@@ -394,7 +422,9 @@ public sealed class CwReceiver : IDisposable
 
     private void SettingsChanged()
     {
-        AppSettings.SaveCw(_toneFrequency, _autoTune, _squelchDb);
+        var settings = _options.Settings;
+        (settings.ToneFrequency, settings.AutoTune, settings.SquelchDb) = (_toneFrequency, _autoTune, _squelchDb);
+        _options.SaveSettings();
         if (!_autoTune)
         {
             Meters = Meters with { ToneFrequency = _toneFrequency };
@@ -428,7 +458,7 @@ public sealed class CwReceiver : IDisposable
         }
     }
 
-    /// From MainWindow after every poll and on disconnect.
+    /// From the main window after every poll and on disconnect.
     public void RigInfoChanged(CwRigInfo info)
     {
         if (info == _rigInfo)
@@ -527,7 +557,8 @@ public sealed class CwReceiver : IDisposable
         _text.Append(text);
         if (_text.Length > MaxTextLength)
         {
-            _text.Remove(0, _text.Length - MaxTextLength);
+            // Not one character at a time: the windows draw it all anew each time.
+            _text.Remove(0, _text.Length - MaxTextLength * 9 / 10);
         }
     }
 
@@ -549,17 +580,27 @@ public sealed class CwReceiver : IDisposable
     }
     private volatile CwMeters _meters;
 
+    private void OnUi(Action action) => _context.Post(_ => action(), null);
+
+    private int _pending;
+    /// Work not done yet, for the tests.
+    internal int Pending => Volatile.Read(ref _pending);
+
     private void Enqueue(Work work)
     {
         if (_queue.IsAddingCompleted)
         {
             return;
         }
+        Interlocked.Increment(ref _pending);
         if (work is SamplesWork)
         {
             // Live audio: drop rather than block the audio thread if the
             // worker ever falls ~12 s behind.
-            _queue.TryAdd(work);
+            if (!_queue.TryAdd(work))
+            {
+                Interlocked.Decrement(ref _pending);
+            }
         }
         else
         {
@@ -597,6 +638,7 @@ public sealed class CwReceiver : IDisposable
             {
                 AppLog.Write($"cw-decoder: {ex.Message}");
             }
+            Interlocked.Decrement(ref _pending);
         }
         _model?.Dispose();
     }
@@ -617,7 +659,7 @@ public sealed class CwReceiver : IDisposable
         {
             var reason = ex.Message;
             AppLog.Write($"cw-decoder: neural decoder unavailable: {reason}");
-            _dispatcher.TryEnqueue(() =>
+            OnUi(() =>
             {
                 NeuralUnavailableReason = reason;
                 // Falls back to classic from here on.
@@ -679,7 +721,7 @@ public sealed class CwReceiver : IDisposable
         {
             var text = output.Text;
             _workerTentative = tentative;
-            _dispatcher.TryEnqueue(() =>
+            OnUi(() =>
             {
                 Append(text);
                 _tentative = tentative;
@@ -695,7 +737,7 @@ public sealed class CwReceiver : IDisposable
             return;
         }
         _workerTentative = tentative;
-        _dispatcher.TryEnqueue(() =>
+        OnUi(() =>
         {
             _tentative = tentative;
             Changed?.Invoke();
@@ -708,9 +750,7 @@ public sealed class CwReceiver : IDisposable
         string? error = null;
         try
         {
-            // Media Foundation reads WAV, MP3, M4A/AAC, WMA, … (CWKit's
-            // AudioFileReader reads whatever AVFoundation does).
-            using var reader = new MediaFoundationReader(path);
+            using var reader = _options.OpenFile(path);
             var provider = reader.ToSampleProvider();
             var channels = provider.WaveFormat.Channels;
             var sampleRate = provider.WaveFormat.SampleRate;
@@ -738,7 +778,7 @@ public sealed class CwReceiver : IDisposable
             AppLog.Write($"cw-decoder: {error}");
         }
         Flush();
-        _dispatcher.TryEnqueue(() =>
+        OnUi(() =>
         {
             _decodingFile = false;
             StartNewLine();

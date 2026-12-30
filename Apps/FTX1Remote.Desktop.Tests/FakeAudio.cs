@@ -22,6 +22,8 @@ internal sealed class FakeAudioStream : IDisposable
     public int Clients;
     public volatile float Left = 0.4f;
     public volatile float Right = 0.1f;
+    /// Sent once on the left in place of the tone, then silence.
+    public volatile float[]? Signal;
 
     private async Task ServeAsync()
     {
@@ -36,13 +38,19 @@ internal sealed class FakeAudioStream : IDisposable
                     var stream = client.GetStream();
                     var period = new byte[1024 * 4];
                     long sent = 0;
+                    var at = 0;
+                    float[]? playing = null;
                     var clock = System.Diagnostics.Stopwatch.StartNew();
                     while (true)
                     {
+                        if (Signal is { } signal && signal != playing)
+                        {
+                            (playing, at) = (signal, 0);
+                        }
                         for (var i = 0; i < 1024; i++, sent++)
                         {
                             var wave = Math.Sin(2 * Math.PI * 1000 * sent / 44_100);
-                            BitConverter.TryWriteBytes(period.AsSpan(i * 4), (short)(wave * Left * 32767));
+                            BitConverter.TryWriteBytes(period.AsSpan(i * 4), (short)((playing is null ? wave * Left : at < playing.Length ? playing[at++] : 0) * 32767));
                             BitConverter.TryWriteBytes(period.AsSpan(i * 4 + 2), (short)(wave * Right * 32767));
                         }
                         await stream.WriteAsync(period, _stop.Token);

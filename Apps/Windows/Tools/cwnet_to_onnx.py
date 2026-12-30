@@ -2,7 +2,7 @@
 
 The Mac app runs the model through Core ML, straight from CWKit (captobie/cwdecode,
 Sources/CWKit/Resources/CWNet.mlmodelc). Windows has no Core ML, so this script turns that
-same compiled model into CWNet.onnx, run with ONNX Runtime by Services/CwNetModel.cs. The
+same compiled model into CWNet.onnx, run with ONNX Runtime by Core's CwNeuralDecoder.cs. The
 weights are copied as they are, so both apps run the identical network; cwdecode stays the
 source of truth. Rerun this whenever CWKit ships a new model, and check the result with
 --check against that release's golden file.

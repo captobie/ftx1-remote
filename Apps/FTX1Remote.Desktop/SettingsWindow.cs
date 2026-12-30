@@ -26,6 +26,9 @@ public sealed class SettingsWindow : Window
     internal ComboBox LicenseBox { get; } = new();
     internal ComboBox ThemeBox { get; } = new() { ItemsSource = new[] { Loc.S("themePresets.auto"), Loc.S("desktopSettings.light"), Loc.S("desktopSettings.dark") } };
     internal CheckBox PauseWaterfall { get; } = new() { Content = new TextBlock { Text = Loc.S("localSdr.pauseWaterfallOnTx"), TextWrapping = TextWrapping.Wrap } };
+    internal TextBox Callsign { get; } = new() { PlaceholderText = Loc.S("settings.eGW1AW"), MaxLength = 12 };
+    internal TextBox GridSquare { get; } = new() { PlaceholderText = Loc.S("settings.eGFN31pr"), MaxLength = 8 };
+    internal TextBlock StationError { get; } = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.OrangeRed, IsVisible = false };
     internal List<TextBox> HomeBoxes { get; } = [];
     internal TextBlock HomeError { get; } = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.OrangeRed, IsVisible = false };
     internal TextBox HotspotHost { get; } = new() { PlaceholderText = "wpsd" };
@@ -61,6 +64,12 @@ public sealed class SettingsWindow : Window
         var tail = new TextBlock { Width = 44, TextAlignment = TextAlignment.Right };
         form.Row("settings.squelchTail", SquelchTail, tail);
         form.Note("desktopSettings.squelchTailHelp");
+        form.Header("settings.station");
+        form.Row("settings.callsign", Callsign);
+        form.Row("settings.gridSquare", GridSquare);
+        form.Children.Add(StationError);
+        form.Note("desktopSettings.stationHelp");
+        InitStation();
         form.Header("settings.license");
         form.Row("settings.license", LicenseBox);
         form.Note("desktopSettings.licenseHelp");
@@ -167,6 +176,34 @@ public sealed class SettingsWindow : Window
                 row.IsVisible = _settings.Connection == RadioConnection.Local;
             }
         }
+    }
+
+    private void InitStation()
+    {
+        Callsign.Text = _settings.Callsign;
+        GridSquare.Text = _settings.GridSquare;
+        WhenDone(Callsign, () =>
+        {
+            var call = Callsign.Text = (Callsign.Text ?? "").Trim().ToUpperInvariant();
+            if (call != _settings.Callsign)
+            {
+                _settings.Callsign = call;
+                _settings.Save();
+            }
+        });
+        WhenDone(GridSquare, () =>
+        {
+            var grid = (GridSquare.Text ?? "").Trim();
+            var usable = grid.Length == 0 || Maidenhead.Coordinates(grid) is not null;
+            StationError.Text = usable ? null : Loc.F("settings.xIsntAMaidenheadGrid", grid);
+            StationError.IsVisible = !usable;
+            if (usable && grid != _settings.GridSquare)
+            {
+                _settings.GridSquare = grid;
+                _settings.Save();
+            }
+            GridSquare.Text = _settings.GridSquare;
+        });
     }
 
     /// For the control panel's "Settings…".

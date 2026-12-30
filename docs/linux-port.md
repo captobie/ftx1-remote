@@ -24,7 +24,7 @@ session can pick up the work. Update this file as phases finish.
 | 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | done and tested on `raspberrypi` 2026-12-29 |
 | 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; all six steps built 2026-12-30; the Linux app's PTT and CW key not yet tried on the radio |
 | 4 | Rig-control parity | design approved 2026-12-30; all seven steps built the same day, not yet tried on the radio |
-| 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | design approved 2026-12-30 |
+| 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | design approved 2026-12-30; step 1 of 6 built the same day, not yet tried on the radio |
 | 5b | Hub mode for the Linux and Windows apps | design approved 2026-12-30 |
 | 6 | SDR | |
 | 7 | Release: `.deb` for x64 and arm64, bundled rigctld 4.7 or later, updates, docs | |
@@ -924,6 +924,19 @@ nothing to the real sites and never key the real radio.
 
 **Decided by the user 2026-12-30:** this order; Wavelog and the app's own ADIF file; the map
 drawn by the app.
+
+### Step 1: CW receive (built 2026-12-30, version 0.9.0; not yet tried on the radio)
+
+- In Core: both CW decoders and `CwReceiver`, unchanged in how they decode. The receiver
+  gets its settings, file reader and web-page capture handed in (`CwReceiverOptions`,
+  `IWebSdrTap`); Windows still reads any format Media Foundation does, Linux WAV files.
+- Core references only ONNX Runtime's .NET half. The native library (25 MB) and the model
+  come with the programs that decode CW, not with the hub.
+- **Modes → CW** (`CwWindow`, `MainWindow.Modes.cs`) and Settings → Station. The decoded
+  text is kept in blocks of about 600 characters, so an update doesn't lay out hours of it:
+  one text of 5,000 characters took 36 ms per update on this PC.
+- Tests: `CwReceiverTests` (synthesized CW through both decoders, side, pause, files) and
+  `CwTests` (the real window on the stand-in stream).
 
 ## Hub mode design (approved by the user 2026-12-30; built after phase 5)
 
