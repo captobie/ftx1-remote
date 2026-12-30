@@ -538,13 +538,14 @@ real Linux.
 
 Phase 2's step 5 tests, which had to come before step 3, are done.
 
-### HaliKey from anywhere (decided 2026-12-29; part 1 built 2026-12-30)
+### HaliKey from anywhere (decided 2026-12-29; parts 1 and 4 built 2026-12-30, part 1 tested)
 
 Works today: the Mac and Windows CW Key windows, in Local mode and in Remote mode with
 a computer that runs `Pi/ftx1-cwkey.py` (`ftx1pi`; `raspberrypi` doesn't have it).
 1. `ftx1-cwkey` in the hub package, and port 8534 in `ftx1-hub-ports`: Mac and Windows
    key the radio on `raspberrypi`.
-   **Built 2026-12-30 in hub 0.3.0, not yet installed or keyed.** `ftx1-hub-cwkey`
+   **Built 2026-12-30 in hub 0.3.0, installed and keyed by the user the same day (HaliKey on
+   the Mac, Remote mode).** `ftx1-hub-cwkey`
    runs only while `/dev/ftx1-key` (the radio's second USB port, a new udev rule) is
    there, like rigctld. An update opens 8534 too if the operator had opened the others.
    Element timing on the Pi with a stand-in port, 20 s at 25 WPM: median error 0.01 ms,
@@ -552,8 +553,15 @@ a computer that runs `Pi/ftx1-cwkey.py` (`ftx1pi`; `raspberrypi` doesn't have it
 2. The CW Key window in the Linux app, with ALSA MIDI and Linux serial input in place
    of `CwMidiKeySource` and `CwSerialPort`; the rest is already in Core.
 3. A key plugged into `raspberrypi` itself, keyed there by the hub.
-4. Key events through the hub's WebSocket (written down in `docs/cw-protocol.md`), for
-   the Mac's Hub mode.
+4. Key events through the hub's WebSocket (`docs/cw-protocol.md`), for the Mac's Hub mode.
+   **Built 2026-12-30 in hub 0.3.1, before part 2 at the user's request; not yet built on a
+   Mac or keyed.** The Mac opens `ws://<hub>:8765/cw-key` beside its usual connection;
+   `HubCwKeyRelay` (Core) gates it like a client's PTT and passes it to `ftx1-cwkey`.
+   Port 8534 needn't be open for it. The Windows app's hub does the same in Remote mode,
+   not in Local mode; a Mac as the hub doesn't. Checked: hub tests (`HubCwKeyTests`), and
+   the Swift driver compiled on Linux → real hub → real `ftx1-cwkey.py` with a stand-in
+   port (60 ms elements within 1 ms). Apple's WebSocket class couldn't run there, so
+   `CWKeyWebSocketTransport` is only type-checked.
 
 ## Mac app as a hub client (started 2026-12-29)
 
@@ -590,7 +598,7 @@ The Mac then opens no rigctld link and runs no WebSocket server.
   microphone is allowed. **Not tried**: anything on a real hub or rig,
   voice audio, RTTY/PSK, FreeDV, MOX. Transmit audio crosses the same
   uneven network as receive, so listen for gaps.
-- **Still not there**: APRS transmit (it moves the TX side), CW Key, the
+- **Still not there**: APRS transmit (it moves the TX side), the
   Profiles window and Settings → Mobile.
 
 Receive audio arrives in bursts over a slow network (measured 2026-12-29:

@@ -182,6 +182,10 @@ public sealed class HubServer : IAsyncDisposable
     /// (sent back as the reply's error). Null = no rig to write to.
     public Func<int, string?, Task<string?>>? CwKeyerHandler { get; set; }
 
+    /// Serves a client's CW key, on its own connections at
+    /// <see cref="HubCwKeyRelay.Path"/>; they aren't among <see cref="Clients"/>.
+    public HubCwKeyRelay? CwKeyRelay { get; set; }
+
     /// The port it listens on: <see cref="Port"/> except in the tests.
     public int ListenPort => _port;
 
@@ -298,6 +302,13 @@ public sealed class HubServer : IAsyncDisposable
         app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(20) });
         app.Run(async context =>
         {
+            if (context.Request.Path == HubCwKeyRelay.Path && context.WebSockets.IsWebSocketRequest && CwKeyRelay is { } relay)
+            {
+                var remote = context.Connection.RemoteIpAddress;
+                await relay.RunAsync(await context.WebSockets.AcceptWebSocketAsync(),
+                    (remote is { IsIPv4MappedToIPv6: true } ? remote.MapToIPv4() : remote)?.ToString() ?? "?", context.RequestAborted);
+                return;
+            }
             if (context.Request.Path != "/" || !context.WebSockets.IsWebSocketRequest)
             {
                 context.Response.StatusCode = StatusCodes.Status400BadRequest;

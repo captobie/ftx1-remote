@@ -48,6 +48,7 @@ locked again afterwards. An update keeps the setting.
 
 ## A CW key on another computer
 
-Open the ports (above). In the Windows or Mac app, choose Remote mode with this
-computer's name, then **CW Key**. On the radio: CW SETTING → MODE CW → **PC KEYING**
+In the Mac app: Hub mode with this computer's name, then **CW Key**. The hub's
+transmit lock applies. Or, in the Windows or Mac app, open the ports (above) and
+choose Remote mode with this computer's name, then **CW Key**. On the radio: CW SETTING → MODE CW → **PC KEYING**
 to the line chosen in that window (RTS, unless you changed it), **RPTT SELECT** OFF.

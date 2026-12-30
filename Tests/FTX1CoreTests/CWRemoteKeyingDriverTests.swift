@@ -99,7 +99,7 @@ final class CWRemoteKeyingDriverTests: XCTestCase {
     private func make(_ pi: FakePi) -> (CWRemoteKeyingDriver, FakeSource, Snapshots) {
         let source = FakeSource()
         let snapshots = Snapshots()
-        let driver = CWRemoteKeyingDriver(source: source, host: "127.0.0.1", port: pi.port, clientID: "test",
+        let driver = CWRemoteKeyingDriver(source: source, route: .pi(host: "127.0.0.1", port: pi.port), clientID: "test",
                                           settings: settings, logSubsystem: "com.ftx1remote.tests",
                                           onSnapshot: { snapshots.set($0) })
         driver.retryInterval = 0.2
@@ -199,7 +199,7 @@ final class CWRemoteKeyingDriverTests: XCTestCase {
         // Port 1 on loopback: refused.
         let source = FakeSource()
         let snapshots = Snapshots()
-        let driver = CWRemoteKeyingDriver(source: source, host: "127.0.0.1", port: 1, clientID: "test",
+        let driver = CWRemoteKeyingDriver(source: source, route: .pi(host: "127.0.0.1", port: 1), clientID: "test",
                                           settings: settings, logSubsystem: "com.ftx1remote.tests",
                                           onSnapshot: { snapshots.set($0) })
         defer { driver.shutdown() }

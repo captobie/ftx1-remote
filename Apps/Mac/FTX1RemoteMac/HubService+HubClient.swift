@@ -12,8 +12,9 @@ import os
 ///
 /// Transmit goes the same way: keying is a command, and the audio (this
 /// Mac's microphone or a sender's) follows as frames from `routeTXAudio`.
-/// The hub unkeys if they stop. APRS, CW Key and the tools that talk to
-/// rigctld themselves (profiles) don't work here.
+/// The hub unkeys if they stop. CW Key has its own connection to the hub
+/// (`CWRemoteKeyingDriver`). APRS and the tools that talk to rigctld
+/// themselves (profiles) don't work here.
 extension HubService {
     private static let hubLogger = Logger(subsystem: "com.ftx1remote.mac", category: "hub-client")
 

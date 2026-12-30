@@ -19,6 +19,8 @@ public sealed class HubHostOptions
     /// True just before the rig is keyed for a client (PTT, MOX, its keyer),
     /// false once it is known to be off again.
     public Action<bool>? KeyingChanged { get; init; }
+    /// The rig's CW keying service (ftx1-cwkey), or null while there is none.
+    public Func<(string Host, int Port)?> CwKeyingService { get; init; } = () => null;
     /// Nobody sits next to this hub: MOX a client switched on goes off when no
     /// client is left and when the hub stops, and an unkey that didn't get
     /// through is sent again until it does.
@@ -72,6 +74,7 @@ public sealed class HubHost
     private long? _moxEndTriedAt;
     private long? _pttLeftSince;
     private bool _closing;
+    private readonly HubCwKeyRelay _cwKey;
 
     public HubHost(RigSession session, HubServer server, MemoryListStore memoryList, AprsStore aprs, HubHostOptions options)
     {
@@ -84,18 +87,25 @@ public sealed class HubHost
         Options = options;
         _tx = new HubTransmitAudio(options.OpenTransmitSink);
         _dispatcher = new RigCommandDispatcher(session, this);
+        _cwKey = new HubCwKeyRelay(options.CwKeyingService);
+        server.CwKeyRelay = _cwKey;
 
         session.HubTransmits = () => IsKeyed;
         session.HubWantsKeyerReads = () => server.HasClients;
         session.StopHubKeyerAsync = StopKeyerIfPlayedAsync;
-        session.StopSenders += (why, reason) => EndTransmit(why switch
+        session.StopSenders += (why, reason) =>
         {
-            TransmitStop.Locked => "lock: Enable Transmit turned off",
-            TransmitStop.Privileges => "left the license privileges",
-            _ => reason,
-        });
+            EndTransmit(why switch
+            {
+                TransmitStop.Locked => "lock: Enable Transmit turned off",
+                TransmitStop.Privileges => "left the license privileges",
+                _ => reason,
+            });
+            UpdateCwKey();
+        };
         session.Changed += change =>
         {
+            UpdateCwKey();
             if (change == RigChange.Transmit)
             {
                 _keyer.OnPtt(session.State.Ptt, Environment.TickCount64);
@@ -140,6 +150,8 @@ public sealed class HubHost
     public async Task StartAsync()
     {
         _closing = false;
+        _cwKey.SetRunning(true);
+        UpdateCwKey();
         await Server.StartAsync();
         if (!Server.IsListening)
         {
@@ -159,6 +171,7 @@ public sealed class HubHost
     public async Task StopAsync(string reason)
     {
         _timer.Stop();
+        _cwKey.SetRunning(false);
         if (IsKeyed)
         {
             await UnkeyAsync(reason);
@@ -179,6 +192,7 @@ public sealed class HubHost
     public void Close()
     {
         _timer.Stop();
+        _cwKey.SetRunning(false);
         _ = Server.StopAsync();
     }
 
@@ -187,6 +201,7 @@ public sealed class HubHost
         PushStateIfChanged();
         PushListsIfDue();
         CheckTransmitWatchdog();
+        UpdateCwKey();
         UpdateKeying();
         CheckLeftKeyed();
         return Task.CompletedTask;
@@ -416,6 +431,11 @@ public sealed class HubHost
             _dispatcher.EnqueueUnkey(client, $"client {client}, {reason}");
         }
     }
+
+    /// The gate for a key on a client's computer: the same as for its PTT.
+    private void UpdateCwKey() => _cwKey.SetBlockReason(
+        _session.Client is null || _session.LinkLost || _session.RigSilent ? "The hub isn't connected to the radio"
+            : _session.TransmitBlockReason(TransmitAction.PttOn));
 
     // What may still be on the air
 

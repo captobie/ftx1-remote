@@ -8,7 +8,7 @@ import os
 /// (keyer and sidetone here, `CWMIDIKeySource`) — keying the rig over
 /// RTS/DTR on its second USB port — on this Mac in Local mode
 /// (`CWKeyingDriver`), on the Pi in Remote mode (`CWRemoteKeyingDriver`
-/// forwarding to `Pi/ftx1-cwkey.py`). Picked once at launch from
+/// forwarding to `Pi/ftx1-cwkey.py`), through the hub in Hub mode. Picked once at launch from
 /// `activeConnectionMode`, like the rest of the hub. Owns the serial
 /// source and the driver, feeds the driver the transmit gate from the
 /// hub's state, and publishes what the window shows. Its own object,
@@ -133,10 +133,16 @@ final class StraightKeyController: ObservableObject {
         return keyerWPM
     }
 
-    /// Remote mode: the keying line is on the Pi.
-    static let isRemote = RigctldSettings.activeConnectionMode == .remote
-    /// Where the Pi keyer is, for the window.
-    let piKeyerAddress = "\(RigctldSettings.activeRemoteHost):\(CWRemoteKeyingDriver.defaultPort)"
+    /// Remote and Hub mode: the keying line is on another computer, which
+    /// also plays the keying out.
+    static let isRemote = RigctldSettings.activeConnectionMode != .local
+    /// Where the Pi keyer or the hub is, for the window.
+    let keyerAddress = RigctldSettings.isHubClient
+        ? "\(hubHost):\(hubPort)"
+        : "\(RigctldSettings.activeRemoteHost):\(CWRemoteKeyingDriver.defaultPort)"
+    private static let hubHost = RigctldSettings.activeHubHost.trimmingCharacters(in: .whitespaces)
+    /// `RigClientViewModel`'s.
+    private static let hubPort: UInt16 = 8765
 
     private let serialSource: SerialCWKeySource
     private let midiSource: CWMIDIKeySource
@@ -178,7 +184,9 @@ final class StraightKeyController: ObservableObject {
         }
         if Self.isRemote {
             let remote = CWRemoteKeyingDriver(
-                source: source, host: RigctldSettings.activeRemoteHost,
+                source: source,
+                route: RigctldSettings.isHubClient
+                    ? .hub(host: Self.hubHost, port: Self.hubPort) : .pi(host: RigctldSettings.activeRemoteHost),
                 clientID: Host.current().localizedName ?? "Mac",
                 settings: Self.remoteSettings(), logSubsystem: "com.ftx1remote.mac",
                 onSnapshot: onSnapshot)
@@ -275,7 +283,7 @@ final class StraightKeyController: ObservableObject {
 
     private func armRefusalReason() -> String? {
         if inputKind == .serial, interfacePort.isEmpty { return String(localized: "straightKeyController.pickTheKeyInterfaces") }
-        if Self.isRemote { return nil }   // the keying port is the Pi's
+        if Self.isRemote { return nil }   // the keying port isn't here
         if keyingPort.isEmpty { return String(localized: "straightKeyController.pickTheRigsKeying") }
         if StraightKeySettings.sameDevice(keyingPort, RigctldSettings.devicePath)
             || StraightKeySettings.sameDevice(keyingPort, RigctldSettings.pttPort) {
@@ -346,9 +354,7 @@ final class StraightKeyController: ObservableObject {
 
     private func rigChanged(_ state: RigState, connection: HubService.ConnectionState, privileges: PrivilegeProfile?) {
         let reason: String?
-        if RigctldSettings.isHubClient {
-            reason = String(localized: "hubService.notThroughHub")
-        } else if connection != .connected {
+        if connection != .connected {
             reason = String(localized: "straightKeyController.rigNotConnected")
         } else {
             reason = TransmitGate.blockReason(transmitEnabled: state.transmitEnabled, state: state, privileges: privileges)

@@ -1,4 +1,5 @@
 using FTX1RemoteWindows.Services;
+using FTX1RemoteWindows.Services.CwKey;
 using FTX1RemoteWindows.Services.Hub;
 using FTX1RemoteWindows.Settings;
 
@@ -23,6 +24,8 @@ public sealed partial class MainWindow
             OpenTransmitSink = OpenHubTxSink,
             DropsTransmitAudio = () => _freeDvSender.IsActive || _voicePtt.IsActive,
             AprsTags = () => _aprsReceiver.Tags,
+            CwKeyingService = () => _connectedMode == ConnectionMode.Remote
+                ? (AppSettings.PiHost, CwRemoteKeyingDriver.DefaultPort) : null,
         });
         hub.Message += message => StatusText.Text = message;
         return hub;

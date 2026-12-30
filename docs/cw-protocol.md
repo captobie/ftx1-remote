@@ -1,6 +1,7 @@
 # Relayed straight-key CW messages
 
-Status: **implemented hub → Pi; the hub's WebSocket side not yet.**
+Status: **implemented to the Pi (2026-10-17) and to a hub (2026-12-30: `ftx1-hub` and the
+Windows app in Remote mode; not a Mac as the hub).**
 
 The straight key reaches the Mac hub over USB serial from the Arduino
 interface (`cw_keyer/cw_keyer.ino`). These messages relay its events
@@ -11,26 +12,29 @@ elsewhere, so the Swift, Python and C# sides share one definition:
   Arduino's events to `Pi/ftx1-cwkey.py` on **TCP 8534**, newline-
   delimited JSON, and the Pi plays them out and keys the line. `t` is the
   Arduino's own `millis()`, passed through.
-- **Client → hub WebSocket (not yet)**: a remote client (iPad, iPhone,
-  Windows) relaying its own key to the hub, described below as the hub's
-  side; nothing accepts these on the WebSocket yet.
+- **Client → hub WebSocket (2026-12-30)**: the Mac in Hub mode sends the same
+  messages to the hub (`HubCwKeyRelay`), which applies its transmit gate and
+  passes them on to the Pi's `ftx1-cwkey.py`. The hub doesn't play anything
+  out itself: `t` and the Pi's `cw_status` go through unchanged. While its
+  gate is closed it holds no connection to the Pi and says why in a
+  `cw_status`; when the gate opens it sends the Pi the client's `cw_hello`
+  again. A client silent for 5 s loses the key.
 
 Wherever these land, the receiver runs the same playout as the Mac's
 local path (`CWStraightKeyEngine` in `Sources/FTX1Core/CWKey/`; the Pi's
 Python port follows it).
 
-Each message below maps onto one line of the serial protocol, so a
-hub-side `WebSocketCWKeySource` will be just another `CWKeySource`.
+Each message below maps onto one line of the serial protocol.
 
 ## Transport
 
 - To the Pi: TCP 8534, one JSON object per line ("\n"), TCP_NODELAY on
   both ends. One client at a time; a second gets a `cw_status` with
   `holder: false` and is closed.
-- To the hub (future): the hub's existing WebSocket (port 8765), JSON objects. Clients may send
-  them as text or binary frames (the iPad already sends JSON as binary);
-  only a binary frame starting with a tag byte `0x00`–`0x02` is audio
-  (`AudioStreamFormat`), so a JSON frame always starts with `{`.
+- To the hub: a WebSocket of its own, `ws://<hub>:8765/cw-key`, one JSON object
+  per message (text or binary), so keying never waits behind audio or state.
+  A hub without it answers HTTP 400; a Mac as the hub takes the connection for
+  an ordinary client's, so a client gives up after 4 s with no `cw_status`.
 - Send every key message the moment it happens — no batching, no
   coalescing timer. Timing comes from `t`, not from arrival, but late
   arrival eats into the playout delay.

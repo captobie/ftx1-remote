@@ -26974,6 +26974,76 @@
         }
       }
     },
+    "straightKey.hub" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hub"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hub"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hub"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hub"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hub"
+          }
+        }
+      }
+    },
+    "straightKey.hubModeTheHub %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hub-Modus: Der Hub gibt die Tastung an den Rechner am Gerät weiter; dieser tastet den zweiten USB-Port des Geräts und gibt das Timing dort wieder. Am Gerät CW SETTING → MODE CW → PC KEYING auf %@ stellen und RPTT SELECT dort auf OFF lassen. Eine Änderung entschärft."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hub mode: the hub passes your keying to the computer the rig is on, which keys the rig's second USB port and plays your timing out there. On the rig set CW SETTING → MODE CW → PC KEYING to %@, and leave RPTT SELECT there OFF. Changing these disarms."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modo hub: el hub pasa la manipulación al ordenador conectado al equipo, que manipula el segundo puerto USB del equipo y reproduce allí la temporización. En el equipo, poner CW SETTING → MODE CW → PC KEYING en %@ y dejar allí RPTT SELECT en OFF. Cambiar esto desarma."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mode hub : le hub transmet la manipulation à l'ordinateur relié au poste, qui manipule le second port USB du poste et y restitue la temporisation. Sur le poste, régler CW SETTING → MODE CW → PC KEYING sur %@ et y laisser RPTT SELECT sur OFF. Les modifier désarme."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modo hub: l'hub passa la manipolazione al computer collegato all'apparato, che manipola la seconda porta USB dell'apparato e vi riproduce la temporizzazione. Sull'apparato impostare CW SETTING → MODE CW → PC KEYING su %@ e lasciare lì RPTT SELECT su OFF. Modificarli disarma."
+          }
+        }
+      }
+    },
     "straightKey.holdingTheLineUp %@" : {
       "extractionState" : "manual",
       "localizations" : {

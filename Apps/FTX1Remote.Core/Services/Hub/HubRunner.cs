@@ -7,6 +7,7 @@ public sealed record HubRunnerOptions
 {
     public int RigctldPort { get; init; } = 4532;
     public int AudioPort { get; init; } = RemoteAudioStreamClient.DefaultPort;
+    public int CwKeyPort { get; init; } = CwKey.CwRemoteKeyingDriver.DefaultPort;
     public bool LoopbackOnly { get; init; }
     public bool TransmitEnabledAtStart { get; init; }
     public Func<ITxAudioSink?>? OpenTransmitSink { get; init; }
@@ -95,6 +96,7 @@ public sealed class HubRunner : IAsyncDisposable
                 OpenTransmitSink = _options.OpenTransmitSink ?? OpenTransmitSink,
                 AprsTags = () => _aprs.Tags,
                 KeyingChanged = MarkKeyed,
+                CwKeyingService = () => (_settings.RigHost, _options.CwKeyPort),
                 Unattended = true,
             });
         _hub.Message += LogMessage;
