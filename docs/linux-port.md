@@ -23,7 +23,7 @@ session can pick up the work. Update this file as phases finish.
 | 1 | Shared `FTX1Remote.Core` project + a UI-free `RigSession`; audio, serial, passwords and UI timers behind interfaces; move to .NET 10 | done 2026-12-29, apart from the neural CW decoder's check on the Pi |
 | 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | done and tested on `raspberrypi` 2026-12-29 |
 | 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; all six steps built 2026-12-30; the Linux app's PTT and CW key not yet tried on the radio |
-| 4 | Rig-control parity | |
+| 4 | Rig-control parity | design approved 2026-12-30; step 1 started |
 | 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | |
 | 6 | SDR | |
 | 7 | Release: `.deb` for x64 and arm64, bundled rigctld 4.7 or later, updates, docs | |
@@ -595,6 +595,114 @@ a computer that runs `Pi/ftx1-cwkey.py` (`ftx1pi`; `raspberrypi` doesn't have it
    the Swift driver compiled on Linux → real hub → real `ftx1-cwkey.py` with a stand-in
    port (60 ms elements within 1 ms). Apple's WebSocket class
    (`CWKeyWebSocketTransport`) couldn't run there; the Mac test covers it.
+
+## Phase 4 design: rig-control parity (approved by the user 2026-12-30)
+
+**Goal.** The Linux app does everything with the radio itself that the Windows app does.
+Decoders, logbooks and APRS are phase 5, the SDR windows phase 6.
+
+**What is there already.** Reading and setting is in Core and runs in the hub and the
+Windows app today: `RigSession.Menu` (`RigMenuControls`), `.Filter`
+(`RigFilterControls`, clarifier included), memory scan, TUNE, `MemoryListStore`,
+`DeepSettingsCatalog`, `ProfileEngine`/`ProfileStore`, `RigStatusItem`, `WpsdFollower`
+and `WpsdControl`. So phase 4 is mostly views. Not in Core yet: the waterfall's
+`ScopeProcessor`, `AudioRecorder`, `TransmitHold` and the MENU grid's table of buttons.
+
+**What it adds**
+
+| | Contents | Where |
+|---|---|---|
+| MENU grid | all three pages, 28 places each | main window |
+| Status lamps | the Windows strip's 18 | main window |
+| TUNE | carrier at 15 W for up to 20 s | beside RF POWER |
+| Filters | width, shift, contour/APF, N/W, notch, MAIN/SUB, Filter Function Display | main window |
+| Clarifier | RX, TX, offset (MAIN only, as the radio has it) | with the filters |
+| Memory | list, search, recall, scan, skip | own window; Scan and Skip in the main one |
+| Deep Settings | the FM page's six SET-mode buttons | own window |
+| Profiles | save, compare, apply, undo; the Mac's and Windows' files | own window |
+| Hotspot | C4FM callsign and reflector in the boxes, WPSD Control Panel | boxes; own window |
+| Scope | waterfall or oscilloscope of MAIN's audio, off by default | main window |
+| Recording | RECORD and PLAY on the CW page | Recordings window |
+
+APRS buttons on the FM page stay greyed until phase 5. Settings gains HOME frequencies,
+the hotspot's address and login, and "Pause waterfall on TX".
+
+**Main window.** Everything in one fixed layout would need about 1200 x 1000. Instead
+**Scope, Filter and Menu are sections that open and close**, each with a button in the
+top row, remembered. The middle scrolls as now; Enable Transmit and PTT stay in view. A
+small Pi screen shows one at a time, a PC all three. At 1400 px and wider, Menu goes to
+the right of the boxes instead of below them.
+
+**One table for the MENU grid.** The Windows grid builds its buttons in 982 lines that
+mix what a button is (number, name, value, range, what it sends, when it is greyed) with
+WinUI. The first half moves to Core as `MenuCells`; both apps draw from it, as they do
+with `VfoBox`. The Windows grid is rewired to it, so the user opens its three pages once.
+The filter panel, Deep Settings and the other windows are written new and only call Core.
+
+**Transmitting.** TUNE, MOX and ANT TUNE key the radio. They go through the app's
+Enable Transmit and license (`TransmitGate`), as in Windows. Disconnecting or
+closing the window ends both first. If the app dies or the link drops, nothing in the app
+can unkey, and the Pi's watchdog only guards a transmission that has audio on port 8533,
+as PTT does. So TUNE also sends silence there, as the Mac does through a hub: the Pi then
+unkeys within about 1.5 s. MOX stays unprotected, as in the Windows app; the app sends MOX
+off once the link is back.
+
+**Scope.** Phase 3's measurement (70% of one of the Pi 4's cores at 21 rows/s) was off
+screen and without the graphics chip. It is measured again on the Pi's desktop before
+the view is built. Goal: at most 40% of a core on the Pi; if it takes more, fewer rows
+per second there. It costs nothing while its section is closed.
+
+**Connection modes** (user, 2026-12-30: Remote, Local and Hub in Settings, as in the Mac app).
+Settings gets a Connection group; a change applies at the next Connect.
+- **Remote**: as now. Also reaches a computer running `ftx1-hub`, once its ports are open.
+- **Local** (step 7): the radio's USB on this computer.
+  - rigctld: Core gets the Windows app's process controller and version check (start, adopt
+    a running one, refuse one for another radio), with the paths and process handling per
+    system. The package brings the hub's rigctld, built for x64 and arm64.
+  - Audio: the radio's own card through ALSA, found by `RadioSoundCard`: stereo in for MAIN
+    and SUB, and PTT's voice out. PTT unkeys without a watchdog on another computer, so a
+    crash leaves the radio keyed until rigctld is stopped or the radio's own time-out ends
+    it, as in Windows' Local mode. To look at: a small helper process that unkeys.
+  - CW Key: the radio's second serial port directly, as in Windows. Linux raises RTS and
+    DTR on opening, which would key the radio: solve and prove this on a stand-in port and
+    then the dummy load first, or leave CW Key to `ftx1-hub` in this mode.
+  - The user must be allowed to use serial ports (`dialout`); the app says so if not.
+  - With `ftx1-hub` installed on the same computer, its services hold the radio's ports
+    and sound card: the app says so and offers Remote with `127.0.0.1`.
+- **Hub** (a phase of its own, after phase 4): port 8765, as the iPad does. Neither the
+  Windows app nor Core has a client for it, only the hub side; the Mac uses the iPad's.
+  `RigSession` works on a rigctld link, so a second kind of session is needed under every
+  view. Written in Core, so Windows gets the mode too. What it gives over Remote: only
+  8765 has to be open, and the hub's Enable Transmit guards the radio. What it costs: 8 kHz
+  audio (no APRS decoding here, no scope above 4 kHz) and only what the protocol carries.
+
+**Not in phase 4**
+- **Color themes** (Glossy Black, Dusty Rose, Icy Mint) and the digit fonts: looks, not
+  control. The app has Auto, Light and Dark. Phase 7 if wanted.
+- Custom license table, digital S-meter: phase 7 likewise.
+
+**Decided by the user 2026-12-30:** Local mode is phase 4's last step, and Hub mode follows
+phase 4 for Windows and Linux together; sections in one window; color themes in phase 7.
+
+**Steps**, each its own commits, with all tests and pictures in five languages, before the
+next. The user tries each on the radio; steps 1 and 2 also need a look at Windows.
+1. The sections; `MenuCells` in Core; MENU grid, status lamps, HOME. MOX and ANT TUNE
+   into the dummy load.
+2. Filters, Filter Function Display (without its spectrum) and clarifier; TUNE, dummy load.
+   TUNE's silence for the watchdog goes in Core, for the Linux app only at first.
+3. Memory list, scan and skip.
+4. Deep Settings and Profiles.
+5. Hotspot: boxes and WPSD Control Panel.
+6. Measure, then the scope and the filter display's spectrum; recording. `ScopeProcessor`,
+   `AudioRecorder` and `TransmitHold` move to Core, and the Windows recordings must still
+   match.
+7. Local mode, and Connection in Settings. Needs the radio's USB on a Linux computer for
+   an evening.
+
+**Tests.** As in phase 3: the real window against `FakeRigctld`, clicking each control
+and checking what the radio was sent. For the grid one test walks every cell of the
+table, so a button without a view or a command can't slip through. Nothing automated
+touches the real radio.
 
 ## Mac app as a hub client (started 2026-12-29)
 
