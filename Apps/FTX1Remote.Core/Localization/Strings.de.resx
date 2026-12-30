@@ -807,6 +807,12 @@
   <data name="desktopSettings.squelchTailHelp" xml:space="preserve">
     <value>Wie lange die Rauschsperre nach dem Ende eines Signals offen bleibt.</value>
   </data>
+  <data name="desktopRecordings.empty" xml:space="preserve">
+    <value>Aufnahmen mit der RECORD-Taste der CW-Seite erscheinen hier.</value>
+  </data>
+  <data name="desktopRecordings.showFolder" xml:space="preserve">
+    <value>Den Ordner Aufnahmen im Dateimanager zeigen</value>
+  </data>
   <data name="desktopWpsd.noHost" xml:space="preserve">
     <value>Keine Hotspot-Adresse: in den Einstellungen festlegen.</value>
   </data>

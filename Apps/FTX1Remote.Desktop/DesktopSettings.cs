@@ -56,6 +56,10 @@ public sealed class DesktopSettings
     /// Which sections of the main window are open.
     public bool ShowsMenu { get; set; }
     public bool ShowsFilter { get; set; }
+    public bool ShowsScope { get; set; }
+    /// Which of the two the SCOPE section shows.
+    public ScopeDisplayMode ScopeMode { get; set; }
+    public bool PausesWaterfallOnTransmit { get; set; } = true;
 
     /// The HOME button's frequency for each group, by HomeBand.Name; only the changed ones.
     public Dictionary<string, long> HomeFrequencies { get; set; } = new();
@@ -140,6 +144,10 @@ public sealed class DesktopSettings
         settings.SquelchTailSeconds = Math.Clamp(settings.SquelchTailSeconds, 0.3, 5);
         settings.PollIntervalMs = Math.Clamp(settings.PollIntervalMs, MinPollMs, MaxPollMs);
         settings.SlowPollEvery = Math.Clamp(settings.SlowPollEvery, 1, MaxSlowPollEvery);
+        if (settings.ScopeMode != ScopeDisplayMode.Oscilloscope)
+        {
+            settings.ScopeMode = ScopeDisplayMode.Waterfall;
+        }
         settings._path = path;
         return settings;
     }

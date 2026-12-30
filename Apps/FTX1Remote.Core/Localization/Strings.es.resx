@@ -807,6 +807,12 @@
   <data name="desktopSettings.squelchTailHelp" xml:space="preserve">
     <value>Cuánto tiempo sigue abierto el squelch cuando termina una señal.</value>
   </data>
+  <data name="desktopRecordings.empty" xml:space="preserve">
+    <value>Las grabaciones hechas con el botón RECORD de la página CW aparecerán aquí.</value>
+  </data>
+  <data name="desktopRecordings.showFolder" xml:space="preserve">
+    <value>Mostrar la carpeta Grabaciones en el gestor de archivos</value>
+  </data>
   <data name="desktopWpsd.noHost" xml:space="preserve">
     <value>Sin dirección del hotspot: configurarla en Ajustes.</value>
   </data>

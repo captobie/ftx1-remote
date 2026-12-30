@@ -39,6 +39,7 @@ public partial class MainWindow : Window
         InitRig();
         InitAudio(output ?? new AlsaOutput(), audioPort);
         InitTransmit(microphone ?? new AlsaMicrophone(() => _settings.MicrophoneDevice), txAudioPort);
+        InitRecorder(dataFolder ?? DesktopFolders.Data);
         InitMenu();
         InitMemory(dataFolder ?? DesktopFolders.Data);
         InitProfiles(dataFolder ?? DesktopFolders.Data);
@@ -166,6 +167,7 @@ public partial class MainWindow : Window
         StopMemory();
         StopSettingWindows();
         StopHotspot();
+        StopRecorder();
         if (WindowState == WindowState.Normal && (Width != _settings.WindowWidth || Height != _settings.WindowHeight))
         {
             (_settings.WindowWidth, _settings.WindowHeight) = (Width, Height);

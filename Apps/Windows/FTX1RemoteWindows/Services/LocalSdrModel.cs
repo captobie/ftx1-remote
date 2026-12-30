@@ -1220,7 +1220,7 @@ public sealed class LocalSdrModel
     {
         if (_txHold is null)
         {
-            _txHold = new TransmitHold();
+            _txHold = new TransmitHold(() => AppSettings.TransmitHoldSeconds);
             _txHold.Changed += ApplyVolume;
         }
         _txHold.Update(snapshot.Ptt, snapshot.TransmitsCw);

@@ -23,7 +23,7 @@ session can pick up the work. Update this file as phases finish.
 | 1 | Shared `FTX1Remote.Core` project + a UI-free `RigSession`; audio, serial, passwords and UI timers behind interfaces; move to .NET 10 | done 2026-12-29, apart from the neural CW decoder's check on the Pi |
 | 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | done and tested on `raspberrypi` 2026-12-29 |
 | 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; all six steps built 2026-12-30; the Linux app's PTT and CW key not yet tried on the radio |
-| 4 | Rig-control parity | design approved 2026-12-30; steps 1 to 5 built, not yet tried on the radio |
+| 4 | Rig-control parity | design approved 2026-12-30; steps 1 to 6 built, not yet tried on the radio |
 | 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | |
 | 6 | SDR | |
 | 7 | Release: `.deb` for x64 and arm64, bundled rigctld 4.7 or later, updates, docs | |
@@ -798,6 +798,30 @@ touches the real radio.
   beside it, unencrypted and readable by the user alone (`PrivateFile`): the Pi's desktop
   runs no keyring. It goes to the hotspot unencrypted, as WPSD has no HTTPS.
 - **Tests**: `HotspotTests` against a stand-in (`FakeHotspot`).
+
+### Step 6: the scope and recording (built 2026-12-30; not yet tried with the radio's audio)
+
+- **Measured first**, on `raspberrypi`'s own desktop, which draws with the graphics chip:
+  the real window with a stand-in radio and audio takes about 13% of a core with SCOPE and
+  FILTER closed and about 28% with both open, at the full 21 rows a second (goal: 40% at
+  most). Opening a section the first time costs a whole core for some seconds; that was a
+  build compiled as it runs, and the package is compiled beforehand (not measured). Phase
+  3's 70% was without the graphics chip; drawing by the processor alone took over a whole
+  core here.
+- **In Core now**: `ScopeProcessor`, `AudioRecorder`, `Recordings` (its folder can be
+  set), `SdrAudioFileWriter`, `WaterfallPalette`, and `TransmitHold` on `RigPollTimer`,
+  with the CW hold time passed in.
+- **SCOPE section** (off by default): waterfall or oscilloscope, each with its own zoom.
+  Closing it is the other apps' Off. The analysis runs while SCOPE *or* FILTER is open, so
+  the filter display has its spectrum without the scope; Windows needs the scope on.
+- **Settings → Pause waterfall on TX** (on). The CW hold is fixed at 1.5 s.
+- **RECORD and PLAY** on the CW page. The files go to `recordings` in the app's data
+  folder. `RecordingsWindow.cs` plays them on the receive audio's output, mixed over the
+  radio's audio (`PlaybackMix`), because a sound card opened directly takes one stream
+  only; with the radio connected or not, never on the radio's card, and quiet while PTT is
+  held. Disconnect ends a recording.
+- **Tests**: `ScopeTests`; in the shared tests `ScopeProcessorTests`, `TransmitHoldTests`
+  and `RecordingsTests`, which this code had none of before.
 
 ## Mac app as a hub client (started 2026-12-29)
 

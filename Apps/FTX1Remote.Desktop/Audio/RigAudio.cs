@@ -27,6 +27,7 @@ public sealed class RigAudio : IDisposable
     private string? _outputError;
     private string? _outputNote;
     private volatile bool _swapped;
+    private readonly RecordingInput _recording = new();
 
     public RigAudio(DesktopSettings settings, AudioChannelSwapTracker swap, IAudioOutput output, int port)
     {
@@ -40,6 +41,14 @@ public sealed class RigAudio : IDisposable
         swap.Changed += _ => _swapped = swap.Swapped;
         output.Stopped += why => Dispatcher.UIThread.Post(() => OutputStopped(why));
         _timer.Tick += (_, _) => Tick();
+        _recording.Ended += () => Dispatcher.UIThread.Post(async () =>
+        {
+            await Task.Delay(200);   // what the device still holds
+            if (!_recording.IsOpen)  // else the next one has begun
+            {
+                StopPlaying();
+            }
+        });
     }
 
     public ChannelPlayer Main { get; }
@@ -49,6 +58,10 @@ public sealed class RigAudio : IDisposable
     public event Action? Changed;
 
     public bool IsRunning => _source is not null;
+
+    /// Each chunk by side, before squelch and volume; for the scope and the recorder.
+    /// On the network's thread.
+    public Action<float[], float[], int>? Received { get; set; }
 
     private ChannelPlayer NewPlayer(ChannelAudio audio) =>
         new((float)audio.Volume, Threshold(audio), audio.Muted, _settings.SquelchTailSeconds);
@@ -61,7 +74,7 @@ public sealed class RigAudio : IDisposable
     /// Quiet while the computer's microphone is on.
     public bool IsSilenced
     {
-        set => Main.IsSilenced = Sub.IsSilenced = value;
+        set => Main.IsSilenced = Sub.IsSilenced = _recording.IsSilenced = value;
     }
 
     /// Takes over what the settings say now.
@@ -96,18 +109,78 @@ public sealed class RigAudio : IDisposable
             return;
         }
         _source = null;
+        if (PlayingPath is null)
+        {
+            StopOutput();
+        }
+        Changed?.Invoke();
+        await source.StopAsync();
+    }
+
+    private void StopOutput()
+    {
         _timer.Stop();
         _retryAt = null;
         _outputError = _outputNote = null;
         _output.Stop();
-        Changed?.Invoke();
-        await source.StopAsync();
+    }
+
+    // A recording, over the radio's audio or alone
+
+    public string? PlayingPath { get; private set; }
+
+    /// It started or ended; with why, if it couldn't go on.
+    public event Action<string?>? PlayingChanged;
+
+    /// Null, or why not. That the output refuses may only come out later
+    /// (<see cref="PlayingChanged"/>).
+    public string? Play(string path)
+    {
+        try
+        {
+            _recording.Open(path, _output.SampleRate);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write($"recordings: can't play {path}: {ex.Message}");
+            return ex.Message;
+        }
+        PlayingPath = path;
+        PlayingChanged?.Invoke(null);
+        if (!_timer.IsEnabled)
+        {
+            StartOutput();
+            if (PlayingPath is not null)
+            {
+                _timer.Start();
+            }
+        }
+        else if (!_output.IsRunning && _outputError is { } why)
+        {
+            StopPlaying(why);
+        }
+        return null;
+    }
+
+    public void StopPlaying(string? why = null)
+    {
+        if (PlayingPath is null)
+        {
+            return;
+        }
+        PlayingPath = null;
+        _recording.Close();
+        if (_source is null)
+        {
+            StopOutput();
+        }
+        PlayingChanged?.Invoke(why);
     }
 
     /// The output device chosen in the window changed.
     public void RestartOutput()
     {
-        if (_source is not null)
+        if (_source is not null || PlayingPath is not null)
         {
             _outputError = null;
             StartOutput();
@@ -139,23 +212,25 @@ public sealed class RigAudio : IDisposable
         {
             // A failure before this try stays on screen until it plays.
             _playingBy = DateTime.UtcNow + RetryOutput;
-            if (_output.Start(device, AudioMix.Create(Main, Sub, _output.SampleRate)) is not { } refused)
+            if (_output.Start(device, new PlaybackMix(AudioMix.Create(Main, Sub, _output.SampleRate), _recording)) is not { } refused)
             {
                 return;
             }
             _outputError = refused;
         }
         _retryAt = DateTime.UtcNow + RetryOutput;
+        StopPlaying(_outputError);
     }
 
     private void OutputStopped(string why)
     {
-        if (_source is null || _output.IsRunning)
+        if ((_source is null && PlayingPath is null) || _output.IsRunning)
         {
             return;
         }
         _outputError = why.Length > 0 ? why : Loc.S("audioPlayback.outputDeviceStoppedRetrying");
         _retryAt = DateTime.UtcNow + RetryOutput;
+        StopPlaying(_outputError);
         Changed?.Invoke();
     }
 
@@ -174,6 +249,7 @@ public sealed class RigAudio : IDisposable
             // Still opening. Not tried again until it gives up: a second try
             // would only get stuck behind it.
             _outputError ??= Loc.S("desktopAudio.notResponding");
+            StopPlaying(_outputError);
         }
         Changed?.Invoke();
     }
@@ -181,9 +257,10 @@ public sealed class RigAudio : IDisposable
     private void Route(float[] left, float[] right)
     {
         // The channels stay with the receivers when MAIN and SUB are swapped.
-        var swapped = _swapped;
-        Main.Push(swapped ? right : left);
-        Sub.Push(swapped ? left : right);
+        var (main, sub) = _swapped ? (right, left) : (left, right);
+        Main.Push(main);
+        Sub.Push(sub);
+        Received?.Invoke(main, sub, RemoteAudioStreamClient.StreamSampleRate);
     }
 
     public bool IsStreaming => _source?.GetStatus().Phase == AudioLinkPhase.Streaming;
@@ -213,5 +290,6 @@ public sealed class RigAudio : IDisposable
     {
         _timer.Stop();
         _output.Dispose();
+        _recording.Close();
     }
 }

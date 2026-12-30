@@ -1,28 +1,35 @@
-using System;
-using FTX1RemoteWindows.Settings;
-using Microsoft.UI.Dispatching;
-
 namespace FTX1RemoteWindows.Services;
 
 /// "Transmitting" as Mute on TX and the paused waterfalls mean it
 /// (TransmitHold.swift): on as soon as PTT is, off only after it has stayed
-/// off for a while. Use on the UI thread.
+/// off for a while. Belongs to the thread (SynchronizationContext) it is made on.
 public sealed class TransmitHold
 {
-    /// The operator's setting, read at each release.
-    private static TimeSpan CwHang => TimeSpan.FromSeconds(AppSettings.TransmitHoldSeconds);
+    /// CW, where PTT drops between words: the Mac's default.
+    public const double DefaultCwSeconds = 1.5;
     /// Other modes: only the SDR's audio delay, so a reply isn't cut off.
     private static readonly TimeSpan Hang = TimeSpan.FromSeconds(0.5);
 
-    private readonly DispatcherQueueTimer _timer;
+    private readonly Func<double> _cwSeconds;
+    private readonly RigPollTimer _timer;
+    private long _releaseAt;
     private bool _ptt;
     private bool _cw;
 
-    public TransmitHold()
+    /// <param name="cwSeconds">How long in CW, read at each release.</param>
+    public TransmitHold(Func<double> cwSeconds)
     {
-        _timer = DispatcherQueue.GetForCurrentThread().CreateTimer();
-        _timer.IsRepeating = false;
-        _timer.Tick += (_, _) => Set(false);
+        _cwSeconds = cwSeconds;
+        _timer = new RigPollTimer(() =>
+        {
+            // One from before the last press may still have been waiting to run.
+            if (Environment.TickCount64 >= _releaseAt - 50)
+            {
+                _timer!.Stop();
+                Set(false);
+            }
+            return Task.CompletedTask;
+        });
     }
 
     public bool IsHeld { get; private set; }
@@ -42,7 +49,8 @@ public sealed class TransmitHold
         else if (_ptt)
         {
             _ptt = false;
-            _timer.Interval = _cw || cw ? CwHang : Hang;
+            _timer.Interval = _cw || cw ? TimeSpan.FromSeconds(_cwSeconds()) : Hang;
+            _releaseAt = Environment.TickCount64 + (long)_timer.Interval.TotalMilliseconds;
             _timer.Start();
         }
     }

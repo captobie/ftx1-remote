@@ -6,8 +6,8 @@ using FTX1RemoteWindows.Models;
 namespace FTX1Remote.Desktop.Controls;
 
 /// The Filter Function Display: what the filter lets through, on a fixed 0-4000 Hz
-/// span, with the notch, contour, APF and the mode's markers. As in the Windows app;
-/// the live spectrum behind it comes with the scope.
+/// span, with the notch, contour, APF and the mode's markers, over the live audio:
+/// dim, and bright inside the passband. As in the Windows app.
 public sealed class FilterDisplay : Control
 {
     private const double W = 240, H = 64;
@@ -15,7 +15,10 @@ public sealed class FilterDisplay : Control
     private const double Top = 12;            // room for the markers
     private static readonly Color Orange = Color.FromRgb(255, 149, 0);
 
+    private static readonly IBrush Dim = Tint(Colors.LimeGreen, 0.22), Bright = Tint(Colors.LimeGreen, 0.7);
+
     private FilterPassbandModel? _model;
+    private float[] _spectrum = [];
 
     public FilterDisplay()
     {
@@ -33,6 +36,45 @@ public sealed class FilterDisplay : Control
         InvalidateVisual();
     }
 
+    internal float[] Spectrum => _spectrum;
+
+    public void ShowSpectrum(float[] spectrum)
+    {
+        if (spectrum.Length > 0 || _spectrum.Length > 0)
+        {
+            _spectrum = spectrum;
+            InvalidateVisual();
+        }
+    }
+
+    private void DrawSpectrum(DrawingContext context, FilterPassbandModel model)
+    {
+        if (_spectrum.Length < 2)
+        {
+            return;
+        }
+        var points = new Point[_spectrum.Length + 2];
+        points[0] = new(0, Baseline);
+        for (var i = 0; i < _spectrum.Length; i++)
+        {
+            points[i + 1] = new(i * W / (_spectrum.Length - 1), Baseline - Math.Clamp(_spectrum[i], 0, 1) * (Baseline - Top) * 0.75);
+        }
+        points[^1] = new(W, Baseline);
+        var shape = new PolylineGeometry(points, true);
+        using (context.PushClip(new RoundedRect(new Rect(1.5, 1.5, W - 3, H - 3), 7)))
+        {
+            context.DrawGeometry(Dim, null, shape);
+            if (model.Passband is { } band)
+            {
+                double lo = FilterPassbandModel.X(band.Low, W), hi = FilterPassbandModel.X(band.High, W);
+                using (context.PushClip(new Rect(lo, 0, Math.Max(0, hi - lo), H)))
+                {
+                    context.DrawGeometry(Bright, null, shape);
+                }
+            }
+        }
+    }
+
     public override void Render(DrawingContext context)
     {
         var frame = new RoundedRect(new Rect(0.75, 0.75, W - 1.5, H - 1.5), 8);
@@ -41,6 +83,7 @@ public sealed class FilterDisplay : Control
         {
             return;
         }
+        DrawSpectrum(context, model);
         if (model.Passband is { } band)
         {
             double lo = FilterPassbandModel.X(band.Low, W), hi = FilterPassbandModel.X(band.High, W);

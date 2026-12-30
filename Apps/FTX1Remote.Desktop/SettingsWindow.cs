@@ -22,6 +22,7 @@ public sealed class SettingsWindow : Window
     internal Slider SquelchTail { get; } = new() { Minimum = 0.3, Maximum = 5, SmallChange = 0.1, LargeChange = 0.5, TickFrequency = 0.1, IsSnapToTickEnabled = true };
     internal ComboBox LicenseBox { get; } = new();
     internal ComboBox ThemeBox { get; } = new() { ItemsSource = new[] { Loc.S("themePresets.auto"), Loc.S("desktopSettings.light"), Loc.S("desktopSettings.dark") } };
+    internal CheckBox PauseWaterfall { get; } = new() { Content = new TextBlock { Text = Loc.S("localSdr.pauseWaterfallOnTx"), TextWrapping = TextWrapping.Wrap } };
     internal List<TextBox> HomeBoxes { get; } = [];
     internal TextBlock HomeError { get; } = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.OrangeRed, IsVisible = false };
     internal TextBox HotspotHost { get; } = new() { PlaceholderText = "wpsd" };
@@ -57,6 +58,13 @@ public sealed class SettingsWindow : Window
         form.Note("desktopSettings.licenseHelp");
         form.Header("settings.appearance");
         form.Row("settings.theme", ThemeBox);
+        form.Children.Add(PauseWaterfall);
+        PauseWaterfall.IsChecked = settings.PausesWaterfallOnTransmit;
+        PauseWaterfall.IsCheckedChanged += (_, _) =>
+        {
+            settings.PausesWaterfallOnTransmit = PauseWaterfall.IsChecked == true;
+            settings.Save();
+        };
         form.Header("settings.homeFreq");
         foreach (var band in HomeBand.All)
         {

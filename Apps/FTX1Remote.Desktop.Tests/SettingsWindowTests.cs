@@ -85,6 +85,7 @@ public sealed class SettingsWindowTests : IDisposable
             {
                 window.Click(window.Find<ToggleButton>("MenuButton"));
                 window.Click(window.Find<ToggleButton>("FilterButton"));
+                window.Click(window.Find<ToggleButton>("ScopeButton"));
                 foreach (var (width, height) in new[] { (1500, 800), (1000, 700), (800, 450), (700, 400) })
                 {
                     (window.Width, window.Height) = (width, height);

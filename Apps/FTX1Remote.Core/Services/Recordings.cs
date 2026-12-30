@@ -16,16 +16,19 @@ public sealed record Recording(string Path, DateTime Date, TimeSpan Duration)
 /// same on both: "Recording 2026-09-24 07.47.30 14.074.000 USB KiwiSDR.wav".
 public static class Recordings
 {
-    /// %LOCALAPPDATA%\FTX1RemoteWindows\Recordings, next to settings.json
-    /// (the Mac's Application Support/FTX1Remote/Recordings).
+    private static string _directory = AppFolder.File("Recordings");
+
+    /// Windows: %LOCALAPPDATA%\FTX1RemoteWindows\Recordings, next to settings.json
+    /// (the Mac's Application Support/FTX1Remote/Recordings). The Linux app sets its
+    /// own at start.
     public static string Directory
     {
         get
         {
-            var dir = AppFolder.File("Recordings");
-            System.IO.Directory.CreateDirectory(dir);
-            return dir;
+            System.IO.Directory.CreateDirectory(_directory);
+            return _directory;
         }
+        set => _directory = value;
     }
 
     public static string NewRecordingPath(string label, DateTime date)

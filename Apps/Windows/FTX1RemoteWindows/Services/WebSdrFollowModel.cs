@@ -522,7 +522,7 @@ public sealed class WebSdrFollowModel
         // seen transmitting.
         if (_txHold is null)
         {
-            _txHold = new TransmitHold();
+            _txHold = new TransmitHold(() => AppSettings.TransmitHoldSeconds);
             // Only called when the hold changes, so the page's mute does too
             // unless Mute already has it muted.
             _txHold.Changed += () =>

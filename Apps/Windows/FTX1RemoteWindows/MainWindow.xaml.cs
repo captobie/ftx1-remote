@@ -91,7 +91,7 @@ public sealed partial class MainWindow : Window
     /// ScopeDisplay.cs), fed by _scopeProcessor from the audio thread.
     private readonly ScopeDisplay _scope = new();
     /// Holds the waterfall still through the gaps after PTT drops.
-    private readonly TransmitHold _scopeTxHold = new();
+    private readonly TransmitHold _scopeTxHold = new(() => AppSettings.TransmitHoldSeconds);
     private readonly ScopeProcessor _scopeProcessor;
     /// Frames from the audio thread, drained on the UI thread. One drain is
     /// queued at a time (_scopeDrainPending), so a busy UI thread gets a

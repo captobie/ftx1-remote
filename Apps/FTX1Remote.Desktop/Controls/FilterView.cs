@@ -150,6 +150,9 @@ public sealed class FilterView : UserControl
         }
     }
 
+    /// The selected side's audio, 0-1 across 0-4 kHz; empty for none.
+    public void ShowSpectrum(float[] spectrum) => _display.ShowSpectrum(spectrum);
+
     /// Everything from the radio's state.
     public void Refresh()
     {

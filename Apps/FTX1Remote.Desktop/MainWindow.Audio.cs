@@ -62,7 +62,9 @@ public partial class MainWindow
                 _audio.Start(_connection.Host);
                 break;
             case RigConnectionState.Disconnected:
+                StopRecording();
                 await _audio.StopAsync();
+                ShowScope();
                 break;
         }
     }
@@ -77,6 +79,7 @@ public partial class MainWindow
     private void ShowAudio()
     {
         var streaming = _audio.IsStreaming;
+        _scope?.ShowStreaming(streaming);
         _mainAudioView.ShowSquelch(streaming && _audio.Main.IsSquelchOpen);
         _subAudioView.ShowSquelch(streaming && _audio.Sub.IsSquelchOpen);
         var (text, good) = _audio.Describe();

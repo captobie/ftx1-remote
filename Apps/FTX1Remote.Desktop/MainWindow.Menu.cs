@@ -27,13 +27,21 @@ public partial class MainWindow
         {
             TuneHome = async band => await _session.SetMainFrequencyAsync(_settings.HomeFrequencyHz(band)),
             ShowDeepSettings = ShowDeepSettings,
+            ShowRecordings = ShowRecordings,
+            ToggleRecording = ToggleRecording,
+            Recording = () => (_recorder.IsRecording, _audio.IsRunning),
         });
         MenuSection.Children.Add(_menu);
         StatusHost.Children.Add(_status);
         _filter = new FilterView(_session.Filter);
         FilterSection.Children.Add(_filter);
         Section(MenuButton, MenuSection, _settings.ShowsMenu, open => _settings.ShowsMenu = open);
-        Section(FilterButton, FilterSection, _settings.ShowsFilter, open => _settings.ShowsFilter = open);
+        Section(FilterButton, FilterSection, _settings.ShowsFilter, open =>
+        {
+            _settings.ShowsFilter = open;
+            ShowScope();
+        });
+        InitScope();
         _session.Filter.StatusMessage += Say;
         _session.Menu.StatusMessage += Say;
         _session.Menu.Changed += ShowStatus;
@@ -55,8 +63,8 @@ public partial class MainWindow
     private void ArrangeMenu(double width)
     {
         var beside = width >= MenuBesideWidth;
-        Grid.SetRow(MenuSection, beside ? 0 : 2);
-        Grid.SetRowSpan(MenuSection, beside ? 3 : 1);
+        Grid.SetRow(MenuSection, beside ? 0 : 3);
+        Grid.SetRowSpan(MenuSection, beside ? 4 : 1);
         Grid.SetColumn(MenuSection, beside ? 1 : 0);
         MenuSection.Width = beside ? 580 : double.NaN;
         MenuSection.Margin = beside ? new Thickness(16, 0, 0, 0) : new Thickness(0, 12, 0, 0);
