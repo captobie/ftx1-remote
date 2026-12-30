@@ -24,7 +24,7 @@ session can pick up the work. Update this file as phases finish.
 | 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | done and tested on `raspberrypi` 2026-12-29 |
 | 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; all six steps built 2026-12-30; the Linux app's PTT and CW key not yet tried on the radio |
 | 4 | Rig-control parity | design approved 2026-12-30; all seven steps built the same day, not yet tried on the radio |
-| 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | design proposed 2026-12-30 |
+| 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | design approved 2026-12-30 |
 | 5b | Hub mode for the Linux and Windows apps | design approved 2026-12-30 |
 | 6 | SDR | |
 | 7 | Release: `.deb` for x64 and arm64, bundled rigctld 4.7 or later, updates, docs | |
@@ -853,7 +853,7 @@ touches the real radio.
 - **Tests**: `LocalModeTests`, with the real rigctld and guard; the radio is a
   pseudo-terminal (`StandInRadio`).
 
-## Phase 5 design: the audio modes (proposed 2026-12-30, awaiting the user)
+## Phase 5 design: the audio modes (approved by the user 2026-12-30)
 
 CW, RTTY/PSK, FT8/FT4, FreeDV and APRS in the Linux app, with logging: what the Windows
 app's windows do, on the radio's MAIN and SUB sound, in Remote and Local mode.
@@ -922,12 +922,8 @@ keyer on the stand-in radio, and Wavelog and PSK Reporter against stand-ins. Cod
 to Core also has to pass on Windows with the recordings unchanged. Automated tests send
 nothing to the real sites and never key the real radio.
 
-**To decide**
-1. The order above? *Recommended: yes. CW comes first because it sets up what the others
-   share, and FT8 is the easiest to check on the air without transmitting.*
-2. The logbook: Wavelog and the app's own ADIF file? *Recommended: yes. Sending QSOs to
-   Log4OM or HRD on another PC could be added if wanted.*
-3. The map drawn by the app? *Recommended: yes.*
+**Decided by the user 2026-12-30:** this order; Wavelog and the app's own ADIF file; the map
+drawn by the app.
 
 ## Hub mode design (approved by the user 2026-12-30; built after phase 5)
 
