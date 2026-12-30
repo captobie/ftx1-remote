@@ -23,7 +23,8 @@ session can pick up the work. Update this file as phases finish.
 | 1 | Shared `FTX1Remote.Core` project + a UI-free `RigSession`; audio, serial, passwords and UI timers behind interfaces; move to .NET 10 | done 2026-12-29, apart from the neural CW decoder's check on the Pi |
 | 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | done and tested on `raspberrypi` 2026-12-29 |
 | 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; all six steps built 2026-12-30; the Linux app's PTT and CW key not yet tried on the radio |
-| 4 | Rig-control parity | design approved 2026-12-30; steps 1 to 6 built, not yet tried on the radio |
+| 4 | Rig-control parity | design approved 2026-12-30; all seven steps built the same day, not yet tried on the radio |
+| 4b | Hub mode for the Linux and Windows apps | design proposed 2026-12-30 |
 | 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | |
 | 6 | SDR | |
 | 7 | Release: `.deb` for x64 and arm64, bundled rigctld 4.7 or later, updates, docs | |
@@ -852,6 +853,80 @@ touches the real radio.
   address. Before a *release*, attach the Hamlib source as for the other apps.
 - **Tests**: `LocalModeTests`, with the real rigctld and guard; the radio is a
   pseudo-terminal (`StandInRadio`).
+
+## Hub mode design (proposed 2026-12-30, awaiting the user)
+
+A third choice in Settings → Connection, after Remote and Local: **Hub**. The Linux and
+Windows apps connect to `ftx1-hub`, the Windows app or a Mac on port 8765, as the iPad does.
+
+**What it is for.** Remote already reaches `ftx1-hub`, with better sound and everything the
+app can do. Hub is for a radio whose computer runs the *Mac or Windows app*, for sharing
+one radio with an iPad under one Enable Transmit, and where only 8765 is open.
+
+| | Remote | Hub |
+|---|---|---|
+| Works with | rigctld and the Pi's services | `ftx1-hub`, the Windows app, a Mac |
+| Sound | full, MAIN and SUB | up to 4 kHz |
+| Enable Transmit | this app's own | the hub's, shared by everyone on it |
+| APRS | decoded here | the hub's lists |
+| Profiles | yes | no: the hub protocol doesn't carry them |
+| CW key | yes | with `ftx1-hub` and the Windows app in Remote mode; not a Mac, nor Windows in Local mode |
+
+**How it is built**, in Core for both apps:
+- **`HubClient`**: the WebSocket link. It reconnects by itself, keeps keys, audio and
+  unkeys in order, and pairs requests with answers (menu reads, CW keyer).
+- **`RigSession` gets two kinds of link.** With a hub it doesn't poll: the hub's state goes
+  into the same `RigState` the windows draw from. Each control's method then sends the hub's
+  command in place of the CAT one. No window needs a second version. The hub already turns
+  every command into these same methods, so one test can send all of them there and back
+  and compare: a control without a command can't slip through.
+- **A value just set** stays on screen until the hub confirms it, for 1 s at most, so an
+  older push can't make a slider jump back. The iPad doesn't do this.
+- **Sound** is raised from 8 kHz into the usual chain. It is held 0.6 s before it is played, as
+  on the Mac, because it arrives in bursts. The hub does the MAIN/SUB swap, so the speaker
+  button sets the hub's.
+
+**Transmit**
+- PTT, TUNE and MOX go through the hub's gate, and this app's License choice is checked
+  too. The app unkeys only what it keyed itself, so an iPad's transmission isn't cut off.
+- If the app dies or the network drops, the hub unkeys PTT and TUNE: at once when the
+  connection closes, or after 1.5 s without sound. `ftx1-hub` and the Windows hub switch
+  MOX off when no client is left; with another client still connected, or a Mac as the
+  hub, MOX stays on.
+- The CW key uses the hub's `/cw-key`, as the Mac does.
+
+**Two small additions to the protocol**, both optional, so older apps and hubs go on working:
+- *Why a command was refused.* Today the hub only logs it: an iPad's PTT press just does
+  nothing.
+- *Whether the radio answers the hub.* Today a switched-off radio looks connected.
+
+The C# hub sends both and the Linux and Windows apps show them. The iPad and Mac apps
+would need their own small change later, on the Mac.
+
+**Not in it**: APRS transmit (it moves the TX side; the Mac doesn't either), Profiles, and
+the Windows app being a hub for others while it is a client itself.
+
+**Steps**, each with all tests, and tried by the user before the next is relied on:
+1. `HubClient`, the session's second link and receive sound, in Core; the Linux app shows
+   and controls the radio. Nothing transmits.
+2. The rest without transmitting: MENU grid, filters, memory list and scan, Deep Settings.
+   The two additions, and three lamp values (NAR, the VHF and UHF preamp) that the Mac hub
+   sends and the C# hub leaves out.
+3. Transmit in the Linux app: Enable Transmit, PTT, TUNE, MOX, CW key. Dummy load.
+4. The Windows app: the mode in Settings, all of the above, and its FT8, CW, RTTY/PSK,
+   FreeDV, SDR and Integrated View windows on the hub's sound and state; the Windows
+   recordings must still match. Dummy load for its senders.
+
+**Tests**: the real windows against the real `HubHost` in the same process, itself on the
+stand-in radio, and the wire fixtures the Swift apps made. A Mac as hub can only be tried by
+the user.
+
+**To decide**
+1. Order: Hub mode now, or phase 5 (CW, RTTY/PSK, FT8/FT4, FreeDV and APRS in the Linux app)
+   first? *Recommended: phase 5 first.* The radio stays on `raspberrypi`, where Remote does
+   everything Hub would and more.
+2. The two protocol additions? *Recommended: yes.*
+3. If Hub mode comes now: Windows as its last step, as above? *Recommended: yes.*
 
 ## Mac app as a hub client (started 2026-12-29)
 
