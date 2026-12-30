@@ -1,10 +1,8 @@
 using System.Runtime.InteropServices;
-using FTX1RemoteWindows.Services;
-using FTX1RemoteWindows.Services.CwKey;
 
-namespace FTX1Remote.Desktop.CwKeying;
+namespace FTX1RemoteWindows.Services.CwKey;
 
-/// MIDI inputs through ALSA's sequencer, which other programs can use at the same
+/// MIDI inputs on Linux, through ALSA's sequencer, which other programs can use at the same
 /// time (the raw device can be opened only once).
 public sealed partial class AlsaMidiInput : ICwMidiInput
 {
@@ -59,6 +57,11 @@ public sealed partial class AlsaMidiInput : ICwMidiInput
     private static partial uint GetCapability(nint info);
     [LibraryImport(Library, EntryPoint = "snd_seq_query_next_port")]
     private static partial int NextPort(nint seq, nint info);
+
+    [LibraryImport(Library, EntryPoint = "snd_strerror")]
+    private static partial nint ErrorText(int error);
+
+    private static string Error(int error) => Marshal.PtrToStringUTF8(ErrorText(error)) ?? $"error {error}";
 
     [StructLayout(LayoutKind.Sequential)]
     private struct PollFd
@@ -136,7 +139,7 @@ public sealed partial class AlsaMidiInput : ICwMidiInput
                 _noSequencer = false;
                 return true;
             }
-            problem = Audio.Alsa.Error(error);
+            problem = Error(error);
         }
         catch (DllNotFoundException)
         {
@@ -164,7 +167,7 @@ public sealed partial class AlsaMidiInput : ICwMidiInput
             var error = SeqOpen(out var seq, "default", OpenInput, NonBlocking);
             if (error < 0)
             {
-                return Audio.Alsa.Error(error);
+                return Error(error);
             }
             SetClientName(seq, "FTX1 Remote CW Key");
             error = CreatePort(seq, "key", CanWrite | CanSubscribeWrite, MidiPort | ApplicationPort);
@@ -175,7 +178,7 @@ public sealed partial class AlsaMidiInput : ICwMidiInput
             if (error < 0)
             {
                 SeqClose(seq);
-                return Audio.Alsa.Error(error);
+                return Error(error);
             }
             _reader = new Reader(seq, ClientId(seq), onNote);
             return null;

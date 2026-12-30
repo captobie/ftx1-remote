@@ -20,6 +20,17 @@ public sealed record HubSettings
     public string WpsdHost { get; init; } = "";
     public bool AprsDecode { get; init; }
     public long AprsFrequencyHz { get; init; } = 144_390_000;
+    /// A MIDI key plugged into the hub's computer: "paddle", "straight", or empty for none.
+    public string CwKey { get; init; } = "";
+    /// Its MIDI name; empty = the first HaliKey.
+    public string CwKeyDevice { get; init; } = "";
+    public bool CwKeyReversed { get; init; }
+    public string CwKeyIambic { get; init; } = "B";
+    /// 0 = the radio's keyer speed.
+    public int CwKeyWpm { get; init; }
+    public int CwKeyDelayMs { get; init; } = 40;
+    /// The radio's PC KEYING.
+    public string CwKeyLine { get; init; } = "RTS";
     public int PollIntervalMs { get; init; } = 500;
     public int SlowPollEvery { get; init; } = 10;
 
@@ -75,10 +86,30 @@ public sealed record HubSettings
         {
             throw new HubSettingsException("WpsdHost: leave it out, or empty, for none");
         }
+        OneOf(nameof(CwKey), CwKey, "", "paddle", "straight");
+        OneOf(nameof(CwKeyIambic), CwKeyIambic, "A", "B");
+        OneOf(nameof(CwKeyLine), CwKeyLine, "RTS", "DTR");
+        if (CwKeyDevice is null)
+        {
+            throw new HubSettingsException("CwKeyDevice: leave it out, or empty, for a HaliKey");
+        }
+        if (CwKeyWpm != 0)
+        {
+            Range(nameof(CwKeyWpm), CwKeyWpm, 5, 50);
+        }
+        Range(nameof(CwKeyDelayMs), CwKeyDelayMs, 20, 1000);
         Range(nameof(Port), Port, 1024, 65535);
         Range(nameof(AprsFrequencyHz), AprsFrequencyHz, 1_000_000, 500_000_000);
         Range(nameof(PollIntervalMs), PollIntervalMs, 100, 5_000);
         Range(nameof(SlowPollEvery), SlowPollEvery, 1, 60);
+    }
+
+    private static void OneOf(string name, string value, params string[] allowed)
+    {
+        if (!allowed.Contains(value))
+        {
+            throw new HubSettingsException($"{name}: set {string.Join(" or ", allowed.Where(a => a.Length > 0))}{(allowed.Contains("") ? ", or leave it empty" : "")}");
+        }
     }
 
     private static void Range(string name, long value, long low, long high)

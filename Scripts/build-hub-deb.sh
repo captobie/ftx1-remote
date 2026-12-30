@@ -62,7 +62,7 @@ Maintainer: FTX1Remote <https://github.com/captobie/ftx1-remote>
 Section: hamradio
 Priority: optional
 Installed-Size: $(du -sk "$T" | cut -f1)
-Depends: libc6 (>= 2.36), libgcc-s1, libstdc++6, python3, python3-alsaaudio, systemd, udev, init-system-helpers
+Depends: libc6 (>= 2.36), libgcc-s1, libstdc++6, python3, python3-alsaaudio, libasound2t64 | libasound2, systemd, udev, init-system-helpers
 Homepage: https://github.com/captobie/ftx1-remote
 Description: Hub for the FTX1 Remote iPad and iPhone apps
  Controls a Yaesu FTX-1 on this computer's USB and serves it, with its audio,

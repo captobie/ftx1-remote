@@ -28,6 +28,8 @@ public class HubSettingsTests
     [InlineData("\"RigHost\": \"ftx1pi\", \"License\": \"custom\"", "License")]
     [InlineData(Minimum + ", \"Allow\": \"everyone\"", "Allow")]
     [InlineData(Minimum + ", \"PollIntervalMs\": 20", "PollIntervalMs")]
+    [InlineData(Minimum + ", \"CwKey\": \"yes\"", "paddle")]
+    [InlineData(Minimum + ", \"CwKeyWpm\": 3", "CwKeyWpm")]
     [InlineData(Minimum + ", \"AprsDecode\": \"yes\"", "AprsDecode")]
     [InlineData(Minimum + ", \"AprsDecod\": true", "AprsDecod")]
     [InlineData(Minimum + ", \"Privileges\": 1", "Privileges")]

@@ -18,7 +18,10 @@ DynamicUser=yes
 StateDirectory=ftx1-hub
 Environment=DOTNET_EnableDiagnostics=0
 ProtectHome=yes
-PrivateDevices=yes
+# Of all devices, only ALSA's MIDI sequencer: for a key plugged in here (CwKey).
+SupplementaryGroups=audio
+DevicePolicy=closed
+DeviceAllow=/dev/snd/seq rw
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectKernelLogs=yes

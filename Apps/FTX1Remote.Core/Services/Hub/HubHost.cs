@@ -21,6 +21,8 @@ public sealed class HubHostOptions
     public Action<bool>? KeyingChanged { get; init; }
     /// The rig's CW keying service (ftx1-cwkey), or null while there is none.
     public Func<(string Host, int Port)?> CwKeyingService { get; init; } = () => null;
+    /// Why a CW key may not key the rig now, or null; told again at every look.
+    public Action<string?>? CwKeyGate { get; init; }
     /// Nobody sits next to this hub: MOX a client switched on goes off when no
     /// client is left and when the hub stops, and an unkey that didn't get
     /// through is sent again until it does.
@@ -433,9 +435,13 @@ public sealed class HubHost
     }
 
     /// The gate for a key on a client's computer: the same as for its PTT.
-    private void UpdateCwKey() => _cwKey.SetBlockReason(
-        _session.Client is null || _session.LinkLost || _session.RigSilent ? "The hub isn't connected to the radio"
-            : _session.TransmitBlockReason(TransmitAction.PttOn));
+    private void UpdateCwKey()
+    {
+        var reason = _session.Client is null || _session.LinkLost || _session.RigSilent ? "The hub isn't connected to the radio"
+            : _session.TransmitBlockReason(TransmitAction.PttOn);
+        _cwKey.SetBlockReason(reason);
+        Options.CwKeyGate?.Invoke(reason);
+    }
 
     // What may still be on the air
 

@@ -16,7 +16,15 @@
 
   // Decode APRS while an iPad or iPhone is connected.
   "AprsDecode": false,
-  "AprsFrequencyHz": 144390000
+  "AprsFrequencyHz": 144390000,
+
+  // A HaliKey plugged into this computer keys the radio, with no app open:
+  // "paddle" or "straight". Empty: none. An app's lock button has to be open.
+  "CwKey": ""
+
+  // For that key: CwKeyWpm (0: the radio's keyer speed), CwKeyIambic ("B" or "A"),
+  // CwKeyReversed (false), CwKeyLine ("RTS" or "DTR", the radio's PC KEYING),
+  // CwKeyDelayMs (40), CwKeyDevice (another MIDI key's name).
 
   // Also possible: Port (8765), PollIntervalMs (500), SlowPollEvery (10).
 }

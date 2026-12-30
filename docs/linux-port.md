@@ -538,7 +538,7 @@ real Linux.
 
 Phase 2's step 5 tests, which had to come before step 3, are done.
 
-### HaliKey from anywhere (decided 2026-12-29; parts 1, 2 and 4 built 2026-12-30; 1 and 4 tested)
+### HaliKey from anywhere (decided 2026-12-29; all four built 2026-12-30; 1 and 4 tested)
 
 Works today: the Mac and Windows CW Key windows, in Local mode and in Remote mode with
 a computer that runs `Pi/ftx1-cwkey.py` (`ftx1pi`; `raspberrypi` doesn't have it).
@@ -556,11 +556,23 @@ a computer that runs `Pi/ftx1-cwkey.py` (`ftx1pi`; `raspberrypi` doesn't have it
    8534 behind this app's own transmit gate, as its PTT goes, not through the hub's
    WebSocket. The controller, the MIDI key logic, the Arduino reader and the sidetone's
    oscillator moved from the Windows app to Core (`ICwMidiInput`, `ICwSerialPort`,
-   `ICwSidetone`); Linux's are in `FTX1Remote.Desktop/CwKeying/`. MIDI is ALSA's
+   `ICwSidetone`); Linux's are in `FTX1Remote.Desktop/CwKeying/`, `AlsaMidiInput` in Core. MIDI is ALSA's
    sequencer (WSL has none). The serial list leaves out the radio's CP2105, and opening
    it is refused: Linux sets RTS and DTR on opening, which would key the radio.
    Tested on the Pi with a virtual MIDI key, a pseudo-terminal and a stand-in service.
 3. A key plugged into `raspberrypi` itself, keyed there by the hub.
+   **Built 2026-12-30 in hub 0.4.0, not yet installed or tried with a real key.**
+   `"CwKey": "paddle"` or `"straight"` in `hub.json` (empty = off, the default);
+   `HubLocalKey` (Core), MIDI only, not the Arduino. Nobody arms it: it follows the hub's
+   transmit lock, and keys only in CW. `ftx1-cwkey` serves one key at a time, so this one
+   takes it at the first press and gives it back after 5 s idle
+   (`CwRemoteKeyingDriver.ReleaseWhenIdle`); while an app's CW Key is armed, it does
+   nothing and the log says so. 40 ms playout delay, the radio's keyer speed and its own
+   sidetone. After an RF feedback cutoff it stays off until the lock has been on and off.
+   The hub's service now sees `/dev/snd/seq` (`DeviceAllow`) instead of no devices.
+   Checked on the Pi: virtual MIDI key → hub → real `ftx1-cwkey.py` with a stand-in port,
+   360 line changes, median 0 ms off, only the very first dit 20 ms long. Not checked
+   before the install: ALSA inside the service's sandbox.
 4. Key events through the hub's WebSocket (`docs/cw-protocol.md`), for the Mac's Hub mode.
    **Built 2026-12-30 in hub 0.3.1, before part 2 at the user's request; keyed by the user
    the same day (HaliKey on the Mac, Hub mode). Not reported: locking transmit or pulling

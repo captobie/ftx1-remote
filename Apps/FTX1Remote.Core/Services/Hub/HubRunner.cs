@@ -8,6 +8,9 @@ public sealed record HubRunnerOptions
     public int RigctldPort { get; init; } = 4532;
     public int AudioPort { get; init; } = RemoteAudioStreamClient.DefaultPort;
     public int CwKeyPort { get; init; } = CwKey.CwRemoteKeyingDriver.DefaultPort;
+    /// The key at this computer (HubSettings.CwKey); null = ALSA's.
+    public Func<CwKey.ICwMidiInput>? Midi { get; init; }
+    public TimeSpan? LocalKeyIdle { get; init; }
     public bool LoopbackOnly { get; init; }
     public bool TransmitEnabledAtStart { get; init; }
     public Func<ITxAudioSink?>? OpenTransmitSink { get; init; }
@@ -39,6 +42,7 @@ public sealed class HubRunner : IAsyncDisposable
     private AprsReceiver _aprs = null!;
     private WpsdFollower _wpsd = null!;
     private MemoryListStore _memoryList = null!;
+    private HubLocalKey? _localKey;
     /// Off after every start: nobody sits next to this hub, so a restart
     /// mustn't leave it ready to transmit (user decision, 2026-12-28).
     private bool _transmitEnabled;
@@ -98,7 +102,15 @@ public sealed class HubRunner : IAsyncDisposable
                 KeyingChanged = MarkKeyed,
                 CwKeyingService = () => (_settings.RigHost, _options.CwKeyPort),
                 Unattended = true,
+                // Without a window to warn in: only in CW.
+                CwKeyGate = reason => _localKey?.Update(_transmitEnabled, reason ?? (_session.TransmitsCw ? null : "The radio isn't transmitting in CW"),
+                    _session.State.CwSpeedWpm),
             });
+        if (_settings.CwKey.Length > 0)
+        {
+            _localKey = new HubLocalKey(_settings, _options.Midi?.Invoke() ?? new CwKey.AlsaMidiInput(), _options.CwKeyPort, _options.LocalKeyIdle);
+            _session.HubWantsKeyerReads = () => true;   // its speed
+        }
         _hub.Message += LogMessage;
         _hub.Server.StatusChanged += () => _context.Post(_ => UpdateAudio(), null);
         await _hub.StartAsync();
@@ -332,6 +344,8 @@ public sealed class HubRunner : IAsyncDisposable
             // Nothing new gets keyed from here on.
             _transmitEnabled = false;
             _stopping.Cancel();
+            _localKey?.Dispose();   // unkeys
+            _localKey = null;
             await _connecting;
             if (_session is null || _hub is null)
             {

@@ -64,6 +64,8 @@ public sealed partial class RigSession
 
     // The gate
 
+    public bool TransmitsCw => Transmitter is { Mode: RigMode.Cw, IsC4fm: not true };
+
     /// The frequency and mode the rig transmits on (TransmitGate.Transmitter).
     /// With the TX clarifier offsets that may move it (Clarifier.TransmitOffsets).
     public TransmitSignal Transmitter => TransmitGate.Transmitter(_splitOn, _txSideSub,

@@ -16,7 +16,7 @@ public class HubCwKeyTests
     private static readonly TimeSpan Limit = TimeSpan.FromSeconds(15);
 
     /// Records the messages; answers cw_hello as ftx1-cwkey.py does.
-    private sealed class KeyingService : IDisposable
+    internal sealed class KeyingService : IDisposable
     {
         private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
         private readonly List<JsonObject> _messages = [];

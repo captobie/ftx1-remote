@@ -1,7 +1,6 @@
 using Avalonia.Threading;
 using FTX1Remote.Desktop.CwKeying;
 using FTX1RemoteWindows;
-using FTX1RemoteWindows.Models;
 using FTX1RemoteWindows.Services;
 using FTX1RemoteWindows.Services.CwKey;
 
@@ -66,9 +65,8 @@ public partial class MainWindow
         }
         // Whose mode the radio transmits in: SUB's only with TX:SUB (split follows MAIN's).
         var sub = _session.SplitOn != true && _session.TxSideSub == true;
-        var isCw = _session.Transmitter.Mode is RigMode.Cw && (sub ? state.SubIsC4fm : state.MainIsC4fm) != true;
         _cwKey.RigChanged(_session.TransmitBlockReason(TransmitAction.PttOn),
-            isCw ? null : Loc.F("straightKeyController.transmittingIsInNot", sub ? "SUB" : "MAIN", _session.Transmitter.ModeDisplayName),
+            _session.TransmitsCw ? null : Loc.F("straightKeyController.transmittingIsInNot", sub ? "SUB" : "MAIN", _session.Transmitter.ModeDisplayName),
             state.CwPitchHz, state.CwSpeedWpm);
     }
 

@@ -46,6 +46,17 @@ that may reach this computer over your Tailscale network could then transmit. Th
 home network stays shut out. Opening or closing restarts the hub, so transmit is
 locked again afterwards. An update keeps the setting.
 
+## A HaliKey plugged into this computer
+
+It keys the radio with no app open. In `/etc/ftx1-hub/hub.json` add
+`"CwKey": "paddle"` (or `"straight"`; mind the comma before it), then
+`sudo systemctl restart ftx1-hub`. Open the transmit lock in any app; it is locked
+again after every restart. The radio has to be in CW, set as in the next section. Its own
+sidetone is the one to listen to, and its keyer speed is used.
+
+One key at a time: this one takes the radio at the first press and gives it back
+after 5 s without one. While an app's **CW Key** is armed, this one does nothing.
+
 ## A CW key on another computer
 
 In the Mac app: Hub mode with this computer's name, then **CW Key**. The hub's

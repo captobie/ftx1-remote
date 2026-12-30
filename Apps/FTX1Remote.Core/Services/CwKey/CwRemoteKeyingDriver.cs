@@ -87,6 +87,12 @@ public sealed class CwRemoteKeyingDriver : ICwKeyingDriver
     public const int DefaultPort = 8534;
 
     public TimeSpan RetryInterval { get; set; } = TimeSpan.FromSeconds(2);
+    /// The keying service serves one key at a time. Null: hold it while armed. Else a
+    /// key press takes it, and it is given back after this long without one.
+    public TimeSpan? ReleaseWhenIdle { get; init; }
+    /// How long a press waits for the service before it is dropped: later, a held key
+    /// would come as a surprise.
+    private static readonly TimeSpan PressWaits = TimeSpan.FromMilliseconds(500);
 
     private readonly ICwKeySource _source;
     private readonly string _host;
@@ -101,6 +107,13 @@ public sealed class CwRemoteKeyingDriver : ICwKeyingDriver
     private bool _armed;
     private string? _blockReason;
     private bool _operatorKeyDown;
+    /// With ReleaseWhenIdle: someone is sending; since when, the last key event, and
+    /// what was keyed before the service was there.
+    private bool _inUse;
+    private long _pressedAt;
+    private long _lastKeyAt;
+    private readonly List<(uint Ms, bool Down)> _early = [];
+    private string? _loggedRefusal;
     private CwKeyDeviceStatus? _deviceStatus;
     private TcpClient? _client;
     private NetworkStream? _stream;
@@ -132,7 +145,8 @@ public sealed class CwRemoteKeyingDriver : ICwKeyingDriver
 
     private bool Ready => _stream is not null;
 
-    private bool Wanted => !_shutDown && _armed && _blockReason is null && _link.IsConnected;
+    private bool MayKey => !_shutDown && _armed && _blockReason is null && _link.IsConnected;
+    private bool Wanted => MayKey && (ReleaseWhenIdle is null || _inUse);
 
     public void Start() => _thread.Post(() =>
     {
@@ -217,9 +231,56 @@ public sealed class CwRemoteKeyingDriver : ICwKeyingDriver
         }
         else if (!Wanted && _client is not null)
         {
-            CloseSession(_blockReason ?? (_armed ? "key interface not connected" : "disarmed"));
+            CloseSession(_blockReason ?? (!_armed ? "disarmed" : _link.IsConnected ? "idle" : "key interface not connected"));
+        }
+        if (!Wanted)
+        {
+            EndUse();
         }
         Publish();
+    }
+
+    private void EndUse()
+    {
+        _inUse = false;
+        _early.Clear();
+    }
+
+    /// With ReleaseWhenIdle: a press takes the service, if it may.
+    private void TakeForPress()
+    {
+        _lastKeyAt = Environment.TickCount64;
+        if (_inUse || _retryPending)
+        {
+            return;
+        }
+        if (!MayKey)
+        {
+            var why = _blockReason ?? "disarmed";
+            if (why != _loggedRefusal)
+            {
+                _loggedRefusal = why;
+                AppLog.Write($"cw-key: not keying: {why}");
+            }
+            return;
+        }
+        _loggedRefusal = null;
+        _inUse = true;
+        _pressedAt = _lastKeyAt;
+        Reconcile();
+    }
+
+    /// What was keyed while the service was being reached.
+    private void SendEarly()
+    {
+        if (Environment.TickCount64 - _pressedAt <= PressWaits.TotalMilliseconds)
+        {
+            foreach (var (ms, down) in _early)
+            {
+                Send(new CwKeyWire.Key(++_seq, ms, down ? "down" : "up"));
+            }
+        }
+        _early.Clear();
     }
 
     private void Connect()
@@ -257,6 +318,7 @@ public sealed class CwRemoteKeyingDriver : ICwKeyingDriver
         _stream = stream;
         AppLog.Write("cw-key: connected to the Pi keyer");
         SendHello();
+        SendEarly();
         Publish();
     }
 
@@ -295,6 +357,10 @@ public sealed class CwRemoteKeyingDriver : ICwKeyingDriver
         {
             return;
         }
+        if (!status.Holder && _piStatus is null)
+        {
+            AppLog.Write($"cw-key: refused: {status.Cutoff}");
+        }
         if (status.Error is { } error && error != _piStatus?.Error)
         {
             AppLog.Write($"cw-key: Pi keyer: {error}");
@@ -315,7 +381,9 @@ public sealed class CwRemoteKeyingDriver : ICwKeyingDriver
         _stream = null;
         _connectionError = message;
         _piStatus = null;
-        if (Wanted)
+        var again = Wanted;
+        EndUse();   // with ReleaseWhenIdle, the next press tries again
+        if (again)
         {
             _retryPending = true;
             _ = Task.Delay(RetryInterval).ContinueWith(_ => _thread.Post(() =>
@@ -417,12 +485,29 @@ public sealed class CwRemoteKeyingDriver : ICwKeyingDriver
                 var down = line.Kind == CwKeyLineKind.KeyDown;
                 var ms = line.DeviceMs!.Value;
                 _operatorKeyDown = down;
+                if (ReleaseWhenIdle is not null)
+                {
+                    if (down)
+                    {
+                        TakeForPress();
+                    }
+                    _lastKeyAt = Environment.TickCount64;
+                    if (_inUse && !Ready)
+                    {
+                        _early.Add((ms, down));
+                    }
+                }
                 Send(new CwKeyWire.Key(++_seq, ms, down ? "down" : "up"));
                 CheckFeedback(down, ms);
                 break;
             case CwKeyLineKind.Heartbeat:
                 _deviceClock.Unwrap(line.DeviceMs!.Value);
                 Send(new CwKeyWire.Heartbeat(++_seq, line.DeviceMs!.Value));
+                if (_inUse && !_operatorKeyDown && Environment.TickCount64 - _lastKeyAt > ReleaseWhenIdle?.TotalMilliseconds)
+                {
+                    _inUse = false;
+                    Reconcile();
+                }
                 break;
             case CwKeyLineKind.Status:
                 _deviceStatus = line.Status;
