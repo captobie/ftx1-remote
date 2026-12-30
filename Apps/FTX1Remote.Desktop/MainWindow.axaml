@@ -5,20 +5,23 @@
         Title="FTX1 Remote" Icon="avares://ftx1-remote/Assets/icon.png"
         MinWidth="700" MinHeight="400">
   <Grid RowDefinitions="Auto,*,Auto,Auto" Margin="12" RowSpacing="12">
-    <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto" ColumnSpacing="10">
+    <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="10">
       <TextBlock Text="{l:Str Key=connection.host}" VerticalAlignment="Center" />
       <TextBox Grid.Column="1" x:Name="HostBox" Width="220" PlaceholderText="raspberrypi"
                ToolTip.Tip="{l:Str Key=connection.hostHelp}" />
       <Button Grid.Column="2" x:Name="ConnectButton" MinWidth="110" HorizontalContentAlignment="Center" />
       <Ellipse Grid.Column="3" x:Name="StateDot" Width="10" Height="10" VerticalAlignment="Center" />
       <TextBlock Grid.Column="4" x:Name="StateText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-      <Button Grid.Column="5" x:Name="SettingsButton" Content="{l:Str Key=mainWindow.settings}" />
+      <!-- Opens and closes its section below. The radio's own word. -->
+      <ToggleButton Grid.Column="5" x:Name="MenuButton" Content="MENU" />
+      <Button Grid.Column="6" x:Name="SettingsButton" Content="{l:Str Key=mainWindow.settings}" />
     </Grid>
 
     <!-- SUB left and MAIN right, as on the radio and in the other apps. -->
     <!-- Row 1 is the buttons' in a narrow window (ArrangeButtons). No RowSpacing: an
          empty row would get some too. -->
     <ScrollViewer Grid.Row="1">
+    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
     <Grid x:Name="RigPanel" ColumnDefinitions="*,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12">
       <Panel x:Name="SubBoxHost" />
       <StackPanel Grid.Column="1" x:Name="SideButtons" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -69,6 +72,11 @@
         <TextBlock x:Name="PowerText" Width="48" VerticalAlignment="Center" />
         <Button x:Name="CwKeyButton" Content="CW Key" Margin="20,0,0,0" ToolTip.Tip="{l:Str Key=cwKeyWindow.help}" />
       </WrapPanel>
+
+      <Panel Grid.Row="5" Grid.ColumnSpan="3" x:Name="StatusHost" HorizontalAlignment="Center" Margin="0,12,0,0" />
+    </Grid>
+    <!-- Below the rest, or beside it in a wide window (ArrangeMenu). -->
+    <Panel x:Name="MenuSection" VerticalAlignment="Top" />
     </Grid>
     </ScrollViewer>
 

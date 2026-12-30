@@ -114,7 +114,10 @@ public partial class MainWindow
             case RigChange.Meters:
                 ShowMeters();
                 break;
-            case RigChange.PowerMeter or RigChange.Filter or RigChange.PollDone:
+            case RigChange.PollDone:
+                ShowStatus();   // TUNE and the message lamps are read with the meters
+                break;
+            case RigChange.PowerMeter or RigChange.Filter:
                 break;
             case RigChange.Session:
                 ShowRig();
@@ -137,6 +140,7 @@ public partial class MainWindow
         ShowBand();
         ShowControls();
         ShowTransmit();
+        ShowStatus();
     }
 
     private void ShowControls()

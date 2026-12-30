@@ -201,6 +201,36 @@ public class RigSessionTransmitTests
     });
 
     [Fact]
+    public Task DisconnectingSwitchesOffAMoxOfOurs() => RunAsync(async b =>
+    {
+        await b.Session.Menu.SetMoxAsync(true);
+        b.Mark();
+        b.Session.UnkeyBeforeDetach();
+        Assert.Equal(["T currVFO 0", "W MX0; 0"], b.Sets);
+        Assert.False(b.Session.Menu.MoxIsOurs);
+        b.Mark();
+        b.Session.UnkeyBeforeDetach();
+        Assert.Empty(b.Sets);
+    });
+
+    [Fact]
+    public Task AMoxLeftOnByALostLinkGoesOffOnceItIsBack() => RunAsync(async b =>
+    {
+        await b.Session.Menu.SetMoxAsync(true);
+        b.Server.Dispose();
+        await b.Session.PollOnceAsync();
+        Assert.True(b.Session.LinkLost);
+        using var back = new FakeRigctld(port: b.Server.Port);
+        for (var i = 0; i < 60 && b.Session.Menu.MoxIsOurs; i++)
+        {
+            await b.Session.PollOnceAsync();
+            await Task.Delay(100);
+        }
+        Assert.Contains("W MX0; 0", back.Since(0));
+        Assert.False(b.Session.Menu.MoxIsOurs);
+    });
+
+    [Fact]
     public Task DisconnectingUnkeysForASenderToo() => RunAsync(async b =>
     {
         b.SenderTransmits = true;

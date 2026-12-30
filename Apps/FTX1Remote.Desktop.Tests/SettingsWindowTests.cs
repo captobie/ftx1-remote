@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
 using FTX1RemoteWindows;
@@ -82,7 +83,8 @@ public sealed class SettingsWindowTests : IDisposable
         {
             await RunAsync(async window =>
             {
-                foreach (var (width, height) in new[] { (1000, 700), (800, 450), (700, 400) })
+                window.Click(window.Find<ToggleButton>("MenuButton"));
+                foreach (var (width, height) in new[] { (1500, 800), (1000, 700), (800, 450), (700, 400) })
                 {
                     (window.Width, window.Height) = (width, height);
                     await Task.Delay(50);

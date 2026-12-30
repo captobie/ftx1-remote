@@ -68,3 +68,9 @@ public sealed class AprsMessage
     /// older history files.
     public AprsDelivery? Delivery { get; set; }
 }
+
+public enum AprsListKind
+{
+    Stations,
+    Messages,
+}

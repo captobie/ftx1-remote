@@ -23,7 +23,7 @@ session can pick up the work. Update this file as phases finish.
 | 1 | Shared `FTX1Remote.Core` project + a UI-free `RigSession`; audio, serial, passwords and UI timers behind interfaces; move to .NET 10 | done 2026-12-29, apart from the neural CW decoder's check on the Pi |
 | 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | done and tested on `raspberrypi` 2026-12-29 |
 | 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; all six steps built 2026-12-30; the Linux app's PTT and CW key not yet tried on the radio |
-| 4 | Rig-control parity | design approved 2026-12-30; step 1 started |
+| 4 | Rig-control parity | design approved 2026-12-30; step 1 built, not yet tried on the radio |
 | 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | |
 | 6 | SDR | |
 | 7 | Release: `.deb` for x64 and arm64, bundled rigctld 4.7 or later, updates, docs | |
@@ -703,6 +703,28 @@ next. The user tries each on the radio; steps 1 and 2 also need a look at Window
 and checking what the radio was sent. For the grid one test walks every cell of the
 table, so a button without a view or a command can't slip through. Nothing automated
 touches the real radio.
+
+### Step 1: MENU grid, status lamps, HOME (built 2026-12-30; not yet tried on the radio)
+
+- **`MenuCells`** (Core, `Services/`) is the grid as a table: number, names, value, what
+  a press or step sends, when it is greyed. `MenuHost` is what a button needs from its
+  window (HOME, APRS lists, recordings, Deep Settings); one that is missing leaves its
+  buttons greyed, so the Linux app's PLAY, RECORD, S.LIST/M.LIST and SETTING buttons are
+  grey until their steps. The Windows `MenuGrid` draws the same table now, also for the
+  Integrated View's transmit settings.
+- **Linux**: `Controls/MenuGridView` and `Controls/StatusStripView`, `MainWindow.Menu.cs`.
+  A MENU button in the top row opens the section, below the rest or beside it from
+  1400 px; remembered. The lamps are always shown. HOME frequencies are in Settings and
+  apply on Enter or when the field is left.
+- **MOX on disconnect** (Core, so Windows and the hub too): disconnecting or closing now
+  sends MOX off if this program switched it on (before, only PTT was ended), and a MOX
+  that was on when the link dropped goes off once the link is back.
+- **Tests**: `MenuCellsTests` presses or steps every button of the three pages against
+  the fake radio and compares what was sent; `MenuGridTests` through the Linux window.
+  959 shared tests pass on WSL, Windows and the Pi, the desktop's 49 on WSL (one skipped
+  there) and the Pi, and the Windows recordings match. Two older tests that depended on
+  timing failed on the Pi and were fixed (a fake microphone delivering from two threads
+  at once, and a tuning test the fake radio could answer too fast for).
 
 ## Mac app as a hub client (started 2026-12-29)
 

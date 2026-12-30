@@ -25,16 +25,18 @@ internal sealed class FormPanel : StackPanel
     public void Note(string key) => Children.Add(Secondary(Loc.S(key)));
 
     /// Returns the row, to hide it.
-    public Control Row(string labelKey, Control control, object? unit = null)
+    public Control Row(string labelKey, Control control, object? unit = null) => LabelledRow(Loc.S(labelKey), control, unit);
+
+    public Control LabelledRow(string label, Control control, object? unit = null)
     {
         var row = new Grid { ColumnDefinitions = new ColumnDefinitions("170,*,Auto"), ColumnSpacing = 12 };
-        row.Children.Add(new TextBlock { Text = Loc.S(labelKey), TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
+        row.Children.Add(new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
         Grid.SetColumn(control, 1);
         control.VerticalAlignment = VerticalAlignment.Center;
         control.HorizontalAlignment = HorizontalAlignment.Stretch;
         if (control is not TextBlock)
         {
-            AutomationProperties.SetName(control, Loc.S(labelKey));
+            AutomationProperties.SetName(control, label);
         }
         row.Children.Add(control);
         if (unit is not null)

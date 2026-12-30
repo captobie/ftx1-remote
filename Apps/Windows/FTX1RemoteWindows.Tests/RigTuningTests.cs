@@ -45,6 +45,8 @@ public class RigTuningTests
     [Fact]
     public Task FastStepsAddUpAndOnlyTheNewestIsSent() => RunAsync(async (session, server) =>
     {
+        // The radio's answer to the first must not beat the other steps.
+        server.SlowCommand = "F Main 14047600";
         var before = server.Count;
         var steps = Enumerable.Range(0, 40).Select(_ => session.StepFrequencyAsync(sub: false, 100)).ToArray();
         // Shown at once, before the radio has it.

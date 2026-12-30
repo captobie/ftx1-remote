@@ -5029,7 +5029,8 @@ beside Mute on TX and covers every waterfall, the main scope included. The
   (Core's `VoicePtt`, the Windows PTT's too, tested on the radio there; the Linux app's not yet), and CW Key
   (`CwKeying/`; the controller is Core's `CwKeyController`, shared with Windows; not yet tried with a real key). What a box
   shows is Core's `VfoBox`, shared with the Windows window. Settings window, small-screen layout and
-  `.deb` (`Scripts/build-desktop-deb.sh`) since 2026-12-30, not yet installed anywhere. Tests: `Apps/FTX1Remote.Desktop.Tests/`.
+  `.deb` (`Scripts/build-desktop-deb.sh`) since 2026-12-30, not yet installed anywhere.
+  Phase 4 step 1 the same day: MENU grid, status lamps, HOME (Core's `MenuCells`, which the Windows grid draws too), not yet tried on the radio. Tests: `Apps/FTX1Remote.Desktop.Tests/`.
 - `Apps/Windows/` — Windows app (C# + WinUI 3, Remote direct to the
   Pi, or Local via a spawned `rigctld.exe`). `FTX1RemoteWindows/` has a
   build-verified v1 skeleton (core rig control only; Local mode added

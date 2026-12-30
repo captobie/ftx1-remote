@@ -34,8 +34,17 @@ public sealed class TransmitTests : IDisposable
         public bool IsRunning => _timer is not null;
         public IReadOnlyList<AudioDevice> Devices() => [new("plughw:CARD=Headset,DEV=0", "Headset")];
 
-        public void Start(Action<float[], int> onSamples, Action<string> onFailed) =>
-            _timer = new Timer(_ => onSamples(Enumerable.Repeat(0.5f, 960).ToArray(), 48_000), null, 0, 20);
+        public void Start(Action<float[], int> onSamples, Action<string> onFailed)
+        {
+            var oneAtATime = new object();   // as from a real one's single thread
+            _timer = new Timer(_ =>
+            {
+                lock (oneAtATime)
+                {
+                    onSamples(Enumerable.Repeat(0.5f, 960).ToArray(), 48_000);
+                }
+            }, null, 0, 20);
+        }
 
         public void Stop()
         {

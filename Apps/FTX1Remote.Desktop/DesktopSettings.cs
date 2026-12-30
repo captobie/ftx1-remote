@@ -53,6 +53,27 @@ public sealed class DesktopSettings
     public int PollIntervalMs { get; set; } = 500;
     public int SlowPollEvery { get; set; } = 10;
 
+    /// Which sections of the main window are open.
+    public bool ShowsMenu { get; set; }
+
+    /// The HOME button's frequency for each group, by HomeBand.Name; only the changed ones.
+    public Dictionary<string, long> HomeFrequencies { get; set; } = new();
+
+    public long HomeFrequencyHz(HomeBand band) =>
+        HomeFrequencies.TryGetValue(band.Name, out var hz) && hz >= band.LowHz && hz <= band.HighHz ? hz : band.FrequencyHz;
+
+    public void SetHomeFrequencyHz(HomeBand band, long hz)
+    {
+        if (hz == band.FrequencyHz)
+        {
+            HomeFrequencies.Remove(band.Name);
+        }
+        else
+        {
+            HomeFrequencies[band.Name] = hz;
+        }
+    }
+
     public CwKeySettings CwKey { get; set; } = new() { UseMidi = true };
 
     /// A newer version's settings survive being saved by this one.
@@ -95,6 +116,7 @@ public sealed class DesktopSettings
             AppLog.Write($"settings: can't read {path}: {ex.Message}");
         }
         settings.Host ??= "";
+        settings.HomeFrequencies ??= new();
         settings.MainAudio ??= new();
         settings.SubAudio ??= new();
         settings.CwKey ??= new() { UseMidi = true };

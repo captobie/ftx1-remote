@@ -370,7 +370,7 @@ public sealed class RigctldClient : IAsyncDisposable
     /// waiting for its reply (polls have taken 2 s on the real radio) would hold up an
     /// unkey on this client's connection. rigctld takes several, and carries out what
     /// it has received even if the program is gone by then. Blocks.
-    public void UnkeyOnItsOwnConnection(TimeSpan limit)
+    public void UnkeyOnItsOwnConnection(TimeSpan limit, bool moxToo = false)
     {
         try
         {
@@ -383,6 +383,11 @@ public sealed class RigctldClient : IAsyncDisposable
             stream.Write(System.Text.Encoding.ASCII.GetBytes($"T {CurrentVfoArg} 0\n"));
             var reply = new byte[64];
             var read = stream.Read(reply);
+            if (moxToo)
+            {
+                stream.Write("W MX0; 0\n"u8);
+                _ = stream.Read(new byte[64]);
+            }
             AppLog.Write($"ptt: unkeyed on a connection of its own: {System.Text.Encoding.ASCII.GetString(reply, 0, read).Trim()}");
         }
         catch (Exception ex)

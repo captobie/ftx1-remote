@@ -82,6 +82,7 @@ public partial class MainWindow
         {
             PttText.ClearValue(TextBlock.ForegroundProperty);
         }
+        _menu?.Refresh();   // MOX and ANT TUNE go by the same gate
         ToolTip.SetTip(PttButton, reason ?? Loc.S("mainWindow.holdToTransmit"));
     }
 }

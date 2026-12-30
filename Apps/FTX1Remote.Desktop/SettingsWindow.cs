@@ -20,6 +20,8 @@ public sealed class SettingsWindow : Window
     internal Slider SquelchTail { get; } = new() { Minimum = 0.3, Maximum = 5, SmallChange = 0.1, LargeChange = 0.5, TickFrequency = 0.1, IsSnapToTickEnabled = true };
     internal ComboBox LicenseBox { get; } = new();
     internal ComboBox ThemeBox { get; } = new() { ItemsSource = new[] { Loc.S("themePresets.auto"), Loc.S("desktopSettings.light"), Loc.S("desktopSettings.dark") } };
+    internal List<TextBox> HomeBoxes { get; } = [];
+    internal TextBlock HomeError { get; } = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.OrangeRed, IsVisible = false };
     internal NumericUpDown PollInterval { get; } = FormPanel.Number(DesktopSettings.MinPollMs, DesktopSettings.MaxPollMs, 100);
     internal NumericUpDown SlowPollEvery { get; } = FormPanel.Number(1, DesktopSettings.MaxSlowPollEvery, 1);
 
@@ -48,6 +50,12 @@ public sealed class SettingsWindow : Window
         form.Note("desktopSettings.licenseHelp");
         form.Header("settings.appearance");
         form.Row("settings.theme", ThemeBox);
+        form.Header("settings.homeFreq");
+        foreach (var band in HomeBand.All)
+        {
+            form.LabelledRow(band.Name, HomeBox(band), "MHz");
+        }
+        form.Children.Add(HomeError);
         form.Header("settings.polling");
         form.Row("settings.vFOMetersIntervalMs", PollInterval);
         form.Row("settings.menuSettingsReadEvery", SlowPollEvery);
@@ -101,6 +109,47 @@ public sealed class SettingsWindow : Window
     {
         _settings.Save();
         _changed(change);
+    }
+
+    /// Taken when the field is left or on Enter; one that can't be used is said and kept
+    /// out. Empty goes back to the radio's own.
+    private TextBox HomeBox(HomeBand band)
+    {
+        var box = new TextBox { Text = MHz(_settings.HomeFrequencyHz(band)), PlaceholderText = MHz(band.FrequencyHz) };
+        ToolTip.SetTip(box, Loc.F("settings.xXMHzFactory", MHz(band.LowHz), MHz(band.HighHz), MHz(band.FrequencyHz)));
+        HomeBoxes.Add(box);
+        box.LostFocus += (_, _) => Take();
+        box.KeyDown += (_, e) =>
+        {
+            if (e.Key == Avalonia.Input.Key.Enter)
+            {
+                Take();
+            }
+        };
+        return box;
+
+        void Take()
+        {
+            var text = (box.Text ?? "").Trim();
+            var hz = text.Length == 0 ? band.FrequencyHz : FrequencyText.Parse(text);
+            var problem = hz switch
+            {
+                null => Loc.F("settings.homeXIsntAFrequency", band.Name, text),
+                { } value when value < band.LowHz || value > band.HighHz =>
+                    Loc.F("settings.homeXOutsideBandGroup", band.Name, MHz(value), MHz(band.LowHz), MHz(band.HighHz)),
+                _ => null,
+            };
+            HomeError.Text = problem;
+            HomeError.IsVisible = problem is not null;
+            if (problem is null && hz != _settings.HomeFrequencyHz(band))
+            {
+                _settings.SetHomeFrequencyHz(band, hz!.Value);
+                _settings.Save();
+            }
+            box.Text = MHz(_settings.HomeFrequencyHz(band));
+        }
+
+        static string MHz(long hz) => FrequencyText.MHz(hz);
     }
 
     private void OnNumber(NumericUpDown box, int value, Action<int> set)

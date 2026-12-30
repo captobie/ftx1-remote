@@ -248,8 +248,18 @@ public sealed partial class RigSession
     /// An unkey didn't get through: sent again as soon as the radio answers.
     private bool _unkeyOwed;
 
+    /// The link went while this program's MOX was on. Nobody could have switched it off
+    /// from here meanwhile, so it goes off once the link is back.
+    private bool _moxOwed;
+
     private void SendOwedUnkey()
     {
+        if (_moxOwed)
+        {
+            _moxOwed = false;
+            AppLog.Write("mox: the link is back — switching MOX off");
+            _ = Menu.SetMoxAsync(false);
+        }
         if (_unkeyOwed && !PttHeld)
         {
             _unkeyOwed = false;
@@ -305,6 +315,7 @@ public sealed partial class RigSession
         try
         {
             await client.SetMoxAsync(false);
+            Menu.MoxWentOff();
         }
         catch (Exception ex)
         {
@@ -325,15 +336,18 @@ public sealed partial class RigSession
         StopSenders?.Invoke(TransmitStop.Disconnecting, "disconnecting from the rig");
         // Unkeys (and restores the mode) itself.
         StopTuneBeforeDetach();
-        if (!(PttHeld || senderKeyed) || Client is not { } client)
+        var mox = Menu.MoxIsOurs;
+        if (!(PttHeld || senderKeyed || mox) || Client is not { } client)
         {
             return;
         }
         PttHeld = false;
         try
         {
-            if (client.SetPttAsync(false).Wait(TimeSpan.FromSeconds(1)))
+            var unkeyed = Task.WhenAll(client.SetPttAsync(false), mox ? client.SetMoxAsync(false) : Task.CompletedTask);
+            if (unkeyed.Wait(TimeSpan.FromSeconds(1)))
             {
+                Menu.MoxWentOff();
                 return;
             }
             AppLog.Write("ptt: unkey before disconnect is stuck behind another command");
@@ -342,7 +356,8 @@ public sealed partial class RigSession
         {
             AppLog.Write($"ptt: unkey before disconnect failed: {ex.Message}");
         }
-        client.UnkeyOnItsOwnConnection(TimeSpan.FromSeconds(1));
+        client.UnkeyOnItsOwnConnection(TimeSpan.FromSeconds(1), mox);
+        Menu.MoxWentOff();
     }
 
     // TX side

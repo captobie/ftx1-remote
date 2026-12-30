@@ -230,6 +230,17 @@ public sealed class RigMenuControls(RigState state)
     public Task SetDcsIndexAsync(int index) =>
         SendAsync("DCS", () => State.DcsCodeIndex = index, c => c.SetRawIntAsync("CN01", index, 3));
 
+    /// This program switched MOX on, and no "off" of its has got through since. The rig
+    /// doesn't say whether MOX is on.
+    public bool MoxIsOurs { get; private set; }
+
+    /// Switched off without this class (RigSession's force-unkey).
+    public void MoxWentOff()
+    {
+        MoxIsOurs = false;
+        State.MoxEnabled = false;
+    }
+
     /// MOX. Only the "on" direction is gated; the reason is returned (and
     /// shown) when it's refused.
     public async Task<string?> SetMoxAsync(bool on)
@@ -246,9 +257,11 @@ public sealed class RigMenuControls(RigState state)
             {
                 await before();
             }
+            MoxIsOurs |= on;
             try
             {
                 await c.SetMoxAsync(on);
+                MoxIsOurs = on;
             }
             catch
             {

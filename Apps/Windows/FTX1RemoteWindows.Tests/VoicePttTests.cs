@@ -30,11 +30,17 @@ public class VoicePttTests
                 throw new InvalidOperationException(Refuses);
             }
             _onFailed = onFailed;
+            var oneAtATime = new object();
             _timer = new Timer(_ =>
             {
-                if (!Mute)
+                // A real one delivers from a single thread; a timer doesn't wait for
+                // its last callback on a busy computer.
+                lock (oneAtATime)
                 {
-                    onSamples(Enumerable.Repeat(0.5f, 960).ToArray(), 48_000);
+                    if (!Mute)
+                    {
+                        onSamples(Enumerable.Repeat(0.5f, 960).ToArray(), 48_000);
+                    }
                 }
             }, null, 0, 20);
         }

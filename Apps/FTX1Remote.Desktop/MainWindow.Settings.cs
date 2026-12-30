@@ -22,8 +22,8 @@ public partial class MainWindow
         ApplyLicense();
         ApplyTheme();
         SettingsButton.Click += (_, _) => ShowSettings();
-        SizeChanged += (_, e) => ArrangeButtons(e.NewSize.Width >= WideWidth);
-        ArrangeButtons(Width >= WideWidth);
+        SizeChanged += (_, e) => Arrange(e.NewSize.Width);
+        Arrange(Width);
         FormPanel.FitScreen(this);
     }
 
@@ -68,6 +68,12 @@ public partial class MainWindow
         DesktopTheme.Dark => ThemeVariant.Dark,
         _ => ThemeVariant.Default,
     };
+
+    private void Arrange(double width)
+    {
+        ArrangeButtons(width >= WideWidth);
+        ArrangeMenu(width);
+    }
 
     private void ArrangeButtons(bool wide)
     {

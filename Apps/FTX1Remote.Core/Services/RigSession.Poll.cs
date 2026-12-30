@@ -74,6 +74,7 @@ public sealed partial class RigSession
             return;
         }
         _linkLost = lost;
+        _moxOwed |= lost && Menu.MoxIsOurs;
         AppLog.Write(lost ? "connection: lost, reconnecting" : "connection: restored");
         if (!lost)
         {

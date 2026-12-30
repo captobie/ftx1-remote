@@ -532,6 +532,8 @@ the iPad's PTT refused with the same reason.
 Port of `Sources/FTX1Core/UI/MenuPageView.swift`, one page at a time.
 What the buttons send and read is `RigMenuControls` in
 `Apps/FTX1Remote.Core/Services/` (the Filter rows': `RigFilterControls`).
+Since 2026-12-30 the buttons themselves are a table there, `MenuCells`, shared with
+the Linux app; `MenuGrid` only draws it.
 `Controls/MenuGrid.cs` is a code-built `UserControl` (7×4 `Button`s, the
 rig's own item numbers) hosted under the audio row; the window now scrolls
 so it fits a smaller window. Each button sends the same raw CAT command the

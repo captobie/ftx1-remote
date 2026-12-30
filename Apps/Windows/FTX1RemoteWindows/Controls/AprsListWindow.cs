@@ -10,12 +10,6 @@ using Microsoft.UI.Xaml.Media;
 
 namespace FTX1RemoteWindows.Controls;
 
-public enum AprsListKind
-{
-    Stations,
-    Messages,
-}
-
 /// The FM page's APRS S.LIST / M.LIST windows — the Mac's
 /// APRSStationListView / APRSMessageListView: a table of decoded stations
 /// (newest first) or messages, with an All/Main/Sub source filter. Its own
