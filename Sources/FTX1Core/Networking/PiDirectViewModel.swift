@@ -1351,6 +1351,7 @@ public final class PiDirectViewModel: ObservableObject {
         let scanWasActive = state.memoryScan == .scanning || state.memoryScan == .paused
         let information = (try? await rigctld.getRadioInformation()).flatMap({ $0 })
         state.highSWR = information?.isHighSWR ?? state.highSWR
+        state.tunerTuning = information?.isTuning ?? state.tunerTuning
         if state.vfoMemoryMode == .memory || state.subVfoMemoryMode == .memory || scanWasActive {
             if let info = information,
                !(info.scan == .stopped && memoryScanStartedAt.map { ContinuousClock.now - $0 < .seconds(1) } == true) {
@@ -1379,8 +1380,8 @@ public final class PiDirectViewModel: ObservableObject {
     /// The fields `MenuPageView` shows, read the way `HubService.
     /// slowTierSteps()` reads them (see its comments for each command's
     /// quirks). Not here because `refreshVFODetails` reads them already:
-    /// "FR", "ST", "FT", "VM1"; not shown by the grid: the filter fields,
-    /// the CW MESSAGE status.
+    /// "FR", "ST", "FT", "VM1"; not shown by the grid: the filter fields.
+    /// The last ones are only for the status lamps.
     private static let menuSettingReads: [MenuSettingRead] = [
         { if let v = try? await $0.getLevel("RFPOWER") { $1.powerLevel = v } },
         { if let v = try? await $0.getRawBool("BI") { $1.breakIn = v } },
@@ -1434,6 +1435,26 @@ public final class PiDirectViewModel: ObservableObject {
         { if let v = try? await $0.getRawInt("CN00") { $1.ctcssToneIndex = v } },
         { if let v = try? await $0.getRawInt("CN01") { $1.dcsCodeIndex = v } },
         { if let v = try? await $0.getRawDigit("OS0") { $1.repeaterShiftMode = v } },
+        // The rest of the status lamps (`RigStatusItem`).
+        // "ML0" answers a three-digit 000/001, so not getRawBool.
+        { if let v = try? await $0.getRawInt("ML0") { $1.moniEnabled = v != 0 } },
+        { rigctld, state in
+            guard state.mode != .c4fm, let v = try? await rigctld.getRawInt("PR0") else { return }
+            state.procEnabled = v != 0
+        },
+        { if let v = try? await $0.getRawBool("LK") { $1.lockEnabled = v } },
+        { if let v = try? await $0.getRawInt("FN") { $1.fineTuningMode = v } },
+        { if let v = (try? await $0.getCWMessageStatus()).flatMap(CWMessageStatus.init(rawValue:)) { $1.cwMessageStatus = v } },
+        // The VHF and UHF preamps, only the one for MAIN's range.
+        { rigctld, state in
+            guard state.mainPreampRange == .vhf, let v = try? await rigctld.getRawBool("PA1") else { return }
+            state.vhfPreampEnabled = v
+        },
+        { rigctld, state in
+            guard state.mainPreampRange == .uhf, let v = try? await rigctld.getRawBool("PA2") else { return }
+            state.uhfPreampEnabled = v
+        },
+        { if let v = try? await $0.getRawBool("NA0") { $1.mainNarrowEnabled = v } },
         { if let v = (try? await $0.getMenuItem(p1: 7, p2: 1, p3: 1)).flatMap(Int.init) { $1.aprsBeaconType = v } },
         { if let v = (try? await $0.getMenuItem(p1: 3, p2: 6, p3: 6)).flatMap(Int.init) { $1.fmChannelStep = v } },
     ]

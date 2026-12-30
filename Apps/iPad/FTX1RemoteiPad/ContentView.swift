@@ -109,6 +109,8 @@ struct HubControlView: View {
     @AppStorage("ipad.sdrSplit") private var sdrSplit = false
     /// The MENU grid's floating window (`menuWindow`).
     @State private var showingMenu = false
+    /// The filter block's floating window.
+    @State private var showingFilters = false
 
     private var isSplit: Bool {
         showingSDR && sdrSplit && viewModel.connectionState == .connected
@@ -123,7 +125,7 @@ struct HubControlView: View {
                                                   isShowing: $showingSDR, isSplit: $sdrSplit)) { narrow in
                         vfoBoxes(stacked: narrow)
                         channelStrips(stacked: narrow)
-                        FilterPanel<RigClientViewModel>(spectrumStore: viewModel.filterSpectrum, isActive: true)
+                        transmitRow(stacked: narrow)
                     }
                 }
                 .padding(32)
@@ -136,7 +138,8 @@ struct HubControlView: View {
                         topSection
                         vfoBoxes(stacked: false)
                         channelStrips(stacked: false)
-                        filterArea
+                        transmitRow(stacked: false)
+                        paneArea
                     }
                     .padding(32)
                 }
@@ -144,14 +147,20 @@ struct HubControlView: View {
         }
         .sdrSession(isShowing: $showingSDR, routeConnected: viewModel.connectionState == .connected,
                     model: sdrModels.hub, webModel: sdrModels.hubWeb, sdrModels: sdrModels)
-        .menuWindow(isShowing: $showingMenu, isConnected: viewModel.connectionState == .connected) { menuGrid }
+        .floatingWindow(title: "FILTER", isShowing: $showingFilters,
+                        isConnected: viewModel.connectionState == .connected, lift: showingMenu ? 400 : 0) {
+            FilterPanel<RigClientViewModel>(spectrumStore: viewModel.filterSpectrum,
+                                      isActive: showingFilters && viewModel.connectionState == .connected)
+        }
+        .floatingWindow(title: "MENU", isShowing: $showingMenu,
+                        isConnected: viewModel.connectionState == .connected) { menuGrid }
         // A press can't be released from the background; don't stay keyed.
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { viewModel.stopTransmit() }
         }
     }
 
-    /// The top row and the transmit problem line under it.
+    /// The top row.
     @ViewBuilder
     private var topSection: some View {
         HStack {
@@ -160,13 +169,6 @@ struct HubControlView: View {
             }
             connectButton
             if viewModel.connectionState == .connected {
-                PTTButton(
-                    isTransmitting: viewModel.isTransmitting || viewModel.rigState.ptt,
-                    blockReason: transmitBlockReason,
-                    onPress: viewModel.startTransmit,
-                    onRelease: viewModel.stopTransmit
-                )
-                transmitEnabledIndicator
                 Spacer(minLength: 0)
                 rigButtonsFitting
             }
@@ -176,12 +178,6 @@ struct HubControlView: View {
             if state == .connected {
                 recentHosts = RecentHosts.encode(RecentHosts.remember(host, in: RecentHosts.decode(recentHosts)))
             }
-        }
-
-        if let problem = viewModel.transmitProblem {
-            Text(problem)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
         }
     }
 
@@ -240,9 +236,29 @@ struct HubControlView: View {
             )
     }
 
-    /// The filter block, under the CW and SDR panes.
-    private var filterArea: some View {
-        FilterPanel<RigClientViewModel>(spectrumStore: viewModel.filterSpectrum, isActive: viewModel.connectionState == .connected && !showingCW && !showingSDR)
+    @ViewBuilder
+    private func transmitRow(stacked: Bool) -> some View {
+        TransmitRow(stacked: stacked, state: viewModel.rigState) {
+            PTTButton(
+                isTransmitting: viewModel.isTransmitting || viewModel.rigState.ptt,
+                blockReason: transmitBlockReason,
+                onPress: viewModel.startTransmit,
+                onRelease: viewModel.stopTransmit
+            )
+        } lock: {
+            transmitEnabledIndicator
+        }
+        if let problem = viewModel.transmitProblem {
+            Text(problem)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    /// Where the CW and SDR panes open; empty until one does.
+    private var paneArea: some View {
+        Color.clear
+            .frame(height: 0)
         .cwPane(
             isShowing: $showingCW,
             isConnected: viewModel.connectionState == .connected,
@@ -267,6 +283,7 @@ struct HubControlView: View {
         } label: {
             Image(systemName: enabled ? "lock.open.fill" : "lock.fill")
                 .foregroundStyle(enabled ? Color.white : Color.primary)
+                .frame(maxHeight: .infinity)
         }
         .buttonStyle(.bordered)
         .tint(enabled ? .red : nil)
@@ -283,7 +300,10 @@ struct HubControlView: View {
         let state = viewModel.rigState
         let audioSwapped = state.audioChannelsSwapped == true
         return HStack(spacing: 8) {
-            MenuWindowButton(isShowing: $showingMenu)
+            WindowButton(title: "MENU", isShowing: $showingMenu,
+                         showLabel: "menuWindow.show", hideLabel: "menuWindow.hide")
+            WindowButton(title: "FILTER", isShowing: $showingFilters,
+                         showLabel: "filterWindow.show", hideLabel: "filterWindow.hide")
             SDRPaneButton(isShowing: $showingSDR, showingCW: $showingCW, aprsListKind: $aprsListKind)
             CWPaneButton(isShowing: $showingCW, aprsListKind: $aprsListKind, showingSDR: $showingSDR)
 

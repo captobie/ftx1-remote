@@ -1033,8 +1033,13 @@ move to the iPhone). The MENU grid left the screen: a **MENU** button,
 first of the top row's rig buttons on both routes, opens it in a floating
 window (`MenuWindow.swift`, `.menuWindow`), draggable by its title bar,
 with the screen behind still live. S.LIST/M.LIST now open inside that
-window. The CW and SDR panes cover only the filter block. Where sections
-below say the grid sits under the filter block, this replaces that.
+window. The filter block is in a second such window behind **FILTER**
+(`FloatingWindow.swift`, `.floatingWindow`, replacing `MenuWindow`). PTT and
+the lock sit below the meter strips with the status lamps (two rows,
+`RigStatusStrip(rows:)`) to their right (`TransmitRow`); Pi direct now reads
+the lamps' settings too. The CW and SDR panes open in the empty area below.
+Where sections below describe PTT in the top row or the filter block and
+grid on the screen, this replaces that.
 
 ## iPad filter controls (2026-10-11, complete)
 

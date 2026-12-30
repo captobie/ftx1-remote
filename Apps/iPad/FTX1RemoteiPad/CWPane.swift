@@ -164,7 +164,7 @@ struct CWPaneButton: View {
 }
 
 extension View {
-    /// Shows `CWPane` over this view (the filter block) while
+    /// Shows `CWPane` over this view (the screen's empty lower area) while
     /// `isShowing`, hiding — not removing — the view underneath, as
     /// `aprsListPane` does. Also runs the decoder: on while the pane shows
     /// on a connected route (`isConnected`), off otherwise, and keeps it
@@ -181,10 +181,10 @@ extension View {
     }
 }
 
-/// With the send section the pane needs more than the filter block + MENU
-/// grid it covers (~490 pt in portrait): decoded text, tuning row, then
-/// keyer controls, macros, the send log and the input line.
-private let sendingMinHeight: CGFloat = 780
+/// With the send section the pane needs this much: decoded text, tuning
+/// row, then keyer controls, macros, the send log and the input line. Below
+/// the PTT row it still fits an 11-inch iPad in portrait.
+private let sendingMinHeight: CGFloat = 690
 
 private struct CWPaneModifier<SendSection: View>: ViewModifier {
     @EnvironmentObject private var receiver: CWReceiver

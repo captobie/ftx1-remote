@@ -1,31 +1,37 @@
 import SwiftUI
 
-/// The top row's MENU button: shows or hides the MENU window.
-struct MenuWindowButton: View {
+/// A top-row button (MENU, FILTER): shows or hides its floating window.
+struct WindowButton: View {
+    /// The rig's own word, not localized.
+    let title: String
     @Binding var isShowing: Bool
+    let showLabel: LocalizedStringKey
+    let hideLabel: LocalizedStringKey
 
     var body: some View {
         Button {
             isShowing.toggle()
         } label: {
-            Text(verbatim: "MENU")
+            Text(verbatim: title)
                 .fontWeight(isShowing ? .bold : .regular)
                 .foregroundStyle(isShowing ? Color.white : Color.primary)
         }
         .tint(isShowing ? .accentColor : nil)
-        .accessibilityLabel(isShowing ? "menuWindow.hide" : "menuWindow.show")
+        .accessibilityLabel(isShowing ? hideLabel : showLabel)
     }
 }
 
 extension View {
-    /// A floating window over the screen holding the MENU grid. The screen
-    /// around it stays live (VFOs, meters, PTT), so a setting's effect can be
-    /// watched with the window open; drag its title bar to move it. It stays
-    /// in the hierarchy while closed, so the grid reopens on the page it was
-    /// left on. `isConnected` false removes it.
-    func menuWindow<Content: View>(isShowing: Binding<Bool>, isConnected: Bool,
-                                   @ViewBuilder content: () -> Content) -> some View {
-        modifier(MenuWindowModifier(isShowing: isShowing, isConnected: isConnected, panel: content()))
+    /// A floating window over the screen (MENU grid, filter block). The
+    /// screen around it stays live (VFOs, meters, PTT), so a setting's effect
+    /// can be watched with the window open; drag its title bar to move it. It
+    /// stays in the hierarchy while closed, so it reopens as it was left.
+    /// `isConnected` false removes it. `lift` is how far above the bottom it
+    /// starts, so that two windows don't open on top of each other.
+    func floatingWindow<Content: View>(title: String, isShowing: Binding<Bool>, isConnected: Bool, lift: CGFloat = 0,
+                                       @ViewBuilder content: () -> Content) -> some View {
+        modifier(FloatingWindowModifier(title: title, isShowing: isShowing, isConnected: isConnected, lift: lift,
+                                        panel: content()))
     }
 }
 
@@ -33,18 +39,22 @@ extension View {
 private let maxWindowWidth: CGFloat = 780
 private let windowMargin: CGFloat = 12
 
-private struct MenuWindowModifier<Panel: View>: ViewModifier {
+private struct FloatingWindowModifier<Panel: View>: ViewModifier {
+    let title: String
     @Binding var isShowing: Bool
     let isConnected: Bool
+    let lift: CGFloat
     let panel: Panel
 
-    /// Where the window was dragged to, from its starting place (bottom
-    /// center, which leaves the VFO boxes and meters in view).
-    @State private var offset: CGSize = .zero
+    /// Where the window was dragged to, from the bottom center; `lift` above
+    /// it until first dragged. Low on the screen leaves the VFO boxes and
+    /// meters in view.
+    @State private var dragged: CGSize?
     @GestureState private var drag: CGSize = .zero
     @State private var windowSize: CGSize = .zero
 
     private var visible: Bool { isShowing && isConnected }
+    private var offset: CGSize { dragged ?? CGSize(width: 0, height: -lift) }
 
     func body(content: Content) -> some View {
         content
@@ -61,7 +71,9 @@ private struct MenuWindowModifier<Panel: View>: ViewModifier {
                             .allowsHitTesting(visible)
                             .accessibilityHidden(!visible)
                             // A rotation can leave a dragged window off screen.
-                            .onChange(of: proxy.size) { _, size in offset = clamped(offset, in: size) }
+                            .onChange(of: proxy.size) { _, size in
+                                if let moved = dragged { dragged = clamped(moved, in: size) }
+                            }
                     }
                 }
             }
@@ -84,7 +96,7 @@ private struct MenuWindowModifier<Panel: View>: ViewModifier {
 
     private var titleBar: some View {
         HStack {
-            Text(verbatim: "MENU")
+            Text(verbatim: title)
                 .font(.headline)
             Spacer()
             Button {
@@ -105,7 +117,7 @@ private struct MenuWindowModifier<Panel: View>: ViewModifier {
             DragGesture(coordinateSpace: .global)
                 .updating($drag) { value, state, _ in state = value.translation }
                 .onEnded { value in
-                    offset = offset.adding(value.translation)
+                    dragged = offset.adding(value.translation)
                 }
         )
     }

@@ -1,10 +1,9 @@
 import SwiftUI
 
-/// Hold-to-talk PTT for the top row of both iPad screens, right of the
-/// Connected button and the same size: same font, padding and corner
-/// radius, and a hidden "Connected" behind the label so the width matches
-/// too. Keys on touch-down and unkeys on release — the `DragGesture`
-/// pattern the hub screen's old full-width PTT used.
+/// Hold-to-talk PTT for both iPad screens, below the meter strips beside the
+/// status lamps; it fills the frame it's given. Keys on touch-down and
+/// unkeys on release — the `DragGesture` pattern the hub screen's old
+/// full-width PTT used.
 ///
 /// `blockReason` non-nil: dimmed and inert (the route's transmit gate
 /// says no). The models check the gate again on press regardless.
@@ -17,17 +16,9 @@ struct PTTButton: View {
     @State private var isPressed = false
 
     var body: some View {
-        ZStack {
-            Text("common.connected").hidden()
-            Text(isTransmitting ? "TX" : "PTT")
-        }
-        .font(.headline)
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        // Its natural width, like Connected's: the rig buttons give way.
-        .fixedSize()
+        Text(isTransmitting ? "TX" : "PTT")
+            .font(.title2.weight(.semibold))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(isTransmitting ? Color.red : Color.gray.opacity(0.25))
         .foregroundStyle(isTransmitting ? Color.white : Color.primary)
         .clipShape(RoundedRectangle(cornerRadius: 6))

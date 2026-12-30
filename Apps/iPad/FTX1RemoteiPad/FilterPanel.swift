@@ -1,8 +1,8 @@
 import FTX1Core
 import SwiftUI
 
-/// The Mac `ContentView`'s Filter block on the iPad, between the meter
-/// strips and the MENU grid (always visible — user decision, 2026-10-11):
+/// The Mac `ContentView`'s Filter block on the iPad, in a floating window
+/// behind the top row's FILTER button:
 /// WIDTH/SHIFT on the first row, CONTOUR-or-APF, N/W and NOTCH on the
 /// second, then the MAIN/SUB `FilterSideSelector` and the Filter Function
 /// Display. All the controls are the shared `FTX1Core` views, so this only
