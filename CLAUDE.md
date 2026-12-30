@@ -5021,7 +5021,7 @@ beside Mute on TX and covers every waterfall, the main scope included. The
 - `Apps/FTX1Remote.Hub/` — `ftx1-hub`, the headless hub program for a Raspberry
   Pi (.NET 10): settings file, log and stopping around Core's `HubRunner`.
   `package/` + `Scripts/build-hub-deb.sh` make its `.deb`, with rigctld and the
-  audio and CW keying scripts from `Pi/`. 0.3.0 (2026-12-30, adds `ftx1-hub-cwkey` on 8534) is installed; 0.3.1 (CW key through the hub) isn't yet. It runs on `raspberrypi`, its ports open to
+  audio and CW keying scripts from `Pi/`. 0.3.0 (2026-12-30, adds `ftx1-hub-cwkey` on 8534) and 0.3.1 (CW key through the hub, keyed from the Mac the same day); 0.3.1 is installed. It runs on `raspberrypi`, its ports open to
   Tailscale devices (`sudo ftx1-hub-ports open`; 2026-12-29).
 - `Apps/FTX1Remote.Desktop/` — `ftx1-remote`, the Linux desktop app (Avalonia 12,
   .NET 10), on Core's `RigSession`/`RigConnection`; started 2026-12-29:

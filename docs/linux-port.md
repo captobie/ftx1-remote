@@ -538,7 +538,7 @@ real Linux.
 
 Phase 2's step 5 tests, which had to come before step 3, are done.
 
-### HaliKey from anywhere (decided 2026-12-29; parts 1 and 4 built 2026-12-30, part 1 tested)
+### HaliKey from anywhere (decided 2026-12-29; parts 1 and 4 built and tested 2026-12-30)
 
 Works today: the Mac and Windows CW Key windows, in Local mode and in Remote mode with
 a computer that runs `Pi/ftx1-cwkey.py` (`ftx1pi`; `raspberrypi` doesn't have it).
@@ -554,14 +554,15 @@ a computer that runs `Pi/ftx1-cwkey.py` (`ftx1pi`; `raspberrypi` doesn't have it
    of `CwMidiKeySource` and `CwSerialPort`; the rest is already in Core.
 3. A key plugged into `raspberrypi` itself, keyed there by the hub.
 4. Key events through the hub's WebSocket (`docs/cw-protocol.md`), for the Mac's Hub mode.
-   **Built 2026-12-30 in hub 0.3.1, before part 2 at the user's request; not yet built on a
-   Mac or keyed.** The Mac opens `ws://<hub>:8765/cw-key` beside its usual connection;
+   **Built 2026-12-30 in hub 0.3.1, before part 2 at the user's request; keyed by the user
+   the same day (HaliKey on the Mac, Hub mode). Not reported: locking transmit or pulling
+   the key's plug while keyed.** The Mac opens `ws://<hub>:8765/cw-key` beside its usual connection;
    `HubCwKeyRelay` (Core) gates it like a client's PTT and passes it to `ftx1-cwkey`.
    Port 8534 needn't be open for it. The Windows app's hub does the same in Remote mode,
    not in Local mode; a Mac as the hub doesn't. Checked: hub tests (`HubCwKeyTests`), and
    the Swift driver compiled on Linux → real hub → real `ftx1-cwkey.py` with a stand-in
-   port (60 ms elements within 1 ms). Apple's WebSocket class couldn't run there, so
-   `CWKeyWebSocketTransport` is only type-checked.
+   port (60 ms elements within 1 ms). Apple's WebSocket class
+   (`CWKeyWebSocketTransport`) couldn't run there; the Mac test covers it.
 
 ## Mac app as a hub client (started 2026-12-29)
 
