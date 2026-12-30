@@ -8,6 +8,9 @@ import SwiftUI
 /// so only one link is ever live. The switch is hidden while the chosen
 /// route is connected — disconnect to get it back.
 struct ContentView: View {
+    /// The app's FT8 decoder; nil in previews.
+    var ft8: FT8Session?
+
     enum ConnectionRoute: String, CaseIterable {
         // Raw value kept from when the hub was Mac-only, so a saved
         // `connectionRoute` still reads back.
@@ -44,7 +47,7 @@ struct ContentView: View {
             }
 
             switch route {
-            case .desktopHub: HubControlView()
+            case .desktopHub: HubControlView(ft8: ft8)
             case .piDirect:
                 // Demo Mode: the same screen on the demo's own objects;
                 // the real model stays as it was.
@@ -52,7 +55,7 @@ struct ContentView: View {
                     PiDirectView(isDemo: true)
                         .demoEnvironment(context)
                 } else {
-                    PiDirectView()
+                    PiDirectView(ft8: ft8)
                 }
             }
         }
@@ -88,6 +91,7 @@ struct ContentView: View {
 /// popover. Unlike the Mac, this is a WebSocket client only
 /// (`RigClientViewModel`), never touches `RigctldClient` directly.
 struct HubControlView: View {
+    var ft8: FT8Session?
     @EnvironmentObject private var viewModel: RigClientViewModel
     @AppStorage("hubHost") private var host: String = ""
     /// Hubs this iPad has connected to (`RecentHostField`).
@@ -99,6 +103,8 @@ struct HubControlView: View {
     @Environment(\.scenePhase) private var scenePhase
     /// S.LIST/M.LIST shown in place of the MENU grid (`APRSListPane`).
     @State private var aprsListKind: APRSListKind?
+    /// The FT8 decoder's window.
+    @State private var showingFT8 = false
     /// The WPSD window (the C4FM hotspot's control panel).
     @State private var showingWPSD = false
     /// The CW decoder's floating window.
@@ -172,6 +178,15 @@ struct HubControlView: View {
                            isConnected: viewModel.connectionState == .connected, height: 620,
                            keepsContent: false) {
                 CWKeyPanel()
+            }
+            FloatingWindow(title: "FT8", isShowing: $showingFT8,
+                           isConnected: viewModel.connectionState == .connected, height: 720,
+                           keepsContent: false) {
+                if let ft8 {
+                    FT8Pane(session: ft8, mainHz: viewModel.rigState.frequencyHz,
+                            subHz: viewModel.rigState.secondaryFrequencyHz ?? 0,
+                            singleReceive: viewModel.rigState.singleReceive == true)
+                }
             }
             FloatingWindow(title: "WPSD", isShowing: $showingWPSD,
                            isConnected: viewModel.connectionState == .connected, height: 660,
@@ -292,6 +307,8 @@ struct HubControlView: View {
                          showLabel: "sdrPane.show", hideLabel: "sdrPane.hide")
             WindowButton(title: "CW", isShowing: $showingCW,
                          showLabel: "common.showTheCwDecoder", hideLabel: "common.hideTheCwDecoder")
+            WindowButton(title: "FT8", isShowing: $showingFT8,
+                         showLabel: "ft8Pane.show", hideLabel: "ft8Pane.hide")
             WindowButton(title: "WPSD", isShowing: $showingWPSD,
                          showLabel: "wpsdPane.show", hideLabel: "wpsdPane.hide")
         }

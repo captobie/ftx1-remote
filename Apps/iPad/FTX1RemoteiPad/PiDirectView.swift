@@ -48,6 +48,8 @@ struct PiDirectView: View {
     /// The Demo Mode copy of this screen (`ContentView` hands it the
     /// demo's own objects).
     var isDemo = false
+    /// The app's FT8 decoder; nil in Demo Mode, which has no FT8 signals.
+    var ft8: FT8Session?
     @EnvironmentObject private var viewModel: PiDirectViewModel
     @EnvironmentObject private var demo: DemoSession
     @AppStorage("piHost") private var host: String = "ftx1pi"
@@ -63,6 +65,8 @@ struct PiDirectView: View {
     @Environment(\.scenePhase) private var scenePhase
     /// S.LIST/M.LIST shown in place of the MENU grid (`APRSListPane`).
     @State private var aprsListKind: APRSListKind?
+    /// The FT8 decoder's window.
+    @State private var showingFT8 = false
     /// The WPSD window (the C4FM hotspot's control panel).
     @State private var showingWPSD = false
     /// The CW decoder's floating window.
@@ -137,6 +141,15 @@ struct PiDirectView: View {
                            isConnected: viewModel.connectionState == .connected, height: 620,
                            keepsContent: false) {
                 CWKeyPanel()
+            }
+            FloatingWindow(title: "FT8", isShowing: $showingFT8,
+                           isConnected: viewModel.connectionState == .connected, height: 720,
+                           keepsContent: false) {
+                if let ft8 {
+                    FT8Pane(session: ft8, mainHz: viewModel.rigState.frequencyHz,
+                            subHz: viewModel.rigState.secondaryFrequencyHz ?? 0,
+                            singleReceive: viewModel.rigState.singleReceive == true)
+                }
             }
             FloatingWindow(title: "WPSD", isShowing: $showingWPSD,
                            isConnected: viewModel.connectionState == .connected, height: 660,
@@ -370,6 +383,8 @@ struct PiDirectView: View {
             WindowButton(title: "CW", isShowing: $showingCW,
                          showLabel: "common.showTheCwDecoder", hideLabel: "common.hideTheCwDecoder")
             if !isDemo {
+                WindowButton(title: "FT8", isShowing: $showingFT8,
+                             showLabel: "ft8Pane.show", hideLabel: "ft8Pane.hide")
                 WindowButton(title: "WPSD", isShowing: $showingWPSD,
                              showLabel: "wpsdPane.show", hideLabel: "wpsdPane.hide")
             }

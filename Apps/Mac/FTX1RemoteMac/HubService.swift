@@ -375,7 +375,7 @@ final class HubService: ObservableObject {
     let ft4Store = FT8Store(mode: .ft4)
     /// The FT8/FT4 windows' "Upload to PSK Reporter" — fed every decode
     /// cycle, runs while either decodes. `lazy` so it can watch `$rigState` (PTT).
-    lazy var pskReporter = PSKReporterUploader(rigState: rigStatePublisher)
+    lazy var pskReporter = PSKReporterUploader(ptt: rigStatePublisher.map(\.ptt).eraseToAnyPublisher())
 
     /// Tools → CW's decoder. Fed both audio taps unconditionally below; it
     /// picks the selected receiver itself and drops everything while the

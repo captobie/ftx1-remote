@@ -17,10 +17,9 @@ let package = Package(
             name: "FTX1Core",
             targets: ["FTX1Core"]
         ),
-        // FT8/FT4 decode core. Mac-only in practice (audio-derived, like the
-        // waterfall) — kept separate from FTX1Core so the iOS/iPadOS targets
-        // (which also build FTX1Core) don't carry a C DSP library they never
-        // use.
+        // FT8/FT4 decoding, shared by the Mac and the iPad — kept separate
+        // from FTX1Core so the iPhone (which also builds FTX1Core) doesn't
+        // carry a C DSP library it never uses.
         .library(
             name: "FT8Kit",
             targets: ["FT8Kit"]
@@ -105,7 +104,7 @@ let package = Package(
         ),
         .target(
             name: "FT8Kit",
-            dependencies: ["CFT8Lib"]
+            dependencies: ["CFT8Lib", "FTX1Core"]
         ),
         // rade_c (BSD-2) + Opus's FARGAN (BSD-3) + freedv-backend's callsign
         // decoder (BSD-2) behind Scripts/rade/ftx1_rade.h, universal static

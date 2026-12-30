@@ -174,7 +174,7 @@ private struct FT8SourceBar: View {
     var body: some View {
         HStack(spacing: 12) {
             Picker("ft8List.source", selection: $store.channel) {
-                ForEach(FT8Store.offeredChannels, id: \.self) { channel in
+                ForEach(store.offeredChannels, id: \.self) { channel in
                     Text(verbatim: channel.title).tag(channel)
                         .selectionDisabled(channel == .sub && subUnavailableReason != nil && store.channel != .sub)
                 }

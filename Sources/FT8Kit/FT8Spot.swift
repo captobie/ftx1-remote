@@ -1,49 +1,47 @@
-import FT8Kit
 import FTX1Core
 import Foundation
 
 /// One decoded FT8 or FT4 message, mapped from `FT8Kit.RawMessage` into the shape
-/// this app displays and reports to PSK Reporter (`PSKReporterUploader`). Mac-only, same reasoning as
-/// `AudioCaptureEngine`/`APRSStation`: audio-derived, not shared with
-/// mobile targets.
-struct FT8Spot: Identifiable, Equatable {
-    let id = UUID()
-    let utcTimestamp: Date
+/// this app displays and reports to PSK Reporter (`PSKReporterUploader`). Shared by the Mac and
+/// the iPad.
+public struct FT8Spot: Identifiable, Equatable {
+    public let id = UUID()
+    public let utcTimestamp: Date
     /// "FT8"/"FT4" (`FT8Kit.Mode.name`) — what PSK Reporter is sent.
-    let mode: String
-    let messageText: String
-    let audioFrequencyOffsetHz: Double
+    public let mode: String
+    public let messageText: String
+    public let audioFrequencyOffsetHz: Double
     /// `RigState.frequencyHz` captured at slot start, not decode-completion
     /// — see `FT8DecodeCoordinator.beginSlot`.
-    let dialFrequencyHz: Int
+    public let dialFrequencyHz: Int
     /// The source the slot was decoded from.
-    let channel: ReceiveAudioChannel
+    public let channel: ReceiveAudioChannel
     /// Sync-candidate score converted the same way ft8_lib's own demo does
     /// (`score * 0.5`) — an approximation of signal quality, not a
     /// calibrated noise-floor SNR. ft8_lib's own source marks this exact
     /// computation with `// TODO: compute better approximation of SNR`.
-    let snrDb: Int
-    let dtSeconds: Double
-    let ldpcErrors: Int
+    public let snrDb: Int
+    public let dtSeconds: Double
+    public let ldpcErrors: Int
     /// The callsign this message is addressed to, when the message's first
     /// field is itself a callsign rather than a token like CQ/DE/QRZ (which
     /// aren't addressed to anyone in particular).
-    let toCallsign: String?
+    public let toCallsign: String?
     /// The transmitting/spotted station — the last classified callsign
     /// field in the message. In both "CQ CALL GRID" and "TO_CALL DE_CALL
     /// REPORT" message shapes, that's the station that sent this
     /// transmission (the one worth reporting as heard).
-    let spottedCallsign: String?
-    let spottedGrid: String?
-    let reportText: String?
-    let reporterCallsign: String?
-    let reporterGrid: String?
+    public let spottedCallsign: String?
+    public let spottedGrid: String?
+    public let reportText: String?
+    public let reporterCallsign: String?
+    public let reporterGrid: String?
 
-    var absoluteFrequencyHz: Double {
+    public var absoluteFrequencyHz: Double {
         Double(dialFrequencyHz) + audioFrequencyOffsetHz
     }
 
-    init(coordinatorSpot: FT8DecodeCoordinator.Spot, mode: String) {
+    public init(coordinatorSpot: FT8DecodeCoordinator.Spot, mode: String) {
         let message = coordinatorSpot.message
         let fields = message.fields
 

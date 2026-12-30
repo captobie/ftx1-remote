@@ -1,3 +1,4 @@
+import Combine
 import FTX1CW
 import FTX1Core
 import SwiftUI
@@ -21,6 +22,9 @@ struct FTX1RemoteiPadApp: App {
     /// Each route's MyKiwiSDR (`SDRPane`).
     @StateObject private var sdrModels: SDRModels
 
+    /// The FT8 window's decoder, shared by both routes.
+    private let ft8: FT8Session
+
     init() {
         let piViewModel = PiDirectViewModel(
             logSubsystem: "com.ftx1remote.ipad",
@@ -35,12 +39,16 @@ struct FTX1RemoteiPadApp: App {
         _viewModel = StateObject(wrappedValue: viewModel)
         _piViewModel = StateObject(wrappedValue: piViewModel)
         _sdrModels = StateObject(wrappedValue: SDRModels(hub: viewModel, piDirect: piViewModel))
+        ft8 = FT8Session(ptt: viewModel.$rigState.map(\.ptt)
+            .combineLatest(piViewModel.$rigState.map(\.ptt))
+            .map { $0 || $1 }
+            .eraseToAnyPublisher())
         _cwSender = StateObject(wrappedValue: CWSender(link: piViewModel, logSubsystem: "com.ftx1remote.ipad"))
     }
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            ContentView(ft8: ft8)
                 .environmentObject(viewModel)
                 .environmentObject(piViewModel)
                 .environmentObject(cwReceiver)
@@ -55,8 +63,11 @@ struct FTX1RemoteiPadApp: App {
                 .onAppear {
                     // The receiver lives as long as the app.
                     let receiver = cwReceiver
+                    let ft8 = ft8
                     let feed: @MainActor (Data, FilterSide) -> Void = { pcm, side in
-                        receiver.ingest(pcm: pcm, sampleRate: AudioStreamFormat.sampleRate, channel: side == .main ? .main : .sub)
+                        let channel: ReceiveAudioChannel = side == .main ? .main : .sub
+                        receiver.ingest(pcm: pcm, sampleRate: AudioStreamFormat.sampleRate, channel: channel)
+                        ft8.ingest(pcm: pcm, channel: channel)
                     }
                     viewModel.onReceiveAudio = feed
                     piViewModel.onReceiveAudio = feed

@@ -1,4 +1,3 @@
-import FT8Kit
 import Foundation
 import FTX1Core
 import os
@@ -21,8 +20,8 @@ import os
 /// Owns a private serial queue for all decode work, same shape as
 /// `APRSDecoder` — CPU-bound (LDPC decode), doesn't belong on the real-time
 /// audio thread or the main actor.
-final class FT8DecodeCoordinator {
-    struct Spot {
+public final class FT8DecodeCoordinator {
+    public struct Spot {
         let utcTimestamp: Date
         let dialFrequencyHz: Int
         /// Where the slot's audio came from (MAIN, SUB or MyKiwiSDR).
@@ -30,7 +29,7 @@ final class FT8DecodeCoordinator {
         let message: FT8Kit.RawMessage
     }
 
-    enum CycleStatus: Equatable {
+    public enum CycleStatus: Equatable, Sendable {
         case idle
         case accumulating
         case decoding
@@ -38,19 +37,19 @@ final class FT8DecodeCoordinator {
 
     /// Always invoked on the main actor, same contract as
     /// `APRSDecoder.onStation`/`onMessage`.
-    var onSpotsDecoded: (([Spot]) -> Void)?
-    var onCycleStatusChanged: ((CycleStatus) -> Void)?
+    public var onSpotsDecoded: (([Spot]) -> Void)?
+    public var onCycleStatusChanged: ((CycleStatus) -> Void)?
 
-    let mode: FT8Kit.Mode
+    public let mode: FT8Kit.Mode
     private let queue: DispatchQueue
     private let resampler = FT8Resampler()
     private let logger: Logger
 
-    init(mode: FT8Kit.Mode) {
+    public init(mode: FT8Kit.Mode, logSubsystem: String = "com.ftx1remote.mac") {
         self.mode = mode
         let tag = mode.name.lowercased()
         queue = DispatchQueue(label: "com.ftx1remote.\(tag)-decoder")
-        logger = Logger(subsystem: "com.ftx1remote.mac", category: "\(tag)-decoder")
+        logger = Logger(subsystem: logSubsystem, category: "\(tag)-decoder")
     }
 
     /// The dial frequency of a source: MAIN's or SUB's frequency, or the
@@ -60,7 +59,7 @@ final class FT8DecodeCoordinator {
     /// self]` for a `HubService`-owned `let` property before all of
     /// `HubService`'s other stored properties are initialized, and keeps
     /// this independently constructible/testable without a `HubService`.
-    var dialFrequencyProvider: (ReceiveAudioChannel) -> Int = { _ in 0 }
+    public var dialFrequencyProvider: (ReceiveAudioChannel) -> Int = { _ in 0 }
 
     private var isRunning = false
     private var decoder: FT8Decoder?
@@ -72,13 +71,13 @@ final class FT8DecodeCoordinator {
     /// Only this source's audio is decoded. Set through `setChannel(_:)`.
     private var channel = ReceiveAudioChannel.main
 
-    func start() {
+    public func start() {
         queue.async { [weak self] in
             self?.startOnQueue()
         }
     }
 
-    func stop() {
+    public func stop() {
         queue.async { [weak self] in
             self?.stopOnQueue()
         }
@@ -87,7 +86,7 @@ final class FT8DecodeCoordinator {
     /// Switches the decoded source. The slot in progress starts over: its
     /// audio so far came from the old source (and maybe another rate), and
     /// its spots would carry the old source's dial frequency.
-    func setChannel(_ channel: ReceiveAudioChannel) {
+    public func setChannel(_ channel: ReceiveAudioChannel) {
         queue.async { [weak self] in
             guard let self, self.channel != channel else { return }
             self.channel = channel
@@ -102,7 +101,7 @@ final class FT8DecodeCoordinator {
     /// closure and returns immediately; resample/accumulate/decode all
     /// happen on `queue`. Dropped entirely (no-op) when not running or
     /// when `channel` isn't the selected source.
-    func ingest(samples: [Float], sampleRate: Double, channel: ReceiveAudioChannel) {
+    public func ingest(samples: [Float], sampleRate: Double, channel: ReceiveAudioChannel) {
         queue.async { [weak self] in
             guard let self, self.isRunning, channel == self.channel else { return }
             self.ingestOnQueue(samples: samples, sampleRate: sampleRate)

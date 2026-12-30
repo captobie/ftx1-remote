@@ -1086,6 +1086,20 @@ Mode; `WPSDControlPanelModel` moved to `FTX1Core/WPSD/`. Its gear has the
 hotspot address (`wpsd.host`, shared with Pi direct's field), admin user and
 password (keychain). Supersedes "The iPad" under "Not yet" in that section.
 
+## iPad FT8 (2026-12-30; decoding live 20 m on the hub route seen in the Simulator; Pi direct, SUB and PSK Reporter upload not tried)
+
+An **FT8** button on the window-button line opens the decoder in a floating
+window on both routes (not Demo Mode): `FT8Pane.swift`. The Mac's
+`FT8DecodeCoordinator`, `FT8Resampler`, `FT8Store`, `FT8Spot` and
+`PSKReporterUploader` moved to `Sources/FT8Kit/` (which now depends on
+`FTX1Core`; the iPad target links it). Fed the route's 8 kHz MAIN/SUB relay
+audio; no SDR source on the iPad. Decodes only while the window is open; the
+list is kept. PSK Reporter upload with this iPad's own call/grid (the
+window's Station sheet, shared with the CW macros) and its own toggle — a
+Mac hub uploading the same band would report the same spots too. FT4 would
+be the same pane with a second mode. Paths under "Digital modes — FT8" for
+those files are out of date.
+
 ## iPad filter window layout (2026-12-30, Simulator-checked in Demo Mode, then tested on a real iPad by the user the same day, working)
 
 `FilterPanel` is now three boxes (MAIN/SUB + a full-width display; the
