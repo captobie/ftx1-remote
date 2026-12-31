@@ -5,6 +5,7 @@ using FTX1Remote.Desktop.Audio;
 using FTX1RemoteWindows;
 using FTX1RemoteWindows.Models;
 using FTX1RemoteWindows.Services;
+using FTX1RemoteWindows.Services.Hub;
 
 namespace FTX1Remote.Desktop;
 
@@ -17,7 +18,7 @@ public partial class MainWindow
     private VoicePtt _voice = null!;
     private IMicrophoneList? _microphones;
     private bool _pttPressed;
-    private Func<FTX1RemoteWindows.Services.Hub.ITxAudioLink> _openTuneLink = null!;
+    private Func<ITxAudioLink> _openRemoteAudio = null!;
 
     internal VoicePtt Voice => _voice;
 
@@ -31,8 +32,8 @@ public partial class MainWindow
             link.Start();
             return link;
         }
-        _voice = new VoicePtt(_session, microphone, () => true, () => (_isLocal ? _local.TransmitAudio.Open() : OpenLink(), null));
-        _openTuneLink = OpenLink;
+        _voice = new VoicePtt(_session, microphone, () => true, () => (OpenTransmitAudio(), null));
+        _openRemoteAudio = OpenLink;
         TuneButton.Click += async (_, _) => await _session.ToggleTuneAsync();
         _voice.Message += Say;
         _voice.ActiveChanged += () => _audio.IsSilenced = _voice.IsActive;
@@ -46,7 +47,7 @@ public partial class MainWindow
                 return;
             }
             e.Handled = true;
-            if (_cwSender.IsKeying)
+            if (IsSending)
             {
                 Say(Loc.S("digiLink.alreadyTransmitting"));
                 return;
@@ -63,6 +64,9 @@ public partial class MainWindow
 
         ShowTransmit();
     }
+
+    /// Where a transmission's sound goes: the radio's computer, or its sound card here.
+    private ITxAudioLink OpenTransmitAudio() => _isLocal ? _local.TransmitAudio.Open() : _openRemoteAudio();
 
     private async void ReleasePtt()
     {

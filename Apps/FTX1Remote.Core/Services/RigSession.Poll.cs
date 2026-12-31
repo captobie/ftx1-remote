@@ -150,12 +150,15 @@ public sealed partial class RigSession
         // "m currVFO" and a `v`-based read for SUB, so whenever "VS"/"FT"
         // was SUB (TX:SUB, or a SUB memory scan) the two boxes traded
         // places. Same fix as the Mac's fast tier.
+        var sends = _mainTuning.Sends;
         if (await ReadMainFrequencyAsync(client) is { } mainHz)
         {
             polledMain = mainHz;
-            State.FrequencyHz = mainHz;
-            FrequencyWasRead(sub: false);
-            Notify(RigChange.MainFrequency);
+            if (FrequencyWasRead(sub: false, sends))
+            {
+                State.FrequencyHz = mainHz;
+                Notify(RigChange.MainFrequency);
+            }
         }
         else if (_rigSilent)
         {
@@ -166,11 +169,14 @@ public sealed partial class RigSession
 
         try
         {
+            sends = _subTuning.Sends;
             var hz = await client.GetSubFrequencyAsync();
             polledSub = hz;
-            State.SecondaryFrequencyHz = hz;
-            FrequencyWasRead(sub: true);
-            Notify(RigChange.SubFrequency);
+            if (FrequencyWasRead(sub: true, sends))
+            {
+                State.SecondaryFrequencyHz = hz;
+                Notify(RigChange.SubFrequency);
+            }
         }
         catch (Exception ex)
         {

@@ -2,8 +2,6 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text;
 using FTX1RemoteWindows.Models;
-using FTX1RemoteWindows.Settings;
-using Microsoft.UI.Dispatching;
 using NAudio.Wave;
 
 namespace FTX1RemoteWindows.Services.Digi;
@@ -19,6 +17,36 @@ public sealed record DigiTextRun(string Text, bool IsTransmit);
 /// window on a timer so ~10 rows a second never touch the decoded text.
 public sealed record DigiMeters(float[] Row, int RowSerial, double TrackedHz, float Quality);
 
+/// The window's settings, as each app saves them (the Mac's digi.* defaults).
+public sealed class DigiSettings
+{
+    public DigiMode Mode { get; set; } = DigiMode.Rtty;
+    public CwAudioChannel Channel { get; set; } = CwAudioChannel.Main;
+    /// Defaults: RTTY centred for the usual 2125/2295 Hz tones, PSK at
+    /// 1000 Hz (the rig's default PSK TONE).
+    public double RttyCenterHz { get; set; } = 2210;
+    public double PskCenterHz { get; set; } = 1000;
+    public double RttyShiftHz { get; set; } = 170;
+    public double RttyBaud { get; set; } = 45.45;
+    public bool RttyReverse { get; set; }
+    public bool RttyUnshiftOnSpace { get; set; } = true;
+    public bool Afc { get; set; } = true;
+    public double Squelch { get; set; } = 0.3;
+    public double TxLevelDb { get; set; } = -6;
+    public List<DigiMacro>? Macros { get; set; }
+}
+
+public sealed class DigiReceiverOptions
+{
+    public required DigiSettings Settings { get; init; }
+    /// After each change to <see cref="Settings"/>.
+    public required Action SaveSettings { get; init; }
+    /// As <see cref="CwReceiverOptions"/>'s.
+    public Func<string, WaveStream> OpenFile { get; init; } = path => new WaveFileReader(path);
+    public Func<WebSdrState?> WebSdr { get; init; } = () => null;
+    public MakeWebSdrTap? MakeWebSdrTap { get; init; }
+}
+
 /// Tools → RTTY/PSK's receiver — the Mac's DigiReceiver: RTTY, BPSK31 or
 /// BPSK63 from the rig's MAIN or SUB audio, the WebSDR window's audio, or an
 /// audio file.
@@ -27,11 +55,14 @@ public sealed record DigiMeters(float[] Row, int RowSerial, double TrackedHz, fl
 /// (<see cref="Ingest"/>); it keeps only the selected channel, and only
 /// between <see cref="Start"/> and <see cref="Stop"/> (the window's
 /// open/close). Demodulation runs on this object's own worker thread;
-/// everything else lives on the UI thread and the worker's results are
-/// marshaled there in order. Owned by MainWindow, so the decoded text
+/// everything else lives on the UI thread, the SynchronizationContext it was
+/// created on, and the worker's results are marshaled there in order. Owned by MainWindow, so the decoded text
 /// survives closing and reopening the window.
 public sealed class DigiReceiver : IDigiTxSource, IDisposable
 {
+    /// The tuning strip shows 0 … this.
+    public const double StripSpanHz = DigiDecoder.StripSpanHz;
+
     /// The decoded text, the file flag, notes or settings changed (UI thread).
     public event Action? Changed;
     /// A file couldn't be read (UI thread).
@@ -46,7 +77,8 @@ public sealed class DigiReceiver : IDigiTxSource, IDisposable
     private sealed record SquelchWork(float Value) : Work;
     private sealed record FileWork(string Path, DigiMode Mode, RttySettings Rtty, double CenterHz, bool Afc, float Squelch) : Work;
 
-    private readonly DispatcherQueue _dispatcher;
+    private readonly DigiReceiverOptions _options;
+    private readonly SynchronizationContext _context;
     private readonly BlockingCollection<Work> _queue = new(boundedCapacity: 256);
     private readonly Thread _worker;
 
@@ -62,16 +94,15 @@ public sealed class DigiReceiver : IDigiTxSource, IDisposable
     private long _lastSubAudioTicks;
 
     // UI thread.
-    private readonly AppSettings.DigiData _settings = AppSettings.Digi;
+    private readonly DigiSettings _settings;
     private readonly List<DigiTextRun> _runs = [];
     private DigiMode _mode;
     private CwAudioChannel _channelSetting;
     private double _centerHz;
     private DigiRigInfo _rigInfo;
     private bool _senderActive;
-    private readonly Func<WebSdrState?> _webSdrState;
-    private WebSdrAudioTap? _webSdrTap;
-    private readonly DispatcherQueueTimer _webSdrTimer;
+    private IWebSdrTap? _webSdrTap;
+    private readonly RigPollTimer _webSdrTimer;
     private WebSdrState? _lastWebSdrState;
 
     private readonly object _meterLock = new();
@@ -81,13 +112,20 @@ public sealed class DigiReceiver : IDigiTxSource, IDisposable
     private static readonly TimeSpan SubAudioTimeout = TimeSpan.FromSeconds(2);
     private const int FileChunkFrames = 16_384;
 
-    public DigiReceiver(DispatcherQueue dispatcher, Func<WebSdrState?> webSdrState)
+    public DigiReceiver(DigiReceiverOptions options)
     {
-        _dispatcher = dispatcher;
-        _webSdrState = webSdrState;
-        _webSdrTimer = dispatcher.CreateTimer();
-        _webSdrTimer.Interval = TimeSpan.FromSeconds(2);
-        _webSdrTimer.Tick += (_, _) => RefreshWebSdrState();
+        _options = options;
+        _settings = options.Settings;
+        _context = SynchronizationContext.Current
+            ?? throw new InvalidOperationException("A DigiReceiver needs a SynchronizationContext to run on.");
+        _webSdrTimer = new RigPollTimer(() =>
+        {
+            RefreshWebSdrState();
+            return Task.CompletedTask;
+        })
+        {
+            Interval = TimeSpan.FromSeconds(2),
+        };
         _mode = _settings.Mode;
         _channelSetting = _settings.Channel.Normalized();
         _channel = _channelSetting;
@@ -117,7 +155,7 @@ public sealed class DigiReceiver : IDigiTxSource, IDisposable
             }
             _mode = value;
             _settings.Mode = value;
-            AppSettings.SaveDigi();
+            _options.SaveSettings();
             _centerHz = SavedCenter(value);
             RebuildDecoder();
             Changed?.Invoke();
@@ -137,7 +175,7 @@ public sealed class DigiReceiver : IDigiTxSource, IDisposable
             _channelSetting = value;
             _channel = value;
             _settings.Channel = value;
-            AppSettings.SaveDigi();
+            _options.SaveSettings();
             ResetDecoder();
             UpdateWebSdrTap();
             _localSdr?.Update();
@@ -183,7 +221,7 @@ public sealed class DigiReceiver : IDigiTxSource, IDisposable
                 return;
             }
             _settings.Afc = value;
-            AppSettings.SaveDigi();
+            _options.SaveSettings();
             Enqueue(new AfcWork(value));
             Changed?.Invoke();
         }
@@ -201,7 +239,7 @@ public sealed class DigiReceiver : IDigiTxSource, IDisposable
                 return;
             }
             _settings.Squelch = value;
-            AppSettings.SaveDigi();
+            _options.SaveSettings();
             Enqueue(new SquelchWork((float)value));
         }
     }
@@ -234,7 +272,7 @@ public sealed class DigiReceiver : IDigiTxSource, IDisposable
             return;
         }
         apply();
-        AppSettings.SaveDigi();
+        _options.SaveSettings();
         if (_mode == DigiMode.Rtty)
         {
             RebuildDecoder();
@@ -293,13 +331,77 @@ public sealed class DigiReceiver : IDigiTxSource, IDisposable
         {
             _settings.RttyCenterHz = clamped;
         }
-        AppSettings.SaveDigi();
+        _options.SaveSettings();
         lock (_meterLock)
         {
             _meters = _meters with { TrackedHz = clamped, Quality = 0 };
         }
         Enqueue(new CenterWork(clamped));
         Changed?.Invoke();
+    }
+
+    /// A click on the strip: moved onto the signal near it. RTTY: the centre that
+    /// puts the most energy on both tones, within half a shift of the click. PSK: the
+    /// strongest bin within 15 Hz. As clicked before any row.
+    public void TuneTo(double hz) => SetCenter(Snap(Meters.Row, hz, _mode, _settings.RttyShiftHz));
+
+    internal static double Snap(float[] row, double hz, DigiMode mode, double shift)
+    {
+        if (row.Length == 0)
+        {
+            return hz;
+        }
+        var binHz = DigiDecoder.StripSpanHz / row.Length;
+        float Level(double frequency)
+        {
+            var bin = (int)Math.Round(frequency / binHz);
+            return bin < 1 || bin >= row.Length - 1 ? 0 : Math.Max(row[bin - 1], Math.Max(row[bin], row[bin + 1]));
+        }
+        var isRtty = mode == DigiMode.Rtty;
+        var reach = isRtty ? shift / 2 : 15;
+        var best = hz;
+        var bestScore = -1f;
+        for (var candidate = hz - reach; candidate <= hz + reach; candidate += binHz)
+        {
+            var score = isRtty
+                ? Math.Min(Level(candidate - shift / 2), Level(candidate + shift / 2))
+                : Level(candidate);
+            if (score > bestScore)
+            {
+                bestScore = score;
+                best = candidate;
+            }
+        }
+        return best;
+    }
+
+    /// RTTY: the rig's MARK FREQUENCY and SHIFT (MODE RTTY, EX010514/15); in
+    /// the rig's RTTY mode the space tone is assumed to sit above the mark,
+    /// as on the classic 2125/2295 Hz pair. PSK: its PSK TONE (MODE DATA,
+    /// EX010417). <paramref name="readMenuItem"/> gives null for an unreadable
+    /// item; false: nothing was changed.
+    public async Task<bool> UseRigTonesAsync(Func<int, int, int, Task<string?>> readMenuItem)
+    {
+        if (_mode == DigiMode.Rtty)
+        {
+            var mark = await readMenuItem(1, 5, 14);
+            var shiftText = await readMenuItem(1, 5, 15);
+            if (!int.TryParse(mark, out var markCode) || !int.TryParse(shiftText, out var shiftCode)
+                || shiftCode < 0 || shiftCode >= RttySettings.Shifts.Length)
+            {
+                return false;
+            }
+            var shift = RttySettings.Shifts[shiftCode];
+            RttyShiftHz = shift;
+            SetCenter((markCode == 0 ? 1275.0 : 2125.0) + shift / 2);
+            return true;
+        }
+        if (!int.TryParse(await readMenuItem(1, 4, 17), out var toneCode))
+        {
+            return false;
+        }
+        SetCenter(toneCode == 0 ? 1000 : 1500);
+        return true;
     }
 
     private bool _lastRttyReverse;
@@ -439,9 +541,9 @@ public sealed class DigiReceiver : IDigiTxSource, IDisposable
 
     private void UpdateWebSdrTap()
     {
-        if (_running && _channelSetting == CwAudioChannel.WebSdr && !_nativeActive)
+        if (_running && _channelSetting == CwAudioChannel.WebSdr && !_nativeActive && _options.MakeWebSdrTap is { } make)
         {
-            _webSdrTap ??= new WebSdrAudioTap(IngestWebSdr, (phase, detail) => _dispatcher.TryEnqueue(() =>
+            _webSdrTap ??= make(IngestWebSdr, (phase, detail) => OnUi(() =>
             {
                 WebSdrPhase = phase;
                 WebSdrFailure = detail;
@@ -460,7 +562,7 @@ public sealed class DigiReceiver : IDigiTxSource, IDisposable
 
     private void RefreshWebSdrState()
     {
-        var state = _webSdrState();
+        var state = _options.WebSdr();
         _webSdrTap?.SetTarget(state?.BrowserProcessId);
         if (state != _lastWebSdrState)
         {
@@ -589,9 +691,15 @@ public sealed class DigiReceiver : IDigiTxSource, IDisposable
     private void Trim()
     {
         var total = _runs.Sum(r => r.Text.Length);
-        while (total > MaxTextLength && _runs.Count > 0)
+        if (total <= MaxTextLength)
         {
-            var excess = total - MaxTextLength;
+            return;
+        }
+        // A good piece at once: what is on screen is drawn anew each time.
+        const int kept = MaxTextLength * 9 / 10;
+        while (total > kept && _runs.Count > 0)
+        {
+            var excess = total - kept;
             if (_runs[0].Text.Length <= excess)
             {
                 total -= _runs[0].Text.Length;
@@ -614,6 +722,8 @@ public sealed class DigiReceiver : IDigiTxSource, IDisposable
     }
 
     // Worker
+
+    private void OnUi(Action action) => _context.Post(_ => action(), null);
 
     private void Enqueue(Work work)
     {
@@ -694,7 +804,7 @@ public sealed class DigiReceiver : IDigiTxSource, IDisposable
         if (output.Text.Length > 0)
         {
             var text = output.Text;
-            _dispatcher.TryEnqueue(() =>
+            OnUi(() =>
             {
                 if (generation != _generation)
                 {
@@ -713,7 +823,7 @@ public sealed class DigiReceiver : IDigiTxSource, IDisposable
         var text = new StringBuilder();
         try
         {
-            using var reader = new MediaFoundationReader(work.Path);
+            using var reader = _options.OpenFile(work.Path);
             var provider = reader.ToSampleProvider();
             var channels = provider.WaveFormat.Channels;
             var sampleRate = provider.WaveFormat.SampleRate;
@@ -731,7 +841,7 @@ public sealed class DigiReceiver : IDigiTxSource, IDisposable
                 var chunk = decoder.Process(mono, sampleRate).Text;
                 if (chunk.Length > 0)
                 {
-                    _dispatcher.TryEnqueue(() =>
+                    OnUi(() =>
                     {
                         Append(chunk, transmit: false);
                         Changed?.Invoke();
@@ -744,7 +854,7 @@ public sealed class DigiReceiver : IDigiTxSource, IDisposable
             error = Loc.F("digiReceiver.couldntRead", Path.GetFileName(work.Path), ex.Message);
             AppLog.Write($"digi-decoder: {error}");
         }
-        _dispatcher.TryEnqueue(() =>
+        OnUi(() =>
         {
             StartNewLine();
             _decodingFile = false;

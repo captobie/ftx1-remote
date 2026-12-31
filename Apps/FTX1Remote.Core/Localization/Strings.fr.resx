@@ -900,6 +900,9 @@
   <data name="digiLink.alreadyTransmitting" xml:space="preserve">
     <value>Le poste émet déjà (face avant, CW ou un autre appareil)</value>
   </data>
+  <data name="digiLink.audioLinkFailed" xml:space="preserve">
+    <value>Impossible d'envoyer le son à l'ordinateur du poste : {0}</value>
+  </data>
   <data name="digiLink.modSourceWarning" xml:space="preserve">
     <value>MOD SOURCE est sur {0} : le poste émettra cela, pas l'audio de cette fenêtre. Le régler sur USB (RADIO SETTING → MODE {1} → MOD SOURCE).</value>
   </data>

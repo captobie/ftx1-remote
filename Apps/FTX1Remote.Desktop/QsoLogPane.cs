@@ -22,7 +22,7 @@ public sealed class QsoLogPane : UserControl
     /// Not the accent colour, which may look like one of the other two.
     private static readonly IBrush Blue = new SolidColorBrush(Color.Parse("#3B8EEA"));
 
-    private readonly CwSender _sender;
+    private readonly IHasTheirCall _sender;
     private readonly Func<CwTransmitter?> _transmitter;
     private readonly WorkedStationsStore _worked;
     private readonly Logbook _logbook;
@@ -49,7 +49,7 @@ public sealed class QsoLogPane : UserControl
     private readonly StackPanel _retry;
     internal Button Log { get; } = new() { Content = Loc.S("cwLogPane.logQSO"), Classes = { "accent" } };
 
-    public QsoLogPane(CwSender sender, Func<CwTransmitter?> transmitter, WorkedStationsStore worked, Logbook logbook, DesktopSettings settings)
+    public QsoLogPane(IHasTheirCall sender, Func<CwTransmitter?> transmitter, WorkedStationsStore worked, Logbook logbook, DesktopSettings settings)
     {
         (_sender, _transmitter, _worked, _logbook, _settings) = (sender, transmitter, worked, logbook, settings);
         ToolTip.SetTip(TheirCall, Loc.S("cwLogPane.theStationYoureWorking"));
@@ -195,7 +195,7 @@ public sealed class QsoLogPane : UserControl
         var tx = _transmitter();
         Rig.Text = tx is { } t
             ? $"{(t.FrequencyHz > 0 ? (t.FrequencyHz / 1_000_000.0).ToString("0.0000", CultureInfo.InvariantCulture) : "—")} MHz  "
-              + $"{(t.IsC4fm ? "C4FM" : t.Mode?.DisplayName() ?? "—")}  {(t.PowerLevel is { } p ? $"{Math.Round(p * 100):0} W" : "— W")}"
+              + $"{t.ModeTitle ?? "—"}  {(t.PowerLevel is { } p ? $"{Math.Round(p * 100):0} W" : "— W")}"
             : "— MHz  —  — W";
         Rig.Opacity = tx is null ? 0.5 : 1;
         Destination.Text = Loc.F("cwLogPane.toX", _logbook.Destinations);

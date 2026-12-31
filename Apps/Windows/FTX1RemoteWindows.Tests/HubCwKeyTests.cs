@@ -212,7 +212,16 @@ public class HubCwKeyTests
     {
         var key = await bench.ConnectKeyAsync();
         await key.HelloAsync();
-        await UntilAsync(() => key.Ready, "the keying service's answer");
+        await UntilAsync(() => key.Ready || key.Closed, "the keying service's answer");
+        // Refused: the hub hasn't let go of the client before it yet.
+        for (var tries = 0; !key.Ready && tries < 20; tries++)
+        {
+            await Task.Delay(200);
+            key = await bench.ConnectKeyAsync();
+            await key.HelloAsync();
+            await UntilAsync(() => key.Ready || key.Closed, "the keying service's answer");
+        }
+        Assert.True(key.Ready);
         return key;
     }
 

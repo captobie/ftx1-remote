@@ -900,6 +900,9 @@
   <data name="digiLink.alreadyTransmitting" xml:space="preserve">
     <value>L'apparato sta già trasmettendo (pannello frontale, CW o un altro dispositivo)</value>
   </data>
+  <data name="digiLink.audioLinkFailed" xml:space="preserve">
+    <value>Impossibile inviare l'audio al computer dell'apparato: {0}</value>
+  </data>
   <data name="digiLink.modSourceWarning" xml:space="preserve">
     <value>MOD SOURCE è {0}: l'apparato trasmetterà quello, non l'audio di questa finestra. Impostarlo su USB (RADIO SETTING → MODE {1} → MOD SOURCE).</value>
   </data>

@@ -24,7 +24,7 @@ session can pick up the work. Update this file as phases finish.
 | 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | done and tested on `raspberrypi` 2026-12-29 |
 | 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; all six steps built 2026-12-30; the Linux app's PTT and CW key not yet tried on the radio |
 | 4 | Rig-control parity | design approved 2026-12-30; all seven steps built the same day, not yet tried on the radio |
-| 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | design approved 2026-12-30; steps 1 and 2 of 6 built the same day, not yet tried on the radio |
+| 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | design approved 2026-12-30; steps 1 to 4 of 6 built by 2026-12-31, not yet tried on the radio |
 | 5b | Hub mode for the Linux and Windows apps | design approved 2026-12-30 |
 | 6 | SDR | |
 | 7 | Release: `.deb` for x64 and arm64, bundled rigctld 4.7 or later, updates, docs | |
@@ -44,8 +44,7 @@ test project drops its `<Compile Include>` link for each one.
   `app.log`, the tests memory (`TestAppLog`), the hub standard output, which
   systemd puts in the journal.
 - **Services moved**: APRS (decode, encode, transmit, messaging, store),
-  RTTY/PSK (all but `DigiReceiver`, which uses `DispatcherQueue` and
-  `AppSettings`) and `TransmitGate`. Core shares its internals with the app
+  RTTY/PSK (`DigiReceiver` followed in phase 5) and `TransmitGate`. Core shares its internals with the app
   and the tests, so `internal` types move unchanged.
 - **Also moved**: `RigctldClient`, `MemoryListStore`, and the hub's network code
   (`Services/Hub/`: server, wire types, command policy, keyer, audio, lists;
@@ -989,6 +988,29 @@ drawn by the app.
   time through the whole app, and has a PSK Reporter of its own.
 - FT4 needs the computer's clock right to about half a second (FT8: one second). The app
   doesn't check it.
+
+### Step 4: RTTY/PSK (built 2026-12-31, version 0.12.0; not yet tried on the radio)
+
+- In Core, used by the Windows app too: `DigiReceiver` (settings, file reader and web-page
+  capture handed in, like the CW one), click-to-tune with its snap, the radio's own tones, and,
+  new, `DigiRigLink`, the sender's way to the radio.
+- **The radio is keyed only once the sound has somewhere to go**, and unkeyed when that breaks
+  or the radio stops answering. On Windows it had been keyed first; that is new there.
+- **Modes → RTTY/PSK** (`DigiWindow`, `Controls/DigiStrip`, `DigiSendPane`): one signal at a
+  time from MAIN, SUB or a WAV file. Sending goes out where the decoder listens. Closing the
+  window is RX: the rest is sent, then the radio unkeys. Ctrl+T, Ctrl+R, Esc, Ctrl+1…9.
+- The type box holds only what hasn't gone out; the sent text is above it. After TX or a macro
+  the keyboard is in the box, so that Enter or space can't press a keying button again.
+- **The log** gets RTTY, PSK31 or PSK63 and the signal's frequency (dial plus tone, minus in LSB)
+  instead of the radio's USB and dial.
+- **One transmission at a time**, as in step 2: PTT, TUNE, the CW sender and this one refuse each
+  other. Enable Transmit off, Disconnect and closing the app stop it and unkey. The guard
+  process covers it in Local mode.
+- **Fixed on the way** (both apps): a poll's frequency that arrived just after a wheel step had
+  been sent took the display back by that step until the next poll, and another notch then counted
+  from there.
+- Tests: `DigiRigLinkTests` (shared) and `DigiWindowTests`: what the window sends is decoded
+  again from what arrives at the stand-in for port 8533.
 
 ## Hub mode design (approved by the user 2026-12-30; built after phase 5)
 

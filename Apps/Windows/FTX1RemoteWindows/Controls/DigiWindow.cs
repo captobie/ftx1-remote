@@ -80,7 +80,6 @@ public sealed class DigiWindow : Window
     private readonly Canvas _markers = new();
     private readonly Canvas _scale = new() { Height = 16 };
     private readonly Grid _stripHost = new();
-    private float[] _lastRow = [];
     private int _shownRowSerial;
 
     // Status
@@ -374,7 +373,7 @@ public sealed class DigiWindow : Window
                 return;
             }
             var hz = x / area.ActualWidth * DigiDecoder.StripSpanHz;
-            _receiver.SetCenter(Snap(hz));
+            _receiver.TuneTo(hz);
         };
         area.SizeChanged += (_, _) => { UpdateMarkers(); BuildScale(); };
         ToolTipService.SetToolTip(area, Loc.S("digiWindow.clickToTune"));
@@ -804,7 +803,6 @@ public sealed class DigiWindow : Window
 
     private void AppendRow(float[] row)
     {
-        _lastRow = row;
         var rowBytes = _stripColumns * 4;
         Buffer.BlockCopy(_stripPixels, 0, _stripPixels, rowBytes, _stripPixels.Length - rowBytes);
         for (var x = 0; x < _stripColumns; x++)
@@ -894,76 +892,14 @@ public sealed class DigiWindow : Window
         }
     }
 
-    /// Moves a click onto the signal near it. RTTY: the centre that puts the
-    /// most energy on both tones, within half a shift of the click. PSK: the
-    /// strongest bin within 15 Hz. Unchanged before any row.
-    private double Snap(double hz)
-    {
-        if (_lastRow.Length == 0)
-        {
-            return hz;
-        }
-        var binHz = DigiDecoder.StripSpanHz / _lastRow.Length;
-        float Level(double frequency)
-        {
-            var bin = (int)Math.Round(frequency / binHz);
-            if (bin < 1 || bin >= _lastRow.Length - 1)
-            {
-                return 0;
-            }
-            return Math.Max(_lastRow[bin - 1], Math.Max(_lastRow[bin], _lastRow[bin + 1]));
-        }
-        var isRtty = _receiver.Mode == DigiMode.Rtty;
-        var shift = _receiver.RttyShiftHz;
-        var reach = isRtty ? shift / 2 : 15;
-        var best = hz;
-        var bestScore = -1f;
-        for (var candidate = hz - reach; candidate <= hz + reach; candidate += binHz)
-        {
-            var score = isRtty
-                ? Math.Min(Level(candidate - shift / 2), Level(candidate + shift / 2))
-                : Level(candidate);
-            if (score > bestScore)
-            {
-                bestScore = score;
-                best = candidate;
-            }
-        }
-        return best;
-    }
-
-    /// RTTY: the rig's MARK FREQUENCY and SHIFT (MODE RTTY, EX010514/15); in
-    /// the rig's RTTY mode the space tone is assumed to sit above the mark,
-    /// as on the classic 2125/2295 Hz pair. PSK: its PSK TONE (MODE DATA,
-    /// EX010417).
     private async Task UseRigTonesAsync()
     {
         _rigTonesButton.IsEnabled = false;
         try
         {
-            if (_receiver.Mode == DigiMode.Rtty)
+            if (!await _receiver.UseRigTonesAsync(_link.ReadMenuItemAsync))
             {
-                var mark = await _link.ReadMenuItemAsync(1, 5, 14);
-                var shiftText = await _link.ReadMenuItemAsync(1, 5, 15);
-                if (!int.TryParse(mark, out var markCode) || !int.TryParse(shiftText, out var shiftCode)
-                    || shiftCode < 0 || shiftCode >= RttySettings.Shifts.Length)
-                {
-                    ShowError(Loc.S("digiWindow.rigTonesFailed"));
-                    return;
-                }
-                var markHz = markCode == 0 ? 1275.0 : 2125.0;
-                var shift = RttySettings.Shifts[shiftCode];
-                _receiver.RttyShiftHz = shift;
-                _receiver.SetCenter(markHz + shift / 2);
-            }
-            else
-            {
-                if (!int.TryParse(await _link.ReadMenuItemAsync(1, 4, 17), out var toneCode))
-                {
-                    ShowError(Loc.S("digiWindow.rigTonesFailed"));
-                    return;
-                }
-                _receiver.SetCenter(toneCode == 0 ? 1000 : 1500);
+                ShowError(Loc.S("digiWindow.rigTonesFailed"));
             }
         }
         finally

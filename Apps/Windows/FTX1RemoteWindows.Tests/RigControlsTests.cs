@@ -122,14 +122,30 @@ public class RigControlsTests
         var (server, client) = await ConnectAsync();
         using var _ = server;
         await using var __ = client;
-        var filter = new RigFilterControls(new RigState { Mode = RigMode.Cw }) { Client = client };
-        var changes = 0;
-        var reading = filter.RefreshFromRigAsync(client);
-        filter.SelectSide(FilterSide.Sub);
-        filter.Changed += () => changes++;
-        await reading;
-        Assert.Equal(0, changes);
-        Assert.Null(filter.State.FilterWidthIndex);
+        server.Rig.Handle("W SH0010; 0");
+        server.Rig.Handle("W SH1005; 0");
+        // One thread, as in the windows.
+        using var context = new SingleThreadContext("filter test");
+        await context.InvokeAsync(async () =>
+        {
+            var filter = new RigFilterControls(new RigState { Mode = RigMode.Cw }) { Client = client };
+            await filter.RefreshFromRigAsync(client);
+            Assert.Equal(10, filter.State.FilterWidthIndex);
+
+            var reading = filter.RefreshFromRigAsync(client);
+            filter.SelectSide(FilterSide.Sub);
+            Assert.Null(filter.State.FilterWidthIndex);
+            var shown = new List<int?>();
+            filter.Changed += () => shown.Add(filter.State.FilterWidthIndex);
+            await reading;
+            // The switch asks for SUB's by itself, a little later.
+            for (var i = 0; filter.State.FilterWidthIndex is null && i < 500; i++)
+            {
+                await Task.Delay(20);
+            }
+            Assert.Equal(5, filter.State.FilterWidthIndex);
+            Assert.DoesNotContain(10, shown);
+        });
     }
 
     [Fact]

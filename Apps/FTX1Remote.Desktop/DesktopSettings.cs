@@ -106,6 +106,9 @@ public sealed class DesktopSettings
     public CwReceiverSettings Cw { get; set; } = new();
     public CwSenderSettings CwSend { get; set; } = new();
     public FTX1RemoteWindows.Services.Ft8.Ft8Settings Ft8 { get; set; } = new();
+    public FTX1RemoteWindows.Services.Digi.DigiSettings Digi { get; set; } = new();
+    public bool ShowsDigiSend { get; set; } = true;
+    public bool ShowsDigiLog { get; set; } = true;
     /// Which parts of the CW window are open.
     public bool ShowsCwSend { get; set; } = true;
     public bool ShowsCwLog { get; set; } = true;
@@ -170,6 +173,8 @@ public sealed class DesktopSettings
         settings.Cw ??= new();
         settings.CwSend ??= new();
         settings.Ft8 ??= new();
+        settings.Digi ??= new();
+        settings.Digi.Macros?.RemoveAll(macro => macro is not { Label: not null, Text: not null });
         settings.CwSend.Macros?.RemoveAll(macro => macro is not { Label: not null, Text: not null });
         settings.Wavelog ??= new();
         settings.Wavelog.Url ??= "";

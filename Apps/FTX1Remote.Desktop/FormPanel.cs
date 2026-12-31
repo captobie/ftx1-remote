@@ -1,3 +1,5 @@
+using Avalonia.Platform.Storage;
+using FTX1RemoteWindows.Services;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -63,6 +65,19 @@ public sealed class FormPanel : StackPanel
     };
 
     public static ComboBox Names() => new() { DisplayMemberBinding = new Avalonia.Data.Binding(nameof(AudioDevice.Name)) };
+
+    /// A WAV file to decode, the recordings first; null: none chosen.
+    public static async Task<string?> PickRecordingAsync(Window window)
+    {
+        Directory.CreateDirectory(Recordings.Directory);
+        var files = await window.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = Loc.S("cwWindow.openAudioFile"),
+            SuggestedStartLocation = await window.StorageProvider.TryGetFolderFromPathAsync(Recordings.Directory),
+            FileTypeFilter = [new FilePickerFileType("WAV") { Patterns = ["*.wav", "*.WAV"] }],
+        });
+        return files.Count > 0 ? files[0].TryGetLocalPath() : null;
+    }
 
     /// Not larger than the screen, less a title bar: a small one may have 800 x 480.
     public static void FitScreen(Window window) => window.Opened += (_, _) =>

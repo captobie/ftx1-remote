@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using FTX1RemoteWindows;
 using FTX1RemoteWindows.Models;
 using FTX1RemoteWindows.Services;
+using FTX1RemoteWindows.Services.Digi;
 using FTX1RemoteWindows.Services.Ft8;
 
 namespace FTX1Remote.Desktop;
@@ -14,6 +15,11 @@ public partial class MainWindow
     private CwSender _cwSender = null!;
     private CwWindow? _cwWindow;
 
+    private DigiReceiver _digi = null!;
+    private DigiSender _digiSender = null!;
+    private DigiRigLink _digiLink = null!;
+    private DigiWindow? _digiWindow;
+
     private PskReporterOptions _pskReporterOptions = null!;
     private PskReporterUploader _pskReporter = null!;
     private Ft8Receiver _ft8 = null!;
@@ -21,6 +27,9 @@ public partial class MainWindow
     private readonly Dictionary<Ft8Mode, Ft8Window> _ft8Windows = [];
 
     internal CwReceiver Cw => _cw;
+    internal DigiReceiver Digi => _digi;
+    internal DigiSender DigiSender => _digiSender;
+    internal DigiWindow? DigiWindow => _digiWindow;
     internal PskReporterOptions PskReporterOptions => _pskReporterOptions;
     internal PskReporterUploader PskReporter => _pskReporter;
     internal CwSender CwSender => _cwSender;
@@ -32,7 +41,7 @@ public partial class MainWindow
         _cwSender = new CwSender(new CwRigLink
         {
             Client = () => _session.IsConnected ? _session.Client : null,
-            BlockReason = _session.CwSendBlockReason,
+            BlockReason = () => _digiSender.IsTransmitting ? CwSendBlock.Transmitting : _session.CwSendBlockReason(),
             SpeedWpm = () => _session.IsConnected ? _session.State.CwSpeedWpm : null,
             Ptt = () => _session.State.Ptt,
             PitchHz = () => _session.State.CwPitchHz,
@@ -50,8 +59,15 @@ public partial class MainWindow
                 _audio.PlayKeying(chunk);
             }
         };
-        _session.StopSenders += (_, _) => _cwSender.Stop();
-        _session.Options.SenderTransmits = () => _cwSender.IsKeying;
+        _session.StopSenders += (_, reason) =>
+        {
+            _cwSender.Stop();
+            if (_digiSender.IsTransmitting)
+            {
+                _digiSender.Stop(reason);
+            }
+        };
+        _session.Options.SenderTransmits = () => IsSending;
         _session.Options.KeyerReadsWanted = () => _cwWindow is not null || _cwKeyWindow is not null || _cwSender.IsSending;
         _session.Changed += change =>
         {
@@ -61,8 +77,39 @@ public partial class MainWindow
             }
             PushRigToModes();
         };
+        InitDigi();
         InitFt8();
         ModesButton.Flyout = ModesMenu();
+    }
+
+    /// Something of the Modes menu has the radio keyed.
+    private bool IsSending => _cwSender.IsKeying || _digiSender.IsTransmitting;
+
+    private void InitDigi()
+    {
+        _digi = new DigiReceiver(new DigiReceiverOptions { Settings = _settings.Digi, SaveSettings = _settings.Save });
+        _digiLink = new DigiRigLink(_session, () => (OpenTransmitAudio(), null)) { OthersTransmit = () => _cwSender.IsKeying || _voice.IsActive };
+        _digiSender = new DigiSender(_digiLink, _digi, () => _settings.Callsign, () => _settings.GridSquare, _settings.Digi.TxLevelDb, AppLog.Write);
+        _digiSender.Echo += _digi.AppendTransmitted;
+        _digiSender.StateChanged += state =>
+        {
+            _digi.SetSenderActive(state != DigiSender.SenderState.Idle);
+            TellGuard();
+            ShowTune();
+        };
+    }
+
+    private void ShowDigi()
+    {
+        if (_digiWindow is null)
+        {
+            PushRigToModes();
+            _digiWindow = new DigiWindow(_digi, _digiSender, _digiLink, () => _session.IsConnected ? _session.SingleReceive : null,
+                () => _session.LogTransmitter, _logbook, _settings);
+            _digiWindow.Closed += (_, _) => _digiWindow = null;
+            _digiWindow.Show(this);
+        }
+        _digiWindow.Activate();
     }
 
     private void InitFt8()
@@ -85,7 +132,7 @@ public partial class MainWindow
     internal MenuFlyout ModesMenu()
     {
         var menu = new MenuFlyout { Placement = PlacementMode.Bottom };
-        foreach (var (name, show) in new (string, Action)[] { ("CW", ShowCw), ("FT8", () => ShowFt8(_ft8)), ("FT4", () => ShowFt8(_ft4)) })
+        foreach (var (name, show) in new (string, Action)[] { ("CW", ShowCw), ("RTTY/PSK", ShowDigi), ("FT8", () => ShowFt8(_ft8)), ("FT4", () => ShowFt8(_ft4)) })
         {
             var item = new MenuItem { Header = name };
             item.Click += (_, _) => show();
@@ -101,12 +148,16 @@ public partial class MainWindow
             ? new CwRigInfo(_session.PttHeld || state.Ptt, state.CwPitchHz,
                 state.MainIsC4fm == true ? null : state.Mode, state.SubIsC4fm == true ? null : state.SubMode)
             : default);
+        _digi.RigInfoChanged(_session.IsConnected
+            ? new DigiRigInfo(_session.PttHeld || state.Ptt, state.MainIsC4fm == true ? null : state.Mode, state.SubIsC4fm == true ? null : state.SubMode)
+            : default);
         _pskReporter.NotePtt(_session.IsConnected && (_session.PttHeld || state.Ptt));
     }
 
     private void IngestModes(float[] main, float[] sub, int rate)
     {
         _cw.Ingest(main, sub, rate);
+        _digi.Ingest(main, sub, rate);
         _ft8.Ingest(main, sub, rate);
         _ft4.Ingest(main, sub, rate);
     }
@@ -156,6 +207,10 @@ public partial class MainWindow
         {
             _cwSender.Stop();
             _cwSender.OnConnected();
+            if (_digiSender.IsTransmitting)
+            {
+                _digiSender.Stop(Loc.S("digiLink.notConnected"));
+            }
         }
     }
 
@@ -186,6 +241,9 @@ public partial class MainWindow
     private void StopModes()
     {
         _cwSender.Stop();   // the stop goes out before the link closes
+        _digiSender.Stop();
+        _digiWindow?.Close();
+        _digi.Dispose();
         _cwWindow?.Close();
         _cw.Dispose();
         foreach (var window in _ft8Windows.Values.ToList())

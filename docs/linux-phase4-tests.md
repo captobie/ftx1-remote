@@ -30,6 +30,8 @@ On `raspberrypi`'s desktop, with version 0.10.2
     Both windows open at once.
 13c. **Upload to PSK Reporter** (needs callsign and grid in Settings → Station): after about 5
     minutes "sent" goes up; "View on PSK Reporter" shows the stations.
+13d. **Modes → RTTY/PSK**: MAIN in USB or DATA-U on 14.070 (PSK31) or 14.080–14.090 (RTTY).
+    Click a signal on the strip; its text appears. Try AFC off, Squelch, and SUB.
 
 ## Transmitting: dummy load, low power
 
@@ -50,10 +52,19 @@ On `raspberrypi`'s desktop, with version 0.10.2
 21d. **Log QSO** for a made-up call: it is in `~/.local/share/ftx1-remote/log.adi`. With Wavelog
     set up in Settings → Logbook, use Test first; a logged QSO is a real entry there.
 
+21e. **Modes → RTTY/PSK**, MAIN in DATA-U. If the window warns about MOD SOURCE, set that on the
+    radio to USB. Press TX, type a line, press RX: the radio transmits until the line and a
+    short tail are out, then unkeys. Look at ALC and set Level so it hardly moves.
+21f. The same with a second receiver (a KiwiSDR's own page will do) decoding it: RTTY, then
+    BPSK31. Nothing missing at the start or the end.
+21g. While it sends: PTT and TUNE are refused, Esc stops at once. Send again and close the app:
+    the radio unkeys at once. Closing only the window sends the rest first.
+21h. **Log QSO** there: the log has RTTY or PSK31 and the signal's own frequency.
+
 ## Windows app: a short look, as code was moved
 
 22. MENU pages, Filter, TUNE (dummy load), Deep Settings, Profiles, WPSD, the scope and a
-    short recording; in the CW window decoding, sending a line and Log QSO; Wavelog; FT8 and FT4 with PSK Reporter. Local mode if the radio is ever on the PC again.
+    short recording; in the CW window decoding, sending a line and Log QSO; RTTY/PSK, receiving and sending; Wavelog; FT8 and FT4 with PSK Reporter. Local mode if the radio is ever on the PC again.
 
 ## Another evening: the radio's USB on a Linux computer without the hub
 

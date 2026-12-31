@@ -1,11 +1,37 @@
 using System.Globalization;
 using FTX1RemoteWindows.Models;
+using FTX1RemoteWindows.Services.Digi;
 
 namespace FTX1RemoteWindows.Services;
 
 /// The side the rig transmits on, as a QSO is logged: frequency,
-/// mode (C4FM is a flag, as in RigState) and the RF power setting (0–1).
-public readonly record struct CwTransmitter(long FrequencyHz, RigMode? Mode, bool IsC4fm, double? PowerLevel);
+/// mode (C4FM is a flag, as in RigState) and the RF power setting (0–1). From the
+/// RTTY/PSK window also what is sent as sound, which the rig can't tell.
+public readonly record struct CwTransmitter(long FrequencyHz, RigMode? Mode, bool IsC4fm, double? PowerLevel, DigiMode? Digi = null)
+{
+    /// As logged, for the screen.
+    public string? ModeTitle => Digi?.Title() ?? (IsC4fm ? "C4FM" : Mode?.DisplayName());
+
+    /// The same transmitter with an RTTY/PSK signal <paramref name="toneHz"/> into its
+    /// audio: the signal's own frequency in USB and LSB, the dial in other modes.
+    public CwTransmitter WithSignal(DigiMode mode, double toneHz) => this with
+    {
+        Digi = mode,
+        FrequencyHz = FrequencyHz <= 0 || IsC4fm ? FrequencyHz : Mode switch
+        {
+            RigMode.Usb or RigMode.DataUsb => FrequencyHz + (long)Math.Round(toneHz),
+            RigMode.Lsb => FrequencyHz - (long)Math.Round(toneHz),
+            _ => FrequencyHz,
+        },
+    };
+}
+
+/// The sender of a mode, as far as the log pane needs it: whom it is working.
+public interface IHasTheirCall
+{
+    string TheirCall { get; set; }
+    event Action? Changed;
+}
 
 /// What happened to a QSO handed to the logbook.
 public abstract record QsoLogOutcome
@@ -50,7 +76,7 @@ public static class QsoLogging
         {
             return (null, Loc.S("cwLogPane.theTransmittingSidesFrequency"));
         }
-        if (AdifMode.For(tx.Mode, tx.IsC4fm) is not { } mode)
+        if ((tx.Digi is { } digi ? AdifMode.For(digi) : AdifMode.For(tx.Mode, tx.IsC4fm)) is not { } mode)
         {
             return (null, Loc.F("cwLogPane.cantLogInX", tx.Mode?.DisplayName() ?? Loc.S("common.anUnknownMode")));
         }

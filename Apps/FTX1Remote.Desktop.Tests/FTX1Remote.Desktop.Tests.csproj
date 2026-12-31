@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\FTX1Remote.Desktop\FTX1Remote.Desktop.csproj" />
+    <Compile Include="..\Windows\FTX1RemoteWindows.Tests\DigiSignal.cs" Link="Linked\DigiSignal.cs" />
     <Compile Include="..\Windows\FTX1RemoteWindows.Tests\CwSignal.cs" Link="Linked\CwSignal.cs" />
     <Compile Include="..\Windows\FTX1RemoteWindows.Tests\RigRecording\FakeRig.cs" Link="Linked\FakeRig.cs" />
     <Compile Include="..\Windows\FTX1RemoteWindows.Tests\RigRecording\FakeRigctld.cs" Link="Linked\FakeRigctld.cs" />

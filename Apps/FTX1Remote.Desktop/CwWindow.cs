@@ -1,14 +1,12 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Controls.Documents;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Shapes;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using FTX1RemoteWindows;
 using FTX1RemoteWindows.Models;
@@ -27,8 +25,6 @@ public sealed class CwWindow : Window
     private static readonly IBrush Unlit = new SolidColorBrush(Color.FromArgb(0x40, 128, 128, 128));
     private static readonly FontFamily Mono = new("DejaVu Sans Mono, Liberation Mono, monospace");
 
-    private static readonly Cursor Hand = new(StandardCursorType.Hand);
-
     private readonly CwReceiver _receiver;
     private readonly Func<bool?> _singleReceive;
     private readonly DesktopSettings _settings;
@@ -37,8 +33,6 @@ public sealed class CwWindow : Window
     private readonly DispatcherTimer _meterTimer = new() { Interval = TimeSpan.FromMilliseconds(50) };
     /// Set while code, not the user, moves a control.
     private bool _updating;
-    private string _shownText = "";
-    private string _shownTentative = "";
     private CwMeters? _shownMeters;
 
     internal ToggleButton Main { get; } = new() { Content = "MAIN" };
@@ -56,7 +50,6 @@ public sealed class CwWindow : Window
     private readonly ScrollViewer _lower;
     private readonly Border _textArea;
     private readonly Grid _root;
-    internal WrapPanel Legend { get; } = new() { ItemSpacing = 14, LineSpacing = 2 };
 
     private readonly Ellipse _keyLamp = new() { Width = 12, Height = 12, Fill = Unlit, VerticalAlignment = VerticalAlignment.Center };
     private readonly ProgressBar _level = new() { MinWidth = 80, Width = 120, Maximum = 1, VerticalAlignment = VerticalAlignment.Center };
@@ -64,18 +57,9 @@ public sealed class CwWindow : Window
     internal TextBlock Readouts { get; } = new() { Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center };
     internal TextBlock Note { get; } = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.OrangeRed };
 
-    /// The text in blocks of some lines: laying out hours of it anew for each character
-    /// would keep a Raspberry Pi busy, so only the last one changes.
-    internal StackPanel Decoded { get; } = new();
-    internal const int BlockLength = 600;
-    /// How much of the text the finished blocks hold.
-    private int _finished;
-    private readonly TextBlock _placeholder = new()
-    {
-        Text = Loc.S("cwWindow.decodedCWFromThe"), FontSize = 18, TextWrapping = TextWrapping.Wrap, Opacity = 0.6, IsHitTestVisible = false,
-        Margin = new Thickness(12),
-    };
-    private readonly ScrollViewer _scroller;
+    private readonly DecodedTextView _text;
+    internal StackPanel Decoded => _text.Blocks;
+    internal WrapPanel Legend => _text.Legend;
 
     internal CheckBox AutoTune { get; } = new() { Content = Loc.S("cwWindow.autoTune"), MinWidth = 0 };
     internal Slider Tone { get; } = new()
@@ -108,20 +92,11 @@ public sealed class CwWindow : Window
         (Width, Height, MinWidth, MinHeight) = (820, 760, 640, 440);
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         FormPanel.FitScreen(this);
-        _scroller = new ScrollViewer { Content = Decoded, Padding = new Thickness(12), AllowAutoHide = false };
-        PickFile = async () =>
-        {
-            Directory.CreateDirectory(Recordings.Directory);
-            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-            {
-                Title = Loc.S("cwWindow.openAudioFile"),
-                SuggestedStartLocation = await StorageProvider.TryGetFolderFromPathAsync(Recordings.Directory),
-                FileTypeFilter = [new FilePickerFileType("WAV") { Patterns = ["*.wav", "*.WAV"] }],
-            });
-            return files.Count > 0 ? files[0].TryGetLocalPath() : null;
-        };
+        _text = new DecodedTextView(Loc.S("cwWindow.decodedCWFromThe"), () => settings.Callsign, _worked);
+        _text.CallClicked += call => sender.TheirCall = call;
+        PickFile = () => FormPanel.PickRecordingAsync(this);
 
-        _textArea = new Border { Child = new Panel { Children = { _placeholder, _scroller } }, BorderThickness = new Thickness(0, 1), BorderBrush = Unlit };
+        _textArea = new Border { Child = _text, BorderThickness = new Thickness(0, 1), BorderBrush = Unlit };
         _root = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,Auto,*,Auto,Auto,Auto"), RowSpacing = 8, Margin = new Thickness(12) };
         foreach (var (row, control) in new Control[] { Header(), Status(), Note, _textArea, Legend, Tuning(), _lower }.Index())
         {
@@ -133,7 +108,7 @@ public sealed class CwWindow : Window
         InitLower();
         SizeChanged += (_, _) => ArrangeLower();
         _root.LayoutUpdated += (_, _) => ArrangeLower();
-        _worked.Changed += ShowWorked;
+        _worked.Changed += _text.ShowWorked;
         _bandTimer.Tick += (_, _) => _worked.SetBand(link.Transmitter() is { FrequencyHz: > 0 } tx ? BandPlan.BandContaining(tx.FrequencyHz)?.Name : null);
         _bandTimer.Start();
 
@@ -253,7 +228,7 @@ public sealed class CwWindow : Window
         _updating = true;
         try
         {
-            ShowText();
+            _text.Show([(_receiver.DecodedText, false)], _receiver.TentativeText);
             var neural = _receiver.EffectiveDecoder == CwDecoderKind.Neural;
             Main.IsChecked = _receiver.Channel == CwAudioChannel.Main;
             Sub.IsChecked = _receiver.Channel == CwAudioChannel.Sub;
@@ -306,141 +281,6 @@ public sealed class CwWindow : Window
         Refresh();
     }
 
-    /// The text not final yet is dim, and replaced by each update.
-    private void ShowText()
-    {
-        var (text, tentative) = (_receiver.DecodedText, _receiver.TentativeText);
-        if (text == _shownText && tentative == _shownTentative)
-        {
-            return;
-        }
-        _shownTentative = tentative;
-        // Scrolled back to read: stay there.
-        var following = _scroller.Offset.Y >= _scroller.Extent.Height - _scroller.Viewport.Height - 4;
-        _placeholder.IsVisible = text.Length == 0 && tentative.Length == 0;
-        if (_finished > text.Length || !text.AsSpan(0, _finished).SequenceEqual(_shownText.AsSpan(0, Math.Min(_finished, _shownText.Length))))
-        {
-            Decoded.Children.Clear();
-            _finished = 0;
-        }
-        _shownText = text;
-        while (text.Length - _finished > BlockLength && text.IndexOfAny([' ', '\n'], _finished + BlockLength) is var end and >= 0)
-        {
-            Show(LastBlock(), text[_finished..end], "");
-            Decoded.Children.Add(Block());
-            _finished = end + 1;
-        }
-        Show(LastBlock(), text[_finished..], tentative);
-        ShowLegend();
-        if (following)
-        {
-            Dispatcher.UIThread.Post(_scroller.ScrollToEnd, DispatcherPriority.Background);
-        }
-    }
-
-    /// Final text with its callsigns coloured by whether they are worked, and the rest dim.
-    private void Show(SelectableTextBlock block, string text, string tentative)
-    {
-        block.Tag = text;
-        var inlines = new InlineCollection();
-        var at = 0;
-        foreach (var (start, length) in CwCallsigns.Find(text, _settings.Callsign))
-        {
-            if (start > at)
-            {
-                inlines.Add(new Run(text[at..start]));
-            }
-            var call = text.Substring(start, length);
-            inlines.Add(new Run(call)
-            {
-                Foreground = QsoLogPane.ColorOf(_worked.Worked.StatusOf(call, _worked.Band)), TextDecorations = TextDecorations.Underline,
-            });
-            at = start + length;
-        }
-        if (at < text.Length || text.Length == 0)
-        {
-            inlines.Add(new Run(text[at..]));
-        }
-        if (tentative.Length > 0)
-        {
-            inlines.Add(new Run(tentative) { Foreground = new SolidColorBrush((Foreground as ISolidColorBrush)?.Color ?? Colors.Gray, 0.5) });
-        }
-        block.Inlines = inlines;
-    }
-
-    private SelectableTextBlock Block()
-    {
-        var block = new SelectableTextBlock { FontFamily = Mono, FontSize = 20, TextWrapping = TextWrapping.Wrap };
-        // Selecting text takes the events for itself.
-        block.AddHandler(PointerReleasedEvent, (_, e) =>
-        {
-            if (e.InitialPressMouseButton == MouseButton.Left && block.SelectedText.Length == 0 && CallAt(block, e.GetPosition(block)) is { } call)
-            {
-                _sender.TheirCall = call;
-            }
-        }, RoutingStrategies.Bubble, handledEventsToo: true);
-        block.PointerMoved += (_, e) =>
-        {
-            var call = CallAt(block, e.GetPosition(block));
-            var tip = call is null ? null : Loc.F("cwWindow.useXAsTheir", call);
-            if (tip != ToolTip.GetTip(block) as string)
-            {
-                block.Cursor = call is null ? null : Hand;
-                ToolTip.SetTip(block, tip);
-            }
-        };
-        return block;
-    }
-
-    private string? CallAt(SelectableTextBlock block, Point point)
-    {
-        var hit = block.TextLayout.HitTestPoint(point);
-        if (!hit.IsInside || block.Tag is not string text)
-        {
-            return null;
-        }
-        foreach (var (start, length) in CwCallsigns.Find(text, _settings.Callsign))
-        {
-            if (hit.TextPosition >= start && hit.TextPosition < start + length)
-            {
-                return text.Substring(start, length);
-            }
-        }
-        return null;
-    }
-
-    /// The log or the band changed: the colours are in the text.
-    private void ShowWorked()
-    {
-        foreach (var block in Decoded.Children.OfType<SelectableTextBlock>())
-        {
-            Show(block, block.Tag as string ?? "", block == Decoded.Children[^1] ? _shownTentative : "");
-        }
-        ShowLegend();
-    }
-
-    /// Whether the colours need explaining: there is text, and a log.
-    private void ShowLegend()
-    {
-        Legend.IsVisible = _shownText.Length > 0 && _worked.Problem is null;
-        var titles = new[]
-        {
-            (WorkedStations.Status.ThisBand, Loc.F("cwWindow.workedOnX", _worked.Band ?? Loc.S("cwWindow.thisBand"))),
-            (WorkedStations.Status.OtherBand, Loc.S("cwWindow.workedOtherBand")),
-            (WorkedStations.Status.Never, Loc.S("common.new")),
-        };
-        if (Legend.Children.Count == titles.Length)
-        {
-            ((TextBlock)((StackPanel)Legend.Children[0]).Children[1]).Text = titles[0].Item2;
-            return;
-        }
-        foreach (var (status, title) in titles)
-        {
-            Legend.Children.Add(Group(5, new Ellipse { Width = 8, Height = 8, Fill = QsoLogPane.ColorOf(status), VerticalAlignment = VerticalAlignment.Center },
-                new TextBlock { Text = title, FontSize = 12 }));
-        }
-    }
-
     // Sending and the log
 
     private readonly DispatcherTimer _bandTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
@@ -470,16 +310,6 @@ public sealed class CwWindow : Window
         {
             _lower.MaxHeight = room;
         }
-    }
-
-
-    private SelectableTextBlock LastBlock()
-    {
-        if (Decoded.Children.Count == 0)
-        {
-            Decoded.Children.Add(Block());
-        }
-        return (SelectableTextBlock)Decoded.Children[^1];
     }
 
     /// Without SUB's audio, or with MAIN alone on the radio, there is nothing to choose.

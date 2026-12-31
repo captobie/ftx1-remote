@@ -1468,7 +1468,7 @@ or an audio file, and sends them with live typeahead.
   FFT) — translated line for line, same constants. There is no vDSP, so the
   FIRs are plain loops (~3 M multiply-adds a second for RTTY; not measured
   against live audio yet).
-- **Receiver** (`DigiReceiver.cs`, owned by `MainWindow`, so the text
+- **Receiver** (Core's `DigiReceiver.cs` since 2026-12-31, shared with the Linux app, owned by `MainWindow`, so the text
   outlives the window): fed both channels from the audio callback next to
   the CW receiver; keeps the selected one only while the window is open;
   its own worker thread; pauses (and resets) while the rig or the sender
@@ -1485,7 +1485,7 @@ or an audio file, and sends them with live typeahead.
   (`RttySettings.EffectiveReverse`). The rig's RTTY mode is assumed lower
   sideband — still **unverified** on the rig.
 - **Sender** (`DigiSender.cs`, `IDigiTransmitLink`, implemented by
-  `MainWindow.Digi.cs`): TX keys, RX sends the rest plus the tail and
+  Core's `DigiRigLink`): TX keys, RX sends the rest plus the tail and
   unkeys, Stop unkeys at once, 3-minute limit, stops on the gate closing, on
   PTT reading off for more than 1 s (after a 2 s grace), on the lock, on a
   license-privilege exit and on disconnect. Refused unless the transmitting

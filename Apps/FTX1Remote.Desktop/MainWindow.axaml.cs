@@ -88,7 +88,7 @@ public partial class MainWindow : Window
     private void Connect()
     {
         _isLocal = _settings.Connection == RadioConnection.Local;
-        _session.Options.OpenTuneLink = _isLocal ? null : _openTuneLink;
+        _session.Options.OpenTuneLink = _isLocal ? null : _openRemoteAudio;
         if (_isLocal)
         {
             _connection.Start("127.0.0.1", _port, _local.Rigctld);

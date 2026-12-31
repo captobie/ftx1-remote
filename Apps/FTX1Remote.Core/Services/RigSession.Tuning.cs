@@ -13,6 +13,8 @@ public sealed partial class RigSession
         /// The VFO's own frequency, without the clarifier.
         public long? Target;
         public bool Sending;
+        /// Counts the sends, for a poll to tell that its reading is older than one.
+        public int Sends;
         /// _commandGeneration after the last send. Another command since then may
         /// have moved the VFO, and the target means nothing any more.
         public int Generation;
@@ -72,6 +74,7 @@ public sealed partial class RigSession
             while (tuning.Target is { } hz && hz != sent)
             {
                 var expected = _commandGeneration + 1;
+                tuning.Sends++;
                 await (sub ? SetSubFrequencyAsync(hz) : SetMainFrequencyAsync(hz));
                 if (_commandGeneration != expected)
                 {
@@ -102,16 +105,23 @@ public sealed partial class RigSession
         Notify(change);
     }
 
-    /// A poll read this side's frequency. The client answers in order, so after
-    /// a send has landed it is the frequency that was set, or a refusal shows.
-    private void FrequencyWasRead(bool sub)
+    /// A poll read this side's frequency, with <paramref name="sends"/> steps sent when
+    /// it began. False: a step has landed since, and the reading, though answered before
+    /// it, got here after it. Showing it would take the step back until the next poll.
+    /// One begun after the send is the frequency that was set, or a refusal shows.
+    private bool FrequencyWasRead(bool sub, int sends)
     {
         var tuning = TuningOf(sub);
+        if (sends != tuning.Sends && !tuning.Sending)
+        {
+            return false;
+        }
         tuning.Read = true;
         if (!tuning.Sending)
         {
             tuning.Target = null;
         }
+        return true;
     }
 
     private void ForgetTuning()

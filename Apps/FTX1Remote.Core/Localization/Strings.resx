@@ -900,6 +900,9 @@
   <data name="digiLink.alreadyTransmitting" xml:space="preserve">
     <value>The rig is already transmitting (front panel, CW, or another device)</value>
   </data>
+  <data name="digiLink.audioLinkFailed" xml:space="preserve">
+    <value>Can't send the audio to the radio's computer: {0}</value>
+  </data>
   <data name="digiLink.modSourceWarning" xml:space="preserve">
     <value>MOD SOURCE is {1}: the rig will transmit that, not this window's audio. Set it to USB (RADIO SETTING → MODE {0} → MOD SOURCE).</value>
   </data>

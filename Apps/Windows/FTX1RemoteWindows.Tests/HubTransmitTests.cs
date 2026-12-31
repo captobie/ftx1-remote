@@ -373,7 +373,7 @@ public class HubTransmitTests
             client.Start();
             client.Send(Chunk(transmission));
             client.Send(Chunk((byte)(transmission + 10)));
-            await WaitUntilAsync(() => TestAppLog.Lines.Count(l => l.Contains($"connected to 127.0.0.1:{pi.Port}")) >= transmission);
+            Assert.Null(await client.Connected.WaitAsync(Timeout));
             client.Finish();
             Assert.Equal(Chunk(transmission).Concat(Chunk((byte)(transmission + 10))).ToArray(), await receiving);
             await client.Completion.WaitAsync(Timeout);

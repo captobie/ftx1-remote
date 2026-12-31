@@ -900,6 +900,9 @@
   <data name="digiLink.alreadyTransmitting" xml:space="preserve">
     <value>Das Gerät sendet bereits (Frontplatte, CW oder ein anderes Gerät)</value>
   </data>
+  <data name="digiLink.audioLinkFailed" xml:space="preserve">
+    <value>Der Ton kann nicht an den Rechner des Geräts gesendet werden: {0}</value>
+  </data>
   <data name="digiLink.modSourceWarning" xml:space="preserve">
     <value>MOD SOURCE ist {1}: Das Gerät sendet dann das, nicht das Audio dieses Fensters. Auf USB stellen (RADIO SETTING → MODE {0} → MOD SOURCE).</value>
   </data>

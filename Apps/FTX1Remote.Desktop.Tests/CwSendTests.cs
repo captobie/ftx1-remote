@@ -219,7 +219,7 @@ public sealed partial class CwTests
             Assert.Equal(QsoLogPane.ColorOf(WorkedStations.Status.Never), ColorIn("G3PLX"));
             cw.Picture("cw-worked");
             await Task.Delay(50);
-            var box = block.TextLayout.HitTestTextPosition(((string)block.Tag!).IndexOf("G3PLX") + 2);
+            var box = block.TextLayout.HitTestTextPosition(window.Cw.DecodedText[^block.Inlines!.OfType<Avalonia.Controls.Documents.Run>().Sum(r => r.Text!.Length)..].IndexOf("G3PLX") + 2);
             var at = block.TranslatePoint(box.Center, cw)!.Value;
             cw.MouseMove(at);
             cw.MouseDown(at, MouseButton.Left);

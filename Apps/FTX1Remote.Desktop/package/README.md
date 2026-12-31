@@ -42,6 +42,10 @@ Connect.
   can be. They don't transmit. The computer's clock has to be right: to about a second for
   FT8, half a second for FT4. **Upload to PSK Reporter** (off at first) sends the callsigns
   heard, with yours and your grid square, to the public site pskreporter.info.
+- **Modes → RTTY/PSK** decodes RTTY, BPSK31 and BPSK63 from MAIN, SUB or a WAV file: click a
+  signal on the strip. TX sends what is typed while it is typed, on the same frequency; RX
+  sends the rest and unkeys; Esc stops at once. The radio has to be in USB, LSB or DATA-U with
+  MOD SOURCE on USB.
 - **Log QSO** adds to `~/.local/share/ftx1-remote/log.adi`, and to Wavelog if it is set up in
   Settings → Logbook.
 - Enable Transmit is off at every start.

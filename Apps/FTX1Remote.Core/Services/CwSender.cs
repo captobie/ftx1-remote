@@ -56,7 +56,7 @@ public sealed class CwRigLink
 ///
 /// Lives on the UI thread and is owned by MainWindow, so closing the CW
 /// window doesn't stop a queued line (Stop does), as on the Mac.
-public sealed class CwSender
+public sealed class CwSender : IHasTheirCall
 {
     /// Items, activity or settings changed (UI thread).
     public event Action? Changed;

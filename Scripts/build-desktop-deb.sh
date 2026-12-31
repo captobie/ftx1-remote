@@ -87,7 +87,8 @@ Homepage: https://github.com/captobie/ftx1-remote
 Description: Remote control for the Yaesu FTX-1
  Controls a Yaesu FTX-1 on this computer's USB, or connected to another
  computer over the network: both receivers with audio, meters, split and memories, voice with this computer's
- microphone, CW with a key plugged into it, and decoded CW, FT8 and FT4.
+ microphone, CW with a key plugged into it, CW, RTTY and PSK by keyboard, and
+ decoded FT8 and FT4.
 CONTROL
 find "$T" -type d -exec chmod 755 {} +
 mkdir -p "$ROOT/build"

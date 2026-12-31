@@ -291,10 +291,18 @@ public sealed partial class MainWindow : Window
         _cwMonitor = new CwMonitor(DispatcherQueue);
         _cwSender.Keying += _cwMonitor.Handle;
         _cwKey = CreateCwKeyController();
-        _digiReceiver = new DigiReceiver(DispatcherQueue, () => _webSdrWindow is { } webSdr
-            ? new WebSdrState(webSdr.BrowserProcessId, webSdr.Model.IsConnected, webSdr.Model.IsMuted)
-            : null);
-        _digiSender = new DigiSender(new DigiTransmitLink(this), _digiReceiver,
+        _digiReceiver = new DigiReceiver(new DigiReceiverOptions
+        {
+            Settings = AppSettings.Digi,
+            SaveSettings = AppSettings.SaveDigi,
+            OpenFile = path => new MediaFoundationReader(path),
+            WebSdr = () => _webSdrWindow is { } webSdr
+                ? new WebSdrState(webSdr.BrowserProcessId, webSdr.Model.IsConnected, webSdr.Model.IsMuted)
+                : null,
+            MakeWebSdrTap = (onSamples, onStatus) => new WebSdrAudioTap(onSamples, onStatus),
+        });
+        _digiLink = CreateDigiLink();
+        _digiSender = new DigiSender(_digiLink, _digiReceiver,
             () => AppSettings.Callsign, () => AppSettings.GridSquare, AppSettings.Digi.TxLevelDb, AppLog.Write);
         _digiSender.StateChanged += state => _digiReceiver.SetSenderActive(state != DigiSender.SenderState.Idle);
         _digiSender.Echo += _digiReceiver.AppendTransmitted;

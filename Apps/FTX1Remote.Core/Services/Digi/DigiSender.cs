@@ -4,8 +4,8 @@ using FTX1RemoteWindows.Models;
 namespace FTX1RemoteWindows.Services.Digi;
 
 /// What the RTTY/PSK sender needs from the app: the transmit gate, keying,
-/// and somewhere to send 8 kHz audio. MainWindow implements it (the Mac's
-/// HubService+DigiTransmitLink.swift). All calls on the UI thread.
+/// and somewhere to send 8 kHz audio. <see cref="DigiRigLink"/> is it. All calls on
+/// the UI thread.
 public interface IDigiTransmitLink
 {
     /// Why a transmission can't start (or must stop) now, null when it may:
@@ -72,7 +72,7 @@ public sealed class SystemDigiSenderClock : IDigiSenderClock
 ///
 /// Mode, centre frequency and RTTY settings come from the receiver at TX.
 /// Lives on the UI thread (its continuations return to it).
-public sealed class DigiSender
+public sealed class DigiSender : IHasTheirCall
 {
     public enum SenderState
     {
@@ -116,6 +116,7 @@ public sealed class DigiSender
     private CancellationTokenSource? _loop;
     private double? _keyLostAt;
     private string _text = "";
+    private string _theirCall = "";
     private int _sentCount;
     private double _levelDb;
 
@@ -140,7 +141,19 @@ public sealed class DigiSender
     public string? Message { get; private set; }
     /// Seconds on the clock when TX started, null when not transmitting.
     public double? TransmitStartedAt { get; private set; }
-    public string TheirCall { get; set; } = "";
+    /// The station being worked, for {CALL} and the log. Session only.
+    public string TheirCall
+    {
+        get => _theirCall;
+        set
+        {
+            if (value != _theirCall)
+            {
+                _theirCall = value;
+                Changed?.Invoke();
+            }
+        }
+    }
 
     /// dBFS peak of the generated audio.
     public double LevelDb

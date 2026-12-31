@@ -324,89 +324,16 @@ public sealed class CwSendPane : UserControl
         {
             return;
         }
-        Editor = new MacrosPanel(_sender.Macros);
+        Editor = new MacrosPanel(_sender.Macros.Select(m => new EditedMacro(m.Label, m.Text)),
+            () => CwMacro.Defaults().Select(m => new EditedMacro(m.Label, m.Text)), Loc.S("cwSendPane.placeholdersMYCALLAndMYGRID"));
         EditorWindow = new AskWindow(Loc.S("cwSendPane.cWMacros"), Editor, Loc.S("cwSendPane.save")) { Width = 620 };
         var editor = Editor;
         var saved = await EditorWindow.ShowDialog<bool>(owner);
         (Editor, EditorWindow) = (null, null);
         if (saved)
         {
-            _sender.SetMacros(editor.Macros);
+            _sender.SetMacros([.. editor.Macros.Select(m => new CwMacro { Label = m.Label, Text = m.Text })]);
             ShowMacros();
-        }
-    }
-}
-
-/// The macros being edited: label, text, order.
-internal sealed class MacrosPanel : Grid
-{
-    private readonly StackPanel _rows = new() { Spacing = 6 };
-
-    public List<CwMacro> Macros { get; private set; }
-    internal Button Add { get; } = new() { Content = Loc.S("cwSendPane.add") };
-    internal Button Restore { get; } = new() { Content = Loc.S("cwSendPane.restoreDefaults") };
-
-    public MacrosPanel(IEnumerable<CwMacro> macros)
-    {
-        Macros = [.. macros.Select(m => new CwMacro { Label = m.Label, Text = m.Text })];
-        RowDefinitions = new RowDefinitions("Auto,*,Auto");
-        RowSpacing = 10;
-        Add.Click += (_, _) =>
-        {
-            Macros.Add(new CwMacro { Label = Loc.S("common.new"), Text = "" });
-            Show();
-        };
-        Restore.Click += (_, _) =>
-        {
-            Macros = CwMacro.Defaults();
-            Show();
-        };
-        var buttons = new WrapPanel { ItemSpacing = 8, LineSpacing = 6, Children = { Add, Restore } };
-        var list = new ScrollViewer { Content = _rows, AllowAutoHide = false, MaxHeight = 330 };
-        SetRow(list, 1);
-        SetRow(buttons, 2);
-        Children.AddRange([FormPanel.Secondary(Loc.S("cwSendPane.placeholdersMYCALLAndMYGRID")), list, buttons]);
-        Show();
-    }
-
-    private void Show()
-    {
-        _rows.Children.Clear();
-        foreach (var (i, macro) in Macros.Index())
-        {
-            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("90,*,Auto,Auto,Auto"), ColumnSpacing = 4, Margin = new Thickness(0, 0, 14, 0) };
-            var label = new TextBox { Text = macro.Label, PlaceholderText = Loc.S("cwSendPane.label") };
-            label.TextChanged += (_, _) => macro.Label = label.Text ?? "";
-            AutomationProperties.SetName(label, Loc.F("cwSendPane.macroXLabel", i + 1));
-            var text = new TextBox { Text = macro.Text, PlaceholderText = Loc.S("cwSendPane.text") };
-            text.TextChanged += (_, _) => macro.Text = text.Text ?? "";
-            AutomationProperties.SetName(text, Loc.F("cwSendPane.macroXText", i + 1));
-            Control[] cells =
-            [
-                label, text,
-                Act("↑", "common.moveUp", i > 0, () => (Macros[i - 1], Macros[i]) = (Macros[i], Macros[i - 1])),
-                Act("↓", "common.moveDown", i < Macros.Count - 1, () => (Macros[i + 1], Macros[i]) = (Macros[i], Macros[i + 1])),
-                Act("✕", "cwSendPane.remove", true, () => Macros.RemoveAt(i)),
-            ];
-            foreach (var (column, cell) in cells.Index())
-            {
-                SetColumn(cell, column);
-                row.Children.Add(cell);
-            }
-            _rows.Children.Add(row);
-        }
-
-        Button Act(string mark, string key, bool enabled, Action act)
-        {
-            var button = new Button { Content = mark, IsEnabled = enabled };
-            ToolTip.SetTip(button, Loc.S(key));
-            AutomationProperties.SetName(button, Loc.S(key));
-            button.Click += (_, _) =>
-            {
-                act();
-                Show();
-            };
-            return button;
         }
     }
 }

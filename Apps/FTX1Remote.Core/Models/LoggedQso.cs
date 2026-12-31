@@ -37,6 +37,13 @@ public sealed record LoggedQso
 /// it. C4FM is a flag here (RigState.MainIsC4fm/SubIsC4fm), not a RigMode.
 public readonly record struct AdifMode(string Mode, string Submode = "")
 {
+    public static AdifMode For(Services.Digi.DigiMode mode) => mode switch
+    {
+        Services.Digi.DigiMode.Bpsk31 => new("PSK", "PSK31"),
+        Services.Digi.DigiMode.Bpsk63 => new("PSK", "PSK63"),
+        _ => new("RTTY"),
+    };
+
     public static AdifMode? For(RigMode? mode, bool isC4fm)
     {
         if (isC4fm)
