@@ -122,7 +122,8 @@ public sealed class CwWindow : Window
         Title = "CW";
         var scale = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;
         AppWindow.Resize(new Windows.Graphics.SizeInt32((int)(860 * scale), (int)(940 * scale)));
-        _worked = new WorkedStationsStore(DispatcherQueue);
+        _worked = new WorkedStationsStore(() => LogbookPrograms.Current is { } program
+            ? new WorkedLog(() => program.LogPath, () => program.MissingLogReason, program.ReadWorkedQsos) : null);
 
         _receivePane.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         _receivePane.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });

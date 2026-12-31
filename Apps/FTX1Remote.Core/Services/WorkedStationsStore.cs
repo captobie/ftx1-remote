@@ -1,14 +1,16 @@
 using FTX1RemoteWindows.Models;
-using Microsoft.UI.Dispatching;
 
 namespace FTX1RemoteWindows.Services;
+
+/// The log "worked before" is read from. Called off the UI thread.
+public sealed record WorkedLog(Func<string?> Path, Func<string> MissingReason, Func<string, List<WorkedStations.Qso>> Read);
 
 /// "Worked before?" for the CW window — the Mac's WorkedStationsStore: the
 /// logbook read once into a WorkedStations index (read-only, off the UI
 /// thread), plus the band the rig transmits on, which decides "this band"
 /// vs "other band".
 ///
-/// Owned by the CW window and running while it's open: the log's files are
+/// Runs until disposed, on the SynchronizationContext it was made on: the log's files are
 /// checked every few seconds and the index rebuilt when they changed. HRD
 /// writes in WAL mode, so the -wal file's date and size count as well as
 /// the main file's (Log4OM uses a rollback journal: the main file changes).
@@ -27,19 +29,23 @@ public sealed class WorkedStationsStore : IDisposable
 
     private static readonly TimeSpan CheckInterval = TimeSpan.FromSeconds(5);
 
-    private readonly DispatcherQueue _dispatcher;
-    private readonly DispatcherQueueTimer _timer;
+    private readonly SynchronizationContext _context = SynchronizationContext.Current ?? throw new InvalidOperationException("needs the UI thread");
+    private readonly Func<WorkedLog?> _log;
+    private readonly RigPollTimer _timer;
     /// Path and file stamps of what Worked was built from.
     private string? _loadedStamp;
     private bool _isLoading;
     private bool _disposed;
 
-    public WorkedStationsStore(DispatcherQueue dispatcher)
+    /// <paramref name="log"/>: null while no logbook is selected.
+    public WorkedStationsStore(Func<WorkedLog?> log)
     {
-        _dispatcher = dispatcher;
-        _timer = dispatcher.CreateTimer();
-        _timer.Interval = CheckInterval;
-        _timer.Tick += (_, _) => ReloadIfChanged();
+        _log = log;
+        _timer = new RigPollTimer(() =>
+        {
+            ReloadIfChanged();
+            return Task.CompletedTask;
+        }) { Interval = CheckInterval };
         _timer.Start();
         ReloadIfChanged();
     }
@@ -69,7 +75,7 @@ public sealed class WorkedStationsStore : IDisposable
 
     private void ReloadIfChanged()
     {
-        if (LogbookPrograms.Current is not { } program)
+        if (_log() is not { } log)
         {
             Show(WorkedStations.Empty, Loc.S("workedStationsStore.noLogbookSelected"), null);
             return;
@@ -82,7 +88,7 @@ public sealed class WorkedStationsStore : IDisposable
         var loaded = _loadedStamp;
         // Everything that touches the program's settings or log runs off the
         // UI thread: the log can be large and lives in (OneDrive) Documents.
-        Task.Run(() => Load(program, loaded)).ContinueWith(task => _dispatcher.TryEnqueue(() =>
+        Task.Run(() => Load(log, loaded)).ContinueWith(task => _context.Post(_ =>
         {
             _isLoading = false;
             if (_disposed)
@@ -108,18 +114,18 @@ public sealed class WorkedStationsStore : IDisposable
                 AppLog.Write($"Worked-before index: {qsos.Count} QSOs, {worked.StationCount} stations");
                 Show(worked, null, result.Stamp);
             }
-        }));
+        }, null));
     }
 
     /// Stamp, then QSOs (null when the files haven't changed since
     /// `loaded`), or why the log can't be read.
     private sealed record LoadResult(string? Stamp, List<WorkedStations.Qso>? Qsos, string? Problem);
 
-    private static LoadResult Load(ILogbookProgram program, string? loaded)
+    private static LoadResult Load(WorkedLog log, string? loaded)
     {
-        if (program.LogPath is not { } path)
+        if (log.Path() is not { } path)
         {
-            return new LoadResult(null, null, program.MissingLogReason);
+            return new LoadResult(null, null, log.MissingReason());
         }
         var stamp = Stamp(path);
         if (stamp == loaded)
@@ -128,9 +134,9 @@ public sealed class WorkedStationsStore : IDisposable
         }
         try
         {
-            return new LoadResult(stamp, program.ReadWorkedQsos(path), null);
+            return new LoadResult(stamp, log.Read(path), null);
         }
-        catch (LogbookDatabase.LogException e)
+        catch (Exception e)
         {
             return new LoadResult(stamp, null, e.Message);
         }

@@ -792,6 +792,27 @@
   <data name="desktopAudio.xIsntConnected" xml:space="preserve">
     <value>« {0} » n'est pas connecté ; lecture sur la sortie par défaut du système</value>
   </data>
+  <data name="desktopLog.imported" xml:space="preserve">
+    <value>{0} ajoutés, {1} déjà présents</value>
+  </data>
+  <data name="desktopLog.importAdif" xml:space="preserve">
+    <value>Importer ADIF…</value>
+  </data>
+  <data name="desktopLog.importHelp" xml:space="preserve">
+    <value>Ajoute à ce log les QSO d'un autre, pour reconnaître les stations déjà contactées. Rien n'est envoyé à Wavelog.</value>
+  </data>
+  <data name="desktopLog.logFile" xml:space="preserve">
+    <value>Fichier du log</value>
+  </data>
+  <data name="desktopLog.logFileHelp" xml:space="preserve">
+    <value>Chaque QSO enregistré est ajouté à ce fichier ADIF, que d'autres logiciels de log peuvent importer.</value>
+  </data>
+  <data name="desktopLog.noQsos" xml:space="preserve">
+    <value>Aucun QSO trouvé dans {0}</value>
+  </data>
+  <data name="desktopLog.tokenHelp" xml:space="preserve">
+    <value>Un jeton API v2 de la page API de Wavelog (Wavelog 3.1 ou ultérieur), avec les portées qso:write et station:read, plus radio:write pour le CAT. Il est conservé non chiffré dans un fichier lisible par ce seul compte.</value>
+  </data>
   <data name="desktopModes.help" xml:space="preserve">
     <value>Décoder la CW et d'autres modes à partir du son du poste</value>
   </data>

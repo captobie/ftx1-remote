@@ -35,7 +35,11 @@ Connect.
   system defaults could be the radio's own USB audio.
 - **CW Key**: a HaliKey, or the Arduino interface, which needs the permission for serial
   ports above.
-- **Modes → CW** decodes CW from MAIN, SUB or a WAV file, while its window is open.
+- **Modes → CW** decodes CW from MAIN, SUB or a WAV file, while its window is open, and sends
+  with the radio's own keyer. BK-IN has to be on. Sending overwrites the keyer memory chosen
+  there (1 at first). If the app is killed, the radio finishes the line it has.
+- **Log QSO** adds to `~/.local/share/ftx1-remote/log.adi`, and to Wavelog if it is set up in
+  Settings → Logbook.
 - Enable Transmit is off at every start.
 
 Settings are in `~/.config/ftx1-remote`, the log in `~/.local/share/ftx1-remote`. Neither

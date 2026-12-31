@@ -4,9 +4,9 @@ using NAudio.Wave.SampleProviders;
 
 namespace FTX1Remote.Desktop.Audio;
 
-/// The radio's audio with a recording over it, both on the one output: a sound card
+/// The radio's audio with a recording and the CW monitor over it, all on the one output: a sound card
 /// opened directly takes only one program's audio. Read on the output's thread.
-internal sealed class PlaybackMix(ISampleProvider radio, RecordingInput recording) : ISampleProvider
+internal sealed class PlaybackMix(ISampleProvider radio, RecordingInput recording, MonitorInput monitor) : ISampleProvider
 {
     private float[] _extra = [];
 
@@ -24,7 +24,37 @@ internal sealed class PlaybackMix(ISampleProvider radio, RecordingInput recordin
         {
             buffer[offset + i] += _extra[i];
         }
+        monitor.AddTo(buffer.AsSpan(offset, read));
         return read;
+    }
+}
+
+/// The CW monitor's tone, if any. Any thread.
+internal sealed class MonitorInput
+{
+    private readonly Lock _lock = new();
+    private float[] _tone = [];
+    private int _at;
+
+    /// Mono, at the output's rate, instead of the one before; empty for silence.
+    public void Play(float[] tone)
+    {
+        lock (_lock)
+        {
+            (_tone, _at) = (tone, 0);
+        }
+    }
+
+    public void AddTo(Span<float> stereo)
+    {
+        lock (_lock)
+        {
+            for (var i = 0; i + 1 < stereo.Length && _at < _tone.Length; i += 2, _at++)
+            {
+                stereo[i] += _tone[_at];
+                stereo[i + 1] += _tone[_at];
+            }
+        }
     }
 }
 

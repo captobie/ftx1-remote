@@ -274,10 +274,14 @@ public sealed partial class MainWindow : Window
                 : null,
             MakeWebSdrTap = (onSamples, onStatus) => new WebSdrAudioTap(onSamples, onStatus),
         });
+        var cwSenderSettings = AppSettings.CwSender;
         _cwSender = new CwSender(new CwRigLink
         {
+            Settings = cwSenderSettings,
+            SaveSettings = () => AppSettings.CwSender = cwSenderSettings,
+            Station = () => (AppSettings.Callsign, AppSettings.GridSquare),
             Client = () => _client,
-            BlockReason = CwSendBlockReason,
+            BlockReason = _session.CwSendBlockReason,
             SpeedWpm = () => _lastState.CwSpeedWpm,
             Ptt = () => _lastState.Ptt,
             PitchHz = () => _lastState.CwPitchHz,
@@ -1675,7 +1679,7 @@ public sealed partial class MainWindow : Window
                 BreakIn = () => IsConnected ? _lastState.BreakIn : null,
                 SetBreakIn = _menu.SetBreakIn,
                 SetSpeed = _menu.SetCwSpeed,
-                Transmitter = CwTransmitterNow,
+                Transmitter = () => _session.LogTransmitter,
                 Monitor = _cwMonitor,
             });
             _cwWindow.Closed += (_, _) => _cwWindow = null;
@@ -1687,47 +1691,6 @@ public sealed partial class MainWindow : Window
             }
         }
         _cwWindow.Activate();
-    }
-
-    /// The side the rig transmits on, for the CW window's Log QSO pane:
-    /// TransmitterNow, the Mac's RigState.transmitter. Null while
-    /// disconnected.
-    private CwTransmitter? CwTransmitterNow()
-    {
-        if (!IsConnected)
-        {
-            return null;
-        }
-        var tx = TransmitterNow();
-        return new CwTransmitter(tx.FrequencyHz, tx.Mode, tx.IsC4fm, _lastState.PowerLevel);
-    }
-
-    /// Why the CW send pane can't key the rig right now (the Mac's
-    /// CWSender.blockReason): checked before every chunk, and the queue
-    /// waits while there's a reason. The transmit gate is TransmitGate's.
-    private CwSendBlock? CwSendBlockReason()
-    {
-        if (!IsConnected)
-        {
-            return CwSendBlock.NotConnected;
-        }
-        if (TransmitBlockReason(TransmitAction.PlayCwTextMemory) is { } reason)
-        {
-            return CwSendBlock.TransmitBlocked(reason);
-        }
-        if (_lastState.MainIsC4fm == true)
-        {
-            return CwSendBlock.NotCw("C4FM");
-        }
-        if (_lastState.Mode != RigMode.Cw)
-        {
-            return CwSendBlock.NotCw(_lastState.Mode?.DisplayName() ?? Loc.S("common.anUnknownMode"));
-        }
-        if (_lastState.BreakIn == false)
-        {
-            return CwSendBlock.BreakInOff;
-        }
-        return null;
     }
 
     /// From UpdateTransmitControls (every poll and PTT change) and on

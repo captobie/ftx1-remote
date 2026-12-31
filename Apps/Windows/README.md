@@ -1246,7 +1246,8 @@ Neural decoder (step 3), CWKit's `Neural/` (`NeuralFeatures`,
 Send pane (step 2), the Mac's `CWSendPane`/`CWSender` (its doc comments
 and CLAUDE.md's "v2: CW send pane" have the rig facts this relies on):
 
-- `Services/CwSender.cs`: lines are keyed by the rig's own keyer through
+- `Services/CwSender.cs` (now in `FTX1Remote.Core`, shared with the Linux app; it also waits
+  while PTT is held or TUNE runs): lines are keyed by the rig's own keyer through
   one CW TEXT keyer memory (default slot 1, Memory 1-5 picker, persisted;
   whatever is stored there is overwritten). Each ≤50-character chunk is
   written with `RigctldClient.WriteKeyerMemoryAsync` (lowercase `w KM<n>…;`
@@ -1773,7 +1774,7 @@ the source of truth for the request and reply shapes.
   when both confirm; if the primary took the QSO and Wavelog didn't,
   "Retry Wavelog (<call>)" resends it to Wavelog alone until it works or is
   dismissed (✕). Worked-before and Lookup stay with HRD/Log4OM.
-- **CAT** (`Services/WavelogRadioReporter.cs`, off by default; needs
+- **CAT** (`Services/WavelogRadioReporter.cs`, in `FTX1Remote.Core`, off by default; needs
   `radio:write`): `MainWindow.Wavelog.cs` hands it the transmitting side
   (the Log pane's rule) after every poll, MAIN as RX when split/TX:SUB and
   different, and the RF POWER setting in watts. Posted to `api/v2/radio`
@@ -3020,11 +3021,9 @@ Apps/Windows/FTX1RemoteWindows/
     AudioRecorder.cs             the CW page's RECORD: Main audio to a WAV (AudioRecorder.swift)
     RecordingPlayer.cs           plays a recording for the Recordings window (RecordingsListView.swift's RecordingPlayer)
     SdrAudioFileWriter.cs        16-bit mono WAV writer: the OpenWebRX recorder tap and AudioRecorder (SDRAudioFileWriter.swift)
-    CwSender.cs                  CW send queue via the rig's keyer memory, CwText, macros, callsign finder (CWSender/CWCallsigns.swift)
     CwMonitor.cs                 CW send pane's local sidetone (CWMonitor.swift)
     HrdLogbook.cs                HRD Logbook: its settings, ADIF receiver, SQLite log reads (MacLoggerDX.swift's counterpart)
     QsoLogger.cs                 Sends a QSO to HRD as ADIF over UDP, confirms it in the log (QSOLogger.swift)
-    WorkedStationsStore.cs       Worked-before index for the CW window (WorkedStationsStore.swift)
     WebSdrAudioTap.cs            process-loopback capture of the WebSDR window's audio for the CW window (WebSDRAudioTap.swift)
     Hub/HubServer.cs             the iPad's Desktop hub: Kestrel WebSocket server on 8765 (RigWebSocketServer.swift)
     Hub/HubAddressFilter.cs      who may connect: loopback, Tailscale, private ranges (HubServer also refuses any request with an Origin header, i.e. web pages)

@@ -15,10 +15,11 @@ using Xunit;
 namespace FTX1Remote.Desktop.Tests;
 
 /// The CW window on synthesized CW from the fake audio stream and from a file.
-public sealed class CwTests : IDisposable
+public sealed partial class CwTests : IDisposable
 {
     private readonly string _folder = Directory.CreateTempSubdirectory("ftx1-desktop-test").FullName;
     private readonly FakeAudioStream _stream = new();
+    private readonly FakeOutput _output = new();
 
     public void Dispose()
     {
@@ -35,7 +36,7 @@ public sealed class CwTests : IDisposable
         var settings = Saved();
         settings.Host = "127.0.0.1";
         prepare?.Invoke(settings);
-        var window = new MainWindow(settings, radio.Port, TimeSpan.FromMilliseconds(100), new FakeOutput(), _stream.Port, dataFolder: _folder);
+        var window = new MainWindow(settings, radio.Port, TimeSpan.FromMilliseconds(100), _output, _stream.Port, dataFolder: _folder);
         window.Session.Options.PollIntervalMs = () => 50;
         window.Show();
         if (connect)
@@ -214,10 +215,21 @@ public sealed class CwTests : IDisposable
             foreach (var control in cw.GetVisualDescendants().OfType<Control>().Where(c => c is Button or ToggleButton or Slider or CheckBox && c.TemplatedParent is null))
             {
                 var right = control.TranslatePoint(new(control.Bounds.Width, control.Bounds.Height), cw)!.Value;
-                Assert.True(right.X <= cw.Width && right.Y <= cw.Height, $"{language}: {control} ends at {right}");
+                // Sending and the log scroll in a low window.
+                Assert.True(right.X <= cw.Width && (right.Y <= cw.Height || cw.SendPane.IsVisualAncestorOf(control) || cw.LogPane.IsVisualAncestorOf(control)),
+                    $"{language}: {control} ends at {right}");
             }
-            Assert.True(cw.Decoded.FindAncestorOfType<ScrollViewer>()!.Bounds.Height > 60, "room for the text");
+            double Room() => cw.Decoded.FindAncestorOfType<ScrollViewer>()!.Bounds.Height;
             cw.Picture("cw-small-" + language);
+            Assert.True(Room() > 30, $"room for the text: {Room()}");
+            cw.ShowsSend.IsChecked = cw.ShowsLog.IsChecked = false;
+            await Task.Delay(50);
+            cw.UpdateLayout();
+            Assert.True(Room() > 100, $"room for the text alone: {Room()}");
+            cw.ShowsSend.IsChecked = cw.ShowsLog.IsChecked = true;
+            cw.Height = 700;
+            await Task.Delay(50);
+            cw.Picture("cw-narrow-" + language);
         }
         finally
         {

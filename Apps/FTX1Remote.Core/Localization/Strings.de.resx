@@ -792,6 +792,27 @@
   <data name="desktopAudio.xIsntConnected" xml:space="preserve">
     <value>„{0}“ ist nicht verbunden, Wiedergabe über die Standardausgabe des Systems</value>
   </data>
+  <data name="desktopLog.imported" xml:space="preserve">
+    <value>{0} hinzugefügt, {1} schon vorhanden</value>
+  </data>
+  <data name="desktopLog.importAdif" xml:space="preserve">
+    <value>ADIF importieren…</value>
+  </data>
+  <data name="desktopLog.importHelp" xml:space="preserve">
+    <value>Fügt die QSOs eines anderen Logs zu diesem hinzu, damit bereits gearbeitete Stationen bekannt sind. An Wavelog wird nichts gesendet.</value>
+  </data>
+  <data name="desktopLog.logFile" xml:space="preserve">
+    <value>Logdatei</value>
+  </data>
+  <data name="desktopLog.logFileHelp" xml:space="preserve">
+    <value>Jedes geloggte QSO wird an diese ADIF-Datei angehängt, die andere Logprogramme importieren können.</value>
+  </data>
+  <data name="desktopLog.noQsos" xml:space="preserve">
+    <value>Keine QSOs in {0} gefunden</value>
+  </data>
+  <data name="desktopLog.tokenHelp" xml:space="preserve">
+    <value>Ein API-v2-Token von der API-Seite von Wavelog (Wavelog 3.1 oder neuer) mit den Bereichen qso:write und station:read, dazu radio:write für CAT. Er liegt unverschlüsselt in einer Datei, die nur das eigene Benutzerkonto lesen kann.</value>
+  </data>
   <data name="desktopModes.help" xml:space="preserve">
     <value>CW und andere Betriebsarten aus dem Ton des Geräts dekodieren</value>
   </data>

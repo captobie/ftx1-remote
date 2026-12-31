@@ -1,7 +1,7 @@
 # Radio checks for phases 4 and 5 of the Linux app
 
-On `raspberrypi`'s desktop, with version 0.9.0
-(`sudo apt install /tmp/ftx1-remote_0.9.0_arm64.deb`), Connection **Remote**, address
+On `raspberrypi`'s desktop, with version 0.10.0
+(`sudo apt install /tmp/ftx1-remote_0.10.0_arm64.deb`), Connection **Remote**, address
 `127.0.0.1`. If something fails, note the number and what you saw; the log is in
 `~/.local/share/ftx1-remote`.
 
@@ -38,10 +38,17 @@ On `raspberrypi`'s desktop, with version 0.9.0
 21. **CW Key**: arm, send, disarm. Pull the key's USB plug while holding it down: the radio
     unkeys.
 
+21a. **Modes → CW**, MAIN in CW, BK-IN on: type a line and press Enter; the radio sends it. Send a
+    long one (over 50 characters), and stop one half-way with Esc. Turn Monitor on.
+21b. While it sends: PTT and TUNE are refused.
+21c. While it sends a long line: close the app. The radio stops at once.
+21d. **Log QSO** for a made-up call: it is in `~/.local/share/ftx1-remote/log.adi`. With Wavelog
+    set up in Settings → Logbook, use Test first; a logged QSO is a real entry there.
+
 ## Windows app: a short look, as code was moved
 
 22. MENU pages, Filter, TUNE (dummy load), Deep Settings, Profiles, WPSD, the scope and a
-    short recording, and decoding in the CW window. Local mode if the radio is ever on the PC again.
+    short recording; in the CW window decoding, sending a line and Log QSO; Wavelog. Local mode if the radio is ever on the PC again.
 
 ## Another evening: the radio's USB on a Linux computer without the hub
 

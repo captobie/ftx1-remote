@@ -24,7 +24,7 @@ session can pick up the work. Update this file as phases finish.
 | 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | done and tested on `raspberrypi` 2026-12-29 |
 | 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; all six steps built 2026-12-30; the Linux app's PTT and CW key not yet tried on the radio |
 | 4 | Rig-control parity | design approved 2026-12-30; all seven steps built the same day, not yet tried on the radio |
-| 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | design approved 2026-12-30; step 1 of 6 built the same day, not yet tried on the radio |
+| 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | design approved 2026-12-30; steps 1 and 2 of 6 built the same day, not yet tried on the radio |
 | 5b | Hub mode for the Linux and Windows apps | design approved 2026-12-30 |
 | 6 | SDR | |
 | 7 | Release: `.deb` for x64 and arm64, bundled rigctld 4.7 or later, updates, docs | |
@@ -937,6 +937,31 @@ drawn by the app.
   one text of 5,000 characters took 36 ms per update on this PC.
 - Tests: `CwReceiverTests` (synthesized CW through both decoders, side, pause, files) and
   `CwTests` (the real window on the stand-in stream).
+
+### Step 2: CW sending and the log (built 2026-12-30, version 0.10.0; not yet tried on the radio)
+
+- In Core, used by the Windows app too: `CwSender`, the monitor tone (`CwMonitorTone`),
+  `WorkedStationsStore`, `WavelogRadioReporter`, what a log pane does (`QsoLogging`), and what
+  the sender, the log and Wavelog take from the radio (`RigSession.Logging.cs`). New:
+  `AdifLog`, the app's own log file.
+- **The CW window** has a Send and a Log QSO part, each of which can be put away: macros
+  (Ctrl+1…9 fill the line), BK-IN, speed, keyer memory, Monitor, Esc to stop, Ctrl+L to log. A
+  click on a decoded callsign makes it Their call; its colour says whether it was worked.
+- **The log** is `~/.local/share/ftx1-remote/log.adi`, only ever added to. Settings → Logbook
+  imports another ADIF file into it once, skipping what is there (call, minute, band), and
+  has Wavelog's three switches. QSOs Wavelog didn't take can be sent again until the app is
+  closed.
+- **One transmission at a time**: the sender waits while PTT is held or TUNE runs, and those
+  are refused while it keys. This is new on Windows as well, where tuning from Wavelog is now
+  also refused while PTT is held.
+- **Stopping**: closing the app, Disconnect and Enable Transmit off stop the radio's keyer
+  first, then unkey. Lines still waiting are dropped when the connection is lost, so nothing
+  starts sending by itself after a reconnect. In Local mode the guard process stops the keyer
+  too if the app dies. In Remote mode a killed app leaves the radio to finish its line.
+- The monitor tone is mixed into the sound that is already playing, since a sound card
+  opened directly takes only one player.
+- Tests: `LoggingTests` (shared), `CwSendTests` (the real window, the stand-in radio's keyer,
+  a stand-in Wavelog). Nothing was sent to a real Wavelog.
 
 ## Hub mode design (approved by the user 2026-12-30; built after phase 5)
 

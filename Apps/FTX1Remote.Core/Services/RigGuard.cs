@@ -176,7 +176,7 @@ public static class RigGuard
         }
     }
 
-    /// PTT and MOX off. A rig that wasn't keyed doesn't mind.
+    /// PTT, MOX and the rig's keyer off. A rig that wasn't keyed doesn't mind.
     private static void Unkey(int port, string why)
     {
         for (var i = 0; i < UnkeyTries; i++)
@@ -202,6 +202,10 @@ public static class RigGuard
         using var client = new TcpClient();
         await client.ConnectAsync("127.0.0.1", port, limit.Token);
         var stream = client.GetStream();
+        // The keyer first: while it sends a message, the rig takes seconds to answer
+        // the others, and goes on sending.
+        await stream.WriteAsync("W KY00; 0\n"u8.ToArray(), limit.Token);
+        _ = await stream.ReadAsync(new byte[64], limit.Token);
         await stream.WriteAsync("T currVFO 0\n"u8.ToArray(), limit.Token);
         var reply = new byte[64];
         var read = await stream.ReadAsync(reply, limit.Token);

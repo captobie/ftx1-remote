@@ -1,11 +1,20 @@
 using System.Text;
 using System.Text.RegularExpressions;
-using FTX1RemoteWindows.Models;
-using FTX1RemoteWindows.Settings;
 
 namespace FTX1RemoteWindows.Services;
 
-/// What the sender needs from MainWindow (the Mac's CWSender reaches into
+/// What is remembered of the send pane.
+public sealed class CwSenderSettings
+{
+    /// The CW TEXT keyer memory it writes to, 1-5.
+    public int KeyerSlot { get; set; } = 1;
+    /// Null: the ones it comes with.
+    public List<CwMacro>? Macros { get; set; }
+    /// The local sidetone.
+    public bool Monitor { get; set; }
+}
+
+/// What the sender needs from the window (the Mac's CWSender reaches into
 /// HubService instead).
 public sealed class CwRigLink
 {
@@ -23,6 +32,10 @@ public sealed class CwRigLink
     /// running memory scan there, as before PTT. Not part of BlockReason,
     /// which the pane also reads just to show its status.
     public Func<Task>? BeforeKeyAsync { get; init; }
+    /// The operator's own call and grid, for the macros.
+    public required Func<(string Call, string Grid)> Station { get; init; }
+    public CwSenderSettings Settings { get; init; } = new();
+    public Action SaveSettings { get; init; } = () => { };
 }
 
 /// The send side of the CW window — the Mac's CWSender (Apps/Mac/
@@ -69,8 +82,8 @@ public sealed class CwSender
     public CwSender(CwRigLink rig)
     {
         _rig = rig;
-        _slot = AppSettings.CwKeyerSlot;
-        _macros = AppSettings.CwMacros;
+        _slot = rig.Settings.KeyerSlot is >= 1 and <= 5 ? rig.Settings.KeyerSlot : 1;
+        _macros = rig.Settings.Macros ?? CwMacro.Defaults();
     }
 
     public IReadOnlyList<CwSendItem> Items => _items;
@@ -80,6 +93,8 @@ public sealed class CwSender
     public string? Activity { get; private set; }
 
     public bool IsSending => _run is not null;
+    /// The rig's keyer is playing a chunk of ours, as far as is known.
+    public bool IsKeying { get; private set; }
     public bool HasWaiting => _items.Any(i => i.IsWaiting);
     public bool HasFinished => _items.Any(i => !i.IsWaiting);
 
@@ -109,7 +124,8 @@ public sealed class CwSender
                 return;
             }
             _slot = value;
-            AppSettings.CwKeyerSlot = value;
+            _rig.Settings.KeyerSlot = value;
+            _rig.SaveSettings();
             Changed?.Invoke();
         }
     }
@@ -119,7 +135,8 @@ public sealed class CwSender
     public void SetMacros(List<CwMacro> macros)
     {
         _macros = macros;
-        AppSettings.CwMacros = macros;
+        _rig.Settings.Macros = macros;
+        _rig.SaveSettings();
         Changed?.Invoke();
     }
 
@@ -165,7 +182,7 @@ public sealed class CwSender
     /// decision, so the text can be edited first). Null text means a
     /// placeholder had nothing to fill it; <c>Problem</c> says which.
     public (string? Text, string? Problem) TextFor(CwMacro macro) =>
-        macro.Expanded(AppSettings.Callsign, AppSettings.GridSquare, TheirCall);
+        macro.Expanded(_rig.Station().Call, _rig.Station().Grid, TheirCall);
 
     /// Stops keying at once and drops everything not yet sent.
     public void Stop()
@@ -181,6 +198,7 @@ public sealed class CwSender
             // Never gated: stopping must always get through.
             _ = SendQuietlyAsync(() => client.SetRawIntAsync("KY0", 0, 1));
         }
+        IsKeying = false;
         Keying?.Invoke(null);
         foreach (var item in _items.Where(i => i.IsWaiting))
         {
@@ -308,9 +326,24 @@ public sealed class CwSender
                 await beforeKey();
             }
             var startedAt = DateTime.UtcNow;
-            await client.SetRawIntAsync("KY0", slot, 1);
-            Keying?.Invoke(new CwKeyingChunk(chunk, wpm, _rig.PitchHz?.Invoke()));
-            await WaitUntilKeyedAsync(startedAt, expected, token);
+            token.ThrowIfCancellationRequested();   // the scan stop took a moment
+            IsKeying = true;
+            Changed?.Invoke();
+            try
+            {
+                await client.SetRawIntAsync("KY0", slot, 1);
+                token.ThrowIfCancellationRequested();
+                Keying?.Invoke(new CwKeyingChunk(chunk, wpm, _rig.PitchHz?.Invoke()));
+                await WaitUntilKeyedAsync(startedAt, expected, token);
+            }
+            finally
+            {
+                // A stopped run ending late mustn't clear a newer one's.
+                if (!token.IsCancellationRequested)
+                {
+                    IsKeying = false;
+                }
+            }
             item.SentChunks++;
             Changed?.Invoke();
         }
@@ -405,6 +438,8 @@ public sealed record CwSendBlock(CwSendBlockKind Kind, string Message)
             ? Loc.S("cwSender.transmitIsTurnedOff")
             : Loc.S("cwSender.theRigIsOutside"));
     public static CwSendBlock NotCw(string modeName) => new(CwSendBlockKind.NotCw, Loc.F("cwSender.theRigIsIn", modeName));
+    /// PTT, TUNE or another sender of this program has the rig.
+    public static readonly CwSendBlock Transmitting = new(CwSendBlockKind.Transmitting, Loc.S("mainWindow.theRigIsTransmitting"));
     public static readonly CwSendBlock BreakInOff = new(CwSendBlockKind.BreakInOff, Loc.S("cwSender.breakInIsOff"));
 }
 
@@ -413,6 +448,7 @@ public enum CwSendBlockKind
     NotConnected,
     TransmitBlocked,
     NotCw,
+    Transmitting,
     BreakInOff,
 }
 

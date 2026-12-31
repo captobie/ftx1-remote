@@ -28,6 +28,7 @@ public sealed class RigAudio : IDisposable
     private string? _outputNote;
     private volatile bool _swapped;
     private readonly RecordingInput _recording = new();
+    private readonly MonitorInput _monitor = new();
 
     public RigAudio(DesktopSettings settings, AudioChannelSwapTracker swap, IAudioOutput output, int port)
     {
@@ -129,6 +130,11 @@ public sealed class RigAudio : IDisposable
         _output.Stop();
     }
 
+    /// The CW monitor, over the radio's audio: what the radio's keyer sends from now
+    /// on; null: it was stopped.
+    public void PlayKeying(CwKeyingChunk? chunk) =>
+        _monitor.Play(chunk is null || !_output.IsRunning ? [] : CwMonitorTone.Render(chunk, _output.SampleRate));
+
     // A recording, over the radio's audio or alone
 
     public string? PlayingPath { get; private set; }
@@ -216,7 +222,7 @@ public sealed class RigAudio : IDisposable
         {
             // A failure before this try stays on screen until it plays.
             _playingBy = DateTime.UtcNow + RetryOutput;
-            if (_output.Start(device, new PlaybackMix(AudioMix.Create(Main, Sub, _output.SampleRate), _recording)) is not { } refused)
+            if (_output.Start(device, new PlaybackMix(AudioMix.Create(Main, Sub, _output.SampleRate), _recording, _monitor)) is not { } refused)
             {
                 return;
             }

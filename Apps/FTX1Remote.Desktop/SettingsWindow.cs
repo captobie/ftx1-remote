@@ -29,6 +29,7 @@ public sealed class SettingsWindow : Window
     internal TextBox Callsign { get; } = new() { PlaceholderText = Loc.S("settings.eGW1AW"), MaxLength = 12 };
     internal TextBox GridSquare { get; } = new() { PlaceholderText = Loc.S("settings.eGFN31pr"), MaxLength = 8 };
     internal TextBlock StationError { get; } = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.OrangeRed, IsVisible = false };
+    internal LogbookForm LogbookForm { get; }
     internal List<TextBox> HomeBoxes { get; } = [];
     internal TextBlock HomeError { get; } = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.OrangeRed, IsVisible = false };
     internal TextBox HotspotHost { get; } = new() { PlaceholderText = "wpsd" };
@@ -40,7 +41,7 @@ public sealed class SettingsWindow : Window
     internal NumericUpDown SlowPollEvery { get; } = FormPanel.Number(1, DesktopSettings.MaxSlowPollEvery, 1);
 
     public SettingsWindow(DesktopSettings settings, Func<IReadOnlyList<AudioDevice>> outputs, Func<IReadOnlyList<AudioDevice>> microphones,
-        Action<SettingsChange> changed)
+        Action<SettingsChange> changed, Logbook logbook)
     {
         _settings = settings;
         _changed = changed;
@@ -70,6 +71,8 @@ public sealed class SettingsWindow : Window
         form.Children.Add(StationError);
         form.Note("desktopSettings.stationHelp");
         InitStation();
+        form.Header("settings.logbook");
+        form.Children.Add(LogbookForm = new LogbookForm(settings, logbook, WhenDone));
         form.Header("settings.license");
         form.Row("settings.license", LicenseBox);
         form.Note("desktopSettings.licenseHelp");

@@ -1,5 +1,3 @@
-using FTX1RemoteWindows.Settings;
-
 namespace FTX1RemoteWindows.Services;
 
 /// Wavelog CAT: reports the rig's transmit frequency, mode and RF power
@@ -16,7 +14,8 @@ namespace FTX1RemoteWindows.Services;
 /// After a failure it waits RetryInterval, so a bad token doesn't send a
 /// request per tuning step. Lives on the UI thread; settings are read at
 /// each send.
-public sealed class WavelogRadioReporter
+/// <paramref name="settings"/> is read at each send, <paramref name="token"/> too.
+public sealed class WavelogRadioReporter(Func<WavelogSettings> settings, Func<string> token)
 {
     public static readonly TimeSpan MinimumInterval = TimeSpan.FromSeconds(2);
     public static readonly TimeSpan KeepAliveInterval = TimeSpan.FromSeconds(60);
@@ -90,9 +89,9 @@ public sealed class WavelogRadioReporter
         _ = RunAsync(cts.Token);
     }
 
-    private async Task RunAsync(CancellationToken token)
+    private async Task RunAsync(CancellationToken stop)
     {
-        while (!token.IsCancellationRequested)
+        while (!stop.IsCancellationRequested)
         {
             if (NextSendDelay() is not { } delay)
             {
@@ -102,7 +101,7 @@ public sealed class WavelogRadioReporter
             {
                 try
                 {
-                    await Task.Delay(delay, token);
+                    await Task.Delay(delay, stop);
                 }
                 catch (OperationCanceledException)
                 {
@@ -118,13 +117,13 @@ public sealed class WavelogRadioReporter
     /// send until something changes.
     private TimeSpan? NextSendDelay()
     {
-        if (!AppSettings.WavelogCatEnabled || _current is not { } status)
+        if (!settings().CatEnabled || _current is not { } status)
         {
             return null;
         }
         var now = DateTimeOffset.Now;
         var due = now;
-        if (_lastSent is { } sent && sent.Status == status && sent.Radio == AppSettings.WavelogRadioName && sent.Generation == _generation)
+        if (_lastSent is { } sent && sent.Status == status && sent.Radio == settings().EffectiveRadioName && sent.Generation == _generation)
         {
             due = sent.At + KeepAliveInterval;
         }
@@ -139,12 +138,12 @@ public sealed class WavelogRadioReporter
         {
             return;
         }
-        var radio = AppSettings.WavelogRadioName;
+        var radio = settings().EffectiveRadioName;
         var generation = _generation;
         _lastAttemptAt = DateTimeOffset.Now;
-        var url = AppSettings.WavelogUrl.Trim();
-        var token = WavelogToken.Read();
-        if (url.Length == 0 || token.Length == 0)
+        var url = settings().Url.Trim();
+        var secret = token();
+        if (url.Length == 0 || secret.Length == 0)
         {
             Fail(Loc.S("wavelogRadioReporter.wavelogNeedsAURL"));
             return;
@@ -152,7 +151,7 @@ public sealed class WavelogRadioReporter
         _isSending = true;
         try
         {
-            await Wavelog.ReportRadioAsync(status, radio, url, token);
+            await Wavelog.ReportRadioAsync(status, radio, url, secret);
             _lastSent = (status, radio, generation, DateTimeOffset.Now);
             _lastFailedAt = null;
             if (LastResult is { Error: not null })

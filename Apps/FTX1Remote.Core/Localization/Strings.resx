@@ -792,6 +792,27 @@
   <data name="desktopAudio.xIsntConnected" xml:space="preserve">
     <value>"{0}" isn't connected, playing on the system default</value>
   </data>
+  <data name="desktopLog.imported" xml:space="preserve">
+    <value>{0} added, {1} already there</value>
+  </data>
+  <data name="desktopLog.importAdif" xml:space="preserve">
+    <value>Import ADIF…</value>
+  </data>
+  <data name="desktopLog.importHelp" xml:space="preserve">
+    <value>Adds another log's QSOs to this one, so that stations worked before are known. Nothing is sent to Wavelog.</value>
+  </data>
+  <data name="desktopLog.logFile" xml:space="preserve">
+    <value>Log file</value>
+  </data>
+  <data name="desktopLog.logFileHelp" xml:space="preserve">
+    <value>Every logged QSO is added to this ADIF file, which other logging programs can import.</value>
+  </data>
+  <data name="desktopLog.noQsos" xml:space="preserve">
+    <value>No QSOs found in {0}</value>
+  </data>
+  <data name="desktopLog.tokenHelp" xml:space="preserve">
+    <value>An API v2 token from Wavelog's API page (Wavelog 3.1 or newer), with the qso:write and station:read scopes, plus radio:write for CAT. Kept unencrypted in a file only your account can read.</value>
+  </data>
   <data name="desktopModes.help" xml:space="preserve">
     <value>Decode CW and other modes from the radio's sound</value>
   </data>

@@ -1057,6 +1057,14 @@ public static class AppSettings
     // Logbook, not one of its choices — every QSO goes to both. The API v2
     // token is in Credential Manager (WavelogToken), not here.
 
+    /// All of it, as it is now.
+    public static WavelogSettings Wavelog => new()
+    {
+        Enabled = _cache.WavelogEnabled, Url = _cache.WavelogUrl, StationId = _cache.WavelogStationId, StationName = _cache.WavelogStationName,
+        StationCallsign = _cache.WavelogStationCallsign, CatEnabled = _cache.WavelogCatEnabled, RadioName = _cache.WavelogRadioName,
+        TuneEnabled = _cache.WavelogTuneEnabled, TunePort = _cache.WavelogTunePort,
+    };
+
     public static bool WavelogEnabled
     {
         get => _cache.WavelogEnabled;
@@ -1183,26 +1191,16 @@ public static class AppSettings
         }
     }
 
-    /// The CW TEXT keyer memory the send pane writes to (1-5) — the Mac's
-    /// cw.keyerSlot. Whatever the rig holds there gets overwritten.
-    public static int CwKeyerSlot
+    /// The CW send pane's keyer memory and macros (the Mac's cw.keyerSlot and
+    /// cw.macros). Change the returned object, then set it. Its Monitor is
+    /// <see cref="CwMonitor"/>'s.
+    public static CwSenderSettings CwSender
     {
-        get => _cache.CwKeyerSlot is >= 1 and <= 5 ? _cache.CwKeyerSlot : 1;
+        get => new() { KeyerSlot = _cache.CwKeyerSlot, Macros = _cache.CwMacros };
         set
         {
-            _cache.CwKeyerSlot = value;
-            Save();
-        }
-    }
-
-    /// The send pane's macro buttons (the Mac's cw.macros); the defaults
-    /// until edited.
-    public static List<CwMacro> CwMacros
-    {
-        get => _cache.CwMacros ?? CwMacro.Defaults();
-        set
-        {
-            _cache.CwMacros = value;
+            _cache.CwKeyerSlot = value.KeyerSlot;
+            _cache.CwMacros = value.Macros;
             Save();
         }
     }

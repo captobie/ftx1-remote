@@ -6,22 +6,6 @@ using FTX1RemoteWindows.Settings;
 
 namespace FTX1RemoteWindows.Services;
 
-/// What happened to a QSO handed to the logbook.
-public abstract record QsoLogOutcome
-{
-    /// Found in the logbook's file afterward.
-    public sealed record Logged : QsoLogOutcome;
-    /// Sent, but not (yet) in the log — the program not running, its ADIF
-    /// receiver off, or the log can't be read here.
-    public sealed record SentUnconfirmed(string Reason) : QsoLogOutcome;
-    public sealed record Failed(string Reason) : QsoLogOutcome;
-    /// Wavelog only: it already had this QSO (its own duplicate check).
-    public sealed record AlreadyLogged : QsoLogOutcome;
-}
-
-/// What each logbook made of one Log QSO; null = not sent there.
-public sealed record QsoLogOutcomes(QsoLogOutcome? Primary, QsoLogOutcome? Wavelog);
-
 /// Sends a finished QSO to the logbook chosen in Settings → Logbook and,
 /// when it's turned on there, to Wavelog too (Wavelog, its REST API v2 —
 /// both at once, each with its own outcome) — the Mac's QSOLogger. For
@@ -51,56 +35,8 @@ public static class QsoLogger
 
     /// Wavelog alone — also the Log pane's retry after the primary took a
     /// QSO Wavelog didn't. There's an answer, so Logged is confirmed.
-    public static async Task<QsoLogOutcome> LogToWavelogAsync(LoggedQso qso)
-    {
-        var (url, token, stationId, problem) = WavelogTarget();
-        if (problem is not null)
-        {
-            return new QsoLogOutcome.Failed(problem);
-        }
-        try
-        {
-            switch (await Wavelog.LogAsync(qso, url, token, stationId))
-            {
-                case Wavelog.LogResult.Created:
-                    AppLog.Write($"Logbook: logged {qso.Call} to Wavelog");
-                    return new QsoLogOutcome.Logged();
-                case Wavelog.LogResult.Duplicate:
-                    AppLog.Write($"Logbook: {qso.Call} was already in Wavelog");
-                    return new QsoLogOutcome.AlreadyLogged();
-                case Wavelog.LogResult.Rejected(var reason):
-                    AppLog.Write($"Logbook: Wavelog refused {qso.Call}: {reason}");
-                    return new QsoLogOutcome.Failed(reason);
-            }
-        }
-        catch (Wavelog.ApiException e)
-        {
-            AppLog.Write($"Logbook: logging {qso.Call} to Wavelog failed: {e.Message}");
-            return new QsoLogOutcome.Failed(e.Message);
-        }
-        return new QsoLogOutcome.Failed(Loc.S("common.wavelogDidntImportThe"));
-    }
-
-    /// Where Wavelog QSOs go, or why they can't, in words for the Log pane.
-    private static (string Url, string Token, string StationId, string? Problem) WavelogTarget()
-    {
-        var url = AppSettings.WavelogUrl.Trim();
-        if (url.Length == 0)
-        {
-            return ("", "", "", Loc.S("qsoLogger.wavelogHasNoURL"));
-        }
-        var token = WavelogToken.Read();
-        if (token.Length == 0)
-        {
-            return ("", "", "", Loc.S("qsoLogger.wavelogHasNoAPI"));
-        }
-        var station = AppSettings.WavelogStationId;
-        if (station.Length == 0)
-        {
-            return ("", "", "", Loc.S("qsoLogger.noWavelogStationLocation"));
-        }
-        return (url, token, station, null);
-    }
+    public static Task<QsoLogOutcome> LogToWavelogAsync(LoggedQso qso) =>
+        QsoLogging.LogToWavelogAsync(qso, AppSettings.Wavelog, WavelogToken.Read());
 
     private static async Task<QsoLogOutcome> LogToProgramAsync(ILogbookProgram program, LoggedQso qso)
     {

@@ -13,10 +13,6 @@ using VirtualKeyModifiers = Windows.System.VirtualKeyModifiers;
 
 namespace FTX1RemoteWindows.Controls;
 
-/// The side the rig transmits on, as the Log QSO pane logs it: frequency,
-/// mode (C4FM is a flag, as in RigState) and the RF power setting (0–1).
-public readonly record struct CwTransmitter(long FrequencyHz, RigMode? Mode, bool IsC4fm, double? PowerLevel);
-
 /// The CW window's Log QSO pane, under the send pane — the Mac's CWLogPane
 /// (Apps/Mac/FTX1RemoteMac/CWLogPane.swift): logs the contact to the
 /// logbook chosen in Settings → Logbook through <see cref="QsoLogger"/>.
@@ -36,7 +32,7 @@ public readonly record struct CwTransmitter(long FrequencyHz, RigMode? Mode, boo
 /// be asked for one, and looks the call up itself on receipt.
 public sealed class CwLogPane : UserControl
 {
-    private const string DefaultRst = "599";
+    private const string DefaultRst = QsoLogging.DefaultCwRst;
 
     private readonly CwSender _sender;
     private readonly CwWindowLink _link;
@@ -69,8 +65,6 @@ public sealed class CwLogPane : UserControl
     private bool _updating;
     /// A QSO the primary logbook took and Wavelog didn't.
     private LoggedQso? _wavelogRetry;
-
-    private enum ResultKind { Success, Warning, Failure }
 
     public CwLogPane(CwSender sender, CwWindowLink link, WorkedStationsStore worked)
     {
@@ -295,41 +289,12 @@ public sealed class CwLogPane : UserControl
     /// and whether the band the rig transmits on is new for this station.
     private void RefreshWorked()
     {
-        var call = NormalizedCall;
-        var secondary = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"];
-        string text;
-        Brush brush;
-        string? tip = null;
-        if (call.Length == 0)
-        {
-            text = "";
-            brush = secondary;
-        }
-        else if (_worked.Problem is { } problem)
-        {
-            text = Loc.F("cwLogPane.workedBeforeX", problem);
-            brush = secondary;
-        }
-        else if (_worked.Worked.SummaryOf(call) is { } summary)
-        {
-            var last = summary.Last;
-            text = Loc.F("cwLogPane.workedXLastX", summary.Count, last.Date.UtcDateTime, last.Band.ToLowerInvariant(), last.Mode);
-            var newBand = _worked.Band is { } band && !summary.Bands.Contains(band.ToLowerInvariant());
-            if (newBand)
-            {
-                text += Loc.F("cwLogPane.newOnX", _worked.Band);
-            }
-            brush = WorkedBrush(newBand ? WorkedStations.Status.OtherBand : WorkedStations.Status.ThisBand)!;
-            tip = string.Join(", ", summary.Bands.Order());
-        }
-        else
-        {
-            text = Loc.S("cwLogPane.newStation");
-            brush = NewStationBrush;
-        }
+        var (text, status, bands) = QsoLogging.WorkedLine(_worked, NormalizedCall);
         _workedText.Text = text;
-        _workedText.Foreground = brush;
-        ToolTipService.SetToolTip(_workedText, tip ?? (text.Length > 0 ? text : null));
+        _workedText.Foreground = status is { } known
+            ? WorkedBrush(known) ?? NewStationBrush
+            : (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"];
+        ToolTipService.SetToolTip(_workedText, bands ?? (text.Length > 0 ? text : null));
     }
 
     /// The readout, the destination line and the band worked-before
@@ -370,20 +335,20 @@ public sealed class CwLogPane : UserControl
         // A log in progress owns the result line.
         if (!_isLogging)
         {
-            SetResult(problem is null ? ResultKind.Success : ResultKind.Failure,
+            SetResult(problem is null ? QsoLogResult.Success : QsoLogResult.Failure,
                 problem ?? Loc.F("cwLogPane.xSentToLog4OM", call));
         }
     }
 
-    private void SetResult(ResultKind? kind, string? text)
+    private void SetResult(QsoLogResult? kind, string? text)
     {
         _resultRing.IsActive = _isLogging;
         _resultRing.Visibility = _isLogging ? Visibility.Visible : Visibility.Collapsed;
         _resultIcon.Visibility = kind is null ? Visibility.Collapsed : Visibility.Visible;
         (_resultIcon.Glyph, _resultIcon.Foreground) = kind switch
         {
-            ResultKind.Success => ("", WorkedBrush(WorkedStations.Status.ThisBand)!),
-            ResultKind.Warning => ("", new SolidColorBrush(Microsoft.UI.Colors.DarkOrange)),
+            QsoLogResult.Success => ("", WorkedBrush(WorkedStations.Status.ThisBand)!),
+            QsoLogResult.Warning => ("", new SolidColorBrush(Microsoft.UI.Colors.DarkOrange)),
             _ => ("", new SolidColorBrush(Microsoft.UI.Colors.Red)),
         };
         _resultText.Text = text ?? "";
@@ -399,44 +364,16 @@ public sealed class CwLogPane : UserControl
         }
         if (!QsoLogger.HasLogbook)
         {
-            SetResult(ResultKind.Failure, Loc.S("cwLogPane.noLogbookIsSelected"));
+            SetResult(QsoLogResult.Failure, Loc.S("cwLogPane.noLogbookIsSelected"));
             return;
         }
-        if (_link.Transmitter() is not { } tx)
+        var (made, problem) = QsoLogging.Make(new QsoLogging.Fields(call, _timeOn, _rstSentBox.Text, _rstReceivedBox.Text, _nameBox.Text,
+            _commentBox.Text, AppSettings.Callsign, AppSettings.GridSquare), _link.Transmitter());
+        if (made is not { } qso)
         {
-            SetResult(ResultKind.Failure, Loc.S("cwLogPane.notConnectedToThe"));
+            SetResult(QsoLogResult.Failure, problem);
             return;
         }
-        if (tx.FrequencyHz <= 0)
-        {
-            SetResult(ResultKind.Failure, Loc.S("cwLogPane.theTransmittingSidesFrequency"));
-            return;
-        }
-        if (AdifMode.For(tx.Mode, tx.IsC4fm) is not { } mode)
-        {
-            SetResult(ResultKind.Failure, Loc.F("cwLogPane.cantLogInX", tx.Mode?.DisplayName() ?? Loc.S("common.anUnknownMode")));
-            return;
-        }
-        var end = DateTimeOffset.UtcNow;
-        // To the second: what the ADIF record carries, and what the log is
-        // searched for to confirm it.
-        var start = TruncateToSecond(_timeOn ?? end);
-        var qso = new LoggedQso
-        {
-            Call = call,
-            Start = start,
-            End = TruncateToSecond(end),
-            FrequencyHz = tx.FrequencyHz,
-            Mode = mode.Mode,
-            Submode = mode.Submode,
-            RstSent = _rstSentBox.Text.Trim(),
-            RstReceived = _rstReceivedBox.Text.Trim(),
-            TxPower = tx.PowerLevel is { } p ? Math.Round(p * 100).ToString("0", CultureInfo.InvariantCulture) : "",
-            Comments = _commentBox.Text.Trim(),
-            Name = _nameBox.Text.Trim(),
-            MyCall = AppSettings.Callsign,
-            MyGrid = AppSettings.GridSquare,
-        };
         _isLogging = true;
         _logButton.IsEnabled = false;
         _retryButton.IsEnabled = false;
@@ -448,71 +385,21 @@ public sealed class CwLogPane : UserControl
         Show(outcomes, qso);
     }
 
-    /// One line for both logbooks: the primary's outcome first, then
-    /// Wavelog's when it went wrong (or was a duplicate) — the Mac's
-    /// CWLogPane.show.
     private void Show(QsoLogOutcomes outcomes, LoggedQso qso)
     {
-        var call = qso.Call;
-        var primaryName = LogbookPrograms.Current?.Name ?? Loc.S("cwLogPane.theLogbook");
-        string? wavelogNote = null;
-        var wavelogOk = true;
-        switch (outcomes.Wavelog)
+        var report = QsoLogging.Report(outcomes, qso.Call, LogbookPrograms.Current?.Name ?? Loc.S("cwLogPane.theLogbook"));
+        if (outcomes.Primary is QsoLogOutcome.Logged or QsoLogOutcome.AlreadyLogged)
         {
-            case QsoLogOutcome.AlreadyLogged:
-                wavelogNote = Loc.S("cwLogPane.alreadyInWavelog");
-                break;
-            case QsoLogOutcome.SentUnconfirmed(var reason):
-                wavelogNote = Loc.F("common.wavelogX", reason);
-                wavelogOk = false;
-                break;
-            case QsoLogOutcome.Failed(var reason):
-                wavelogNote = Loc.F("common.wavelogX", reason);
-                wavelogOk = false;
-                break;
+            _worked.Reload();
         }
-        string WithWavelog(string text) => wavelogNote is null ? text : $"{text} · {wavelogNote}";
-
-        switch (outcomes.Primary)
+        if (report.RetryWavelog)
         {
-            case null:
-                // Wavelog alone: Log QSO again is the retry.
-                if (wavelogOk)
-                {
-                    SetResult(ResultKind.Success, WithWavelog(Loc.F("cwLogPane.xLoggedToWavelog", call)));
-                    ClearIfStill(call);
-                }
-                else
-                {
-                    SetResult(ResultKind.Failure, WithWavelog(Loc.F("cwLogPane.xNotLogged", call)));
-                }
-                break;
-            case QsoLogOutcome.Logged or QsoLogOutcome.AlreadyLogged:
-                _worked.Reload();
-                if (wavelogOk)
-                {
-                    var to = outcomes.Wavelog is null ? primaryName : Loc.F("cwLogPane.xAndWavelog", primaryName);
-                    SetResult(ResultKind.Success, WithWavelog(Loc.F("cwLogPane.xLoggedToX", call, to)));
-                    ClearIfStill(call);
-                }
-                else
-                {
-                    SetWavelogRetry(qso);
-                    SetResult(ResultKind.Warning, WithWavelog(Loc.F("cwLogPane.xLoggedToX", call, primaryName)));
-                }
-                break;
-            case QsoLogOutcome.SentUnconfirmed(var reason):
-                if (!wavelogOk)
-                {
-                    SetWavelogRetry(qso);
-                }
-                SetResult(ResultKind.Warning, WithWavelog(Loc.F("cwLogPane.xCheckXBefore", reason, primaryName, call)));
-                break;
-            case QsoLogOutcome.Failed(var reason):
-                // Nothing reached the primary: Log QSO again resends both,
-                // and Wavelog's duplicate check absorbs a second copy there.
-                SetResult(ResultKind.Failure, WithWavelog(reason));
-                break;
+            SetWavelogRetry(qso);
+        }
+        SetResult(report.Result, report.Text);
+        if (report.Done)
+        {
+            ClearIfStill(qso.Call);
         }
     }
 
@@ -554,24 +441,14 @@ public sealed class CwLogPane : UserControl
         _isLogging = false;
         _logButton.IsEnabled = NormalizedCall.Length > 0;
         _retryButton.IsEnabled = true;
-        switch (outcome)
+        var report = QsoLogging.ReportRetry(outcome, qso.Call);
+        SetResult(report.Result, report.Text);
+        if (report.Done)
         {
-            case QsoLogOutcome.Logged or QsoLogOutcome.AlreadyLogged:
-                SetWavelogRetry(null);
-                SetResult(ResultKind.Success, outcome is QsoLogOutcome.Logged ? Loc.F("cwLogPane.xLoggedToWavelog", qso.Call) : Loc.F("cwLogPane.xWasAlreadyIn", qso.Call));
-                ClearIfStill(qso.Call);
-                break;
-            case QsoLogOutcome.SentUnconfirmed(var reason):
-                SetResult(ResultKind.Failure, Loc.F("common.wavelogX", reason));
-                break;
-            case QsoLogOutcome.Failed(var reason):
-                SetResult(ResultKind.Failure, Loc.F("common.wavelogX", reason));
-                break;
+            SetWavelogRetry(null);
+            ClearIfStill(qso.Call);
         }
     }
-
-    private static DateTimeOffset TruncateToSecond(DateTimeOffset date) =>
-        new(date.UtcTicks - date.UtcTicks % TimeSpan.TicksPerSecond, TimeSpan.Zero);
 
     private void Clear()
     {

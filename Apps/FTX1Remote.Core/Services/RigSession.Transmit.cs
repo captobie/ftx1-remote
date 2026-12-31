@@ -356,7 +356,7 @@ public sealed partial class RigSession
         {
             AppLog.Write($"ptt: unkey before disconnect failed: {ex.Message}");
         }
-        client.UnkeyOnItsOwnConnection(TimeSpan.FromSeconds(1), mox);
+        client.UnkeyOnItsOwnConnection(TimeSpan.FromSeconds(1), mox, keyerToo: senderKeyed);
         Menu.MoxWentOff();
     }
 

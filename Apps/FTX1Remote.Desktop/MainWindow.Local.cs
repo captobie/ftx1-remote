@@ -48,7 +48,7 @@ public partial class MainWindow
     {
         if (_guardTimer.IsEnabled)
         {
-            _local.Rigctld.Report(_session.PttHeld || _session.IsTuning || _session.State.MoxEnabled == true);
+            _local.Rigctld.Report(_session.PttHeld || _session.IsTuning || _session.State.MoxEnabled == true || _cwSender.IsKeying);
         }
     }
 

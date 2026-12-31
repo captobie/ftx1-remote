@@ -32,7 +32,7 @@ public partial class MainWindow
     {
         if (_settingsWindow is null)
         {
-            _settingsWindow = new SettingsWindow(_settings, _audio.OutputDevices, () => _microphones?.Devices() ?? [], SettingChanged);
+            _settingsWindow = new SettingsWindow(_settings, _audio.OutputDevices, () => _microphones?.Devices() ?? [], SettingChanged, _logbook);
             _settingsWindow.Closed += (_, _) => _settingsWindow = null;
             _settingsWindow.Show(this);
         }

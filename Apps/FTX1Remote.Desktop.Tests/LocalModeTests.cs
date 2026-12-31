@@ -228,7 +228,7 @@ public sealed class LocalModeTests : IDisposable
         foreach (var language in new[] { "de", "es", "it", "fr", "en" })
         {
             System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = new(language);
-            var other = new SettingsWindow(new DesktopSettings { Connection = RadioConnection.Local }, () => [], () => [], _ => { }) { Width = settings.MinWidth, Height = settings.MinHeight };
+            var other = new SettingsWindow(new DesktopSettings { Connection = RadioConnection.Local }, () => [], () => [], _ => { }, window.Logbook) { Width = settings.MinWidth, Height = settings.MinHeight };
             other.Show();
             await Task.Delay(100);
             other.Picture("settings-local-" + language);
@@ -322,6 +322,7 @@ public sealed class LocalModeTests : IDisposable
         await Ui.UntilAsync(() => !radio.IsKeyed, "the unkey");
         await guard.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));
         Assert.Contains("MX0", radio.Heard);
+        Assert.Contains("KY00", radio.Heard);   // the radio's keyer would send on by itself
         Assert.False(IsRigctldThere());
     }
 

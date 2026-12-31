@@ -9,7 +9,7 @@ using FTX1RemoteWindows;
 namespace FTX1Remote.Desktop;
 
 /// A settings page: headers, labelled rows and small print, one below the other.
-internal sealed class FormPanel : StackPanel
+public sealed class FormPanel : StackPanel
 {
     public FormPanel()
     {

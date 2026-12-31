@@ -46,6 +46,11 @@ public partial class MainWindow
                 return;
             }
             e.Handled = true;
+            if (_cwSender.IsKeying)
+            {
+                Say(Loc.S("digiLink.alreadyTransmitting"));
+                return;
+            }
             // The release comes here even if it happens outside the window.
             e.Pointer.Capture(PttButton);
             _pttPressed = true;

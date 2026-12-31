@@ -243,3 +243,12 @@ New strings `desktopModes.*` and `desktopSettings.stationHelp`, machine-written.
 | Modes | Betriebsarten | Modos | Modi | Modes |
 
 Judgment calls: "Modes" opens the windows for CW and, later, the digital modes.
+
+# Linux app: logbook (2026-12-30)
+
+New strings `desktopLog.*`, machine-written.
+
+| English | German | Spanish | Italian | French |
+|---|---|---|---|---|
+| Log file | Logdatei | Archivo del log | File del log | Fichier du log |
+| Import ADIF… | ADIF importieren… | Importar ADIF… | Importa ADIF… | Importer ADIF… |

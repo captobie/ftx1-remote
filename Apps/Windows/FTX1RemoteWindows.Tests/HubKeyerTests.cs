@@ -118,7 +118,7 @@ public class HubKeyerTests
     {
         var swift = File.ReadAllText(Path.Combine(RepoRoot, "Sources", "FTX1CW", "CWSender.swift"));
         var swiftAllowed = Regex.Match(swift, @"static let allowed = Set\(""([^""]*)""\)").Groups[1].Value;
-        var csharp = File.ReadAllText(Path.Combine(RepoRoot, "Apps", "Windows", "FTX1RemoteWindows", "Services", "CwSender.cs"));
+        var csharp = File.ReadAllText(Path.Combine(RepoRoot, "Apps", "FTX1Remote.Core", "Services", "CwSender.cs"));
         var csharpAllowed = Regex.Match(csharp, @"Allowed = \[\.\. ""([^""]*)""\]").Groups[1].Value;
         Assert.Equal(HubKeyerPolicy.AllowedCharacters, swiftAllowed);
         Assert.Equal(HubKeyerPolicy.AllowedCharacters, csharpAllowed);

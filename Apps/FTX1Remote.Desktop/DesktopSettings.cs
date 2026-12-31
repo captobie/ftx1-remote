@@ -104,6 +104,14 @@ public sealed class DesktopSettings
     public string Callsign { get; set; } = "";
     public string GridSquare { get; set; } = "";
     public CwReceiverSettings Cw { get; set; } = new();
+    public CwSenderSettings CwSend { get; set; } = new();
+    /// Which parts of the CW window are open.
+    public bool ShowsCwSend { get; set; } = true;
+    public bool ShowsCwLog { get; set; } = true;
+
+    public WavelogSettings Wavelog { get; set; } = new();
+    [JsonIgnore]
+    public PrivateFile WavelogToken => new(Path.Combine(Path.GetDirectoryName(_path) ?? "", "wavelog-token"));
 
     public CwKeySettings CwKey { get; set; } = new() { UseMidi = true };
 
@@ -159,6 +167,18 @@ public sealed class DesktopSettings
         settings.SubAudio ??= new();
         settings.CwKey ??= new() { UseMidi = true };
         settings.Cw ??= new();
+        settings.CwSend ??= new();
+        settings.CwSend.Macros?.RemoveAll(macro => macro is not { Label: not null, Text: not null });
+        settings.Wavelog ??= new();
+        settings.Wavelog.Url ??= "";
+        settings.Wavelog.RadioName ??= "";
+        settings.Wavelog.StationId ??= "";
+        settings.Wavelog.StationName ??= "";
+        settings.Wavelog.StationCallsign ??= "";
+        if (settings.Wavelog.TunePort is < 1024 or > 65535)
+        {
+            settings.Wavelog.TunePort = WavelogSettings.DefaultTunePort;
+        }
         settings.Callsign ??= "";
         settings.GridSquare ??= "";
         settings.OutputDevice ??= "";
