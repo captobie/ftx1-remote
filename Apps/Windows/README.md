@@ -694,6 +694,8 @@ downstream (squelch, swap routing, playback, levels) is shared.
   oldest audio, since the Pi's and this PC's sound-card clocks drift), the
   quieting-dip squelch (`Services/SquelchGate.cs`, a straight port of
   `SquelchGate.swift`), volume, and mute, with ~10 ms gain ramps.
+  Since 2026-12-30 it applies in FM and C4FM only (`RigState.SquelchApplies`): elsewhere it
+  is open and the slider greyed, and fully left is always open.
   The squelch tail (how long the gate stays open after the last quieting
   dip, i.e. the noise burst after a transmission) is **Settings → Audio →
   Squelch tail**, 0.3–5 s, default 1.5 s (was a fixed 4 s), one value for

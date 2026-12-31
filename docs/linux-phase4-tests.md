@@ -1,7 +1,7 @@
 # Radio checks for phases 4 and 5 of the Linux app
 
-On `raspberrypi`'s desktop, with version 0.10.0
-(`sudo apt install /tmp/ftx1-remote_0.10.0_arm64.deb`), Connection **Remote**, address
+On `raspberrypi`'s desktop, with version 0.10.1
+(`sudo apt install /tmp/ftx1-remote_0.10.1_arm64.deb`), Connection **Remote**, address
 `127.0.0.1`. If something fails, note the number and what you saw; the log is in
 `~/.local/share/ftx1-remote`.
 

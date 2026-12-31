@@ -871,6 +871,7 @@ public sealed partial class MainWindow : Window
             case RigChange.Session:
                 // Hides the mode tags' chevrons once the client is gone.
                 UpdateModeTags();
+                ApplySquelchModes();
                 break;
             case RigChange.Link:
                 ShowLinkState();
@@ -885,6 +886,7 @@ public sealed partial class MainWindow : Window
             case RigChange.Modes:
                 ShowMainModeInPicker();
                 UpdateModeTags();
+                ApplySquelchModes();
                 break;
             case RigChange.Memory:
                 UpdateMemoryDisplay();
@@ -2114,6 +2116,13 @@ public sealed partial class MainWindow : Window
         _subPlayer.Volume = (float)e.NewValue;
         AppSettings.SubAudio.Volume = e.NewValue;
         AppSettings.SaveAudio();
+    }
+
+    /// In the other modes the squelch is open and its slider greyed.
+    private void ApplySquelchModes()
+    {
+        MainSquelchSlider.IsEnabled = _mainPlayer.SquelchApplies = _lastState.SquelchApplies(sub: false);
+        SubSquelchSlider.IsEnabled = _subPlayer.SquelchApplies = _lastState.SquelchApplies(sub: true);
     }
 
     private void MainSquelchSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)

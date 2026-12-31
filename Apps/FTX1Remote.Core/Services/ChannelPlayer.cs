@@ -91,6 +91,13 @@ public sealed class ChannelPlayer : ISampleProvider
         set { lock (_lock) _gate.Threshold = value; }
     }
 
+    /// Whether the side's mode is one the squelch is for.
+    public bool SquelchApplies
+    {
+        get { lock (_lock) return _gate.Applies; }
+        set { lock (_lock) _gate.Applies = value; }
+    }
+
     /// Gates output only — samples keep flowing and the gate keeps updating
     /// while muted, same as the Mac's mute toggles (which don't stop/start
     /// the engine either), so unmuting is instant.

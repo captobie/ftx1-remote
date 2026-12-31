@@ -270,6 +270,13 @@ public sealed class RigState
     /// The mode of the receiver the filter controls address; null in C4FM
     /// or before it's known (no IF filter to show). Every filter control
     /// gates on this, not Mode.
+    /// Whether this app's squelch means anything on a side: it opens on the quiet a
+    /// carrier leaves in FM and C4FM; in the other modes noise and signals never fall
+    /// quiet, and it would stay shut. True until the mode is known.
+    public bool SquelchApplies(bool sub) => sub
+        ? SubIsC4fm == true || SubMode is null or RigMode.Fm
+        : MainIsC4fm == true || Mode is null or RigMode.Fm;
+
     public RigMode? FilterMode => FilterModeFor(FilterSide);
 
     public RigMode? FilterModeFor(FilterSide side) => side == FilterSide.Sub

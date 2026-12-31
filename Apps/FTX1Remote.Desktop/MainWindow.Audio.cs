@@ -34,6 +34,20 @@ public partial class MainWindow
         _session.SwapTracker.Changed += _ => ShowAudioSwap();
         ShowAudioSwap();
         ShowAudio();
+        _session.Changed += change =>
+        {
+            if (change is RigChange.Modes or RigChange.Session)
+            {
+                ApplySquelchModes();
+            }
+        };
+    }
+
+    /// In the other modes the squelch is open and its slider greyed.
+    private void ApplySquelchModes()
+    {
+        _mainAudioView.Squelch.IsEnabled = _audio.Main.SquelchApplies = _session.State.SquelchApplies(sub: false);
+        _subAudioView.Squelch.IsEnabled = _audio.Sub.SquelchApplies = _session.State.SquelchApplies(sub: true);
     }
 
     private void AudioSettingChanged()

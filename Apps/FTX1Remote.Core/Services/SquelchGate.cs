@@ -35,6 +35,9 @@ public sealed class SquelchGate
     /// (Settings → Audio), as on the Mac.
     public TimeSpan ReleaseDuration { get; set; } = TimeSpan.FromSeconds(DefaultHangSeconds);
 
+    /// False: always open, in the modes it isn't for (RigState.SquelchApplies).
+    public bool Applies { get; set; } = true;
+
     public bool IsOpen { get; private set; }
 
     private DateTime? _lastQuietDetected;
@@ -43,7 +46,12 @@ public sealed class SquelchGate
 
     public bool Update(float rms, DateTime now)
     {
-        if (rms <= Threshold || Threshold >= Range - 0.0005)
+        if (!Applies)
+        {
+            _lastQuietDetected = null;   // no tail when it applies again
+            IsOpen = true;
+        }
+        else if (rms <= Threshold || Threshold >= Range - 0.0005)
         {
             _lastQuietDetected = now;
             IsOpen = true;

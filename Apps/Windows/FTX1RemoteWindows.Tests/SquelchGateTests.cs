@@ -1,3 +1,4 @@
+using FTX1RemoteWindows.Models;
 using FTX1RemoteWindows.Services;
 using Xunit;
 
@@ -16,6 +17,23 @@ public class SquelchGateTests
         {
             Assert.True(gate.Update(0.105f, Start.AddSeconds(second)));
         }
+    }
+
+    [Fact]
+    public void OnlyFmAndC4fmHaveASquelch()
+    {
+        var gate = new SquelchGate { Applies = false };
+        Assert.True(gate.Update(0.105f, Start));
+        gate.Applies = true;
+        Assert.False(gate.Update(0.105f, Start));
+
+        foreach (var mode in Enum.GetValues<RigMode>())
+        {
+            Assert.Equal(mode == RigMode.Fm, new RigState { Mode = mode, SubMode = RigMode.Usb }.SquelchApplies(sub: false));
+            Assert.Equal(mode == RigMode.Fm, new RigState { SubMode = mode, Mode = RigMode.Usb }.SquelchApplies(sub: true));
+        }
+        Assert.True(new RigState { MainIsC4fm = true, SubMode = RigMode.Cw }.SquelchApplies(sub: false));
+        Assert.True(new RigState { SubIsC4fm = true, Mode = RigMode.Cw }.SquelchApplies(sub: true));
     }
 
     [Fact]

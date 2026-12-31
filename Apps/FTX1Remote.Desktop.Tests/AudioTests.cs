@@ -3,6 +3,7 @@ using Avalonia.Controls.Primitives;
 using FTX1Remote.Desktop.Audio;
 using FTX1Remote.Desktop.Controls;
 using FTX1RemoteWindows;
+using FTX1RemoteWindows.Models;
 using FTX1RemoteWindows.Services;
 using FTX1RemoteWindows.Tests.RigRecording;
 using NAudio.Wave;
@@ -28,6 +29,7 @@ public sealed class AudioTests : IDisposable
     private Task RunAsync(Func<MainWindow, Task> test, Action<DesktopSettings>? prepare = null) => Ui.RunAsync(async () =>
     {
         using var server = new FakeRigctld();
+        server.Rig.FrontPanel("main fm");   // the squelch is for FM
         var settings = DesktopSettings.Load(SettingsPath);
         settings.Host = "127.0.0.1";
         // Off, so the tones are heard.
@@ -70,6 +72,14 @@ public sealed class AudioTests : IDisposable
         await HearAsync(0.03, 0.07, "MAIN squelched");
         await Ui.UntilAsync(() => File.Exists(SettingsPath) && DesktopSettings.Load(SettingsPath) is { SubAudio.Volume: 0.5 } saved
             && Math.Abs(saved.MainAudio.SquelchThreshold - 0.03) < 1e-9, "the settings to be saved");
+
+        // Not in SSB or CW, whose noise would keep it shut.
+        await window.Session.SetMainModeAsync(RigMode.Usb);
+        await HearAsync(0.42, 0.48, "MAIN in USB");
+        Assert.False(View(window, sub: false).Squelch.IsEnabled);
+        await window.Session.SetMainModeAsync(RigMode.Fm);
+        await HearAsync(0.03, 0.07, "MAIN squelched again");
+        Assert.True(View(window, sub: false).Squelch.IsEnabled);
     });
 
     [Fact]

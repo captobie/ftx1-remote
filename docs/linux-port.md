@@ -960,6 +960,8 @@ drawn by the app.
   too if the app dies. In Remote mode a killed app leaves the radio to finish its line.
 - The monitor tone is mixed into the sound that is already playing, since a sound card
   opened directly takes only one player.
+- **Squelch** (2026-12-30, both apps): only in FM and C4FM. HF noise never falls quiet, so in SSB
+  and CW it stayed shut: 40 m arrived at 0.105 and was heard only for 1.5 s after a swap.
 - Tests: `LoggingTests` (shared), `CwSendTests` (the real window, the stand-in radio's keyer,
   a stand-in Wavelog). Nothing was sent to a real Wavelog.
 
