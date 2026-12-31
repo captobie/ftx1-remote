@@ -14,6 +14,7 @@ public sealed class RigAudio : IDisposable
     public const double SquelchRange = SquelchGate.Range;
 
     private static readonly TimeSpan RetryOutput = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan AskDefault = TimeSpan.FromSeconds(5);
 
     private readonly DesktopSettings _settings;
     private readonly AudioChannelSwapTracker _swap;
@@ -26,6 +27,11 @@ public sealed class RigAudio : IDisposable
     private DateTime _playingBy;
     private string? _outputError;
     private string? _outputNote;
+    /// The sound goes to the system default, which may turn out to lead nowhere.
+    private bool _onDefault;
+    private volatile bool _nowhere;
+    private DateTime _askAt;
+    private Task _asking = Task.CompletedTask;
     private volatile bool _swapped;
     private readonly RecordingInput _recording = new();
     private readonly MonitorInput _monitor = new();
@@ -215,6 +221,7 @@ public sealed class RigAudio : IDisposable
         }
         else
         {
+            _onDefault = device.Length == 0;
             // A failure before this try stays on screen until it plays.
             _playingBy = DateTime.UtcNow + RetryOutput;
             if (_output.Start(device, new PlaybackMix(AudioMix.Create(Main, Sub, _output.SampleRate), _recording, _monitor)) is not { } refused)
@@ -248,6 +255,7 @@ public sealed class RigAudio : IDisposable
         else if (_output.IsRunning)
         {
             _outputError = null;
+            AskAboutDefault();
         }
         else if (_retryAt is null && DateTime.UtcNow >= _playingBy)
         {
@@ -257,6 +265,28 @@ public sealed class RigAudio : IDisposable
             StopPlaying(_outputError);
         }
         Changed?.Invoke();
+    }
+
+    /// Only said: the sound server moves the sound itself once there is an output.
+    private void AskAboutDefault()
+    {
+        if (!_onDefault)
+        {
+            _nowhere = false;
+        }
+        else if (_asking.IsCompleted && DateTime.UtcNow >= _askAt)
+        {
+            _askAt = DateTime.UtcNow + AskDefault;
+            _asking = Task.Run(() =>
+            {
+                var nowhere = _output.DefaultIsDummy();
+                if (nowhere != _nowhere)
+                {
+                    AppLog.Write(nowhere ? "audio-output: the default leads nowhere (dummy output)" : "audio-output: the default is a real output again");
+                }
+                _nowhere = nowhere;
+            });
+        }
     }
 
     private void Route(float[] left, float[] right)
@@ -286,9 +316,9 @@ public sealed class RigAudio : IDisposable
             AudioLinkPhase.WaitingForStream => (Loc.S("mainWindow.connectedNoAudioAnother"), false),
             _ => (Loc.S("mainWindow.connectingTo8532"), false),
         };
-        if (_outputError is not null)
+        if ((_outputError ?? (_nowhere && _onDefault ? Loc.S("desktopAudio.nowhere") : null)) is { } problem)
         {
-            return (text + Loc.F("mainWindow.noAudioOutputX", _outputError), false);
+            return (text + Loc.F("mainWindow.noAudioOutputX", problem), false);
         }
         return (_outputNote is null ? text : $"{text} · {_outputNote}", good);
     }

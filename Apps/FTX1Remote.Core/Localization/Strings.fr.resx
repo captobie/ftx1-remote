@@ -783,6 +783,9 @@
   <data name="desktopAudio.notResponding" xml:space="preserve">
     <value>le périphérique de sortie ne répond pas</value>
   </data>
+  <data name="desktopAudio.nowhere" xml:space="preserve">
+    <value>cet ordinateur n'a aucune sortie audio pour le moment</value>
+  </data>
   <data name="desktopAudio.systemDefault" xml:space="preserve">
     <value>Par défaut du système</value>
   </data>

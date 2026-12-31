@@ -47,6 +47,8 @@ public sealed class AlsaOutput(uint latencyMicroseconds = 80_000, bool forRadio 
 
     public bool RadioIsHere() => RadioSoundCard.Find().Count > 0;
 
+    public bool DefaultIsDummy() => SoundServer.DefaultIsDummy();
+
     public string? Start(string deviceId, ISampleProvider audio)
     {
         Stop();

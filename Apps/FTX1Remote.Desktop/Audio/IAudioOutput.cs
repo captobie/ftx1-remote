@@ -24,6 +24,10 @@ public interface IAudioOutput : IDisposable
     /// card then, and playing to it would feed the radio's transmit audio.
     bool RadioIsHere();
 
+    /// The system default leads nowhere: PipeWire's "Dummy Output", which takes sound
+    /// like any other. Asks another program; not on the UI thread.
+    bool DefaultIsDummy();
+
     /// Plays a stereo stream until <see cref="Stop"/>. Null, or why it may not. Opens
     /// the device on another thread: a stuck sound server can take half a minute.
     string? Start(string deviceId, ISampleProvider audio);

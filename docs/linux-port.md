@@ -962,6 +962,13 @@ drawn by the app.
   opened directly takes only one player.
 - **Squelch** (2026-12-30, both apps): only in FM and C4FM. HF noise never falls quiet, so in SSB
   and CW it stayed shut: 40 m arrived at 0.105 and was heard only for 1.5 s after a swap.
+- **No sound output** (0.10.2, 2026-12-31): with nothing to play on, PipeWire takes the sound for
+  its "Dummy Output" and drops it, so a stalled output is never noticed. While the system default
+  is used, `SoundServer` asks `wpctl` (or `pactl`) every 5 s and the audio line says so; the sound
+  server moves the sound itself once there is an output. On the user's WSL PC the link to WSLg is
+  a user service of its own, `wslg-sound-link` (`~/.config/wslg-sound-link`), which drops the link
+  while WSLg's sound server doesn't answer. If it stays silent, that server is stuck behind
+  `msrdc.exe` in Windows: end it there, and WSL starts it again.
 - Tests: `LoggingTests` (shared), `CwSendTests` (the real window, the stand-in radio's keyer,
   a stand-in Wavelog). Nothing was sent to a real Wavelog.
 

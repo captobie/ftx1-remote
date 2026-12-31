@@ -100,6 +100,8 @@ internal sealed class FakeOutput : IAudioOutput
 
     public IReadOnlyList<AudioDevice> Devices() => [.. Present];
     public bool RadioIsHere() => Radio;
+    public volatile bool Dummy;
+    public bool DefaultIsDummy() => Dummy;
 
     public string? Start(string deviceId, ISampleProvider audio)
     {

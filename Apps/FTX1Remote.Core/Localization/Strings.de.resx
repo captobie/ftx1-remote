@@ -783,6 +783,9 @@
   <data name="desktopAudio.notResponding" xml:space="preserve">
     <value>das Ausgabegerät reagiert nicht</value>
   </data>
+  <data name="desktopAudio.nowhere" xml:space="preserve">
+    <value>dieser Computer hat gerade keine Audioausgabe</value>
+  </data>
   <data name="desktopAudio.systemDefault" xml:space="preserve">
     <value>Systemstandard</value>
   </data>

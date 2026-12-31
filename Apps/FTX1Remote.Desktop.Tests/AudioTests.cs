@@ -149,6 +149,36 @@ public sealed class AudioTests : IDisposable
         });
     }
 
+    /// PipeWire takes the sound and throws it away.
+    [Fact]
+    public Task ADefaultThatLeadsNowhereIsSaidUntilItDoesnt()
+    {
+        _output.Dummy = true;
+        return RunAsync(async window =>
+        {
+            bool Said() => window.Find<TextBlock>("AudioStateText").Text!.Contains(Loc.S("desktopAudio.nowhere"));
+            await Ui.UntilAsync(Said, "the warning");
+            window.Picture("audio-nowhere");
+            Assert.True(_output.IsRunning);
+            // A chosen output isn't the default.
+            var box = window.OpenSettings().OutputBox;
+            box.SelectedIndex = 1;
+            await Ui.UntilAsync(() => !Said(), "the desk speakers");
+            box.SelectedIndex = 0;
+            await Ui.UntilAsync(Said, "the warning again");
+            _output.Dummy = false;
+            await Ui.UntilAsync(() => !Said(), "a real output");
+        });
+    }
+
+    [Fact]
+    public void KnowsPipeWiresDummy()
+    {
+        Assert.True(SoundServer.SaysDummy("  * node.description = \"Dummy Output\"\n  * node.name = \"auto_null\"\n"));
+        Assert.False(SoundServer.SaysDummy("  * node.name = \"alsa_output.pci-0000_00_1f.3.analog-stereo\"\n"));
+        Assert.False(SoundServer.SaysDummy(null));
+    }
+
     /// A pipe nobody reads stands in for a sound server that hangs: opening it waits
     /// for ever.
     [Fact]
