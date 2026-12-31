@@ -1070,8 +1070,11 @@ build for iOS; the sidetone plays through `SharedAudioSession`) and
 `CWRemoteKeyingDriver` — Pi direct to `ftx1-cwkey.py` (8534), Desktop hub
 through the hub's `/cw-key` (`setRoute`; the Mac app's hub has none, so it
 reports the hub as too old). No Arduino (no serial ports on iPadOS).
-Armed only while the window is open on a connected route with the app in
-front; never remembered. Gate: the route's `TransmitGate` (Pi direct's
+Armed stays on with the window closed (a red KEY ARMED button on the window
+buttons' line shows it) until switched off or the app quits (user request,
+2026-12-30); never remembered. The keying session ends while the app isn't
+in front, the rig is disconnected or transmit is blocked, and resumes after;
+a change of route, host, device, key type or line disarms. Gate: the route's `TransmitGate` (Pi direct's
 `transmitBlockReason`). Polarity normal, heartbeat 1 s and max key-down
 fixed; settings use the Mac's `cw.straightKey.*` names.
 
@@ -1612,7 +1615,9 @@ free Mac app and a radio".
   runs (`lsof -nP -iTCP -sTCP:LISTEN | grep FTX1Remot`, lowest port) —
   a second client can read the simulated rig's state directly.
 
-## iPad TestFlight prep (2026-10-15; 0.9 build 6 uploaded the same day, build 7 on 2026-10-16 with the PTT key-before-mic fix, build 8 the same day with the shared audio session, build 9 on 2026-10-26 with the CW Monitor sidetone and the 5 W RF POWER floor, build 10 on 2026-11-02 with split, Spanish and German, build 11 on 2026-11-26 with the SDR pane, build 12 on 2026-12-19 with the TX-on-SUB mode and frequency fixes)
+## iPad TestFlight prep (2026-10-15; 0.9 build 6 uploaded the same day, build 7 on 2026-10-16 with the PTT key-before-mic fix, build 8 the same day with the shared audio session, build 9 on 2026-10-26 with the CW Monitor sidetone and the 5 W RF POWER floor, build 10 on 2026-11-02 with split, Spanish and German, build 11 on 2026-11-26 with the SDR pane, build 12 on 2026-12-19 with the TX-on-SUB mode and frequency fixes;
+build 13 archived 2026-12-31 with the floating windows, FT8/FT4, RTTY/PSK,
+FreeDV, WPSD and the HaliKey key, uploaded the same day)
 
 App Store/TestFlight requirements on the iPad target: `PrivacyInfo.xcprivacy`
 in `Apps/iPad/FTX1RemoteiPad/` (picked up by the synchronized group as a
@@ -1627,7 +1632,9 @@ Sparkle lesson); `CFBundleDisplayName` "FTX1 Remote" and
 `NSLocalNetworkUsageDescription` are build settings. Bump
 `CURRENT_PROJECT_VERSION` for every upload. Beta review note: "Tap Pi
 direct → Demo Mode"; arbitrary loads are for user-owned Tailscale hosts.
-Upload: archive with `-destination 'generic/platform=iOS'
+Third-party licence notices ship in the app
+(`Apps/iPad/FTX1RemoteiPad/ThirdPartyNotices.txt`, a plain file built from
+each component's LICENSE; rebuild it when one changes). Upload: archive with `-destination 'generic/platform=iOS'
 -allowProvisioningUpdates` to `build/FTX1RemoteiPad.xcarchive`, then
 `xcodebuild -exportArchive -exportOptionsPlist Scripts/ExportOptions-iOS.plist
 -allowProvisioningUpdates` (method app-store-connect, destination upload —
