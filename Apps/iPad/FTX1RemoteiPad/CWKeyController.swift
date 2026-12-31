@@ -9,12 +9,15 @@ import SwiftUI
 /// Desktop hub route. No serial (Arduino) interface: iPadOS has no serial
 /// ports.
 ///
-/// Safety: armed only while the CW KEY window is open on a connected route
-/// with the app in front, and never remembered. The route's transmit gate
-/// (`CWKeyContext.blockReason`) ends the keying session.
+/// Armed is switched on in the CW KEY window and stays on with the window
+/// closed (`CWKeyArmedButton` shows it) until it's switched off or the app
+/// quits; it's never remembered. While the app isn't in front, the rig is
+/// disconnected or the route's transmit gate (`CWKeyContext.blockReason`)
+/// is closed, the keying session ends, and it resumes afterwards. A change
+/// of route, host, MIDI device, key type or keying line disarms.
 final class CWKeyController: ObservableObject {
     @Published private(set) var snapshot = CWKeyingDriver.Snapshot() {
-        didSet { if snapshot.link != oldValue.link { updateSidetone() } }
+        didSet { if snapshot.link != oldValue.link || snapshot.armed != oldValue.armed { updateSidetone() } }
     }
     @Published private(set) var context = CWKeyContext()
     @Published private(set) var devices: [String] = []
@@ -118,6 +121,7 @@ final class CWKeyController: ObservableObject {
     private let driver: CWRemoteKeyingDriver
     private var isOpen = false
     private var started = false
+    private var appIsActive = true
 
     init() {
         let sidetone = CWSidetone(logSubsystem: "com.ftx1remote.ipad")
@@ -143,7 +147,12 @@ final class CWKeyController: ObservableObject {
         source.setKeyType(keyType)
         driver.setSettings(settings)
         sendKeyerSettings()
-        driver.setBlockReason(context.blockReason)
+        driver.setBlockReason(blockReason)
+    }
+
+    /// iPadOS suspends an app behind another, so it mustn't stay keyed there.
+    private var blockReason: String? {
+        appIsActive ? context.blockReason : String(localized: "cwKey.appNotInFront")
     }
 
     private var settings: CWRemoteKeyingDriver.Settings {
@@ -163,9 +172,16 @@ final class CWKeyController: ObservableObject {
                 driver.start()
             }
             refreshDevices()
-        } else {
-            disarm()
         }
+        updateSidetone()
+    }
+
+    /// The app came to the front or left it.
+    func setAppActive(_ active: Bool) {
+        guard active != appIsActive else { return }
+        appIsActive = active
+        if !active { sidetone.setKey(false) }
+        driver.setBlockReason(blockReason)
         updateSidetone()
     }
 
@@ -175,7 +191,7 @@ final class CWKeyController: ObservableObject {
         guard context != old else { return }
         self.context = context
         if context.route != old.route { driver.setRoute(context.route) }
-        if context.blockReason != old.blockReason { driver.setBlockReason(context.blockReason) }
+        if context.blockReason != old.blockReason { driver.setBlockReason(blockReason) }
         sidetone.setPitch(context.pitchHz)
         if context.rigWPM != old.rigWPM, followsRig { sendKeyerSettings() }
     }
@@ -200,10 +216,10 @@ final class CWKeyController: ObservableObject {
         source.send(command: paddleReversed ? "R1" : "R0")
     }
 
-    /// Runs while the window is open and the key connected (armed or not,
-    /// for practice).
+    /// Runs while the key is connected and either armed or the window is
+    /// open (for practice).
     private func updateSidetone() {
-        let wanted = isOpen && sidetoneOn && snapshot.link.isConnected
+        let wanted = (isOpen || snapshot.armed) && appIsActive && sidetoneOn && snapshot.link.isConnected
         if !wanted { sidetone.setKey(false) }
         sidetone.setRunning(wanted)
     }
@@ -235,8 +251,8 @@ struct CWKeyContext: Equatable {
 }
 
 extension View {
-    /// Keeps the CW key told about its window and the route, and disarms it
-    /// when the app leaves the front or the screen goes away.
+    /// Keeps the CW key told about its window, the route and whether the app
+    /// is in front.
     func cwKeying(_ key: CWKeyController, isOpen: Bool, context: CWKeyContext) -> some View {
         modifier(CWKeyingModifier(key: key, isOpen: isOpen, context: context))
     }
@@ -253,9 +269,7 @@ private struct CWKeyingModifier: ViewModifier {
             // The context first: a new route must be in place before arming.
             .onChange(of: context, initial: true) { _, context in key.update(context) }
             .onChange(of: isOpen, initial: true) { _, open in key.setOpen(open) }
-            .onChange(of: scenePhase) { _, phase in
-                if phase != .active { key.disarm() }
-            }
+            .onChange(of: scenePhase, initial: true) { _, phase in key.setAppActive(phase == .active) }
             .onDisappear { key.setOpen(false) }
     }
 }

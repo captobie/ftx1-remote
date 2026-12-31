@@ -1,6 +1,25 @@
 import FTX1Core
 import SwiftUI
 
+/// On the window buttons' line while the CW key is armed, so a closed CW KEY
+/// window doesn't hide it. Opens that window.
+struct CWKeyArmedButton: View {
+    @Binding var isShowing: Bool
+    @EnvironmentObject private var key: CWKeyController
+
+    var body: some View {
+        if key.snapshot.armed {
+            Button {
+                isShowing.toggle()
+            } label: {
+                Text("cwKey.armedBadge").fontWeight(.semibold)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.red)
+        }
+    }
+}
+
 /// The CW KEY floating window (`CWKeyController`), opened from the CW
 /// window's header: the Armed switch and what stops keying first, then the
 /// HaliKey and its keyer.

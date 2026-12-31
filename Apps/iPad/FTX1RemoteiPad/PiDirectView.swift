@@ -402,6 +402,7 @@ struct PiDirectView: View {
     /// The buttons for the floating windows, on their own line under PTT.
     private var windowButtons: some View {
         WindowButtonRow {
+            if !isDemo { CWKeyArmedButton(isShowing: $showingCWKey) }
             WindowButton(title: "FILTER", isShowing: $showingFilters,
                          showLabel: "filterWindow.show", hideLabel: "filterWindow.hide")
             // The demo has no simulated Kiwi or hotspot.
