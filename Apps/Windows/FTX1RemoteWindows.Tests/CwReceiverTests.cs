@@ -57,8 +57,13 @@ public class CwReceiverTests
                     Thread.Sleep(1);
                 }
                 Receiver.Ingest(m, s, Rate);
+                HeardSub |= Receiver.IsSubAudioAvailable;
             }
         }
+
+        /// SUB counted as present at some point: only for 2 s after its last sound, and the
+        /// silence that follows takes a Raspberry Pi longer than that to decode.
+        public bool HeardSub { get; private set; }
 
         /// The text once everything heard has been decoded.
         public string Finish()
@@ -94,7 +99,7 @@ public class CwReceiverTests
         var sub = CwSignal.Make("TEST DE TE5T TE5T KN", Rate)[..];
         Array.Resize(ref sub, main.Length);
         bench.Hear(main, sub);
-        Assert.True(bench.Receiver.IsSubAudioAvailable);   // for 2 s after the last, so not behind the queue
+        Assert.True(bench.HeardSub);
         Assert.Equal("CQ CQ DE W1AW W1AW K", bench.Finish());
         Assert.Null(bench.Get(r => r.NeuralUnavailableReason));
         Assert.Equal(decoder, bench.Get(r => r.EffectiveDecoder));

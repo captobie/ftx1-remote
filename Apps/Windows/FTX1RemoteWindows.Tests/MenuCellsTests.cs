@@ -60,18 +60,26 @@ public class MenuCellsTests
             }
             cell.Press?.Invoke();
             cell.Stepper?.Move(1);
-            // D-CONTRAST reads before it writes.
+            // D-CONTRAST reads before it writes, and a Raspberry Pi can be slow to send.
+            var sends = Expected[page].Contains($"{cell.Index} {cell.Top.Trim()}: W ", StringComparison.Ordinal);
+            for (var i = 0; i < 300 && sends && !server.Since(from).Any(IsWrite); i++)
+            {
+                await Task.Delay(10);
+            }
             await Task.Delay(20);
             while (server.Quiet < TimeSpan.FromMilliseconds(60))
             {
                 await Task.Delay(10);
             }
-            var sent = server.Since(from).Where(line => line.EndsWith("; 0", StringComparison.Ordinal) || line.StartsWith("L ", StringComparison.Ordinal))
+            var sent = server.Since(from).Where(IsWrite)
                 .Select(line => line.Replace("; 0", "")).Concat(host);
             did.Add($"{cell.Index} {cell.Top.Trim()}: {(cell.IsPower ? "slider" : string.Join(", ", sent))}");
         }
         Assert.Equal(Expected[page], string.Join('\n', did));
     }
+
+    private static bool IsWrite(string line) =>
+        line.EndsWith("; 0", StringComparison.Ordinal) || line.StartsWith("L ", StringComparison.Ordinal);
 
     private static readonly Dictionary<MenuPage, string> Expected = new()
     {
