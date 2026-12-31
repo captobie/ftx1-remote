@@ -77,6 +77,7 @@ public sealed partial class AlsaMidiInput : ICwMidiInput
     /// Kept open for looking around: a device plugged in is noticed by asking again.
     private nint _list;
     private bool _noSequencer;
+    private const string SequencerDevice = "/dev/snd/seq";
     private volatile Reader? _reader;
 
     public IReadOnlyList<string> Devices()
@@ -130,7 +131,12 @@ public sealed partial class AlsaMidiInput : ICwMidiInput
             return true;
         }
         string problem;
-        try
+        // ALSA prints an error of its own on every try, so it isn't asked in vain (WSL has none).
+        if (!File.Exists(SequencerDevice))
+        {
+            problem = $"no {SequencerDevice}";
+        }
+        else try
         {
             var error = SeqOpen(out _list, "default", OpenInput, NonBlocking);
             if (error >= 0)
