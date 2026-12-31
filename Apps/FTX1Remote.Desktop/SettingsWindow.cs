@@ -18,7 +18,7 @@ public sealed class SettingsWindow : Window
     private readonly Control _aprsHeader;
     private bool _listing;
 
-    internal ComboBox ConnectionBox { get; } = new() { ItemsSource = new[] { Loc.S("desktopSettings.connectionRemote"), Loc.S("desktopSettings.connectionLocal") } };
+    internal ComboBox ConnectionBox { get; } = new() { ItemsSource = new[] { Loc.S("desktopSettings.connectionRemote"), Loc.S("desktopSettings.connectionLocal"), Loc.S("desktopSettings.connectionHub") } };
     internal ComboBox RadioPortBox { get; } = FormPanel.Names();
     internal ComboBox BaudRateBox { get; } = new() { ItemsSource = DesktopSettings.BaudRates };
     internal ComboBox OutputBox { get; } = FormPanel.Names();

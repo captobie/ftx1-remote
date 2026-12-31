@@ -60,13 +60,13 @@ internal sealed class HeadlessHub : IRecordedApp
     private readonly Task _started;
 
     public HeadlessHub(int pollIntervalMs, int slowPollEvery, IPAddress radio, int rigctldPort, int hubPort, string dataFolder,
-        Func<ITxAudioSink?>? openSink = null)
+        Func<ITxAudioSink?>? openSink = null, int audioPort = 1)
     {
         Runner = new HubRunner(
             new HubSettings { RigHost = radio.ToString(), License = "off", Port = hubPort, PollIntervalMs = pollIntervalMs, SlowPollEvery = slowPollEvery },
             dataFolder,
             // Port 1: no audio there.
-            new HubRunnerOptions { RigctldPort = rigctldPort, AudioPort = 1, LoopbackOnly = true, TransmitEnabledAtStart = true, OpenTransmitSink = openSink ?? (() => null) });
+            new HubRunnerOptions { RigctldPort = rigctldPort, AudioPort = audioPort, LoopbackOnly = true, TransmitEnabledAtStart = true, OpenTransmitSink = openSink ?? (() => null) });
         _started = Runner.StartAsync();
     }
 

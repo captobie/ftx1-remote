@@ -1,4 +1,5 @@
 using System.Net.Sockets;
+using FTX1RemoteWindows.Services.Hub;
 
 namespace FTX1RemoteWindows.Services;
 
@@ -13,6 +14,10 @@ public enum RigLinkProblem
     HostUnreachable,
     /// The host answers, but refuses rigctld's port.
     RigctldNotRunning,
+    /// The host answers, but there is no hub on its port.
+    HubNotRunning,
+    /// The hub doesn't take connections from this computer's address.
+    HubRefused,
     /// That rigctld was started for another radio.
     WrongRadio,
     /// rigctld answers, the radio behind it doesn't.
@@ -42,7 +47,7 @@ public interface IRigctldHost
     Task ReleaseAsync();
 }
 
-/// Connects a <see cref="RigSession"/> to a rigctld and
+/// Connects a <see cref="RigSession"/> to a rigctld, or to a hub, and
 /// keeps trying until told to stop. Runs on the session's thread.
 public sealed class RigConnection
 {
@@ -56,6 +61,8 @@ public sealed class RigConnection
     private Task _connecting = Task.CompletedTask;
     private RigLinkProblem? _connectProblem;
     private IRigctldHost? _rigctld;
+    private HubClient? _hub;
+    private string? _logged;
     private Task _mending = Task.CompletedTask;
 
     public RigConnection(RigSession session, TimeSpan? retry = null)
@@ -110,6 +117,66 @@ public sealed class RigConnection
         _connecting = ConnectAsync(host, port, _stop.Token);
     }
 
+    /// The same for a hub in place of a rigctld.
+    public void StartHub(string host, int port = HubServer.Port)
+    {
+        if (State != RigConnectionState.Disconnected || !_connecting.IsCompleted)
+        {
+            return;
+        }
+        Host = host;
+        _connectProblem = null;
+        _logged = null;
+        Detail = "";
+        State = RigConnectionState.Connecting;
+        Changed?.Invoke();
+        var hub = _hub = new HubClient(host, port, _retry);
+        // Its first state tells that it is a hub.
+        hub.StateReceived += state =>
+        {
+            if (_hub != hub)
+            {
+                return;
+            }
+            if (State == RigConnectionState.Connecting)
+            {
+                _session.AttachHub(hub, state);
+                AppLog.Write($"connection: connected to the hub on {host}:{port}");
+                State = RigConnectionState.Connected;
+                Changed?.Invoke();
+                return;
+            }
+            _session.ShowHubState(state);
+            _session.HubLinkChanged(lost: false);
+        };
+        hub.Failed += ex =>
+        {
+            if (_hub != hub)
+            {
+                return;
+            }
+            if (State == RigConnectionState.Connected)
+            {
+                _session.HubLinkChanged(lost: true);
+                return;
+            }
+            (_connectProblem, Detail) = SortHub(ex);
+            LogOnce(ex);
+            Changed?.Invoke();
+        };
+        hub.Start();
+    }
+
+    /// Why it can't connect, unless it is the same as at the last try.
+    private void LogOnce(Exception ex)
+    {
+        if (ex.Message != _logged)
+        {
+            _logged = ex.Message;
+            AppLog.Write($"connection: {_connectProblem}: {ex.Message} — trying again every {_retry.TotalSeconds:0.#} s");
+        }
+    }
+
     /// Stops trying, or unkeys and lets go of the radio.
     public async Task StopAsync()
     {
@@ -118,6 +185,16 @@ public sealed class RigConnection
             return;
         }
         AppLog.Write("connection: disconnecting");
+        if (_hub is { } hub)
+        {
+            _hub = null;
+            _session.DetachHub();
+            State = RigConnectionState.Disconnected;
+            Changed?.Invoke();
+            _connecting = hub.StopAsync();   // the next Start waits for it to be over
+            await _connecting;
+            return;
+        }
         _stop?.Cancel();
         await _connecting;
         if (State == RigConnectionState.Disconnected)
@@ -180,7 +257,7 @@ public sealed class RigConnection
 
     private async Task ConnectAsync(string host, int port, CancellationToken token)
     {
-        string? logged = null;
+        _logged = null;
         while (!token.IsCancellationRequested)
         {
             try
@@ -195,11 +272,7 @@ public sealed class RigConnection
             catch (Exception ex) when (!token.IsCancellationRequested)
             {
                 (_connectProblem, Detail) = Sort(ex);
-                if (ex.Message != logged)
-                {
-                    logged = ex.Message;
-                    AppLog.Write($"connection: {_connectProblem}: {ex.Message} — trying again every {_retry.TotalSeconds:0.#} s");
-                }
+                LogOnce(ex);
                 Changed?.Invoke();
             }
             catch (Exception)
@@ -256,16 +329,33 @@ public sealed class RigConnection
         // It took the connection but never answered: a rigctld stuck on its radio.
         RigSilentException or OperationCanceledException => (RigLinkProblem.RigNotResponding, ""),
         RigctldError { InnerException: TimeoutException } => (RigLinkProblem.HostUnreachable, ""),
-        RigctldError { InnerException: SocketException socket } => socket.SocketErrorCode switch
-        {
-            SocketError.HostNotFound or SocketError.NoData or SocketError.TryAgain or SocketError.NoRecovery => (RigLinkProblem.HostNotFound, ""),
-            SocketError.ConnectionRefused => (RigLinkProblem.RigctldNotRunning, ""),
-            SocketError.TimedOut or SocketError.HostUnreachable or SocketError.NetworkUnreachable or SocketError.HostDown
-                or SocketError.NetworkDown => (RigLinkProblem.HostUnreachable, ""),
-            _ => (RigLinkProblem.Other, socket.Message),
-        },
+        RigctldError { InnerException: SocketException socket } => Sort(socket, RigLinkProblem.RigctldNotRunning),
         _ => (RigLinkProblem.Other, ex.Message),
     };
+
+    private static (RigLinkProblem, string) Sort(SocketException socket, RigLinkProblem refused) => socket.SocketErrorCode switch
+    {
+        SocketError.HostNotFound or SocketError.NoData or SocketError.TryAgain or SocketError.NoRecovery => (RigLinkProblem.HostNotFound, ""),
+        SocketError.ConnectionRefused => (refused, ""),
+        SocketError.TimedOut or SocketError.HostUnreachable or SocketError.NetworkUnreachable or SocketError.HostDown
+            or SocketError.NetworkDown => (RigLinkProblem.HostUnreachable, ""),
+        _ => (RigLinkProblem.Other, socket.Message),
+    };
+
+    private static (RigLinkProblem, string) SortHub(Exception ex)
+    {
+        for (var cause = ex; cause is not null; cause = cause.InnerException)
+        {
+            switch (cause)
+            {
+                case HubTimeoutException: return (RigLinkProblem.HostUnreachable, "");
+                case HubRefusedException: return (RigLinkProblem.HubRefused, "");
+                case NoHubException: return (RigLinkProblem.HubNotRunning, "");
+                case SocketException socket: return Sort(socket, RigLinkProblem.HubNotRunning);
+            }
+        }
+        return (RigLinkProblem.Other, ex.Message);
+    }
 
     private sealed class WrongRadioException(string radio) : Exception(radio);
     private sealed class RigSilentException(string message) : Exception(message);

@@ -318,6 +318,18 @@
   <data name="connection.hostUnreachableX" xml:space="preserve">
     <value>Impossible de joindre {0}. Il est peut-être éteint ou hors du réseau.</value>
   </data>
+  <data name="connection.hubNotRunningAdvice" xml:space="preserve">
+    <value>L'ordinateur répond, mais pas comme hub sur le port 8765. ftx1-hub y est peut-être arrêté, ou le hub désactivé dans les Paramètres de l'application Windows.</value>
+  </data>
+  <data name="connection.hubNotRunningX" xml:space="preserve">
+    <value>{0} répond, mais aucun hub n'y est joignable.</value>
+  </data>
+  <data name="connection.hubRefusedAdvice" xml:space="preserve">
+    <value>Un hub n'accepte que les connexions de son propre réseau et de Tailscale.</value>
+  </data>
+  <data name="connection.hubRefusedX" xml:space="preserve">
+    <value>Le hub sur {0} refuse cet ordinateur.</value>
+  </data>
   <data name="connection.rigNotRespondingAdvice" xml:space="preserve">
     <value>Vérifier l'alimentation du poste et son câble USB. S'il ne répond toujours pas après l'avoir rebranché, redémarrer rigctld sur cet ordinateur.</value>
   </data>
@@ -886,7 +898,10 @@
     <value>Automatique</value>
   </data>
   <data name="desktopSettings.connectionHelp" xml:space="preserve">
-    <value>Pris en compte à la prochaine connexion. Local démarre rigctld sur cet ordinateur, port 4532, ou utilise celui qui fonctionne déjà. Distant se connecte à celui de l'ordinateur du poste.</value>
+    <value>Pris en compte à la prochaine connexion. Local démarre rigctld sur cet ordinateur, port 4532, ou utilise celui qui fonctionne déjà. Distant se connecte à celui de l'ordinateur du poste. Hub se connecte à ftx1-hub, à l'application Windows ou à un Mac qui a le poste, port 8765.</value>
+  </data>
+  <data name="desktopSettings.connectionHub" xml:space="preserve">
+    <value>Hub</value>
   </data>
   <data name="desktopSettings.connectionLocal" xml:space="preserve">
     <value>Local (USB)</value>
@@ -1352,6 +1367,15 @@
   </data>
   <data name="hrdLogbook.thisIsntAnHRD" xml:space="preserve">
     <value>Ce n'est pas un journal HRD (pas de table TABLE_HRD_CONTACTS)</value>
+  </data>
+  <data name="hubClient.noAudio" xml:space="preserve">
+    <value>Connecté, mais le hub n'envoie pas de son.</value>
+  </data>
+  <data name="hubClient.noProfiles" xml:space="preserve">
+    <value>Les profils ne fonctionnent pas à travers un hub. Se connecter en mode Distant ou Local.</value>
+  </data>
+  <data name="hubClient.receivesOnly" xml:space="preserve">
+    <value>Cette application ne peut pas encore émettre à travers un hub.</value>
   </data>
   <data name="kiwiSdrDirectory.couldntLoadTheStation" xml:space="preserve">
     <value>Impossible de charger la liste des stations : {0}</value>

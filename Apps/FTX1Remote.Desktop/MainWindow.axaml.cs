@@ -5,6 +5,7 @@ using FTX1Remote.Desktop.Audio;
 using FTX1Remote.Desktop.CwKeying;
 using FTX1RemoteWindows;
 using FTX1RemoteWindows.Services;
+using FTX1RemoteWindows.Services.Hub;
 
 namespace FTX1Remote.Desktop;
 
@@ -85,10 +86,13 @@ public partial class MainWindow : Window
 
     internal RigSession Session => _session;
     internal RigConnection Connection => _connection;
+    /// The tests have their own.
+    internal int HubPort { get; set; } = HubServer.Port;
 
     private void Connect()
     {
         _isLocal = _settings.Connection == RadioConnection.Local;
+        _isHub = _settings.Connection == RadioConnection.Hub;
         _session.Options.OpenTuneLink = _isLocal ? null : _openRemoteAudio;
         if (_isLocal)
         {
@@ -113,6 +117,11 @@ public partial class MainWindow : Window
         {
             _settings.Host = host;
             _settings.Save();
+        }
+        if (_isHub)
+        {
+            _connection.StartHub(host, HubPort);
+            return;
         }
         _connection.Start(host, _port);
     }
@@ -156,6 +165,8 @@ public partial class MainWindow : Window
             RigLinkProblem.HostNotFound => (Loc.F("connection.hostNotFoundX", host), Loc.S("connection.hostNotFoundAdvice")),
             RigLinkProblem.HostUnreachable => (Loc.F("connection.hostUnreachableX", host), Loc.S("connection.hostUnreachableAdvice")),
             RigLinkProblem.RigctldNotRunning => (Loc.F("connection.rigctldNotRunningX", host), Loc.S("connection.rigctldNotRunningAdvice")),
+            RigLinkProblem.HubNotRunning => (Loc.F("connection.hubNotRunningX", host), Loc.S("connection.hubNotRunningAdvice")),
+            RigLinkProblem.HubRefused => (Loc.F("connection.hubRefusedX", host), Loc.S("connection.hubRefusedAdvice")),
             RigLinkProblem.WrongRadio => (Loc.F("connection.wrongRadioX", host, _connection.Detail), ""),
             RigLinkProblem.RigNotResponding => (Loc.F("connection.rigNotRespondingX", host), Loc.S("connection.rigNotRespondingAdvice")),
             RigLinkProblem.ConnectionLost => (Loc.S("connection.connectionLost"), ""),

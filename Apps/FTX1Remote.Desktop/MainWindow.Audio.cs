@@ -5,6 +5,7 @@ using FTX1Remote.Desktop.Audio;
 using FTX1Remote.Desktop.Controls;
 using FTX1RemoteWindows;
 using FTX1RemoteWindows.Services;
+using FTX1RemoteWindows.Services.Hub;
 
 namespace FTX1Remote.Desktop;
 
@@ -30,7 +31,11 @@ public partial class MainWindow
         MainAudioHost.Children.Add(_mainAudioView);
         SubAudioHost.Children.Add(_subAudioView);
 
-        AudioSwapButton.Click += (_, _) => _session.SwapTracker.Toggle();
+        AudioSwapButton.Click += (_, _) =>
+        {
+            _session.ToggleAudioSwap();
+            ShowAudioSwap();   // the click flipped the button
+        };
         _session.SwapTracker.Changed += _ => ShowAudioSwap();
         ShowAudioSwap();
         ShowAudio();
@@ -39,6 +44,10 @@ public partial class MainWindow
             if (change is RigChange.Modes or RigChange.Session)
             {
                 ApplySquelchModes();
+            }
+            if (change is RigChange.AudioSwap or RigChange.Session)
+            {
+                ShowAudioSwap();
             }
         };
     }
@@ -77,6 +86,11 @@ public partial class MainWindow
                 {
                     _audio.Start(_local.OpenReceiveAudio);
                 }
+                else if (_session.Hub is { } hub)
+                {
+                    // It has the channels the right way round already.
+                    _audio.Start(samples => new HubAudioSource(hub, samples), swaps: false);
+                }
                 else
                 {
                     _audio.Start(_connection.Host);
@@ -93,8 +107,9 @@ public partial class MainWindow
 
     private void ShowAudioSwap()
     {
-        var swapped = _session.SwapTracker.Swapped;
+        var swapped = _session.AudioSwapped == true;
         AudioSwapButton.IsChecked = swapped;
+        AudioSwapButton.IsEnabled = _session.AudioSwapped is not null;
         ToolTip.SetTip(AudioSwapButton, Loc.S(swapped ? "mainWindow.audioChannelsAreSwapped" : "mainWindow.swapWhichAudioChannel"));
     }
 

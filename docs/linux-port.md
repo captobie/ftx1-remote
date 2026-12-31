@@ -1125,6 +1125,28 @@ the user.
 **Decided by the user 2026-12-30:** phase 5 first; both protocol additions; Windows as the
 last step.
 
+### Hub step 1: the link, the main window, receive sound (built 2026-12-31, version 0.15.0; not yet tried on the radio)
+
+- **Core**: `HubClient` (the WebSocket, `Services/Hub/`), `RigSession.Hub.cs` (the second link:
+  `Hub` beside `Client`; every receive-side method sends the hub's command instead),
+  `RigStateWireMapper.Apply` (the hub's state into `RigState`), `RigConnection.StartHub`,
+  `HubAudioSource` (8 kHz into the usual 44.1 kHz blocks). `MonoResampler` is the hub encoder's
+  resampler, now used in both directions.
+- A value set here is shown at once and held against the hub's older states for 1 s. Steps of
+  tuning go out at most every 100 ms, since the hub takes each one to the radio.
+- What a dropped connection hadn't sent is forgotten, not sent later.
+- **Quick split** sends SPLIT, and the TX frequency only once the hub says SPLIT is on.
+- **Sound** is held 0.6 s before it plays (`IAudioSource.HoldSeconds`). The speaker button sets
+  the hub's swap and leaves this app's own saved one alone.
+- **Linux app**: Settings → Connection → Hub, with the same host field as Remote. The boxes,
+  meters, band, power, V/M, SPLIT, swap, status lamps, scope and the receiving half of Modes
+  work. New messages say when no hub answers or when it refuses this computer.
+- **Off until step 2**: MENU, FILTER, Scan, memory list, Deep Settings, APRS lists. **Until
+  step 3**: everything that transmits; PTT says so. Profiles never work through a hub.
+- Tests: `HubClientTests` (every receive command to the fake radio and back, both sides
+  compared; the Swift apps' state fixtures; drops and refusals; sound) and `HubModeTests` (the
+  window on the real `HubRunner`).
+
 ## Mac app as a hub client (started 2026-12-29)
 
 User request: the Mac app can connect to a hub. Settings → rigctld →

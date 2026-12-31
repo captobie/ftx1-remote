@@ -16,12 +16,12 @@ public sealed class ChannelPlayer : ISampleProvider
     /// Buffered before playback starts (and again after any underrun) —
     /// absorbs ordinary Tailscale jitter. Same 120 ms as the Mac's
     /// AudioPlaybackEngine.prebufferTargetSeconds.
-    private const double PrimeSeconds = 0.12;
-    /// Above this much buffered audio, the oldest is dropped back down to
+    public const double DefaultHoldSeconds = 0.12;
+    /// With this much more than that buffered, the oldest is dropped back down to
     /// the prime level. The Pi's sound card and this PC's don't share a
     /// clock, and a network stall releases a burst — without a cap, latency
     /// would creep up for the whole session.
-    private const double MaxBufferedSeconds = 0.5;
+    private const double MaxExcessSeconds = 0.38;
     /// Gain changes (mute, volume, squelch opening/closing) ramp over
     /// ~10 ms instead of stepping, so they don't click (at 44.1 kHz; a
     /// little quicker at 48 kHz, which doesn't matter).
@@ -58,14 +58,15 @@ public sealed class ChannelPlayer : ISampleProvider
     /// kHz from the Pi, the device's own rate for a local input. Call only
     /// while not playing (starting the output does); clears
     /// the buffer.
-    public void Configure(int sampleRate)
+    /// <paramref name="holdSeconds"/>: IAudioSource.HoldSeconds.
+    public void Configure(int sampleRate, double holdSeconds = DefaultHoldSeconds)
     {
         lock (_lock)
         {
             WaveFormat = WaveFormat.CreateIeeeFloatWaveFormat(sampleRate, 1);
-            _ring = new float[sampleRate];
-            _primeSamples = (int)(sampleRate * PrimeSeconds);
-            _maxSamples = (int)(sampleRate * MaxBufferedSeconds);
+            _primeSamples = (int)Math.Round(sampleRate * holdSeconds);
+            _maxSamples = (int)Math.Round(sampleRate * (holdSeconds + MaxExcessSeconds));
+            _ring = new float[_maxSamples + sampleRate / 2];
             _readIndex = 0;
             _count = 0;
             _primed = false;

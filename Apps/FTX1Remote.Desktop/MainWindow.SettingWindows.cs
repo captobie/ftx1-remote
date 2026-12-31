@@ -41,7 +41,8 @@ public partial class MainWindow
     private string? ProfileBlockReason()
     {
         var state = _session.State;
-        return MemoryClient is null ? Loc.S(_session.IsConnected && _session.RigSilent ? "profiles.radioSilent" : "profiles.connectFirst")
+        return _session.Hub is not null ? Loc.S("hubClient.noProfiles")
+            : MemoryClient is null ? Loc.S(_session.IsConnected && _session.RigSilent ? "profiles.radioSilent" : "profiles.connectFirst")
             : _session.PttHeld || state.Ptt || state.MoxEnabled == true || _session.IsTuning || _voice.IsActive ? Loc.S("profiles.notWhileTransmitting")
             : state.MemoryScan is MemoryScanState.Scanning or MemoryScanState.Paused ? Loc.S("profiles.stopTheScanFirst")
             : null;

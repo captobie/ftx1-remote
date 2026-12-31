@@ -18,6 +18,10 @@ public interface IAudioSource : IAsyncDisposable
     /// source's own callback.
     bool HasSubChannel { get; }
 
+    /// How much is held back before it is played, so that it doesn't run dry between two
+    /// arrivals. More for a source that comes in bursts.
+    double HoldSeconds => ChannelPlayer.DefaultHoldSeconds;
+
     void Start();
 
     Task StopAsync();

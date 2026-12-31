@@ -25,6 +25,7 @@ public partial class MainWindow
     private readonly LocalParts _local;
     /// The mode of the connection there is, or was last.
     private bool _isLocal;
+    private bool _isHub;
     /// Ahead of drawing, so a busy window isn't taken for a hung one.
     private readonly DispatcherTimer _guardTimer = new(DispatcherPriority.Send) { Interval = TimeSpan.FromMilliseconds(500) };
 
@@ -55,7 +56,7 @@ public partial class MainWindow
     private void ShowHost()
     {
         var needed = _connection is null || _connection.State == RigConnectionState.Disconnected
-            ? _settings.Connection == RadioConnection.Remote : !_isLocal;
+            ? _settings.Connection != RadioConnection.Local : !_isLocal;
         HostBox.IsVisible = needed;
         HostLabel.IsVisible = needed && _wide;
     }

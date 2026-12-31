@@ -17,7 +17,7 @@ public sealed class ChannelAudio
 public enum DesktopTheme { System, Light, Dark }
 
 /// Where the radio's USB is: on another computer, or on this one.
-public enum RadioConnection { Remote, Local }
+public enum RadioConnection { Remote, Local, Hub }
 
 /// This app's settings, ~/.config/ftx1-remote/settings.json. Saved whenever one
 /// changes.

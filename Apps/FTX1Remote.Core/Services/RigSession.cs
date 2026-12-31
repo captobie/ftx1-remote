@@ -58,6 +58,8 @@ public enum RigChange
     Meters,
     /// Transmitting, or whether it would be allowed.
     Transmit,
+    /// <see cref="RigSession.AudioSwapped"/>, with a hub.
+    AudioSwap,
     /// TUNE started, stopped or counted down.
     Tune,
     /// Something the filter controls depend on.
@@ -152,9 +154,9 @@ public sealed partial class RigSession : IDisposable
     /// L/R audio vs. Main/Sub role parity.
     public AudioChannelSwapTracker SwapTracker => _swapTracker;
 
-    /// Null while not connected.
+    /// Null while not connected, and with a hub (<see cref="Hub"/>).
     public RigctldClient? Client { get; private set; }
-    public bool IsConnected => Client is not null;
+    public bool IsConnected => Client is not null || _hub is not null;
     public bool LinkLost => _linkLost;
     /// rigctld answers but the radio behind it doesn't: off, unplugged, or its
     /// USB dropped. Never true together with <see cref="LinkLost"/>.

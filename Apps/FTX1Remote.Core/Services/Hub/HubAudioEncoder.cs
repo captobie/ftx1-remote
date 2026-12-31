@@ -1,5 +1,3 @@
-using NAudio.Dsp;
-
 namespace FTX1RemoteWindows.Services.Hub;
 
 /// One receive channel's audio for the iPad (phase 3 of "Desktop hub for
@@ -23,11 +21,7 @@ public sealed class HubAudioEncoder
     /// Sinc length in input samples. 512 at 44.1/48 kHz is a transition
     /// band of a few hundred Hz; ~4 M multiply-adds per second per channel.
     private const int SincSize = 512;
-    private const int SincInterpSize = 32;
-
-    private WdlResampler? _resampler;
-    private int _inputRate;
-    private float[] _out = [];
+    private readonly MonoResampler _resampler = new(OutputSampleRate, SincSize);
 
     /// Int16LE PCM at 8 kHz for one chunk, with <paramref name="tag"/> as
     /// the first byte when given (AudioStreamFormat's 0x00/0x01) — the
@@ -36,50 +30,16 @@ public sealed class HubAudioEncoder
     /// short.
     public byte[] Encode(ReadOnlySpan<float> samples, int inputRate, byte? tag = null)
     {
-        if (_resampler is null || inputRate != _inputRate)
-        {
-            _resampler = new WdlResampler();
-            _resampler.SetMode(true, 0, true, SincSize, SincInterpSize);
-            _resampler.SetFeedMode(true);
-            _resampler.SetRates(inputRate, OutputSampleRate);
-            _inputRate = inputRate;
-        }
-
-        var resampler = _resampler;
+        var samples8k = _resampler.Resample(samples, inputRate);
         var header = tag is null ? 0 : 1;
-        var outCapacity = (int)((long)samples.Length * OutputSampleRate / inputRate) + 16;
-        if (_out.Length < outCapacity)
-        {
-            _out = new float[outCapacity];
-        }
-
-        var produced = 0;
-        var remaining = samples;
-        while (!remaining.IsEmpty)
-        {
-            var accepted = resampler.ResamplePrepare(remaining.Length, 1, out var inBuffer, out var inOffset);
-            if (accepted <= 0)
-            {
-                break;
-            }
-            accepted = Math.Min(accepted, remaining.Length);
-            remaining[..accepted].CopyTo(inBuffer.AsSpan(inOffset, accepted));
-            remaining = remaining[accepted..];
-            if (produced >= _out.Length)
-            {
-                Array.Resize(ref _out, _out.Length * 2);
-            }
-            produced += resampler.ResampleOut(_out, produced, accepted, _out.Length - produced, 1);
-        }
-
-        var frame = new byte[header + produced * 2];
+        var frame = new byte[header + samples8k.Length * 2];
         if (tag is { } t)
         {
             frame[0] = t;
         }
-        for (var i = 0; i < produced; i++)
+        for (var i = 0; i < samples8k.Length; i++)
         {
-            var value = (int)MathF.Round(Math.Clamp(_out[i], -1f, 1f) * 32767f);
+            var value = (int)MathF.Round(Math.Clamp(samples8k[i], -1f, 1f) * 32767f);
             frame[header + i * 2] = (byte)value;
             frame[header + i * 2 + 1] = (byte)(value >> 8);
         }

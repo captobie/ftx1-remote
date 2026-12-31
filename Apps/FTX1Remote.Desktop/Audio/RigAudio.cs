@@ -2,6 +2,7 @@ using Avalonia.Threading;
 using FTX1RemoteWindows;
 using FTX1RemoteWindows.Services;
 using FTX1RemoteWindows.Services.FreeDv;
+using FTX1RemoteWindows.Services.Hub;
 
 namespace FTX1Remote.Desktop.Audio;
 
@@ -34,6 +35,7 @@ public sealed class RigAudio : IDisposable
     private DateTime _askAt;
     private Task _asking = Task.CompletedTask;
     private volatile bool _swapped;
+    private volatile bool _swaps = true;
     private readonly RecordingInput _recording = new();
     private readonly MonitorInput _monitor = new();
     private readonly SpeechInput _speech;
@@ -123,13 +125,15 @@ public sealed class RigAudio : IDisposable
     /// From another computer.
     public void Start(string host) => Start(samples => new RemoteAudioStreamClient(host, samples, _port));
 
-    /// The source has to have the stream's rate.
-    public void Start(Func<Action<float[], float[]>, IAudioSource> open)
+    /// The source has to have the stream's rate. <paramref name="swaps"/>: left and right
+    /// are the receivers', MAIN and SUB otherwise.
+    public void Start(Func<Action<float[], float[]>, IAudioSource> open, bool swaps = true)
     {
         if (_source is not null)
         {
             return;
         }
+        _swaps = swaps;
         _source = open(Route);
         StartOutput();
         _source.Start();
@@ -235,8 +239,9 @@ public sealed class RigAudio : IDisposable
         _output.Stop();
         _retryAt = null;
         _outputNote = null;
-        Main.Configure(RemoteAudioStreamClient.StreamSampleRate);
-        Sub.Configure(RemoteAudioStreamClient.StreamSampleRate);
+        var hold = _source?.HoldSeconds ?? ChannelPlayer.DefaultHoldSeconds;
+        Main.Configure(RemoteAudioStreamClient.StreamSampleRate, hold);
+        Sub.Configure(RemoteAudioStreamClient.StreamSampleRate, hold);
         var device = _settings.OutputDevice;
         if (device.Length > 0 && _output.Devices().All(d => d.Id != device))
         {
@@ -321,7 +326,7 @@ public sealed class RigAudio : IDisposable
     private void Route(float[] left, float[] right)
     {
         // The channels stay with the receivers when MAIN and SUB are swapped.
-        var (main, sub) = _swapped ? (right, left) : (left, right);
+        var (main, sub) = _swapped && _swaps ? (right, left) : (left, right);
         Main.Push(main);
         Sub.Push(sub);
         Received?.Invoke(main, sub, RemoteAudioStreamClient.StreamSampleRate);
@@ -341,6 +346,7 @@ public sealed class RigAudio : IDisposable
             AudioLinkPhase.Streaming => (Loc.S("mainWindow.streaming"), true),
             AudioLinkPhase.Unreachable => (Loc.F("mainWindow.cantReachThePis", status.Detail), false),
             AudioLinkPhase.DeviceUnavailable => (status.Detail ?? "", false),
+            AudioLinkPhase.WaitingForStream when _source is HubAudioSource => (Loc.S("hubClient.noAudio"), false),
             _ when _source is not RemoteAudioStreamClient => ("", true),   // about to open
             AudioLinkPhase.WaitingForStream => (Loc.S("mainWindow.connectedNoAudioAnother"), false),
             _ => (Loc.S("mainWindow.connectingTo8532"), false),

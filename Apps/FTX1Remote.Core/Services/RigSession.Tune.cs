@@ -39,6 +39,10 @@ public sealed partial class RigSession
         {
             return Loc.S("digiLink.notConnected");
         }
+        if (HubReceivesOnly is { } notYet)
+        {
+            return notYet;
+        }
         if (PttHeld || State.Ptt || State.MoxEnabled == true || SenderTransmits)
         {
             return Loc.S("digiLink.alreadyTransmitting");

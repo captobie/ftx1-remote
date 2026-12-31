@@ -1,4 +1,5 @@
 using FTX1RemoteWindows.Models;
+using FTX1RemoteWindows.Services.Hub;
 
 namespace FTX1RemoteWindows.Services;
 
@@ -77,8 +78,11 @@ public sealed partial class RigSession
     /// through) — Enable Transmit, the amateur bands and, when chosen, the
     /// license privileges, all on the transmitting side. The Mac's
     /// HubService.transmitBlockReason.
-    public string? TransmitBlockReason(TransmitAction action) =>
+    public string? TransmitBlockReason(TransmitAction action) => HubReceivesOnly ??
         TransmitGate.BlockReason(action, Options.TransmitEnabled(), Transmitter, _privileges);
+
+    /// Transmitting through a hub isn't built yet.
+    public string? HubReceivesOnly => _hub is null ? null : Loc.S("hubClient.receivesOnly");
 
     /// Something that decides whether the rig transmits, or may, has changed.
     /// Call it after changing State.Ptt from outside, too.
@@ -97,7 +101,8 @@ public sealed partial class RigSession
     /// HubService.enforcePrivilegesWhileKeyed.
     private void EnforcePrivilegesWhileKeyed()
     {
-        var keyed = PttHeld || State.Ptt || State.MoxEnabled == true;
+        // With a hub it may be another client's transmission.
+        var keyed = _hub is null && (PttHeld || State.Ptt || State.MoxEnabled == true);
         if (!keyed)
         {
             _privilegeUnkeySent = false;
@@ -164,6 +169,11 @@ public sealed partial class RigSession
     /// when the gate refused it.
     public async Task<bool> PressPttAsync()
     {
+        if (HubReceivesOnly is { } notYet)
+        {
+            Say(notYet);
+            return false;
+        }
         if (Client is null)
         {
             return false;
@@ -365,6 +375,11 @@ public sealed partial class RigSession
     /// TX:MAIN/SUB, and the Desktop hub's set_tx_side.
     public async Task SetTxSideAsync(bool toSub)
     {
+        if (_hub is not null)
+        {
+            SendToHub(new SetTxSide(toSub ? FilterSide.Sub : FilterSide.Main), (nameof(RigStateWire.TxSide), toSub ? 1 : 0));
+            return;
+        }
         if (Client is not { } client)
         {
             return;
@@ -406,6 +421,11 @@ public sealed partial class RigSession
     /// The SPLIT button, and the Desktop hub's set_split.
     public async Task SetSplitAsync(bool on)
     {
+        if (_hub is not null && CanChangeSplit)
+        {
+            SendToHub(new SetSplit(on));   // shown once it is on: the frequencies change with it
+            return;
+        }
         if (Client is not { } client || !CanChangeSplit)
         {
             AppLog.Write($"split: ignored {(on ? "on" : "off")}: not connected, transmitting or scanning");
@@ -436,6 +456,11 @@ public sealed partial class RigSession
     /// the TX VFO follows MAIN's.
     public async Task QuickSplitAsync(int offsetHz)
     {
+        if (_hub is not null && CanQuickSplit && State.FrequencyHz + offsetHz is > 0 and var txHz)
+        {
+            await QuickSplitThroughHubAsync(txHz);
+            return;
+        }
         if (Client is not { } client || !CanQuickSplit)
         {
             AppLog.Write($"split: ignored quick split (offset {offsetHz} Hz)");
@@ -542,6 +567,12 @@ public sealed partial class RigSession
     /// (the iPad's RF POWER).
     public async Task SetPowerLevelAsync(double level)
     {
+        if (_hub is not null)
+        {
+            level = Math.Clamp(level, RigState.MinimumPowerLevel, 1);
+            SendToHub(new SetPowerLevel(level), (nameof(RigStateWire.PowerLevel), level));
+            return;
+        }
         if (Client is not { } client)
         {
             return;

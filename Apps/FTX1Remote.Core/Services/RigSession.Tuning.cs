@@ -91,6 +91,10 @@ public sealed partial class RigSession
                 {
                     State.FrequencyHz = hz + ReceiveOffsetHz(sub);
                 }
+                if (_hub is not null)
+                {
+                    await Task.Delay(HubTuningPause);
+                }
             }
         }
         catch (Exception ex)

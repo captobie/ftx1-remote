@@ -318,6 +318,18 @@
   <data name="connection.hostUnreachableX" xml:space="preserve">
     <value>No se puede contactar con {0}. Puede estar apagado o fuera de la red.</value>
   </data>
+  <data name="connection.hubNotRunningAdvice" xml:space="preserve">
+    <value>El ordenador responde, pero no como hub en el puerto 8765. ftx1-hub puede estar detenido allí, o el hub desactivado en los Ajustes de la app de Windows.</value>
+  </data>
+  <data name="connection.hubNotRunningX" xml:space="preserve">
+    <value>{0} responde, pero no hay ningún hub en él.</value>
+  </data>
+  <data name="connection.hubRefusedAdvice" xml:space="preserve">
+    <value>Un hub solo acepta conexiones de su propia red y de Tailscale.</value>
+  </data>
+  <data name="connection.hubRefusedX" xml:space="preserve">
+    <value>El hub de {0} rechaza este ordenador.</value>
+  </data>
   <data name="connection.rigNotRespondingAdvice" xml:space="preserve">
     <value>Comprobar la alimentación del equipo y su cable USB. Si sigue sin responder tras volver a enchufarlo, reiniciar rigctld en ese ordenador.</value>
   </data>
@@ -886,7 +898,10 @@
     <value>Automático</value>
   </data>
   <data name="desktopSettings.connectionHelp" xml:space="preserve">
-    <value>Se aplica en la próxima conexión. Local inicia rigctld en este ordenador, puerto 4532, o usa uno que ya esté en marcha. Remoto conecta con el del ordenador del equipo.</value>
+    <value>Se aplica en la próxima conexión. Local inicia rigctld en este ordenador, puerto 4532, o usa uno que ya esté en marcha. Remoto conecta con el del ordenador del equipo. Hub conecta con ftx1-hub, la app de Windows o un Mac que tenga el equipo, puerto 8765.</value>
+  </data>
+  <data name="desktopSettings.connectionHub" xml:space="preserve">
+    <value>Hub</value>
   </data>
   <data name="desktopSettings.connectionLocal" xml:space="preserve">
     <value>Local (USB)</value>
@@ -1352,6 +1367,15 @@
   </data>
   <data name="hrdLogbook.thisIsntAnHRD" xml:space="preserve">
     <value>No es un log de HRD (no hay tabla TABLE_HRD_CONTACTS)</value>
+  </data>
+  <data name="hubClient.noAudio" xml:space="preserve">
+    <value>Conectado, pero el hub no envía sonido.</value>
+  </data>
+  <data name="hubClient.noProfiles" xml:space="preserve">
+    <value>Los perfiles no funcionan a través de un hub. Conectar en modo Remoto o Local.</value>
+  </data>
+  <data name="hubClient.receivesOnly" xml:space="preserve">
+    <value>Esta app todavía no puede transmitir a través de un hub.</value>
   </data>
   <data name="kiwiSdrDirectory.couldntLoadTheStation" xml:space="preserve">
     <value>No se pudo cargar la lista de estaciones: {0}</value>

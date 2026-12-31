@@ -318,6 +318,18 @@
   <data name="connection.hostUnreachableX" xml:space="preserve">
     <value>Can't reach {0}. It may be off or off the network.</value>
   </data>
+  <data name="connection.hubNotRunningAdvice" xml:space="preserve">
+    <value>The computer answers, but not as a hub on port 8765. ftx1-hub may be stopped there, or the hub switched off in the Windows app's Settings.</value>
+  </data>
+  <data name="connection.hubNotRunningX" xml:space="preserve">
+    <value>{0} answers, but there is no hub on it.</value>
+  </data>
+  <data name="connection.hubRefusedAdvice" xml:space="preserve">
+    <value>A hub only takes connections from its own network and from Tailscale.</value>
+  </data>
+  <data name="connection.hubRefusedX" xml:space="preserve">
+    <value>The hub on {0} refuses this computer.</value>
+  </data>
   <data name="connection.rigNotRespondingAdvice" xml:space="preserve">
     <value>Check the radio's power and its USB cable. If it stays silent after replugging it, restart rigctld on that computer.</value>
   </data>
@@ -886,7 +898,10 @@
     <value>Automatic</value>
   </data>
   <data name="desktopSettings.connectionHelp" xml:space="preserve">
-    <value>Taken at the next Connect. Local starts rigctld on this computer, port 4532, or uses one that is already running. Remote connects to one on the radio's computer.</value>
+    <value>Taken at the next Connect. Local starts rigctld on this computer, port 4532, or uses one that is already running. Remote connects to one on the radio's computer. Hub connects to ftx1-hub, the Windows app or a Mac that has the radio, port 8765.</value>
+  </data>
+  <data name="desktopSettings.connectionHub" xml:space="preserve">
+    <value>Hub</value>
   </data>
   <data name="desktopSettings.connectionLocal" xml:space="preserve">
     <value>Local (USB)</value>
@@ -1352,6 +1367,15 @@
   </data>
   <data name="hrdLogbook.thisIsntAnHRD" xml:space="preserve">
     <value>This isn't an HRD log (no TABLE_HRD_CONTACTS table)</value>
+  </data>
+  <data name="hubClient.noAudio" xml:space="preserve">
+    <value>Connected, but the hub sends no sound.</value>
+  </data>
+  <data name="hubClient.noProfiles" xml:space="preserve">
+    <value>Profiles don't work through a hub. Connect with Remote or Local.</value>
+  </data>
+  <data name="hubClient.receivesOnly" xml:space="preserve">
+    <value>This app can't transmit through a hub yet.</value>
   </data>
   <data name="kiwiSdrDirectory.couldntLoadTheStation" xml:space="preserve">
     <value>Couldn't load the station list: {0}</value>

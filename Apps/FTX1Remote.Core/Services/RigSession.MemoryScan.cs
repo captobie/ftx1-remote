@@ -1,4 +1,5 @@
 using FTX1RemoteWindows.Models;
+using FTX1RemoteWindows.Services.Hub;
 
 namespace FTX1RemoteWindows.Services;
 
@@ -332,6 +333,12 @@ public sealed partial class RigSession
 
     public async Task StartMemoryScanAsync(bool sub, bool up)
     {
+        if (_hub is not null && CanStartMemoryScan(sub))
+        {
+            _lastScanUp = up;
+            ScanThroughHub(up ? MemoryScanDirection.Up : MemoryScanDirection.Down, sub);
+            return;
+        }
         if (Client is not { } client)
         {
             return;
@@ -379,6 +386,11 @@ public sealed partial class RigSession
 
     public async Task SkipMemoryScanChannelAsync()
     {
+        if (_hub is not null && State.MemoryScan == MemoryScanState.Paused)
+        {
+            ScanThroughHub(_lastScanUp ? MemoryScanDirection.Up : MemoryScanDirection.Down, State.MemoryScanSub);
+            return;
+        }
         if (Client is not { } client || State.MemoryScan != MemoryScanState.Paused)
         {
             return;
@@ -402,6 +414,11 @@ public sealed partial class RigSession
     /// stopped.
     public async Task StopMemoryScanFromButtonAsync()
     {
+        if (_hub is not null && State.MemoryScanActive)
+        {
+            ScanThroughHub(MemoryScanDirection.Off, State.MemoryScanSub);
+            return;
+        }
         if (Client is not { } client || !State.MemoryScanActive)
         {
             return;

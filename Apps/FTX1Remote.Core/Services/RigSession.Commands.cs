@@ -1,4 +1,5 @@
 using FTX1RemoteWindows.Models;
+using FTX1RemoteWindows.Services.Hub;
 
 namespace FTX1RemoteWindows.Services;
 
@@ -11,6 +12,11 @@ public sealed partial class RigSession
     /// front-panel swap.
     public async Task SetMainFrequencyAsync(long hz)
     {
+        if (_hub is not null)
+        {
+            SetHubFrequency(sub: false, hz);
+            return;
+        }
         if (Client is not { } client)
         {
             return;
@@ -31,6 +37,11 @@ public sealed partial class RigSession
 
     public async Task SetSubFrequencyAsync(long hz)
     {
+        if (_hub is not null)
+        {
+            SetHubFrequency(sub: true, hz);
+            return;
+        }
         if (Client is not { } client)
         {
             return;
@@ -45,6 +56,11 @@ public sealed partial class RigSession
     /// The band picker, and the Desktop hub's set_band.
     public async Task SetBandAsync(Band band)
     {
+        if (_hub is not null)
+        {
+            SendToHub(new SetBand(band.Name));   // where in the band is the hub's to say
+            return;
+        }
         if (Client is null)
         {
             return;
@@ -70,6 +86,11 @@ public sealed partial class RigSession
     /// Desktop hub's set_mode.
     public async Task SetMainModeAsync(RigMode mode)
     {
+        if (_hub is not null)
+        {
+            SetHubMode(sub: false, mode.RawValue());
+            return;
+        }
         if (Client is null)
         {
             return;
@@ -93,6 +114,11 @@ public sealed partial class RigSession
     /// Desktop hub's set_mode; the mode picker has no C4FM.
     public async Task SetMainModeC4fmAsync()
     {
+        if (_hub is not null)
+        {
+            SetHubMode(sub: false, HubMode.C4fm);
+            return;
+        }
         if (Client is null)
         {
             return;
@@ -117,6 +143,14 @@ public sealed partial class RigSession
     /// tier's "MD1" read confirms it.
     public async Task SetSubModeAsync(RigMode? mode, bool c4fm)
     {
+        if (_hub is not null)
+        {
+            if ((c4fm ? HubMode.C4fm : mode?.RawValue()) is { } raw)
+            {
+                SetHubMode(sub: true, raw);
+            }
+            return;
+        }
         if (Client is not { } client)
         {
             return;
@@ -147,6 +181,11 @@ public sealed partial class RigSession
     /// ⇄, and the Desktop hub's swap_active_vfo.
     public async Task SwapVfoAsync()
     {
+        if (_hub is not null)
+        {
+            SwapHubVfos();
+            return;
+        }
         if (Client is null)
         {
             return;
@@ -215,6 +254,14 @@ public sealed partial class RigSession
     /// reads its frequency.
     public async Task SetSubVfoMemoryModeAsync(bool enterMemory)
     {
+        if (_hub is not null)
+        {
+            if (CanChangeSubVfoMemoryMode)
+            {
+                SetHubMemoryMode(sub: true, enterMemory);
+            }
+            return;
+        }
         if (Client is not { } client)
         {
             Notify(RigChange.Memory);
@@ -250,6 +297,11 @@ public sealed partial class RigSession
     /// set_vfo_memory_mode. Leaving puts back Main's last VFO (_lastVfoState).
     public async Task SetVfoMemoryModeAsync(bool enterMemory)
     {
+        if (_hub is not null)
+        {
+            SetHubMemoryMode(sub: false, enterMemory);
+            return;
+        }
         if (Client is not { } client)
         {
             Notify(RigChange.Memory);
@@ -294,6 +346,11 @@ public sealed partial class RigSession
     /// (the Mac dropped its optimistic value for the same reason).
     public async Task SetMemoryChannelAsync(bool sub, int channel)
     {
+        if (_hub is not null)
+        {
+            SendToHub(sub ? new SetSubMemoryChannel(channel) : new SetMemoryChannel(channel));
+            return;
+        }
         if (Client is not { } client)
         {
             return;
@@ -311,6 +368,11 @@ public sealed partial class RigSession
     /// the rig skipped.
     public async Task StepMemoryChannelAsync(bool sub, bool up)
     {
+        if (_hub is not null)
+        {
+            SendToHub(sub ? new StepSubMemoryChannel(up) : new StepMemoryChannel(up));
+            return;
+        }
         if (Client is not { } client)
         {
             return;
@@ -331,6 +393,11 @@ public sealed partial class RigSession
     /// remembered VFO is left alone, so V/M still returns to it.
     public async Task RecallMemoryChannelAsync(int channel, bool sub)
     {
+        if (_hub is not null)
+        {
+            RecallHubChannel(sub, channel);
+            return;
+        }
         if (Client is not { } client)
         {
             return;

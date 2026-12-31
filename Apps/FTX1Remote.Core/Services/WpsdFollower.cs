@@ -54,8 +54,11 @@ public sealed class WpsdFollower
         {
             _active = false;
             _monitor.Stop();
-            _session.State.C4fmCallsign = null;
-            _session.State.C4fmReflector = null;
+            if (_session.Hub is null)   // whose own lookup they are
+            {
+                _session.State.C4fmCallsign = null;
+                _session.State.C4fmReflector = null;
+            }
         }
         Updated?.Invoke();
     }

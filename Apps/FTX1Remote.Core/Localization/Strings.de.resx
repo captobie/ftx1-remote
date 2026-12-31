@@ -318,6 +318,18 @@
   <data name="connection.hostUnreachableX" xml:space="preserve">
     <value>{0} nicht erreichbar. Vielleicht aus oder nicht im Netz.</value>
   </data>
+  <data name="connection.hubNotRunningAdvice" xml:space="preserve">
+    <value>Der Rechner antwortet, aber nicht als Hub an Port 8765. ftx1-hub ist dort vielleicht angehalten, oder der Hub in den Einstellungen der Windows-App ausgeschaltet.</value>
+  </data>
+  <data name="connection.hubNotRunningX" xml:space="preserve">
+    <value>{0} antwortet, aber dort läuft kein Hub.</value>
+  </data>
+  <data name="connection.hubRefusedAdvice" xml:space="preserve">
+    <value>Ein Hub nimmt nur Verbindungen aus dem eigenen Netz und über Tailscale an.</value>
+  </data>
+  <data name="connection.hubRefusedX" xml:space="preserve">
+    <value>Der Hub auf {0} weist diesen Rechner ab.</value>
+  </data>
   <data name="connection.rigNotRespondingAdvice" xml:space="preserve">
     <value>Stromversorgung des Geräts und sein USB-Kabel prüfen. Antwortet es nach dem Neueinstecken weiter nicht, rigctld auf dem Rechner neu starten.</value>
   </data>
@@ -886,7 +898,10 @@
     <value>Automatisch</value>
   </data>
   <data name="desktopSettings.connectionHelp" xml:space="preserve">
-    <value>Gilt ab dem nächsten Verbinden. Lokal startet rigctld auf diesem Rechner, Port 4532, oder verwendet ein bereits laufendes. Remote verbindet mit dem auf dem Rechner des Geräts.</value>
+    <value>Gilt ab dem nächsten Verbinden. Lokal startet rigctld auf diesem Rechner, Port 4532, oder verwendet ein bereits laufendes. Remote verbindet mit dem auf dem Rechner des Geräts. Hub verbindet mit ftx1-hub, der Windows-App oder einem Mac, an dem das Gerät hängt, Port 8765.</value>
+  </data>
+  <data name="desktopSettings.connectionHub" xml:space="preserve">
+    <value>Hub</value>
   </data>
   <data name="desktopSettings.connectionLocal" xml:space="preserve">
     <value>Lokal (USB)</value>
@@ -1352,6 +1367,15 @@
   </data>
   <data name="hrdLogbook.thisIsntAnHRD" xml:space="preserve">
     <value>Das ist kein HRD-Log (keine Tabelle TABLE_HRD_CONTACTS)</value>
+  </data>
+  <data name="hubClient.noAudio" xml:space="preserve">
+    <value>Verbunden, aber der Hub sendet keinen Ton.</value>
+  </data>
+  <data name="hubClient.noProfiles" xml:space="preserve">
+    <value>Profile funktionieren nicht über einen Hub. Mit Remote oder Lokal verbinden.</value>
+  </data>
+  <data name="hubClient.receivesOnly" xml:space="preserve">
+    <value>Diese App kann über einen Hub noch nicht senden.</value>
   </data>
   <data name="kiwiSdrDirectory.couldntLoadTheStation" xml:space="preserve">
     <value>Stationsliste konnte nicht geladen werden: {0}</value>

@@ -40,6 +40,11 @@ On `raspberrypi`'s desktop, with version 0.10.2
     5 seconds after a packet. **Modes → APRS → Stations** and **Map** fill; the map's pictures
     load, dragging and the wheel work, a click on a station names it.
 
+13g. Settings → Connection → **Hub**, host `raspberrypi`, Connect. The frequencies, modes and
+    meters are the radio's, and the sound plays without gaps (muffled above 4 kHz). Tune with the
+    wheel, change a mode, swap, and press the speaker button. With an iPad on the hub too, both
+    show the same. Set Connection back to Remote afterwards.
+
 ## Transmitting: dummy load, low power
 
 14. **PTT** with the microphone: the voice comes through, letting go unkeys.

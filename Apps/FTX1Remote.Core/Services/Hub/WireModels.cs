@@ -122,10 +122,12 @@ public sealed class RigStateWire
     /// 0 MAIN, 1 SUB.
     [JsonPropertyName("memoryScanSide")] public int? MemoryScanSide { get; set; }
     [JsonPropertyName("transmitEnabled")] public bool TransmitEnabled { get; set; }
+
+    public RigStateWire Copy() => (RigStateWire)MemberwiseClone();
 }
 
 /// ClarifierState (Clarifier.swift): one side's clarifier.
-public sealed class ClarifierWire
+public sealed record ClarifierWire
 {
     [JsonPropertyName("offsetHz")] public int OffsetHz { get; set; }
     [JsonPropertyName("rxOn")] public bool RxOn { get; set; }
@@ -133,10 +135,12 @@ public sealed class ClarifierWire
 
     public static ClarifierWire? From(ClarifierState? state) =>
         state is null ? null : new ClarifierWire { OffsetHz = state.OffsetHz, RxOn = state.RxOn, TxOn = state.TxOn };
+
+    public ClarifierState ToState() => new(OffsetHz, RxOn, TxOn);
 }
 
 /// TXMeterReadings (MeterSelection.swift): raw RM values, 0-255.
-public sealed class TxMetersWire
+public sealed record TxMetersWire
 {
     [JsonPropertyName("comp")] public int? Comp { get; set; }
     [JsonPropertyName("alc")] public int? Alc { get; set; }
@@ -354,5 +358,99 @@ public static class RigStateWireMapper
             MemoryScanSide = s.MemoryScan is null ? null : s.MemoryScanSub ? 1 : 0,
             TransmitEnabled = x.TransmitEnabled,
         };
+    }
+
+    /// The other way, for a hub's client; what <see cref="HubStateExtras"/> holds is the
+    /// caller's. A mode this app doesn't know counts as unread.
+    public static void Apply(RigStateWire w, RigState s)
+    {
+        s.MainIsC4fm = w.Mode == HubMode.Unknown ? null : w.Mode == HubMode.C4fm;
+        s.Mode = RigModeExtensions.FromRawValue(w.Mode);
+        s.SubIsC4fm = w.SecondaryMode is null or HubMode.Unknown ? null : w.SecondaryMode == HubMode.C4fm;
+        s.SubMode = w.SecondaryMode is { } subMode ? RigModeExtensions.FromRawValue(subMode) : null;
+        s.Band = w.Band;
+        s.LastUpdated = HubWire.FromSwiftDate(w.LastUpdated);
+        s.TxMeters = w.TxMeters is { } tx ? new TxMeterReadings(Comp: tx.Comp, Alc: tx.Alc, Idd: tx.Idd, Vdd: tx.Vdd) : null;
+        s.MainClarifier = w.MainClarifier?.ToState();
+        s.SubClarifier = w.SubClarifier?.ToState();
+        s.FilterSide = w.FilterSide == 1 ? FilterSide.Sub : FilterSide.Main;
+        s.VfoMemoryRaw = w.VfoMemoryMode?.RawP2;
+        s.SubVfoMemoryRaw = w.SubVfoMemoryMode?.RawP2;
+        s.MemoryScan = w.MemoryScan switch
+        {
+            "stopped" => MemoryScanState.Stopped,
+            "scanning" => MemoryScanState.Scanning,
+            "paused" => MemoryScanState.Paused,
+            _ => null,
+        };
+        s.MemoryScanSub = w.MemoryScanSide == 1;
+        s.FrequencyHz = w.FrequencyHz;
+        s.PowerWatts = w.PowerWatts;
+        s.Swr = w.Swr;
+        s.HighSwr = w.HighSwr;
+        s.Ptt = w.Ptt;
+        s.SecondaryFrequencyHz = w.SecondaryFrequencyHz;
+        s.PowerLevel = w.PowerLevel;
+        s.BreakIn = w.BreakIn;
+        s.KeyerEnabled = w.KeyerEnabled;
+        s.CwSpeedWpm = w.CwSpeedWpm;
+        s.CwPitchHz = w.CwPitchHz;
+        s.BkDelayMs = w.BkDelayMs;
+        s.CwSpot = w.CwSpot;
+        s.MoniLevel = w.MoniLevel;
+        s.MoxEnabled = w.MoxEnabled;
+        s.AttEnabled = w.AttEnabled;
+        s.PreampMode = w.PreampMode;
+        s.TunerEnabled = w.TunerEnabled;
+        s.DisplayContrast = w.DisplayContrast;
+        s.DisplayDimmer = w.DisplayDimmer;
+        s.DisplayLevel = w.DisplayLevel;
+        s.DisplayPeak = w.DisplayPeak;
+        s.DisplayMarker = w.DisplayMarker;
+        s.DisplayColor = w.DisplayColor;
+        s.MicGain = w.MicGain;
+        s.AmcLevel = w.AmcLevel;
+        s.VoxEnabled = w.VoxEnabled;
+        s.CwMessageStatus = w.CwMessageStatus;
+        s.ProcEnabled = w.ProcEnabled;
+        s.MoniEnabled = w.MoniEnabled;
+        s.LockEnabled = w.LockEnabled;
+        s.FineTuningMode = w.FineTuningMode;
+        s.TunerTuning = w.TunerTuning;
+        s.VoxGain = w.VoxGain;
+        s.VoxDelayMs = w.VoxDelayMs;
+        s.SmeterDb = w.SmeterDb;
+        s.SubSmeterDb = w.SubSmeterDb;
+        s.DnfEnabled = w.DnfEnabled;
+        s.AgcMode = w.AgcMode;
+        s.MicEqEnabled = w.MicEqEnabled;
+        s.ProcLevel = w.ProcLevel;
+        s.NbLevel = w.NbLevel;
+        s.DnrLevel = w.DnrLevel;
+        s.FilterWidthIndex = w.FilterWidthIndex;
+        s.IfShiftHz = w.IfShiftHz;
+        s.NotchEnabled = w.NotchEnabled;
+        s.NotchHz = w.NotchHz;
+        s.ContourEnabled = w.ContourEnabled;
+        s.ContourHz = w.ContourHz;
+        s.ApfEnabled = w.ApfEnabled;
+        s.ApfHz = w.ApfHz;
+        s.NarrowEnabled = w.NarrowEnabled;
+        s.NarrowWidthHz = w.NarrowWidthHz;
+        s.AntSelect = w.AntSelect;
+        s.TxwEnabled = w.TxwEnabled;
+        s.SquelchType = w.SquelchType;
+        s.SubSquelchType = w.SubSquelchType;
+        s.CtcssToneIndex = w.CtcssToneIndex;
+        s.DcsCodeIndex = w.DcsCodeIndex;
+        s.RepeaterShiftMode = w.RepeaterShiftMode;
+        s.AprsBeaconType = w.AprsBeaconType;
+        s.FmChannelStep = w.FmChannelStep;
+        s.C4fmCallsign = w.C4fmCallsign;
+        s.C4fmReflector = w.C4fmReflector;
+        s.MemoryChannel = w.MemoryChannel;
+        s.MemoryChannelTag = w.MemoryChannelTag;
+        s.SubMemoryChannel = w.SubMemoryChannel;
+        s.SubMemoryChannelTag = w.SubMemoryChannelTag;
     }
 }
