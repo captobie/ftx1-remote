@@ -8,6 +8,8 @@ public protocol TuneLink: AnyObject {
     var isTuneLinkUp: Bool { get }
     /// Voice PTT in progress on this device.
     var isTransmitting: Bool { get }
+    /// Already keyed for a generated transmission (TUNE, RTTY/PSK).
+    var isCarrierKeyed: Bool { get }
     /// This route's transmit gate, judged on `state`.
     func tuneGateReason(for state: RigState) -> String?
     /// A mode or power change, in order with the keying.
@@ -66,7 +68,7 @@ public final class TuneCarrier: ObservableObject {
         if isTuning { return nil }
         let state = link.rigState
         guard link.isTuneLinkUp else { return String(localized: "digiLink.notConnected", bundle: .module) }
-        if state.ptt || state.moxEnabled == true || link.isTransmitting {
+        if state.ptt || state.moxEnabled == true || link.isTransmitting || link.isCarrierKeyed {
             return String(localized: "digiLink.alreadyTransmitting", bundle: .module)
         }
         if state.splitEnabled != true, state.txSide == .sub {

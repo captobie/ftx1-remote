@@ -1,4 +1,5 @@
 import Combine
+import FTX1Core
 import FTX1Digi
 import SwiftUI
 

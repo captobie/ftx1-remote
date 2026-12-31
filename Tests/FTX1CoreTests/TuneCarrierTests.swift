@@ -7,6 +7,7 @@ final class TuneCarrierTests: XCTestCase {
         var rigState = RigState()
         var isTuneLinkUp = true
         var isTransmitting = false
+        var isCarrierKeyed = false
         var gate: String?
         var gatedMode: RigMode?
         var log: [String] = []

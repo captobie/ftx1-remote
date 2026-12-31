@@ -1461,6 +1461,8 @@ public final class LocalSDRMeterStore: ObservableObject {
 public enum SDRAudioSource: Hashable, Sendable {
     case localSDR
     case webSDR
+    /// The iPad's FreeDV window while it plays decoded speech.
+    case freeDV
 }
 
 /// The rig side of MyKiwiSDR and the WebSDR page: Follow, Tune rig, Mute on

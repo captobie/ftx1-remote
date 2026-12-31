@@ -97,7 +97,7 @@ public final class DigiSender: ObservableObject {
     private var loop: Task<Void, Never>?
     private var keyLostAt: TimeInterval?
 
-    public init(link: DigiTransmitLink, receiver: DigiReceiver, logSubsystem: String,
+    public init(link: DigiTransmitLink?, receiver: DigiReceiver, logSubsystem: String,
                 clock: DigiSenderClock = SystemDigiSenderClock()) {
         self.link = link
         self.receiver = receiver
@@ -109,6 +109,14 @@ public final class DigiSender: ObservableObject {
     }
 
     public var isTransmitting: Bool { state != .idle }
+
+    /// Points the sender at another route's link (the iPad's two), stopping
+    /// a transmission on the old one first.
+    public func use(_ newLink: DigiTransmitLink) {
+        guard newLink !== link else { return }
+        stop()
+        link = newLink
+    }
 
     /// Why TX would be refused right now, nil when it would start.
     public var blockReason: String? {

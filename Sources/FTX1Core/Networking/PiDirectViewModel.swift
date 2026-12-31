@@ -177,8 +177,10 @@ public final class PiDirectViewModel: ObservableObject {
     /// playback meanwhile, so the rig's monitor audio can't feed back into
     /// the microphone.
     @Published public private(set) var isTransmitting = false
-    /// The silent stream behind a TUNE carrier; non-nil while it's keyed.
-    private var tuneAudio: RemoteTXAudioClient?
+    /// The audio stream of a transmission this app generates — a TUNE
+    /// carrier's silence, RTTY/PSK — non-nil while it's keyed. A stream,
+    /// so the chunks reach the connection in order.
+    private var tuneAudio: AsyncStream<Data>.Continuation?
     /// Why the last press didn't transmit (gate, microphone access, ...);
     /// cleared on the next press.
     @Published public private(set) var transmitProblem: String?
@@ -550,7 +552,7 @@ public final class PiDirectViewModel: ObservableObject {
                     self.filterSpectrum.ingest(pcm: subPCM, side: .sub)
                     self.onReceiveAudio?(subPCM, .sub)
                 }
-                guard !self.isTransmitting else { return }
+                guard !self.isTransmitting, !self.holdsPlaybackForMicrophone else { return }
                 if !mainPCM.isEmpty, !self.isMainAudioMuted { self.mainAudioEngine.push(pcm: mainPCM) }
                 if !subPCM.isEmpty, !self.isSubAudioMuted { self.subAudioEngine.push(pcm: subPCM) }
             }
@@ -971,6 +973,10 @@ public final class PiDirectViewModel: ObservableObject {
     public func startTransmit() {
         guard connectionState == .connected else { return }
         transmitProblem = nil
+        if isCarrierKeyed {
+            transmitProblem = String(localized: "digiLink.alreadyTransmitting", bundle: .module)
+            return
+        }
         if let reason = transmitBlockReason {
             transmitProblem = reason
             return
@@ -1077,16 +1083,26 @@ public final class PiDirectViewModel: ObservableObject {
 
     public func tuneSend(_ command: RigCommand) { send(command) }
 
+    /// The FreeDV microphone is open: receive playback is held silent.
+    public var holdsPlaybackForMicrophone = false
+    /// Keyed for a generated transmission (TUNE, RTTY/PSK).
+    public var isCarrierKeyed: Bool { tuneAudio != nil }
+
     public func tuneKey() {
+        closeTuneAudio()
         let client = RemoteTXAudioClient(host: endpoint.host, port: endpoint.txAudioPort, logSubsystem: logSubsystem)
-        tuneAudio = client
-        Task { await client.start() }
+        let (stream, continuation) = AsyncStream<Data>.makeStream()
+        tuneAudio = continuation
+        Task {
+            await client.start()
+            for await pcm in stream { await client.send(pcm) }
+            await client.finish()
+        }
         send(.setPTT(true))
     }
 
-    public func tuneFeed(_ silence: Data) {
-        guard let client = tuneAudio else { return }
-        Task { await client.send(silence) }
+    public func tuneFeed(_ pcm: Data) {
+        tuneAudio?.yield(pcm)
     }
 
     public func tuneUnkey() {
@@ -1095,9 +1111,8 @@ public final class PiDirectViewModel: ObservableObject {
     }
 
     private func closeTuneAudio() {
-        guard let client = tuneAudio else { return }
+        tuneAudio?.finish()
         tuneAudio = nil
-        Task { await client.finish() }
     }
 
     /// The manual override for `audioChannelsSwapped`, for when the tracked

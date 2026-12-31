@@ -1,5 +1,7 @@
 import FTX1CW
 import FTX1Core
+import FTX1Digi
+import FreeDVKit
 import SwiftUI
 
 /// The iPad's Pi-direct proof-of-concept screen (see `PiDirectViewModel`):
@@ -68,6 +70,9 @@ struct PiDirectView: View {
     /// The FT8 and FT4 decoders' windows.
     @State private var showingFT8 = false
     @State private var showingFT4 = false
+    /// The RTTY/PSK window.
+    @State private var showingDigi = false
+    @State private var showingFreeDV = false
     /// The WPSD window (the C4FM hotspot's control panel).
     @State private var showingWPSD = false
     /// The CW decoder's floating window.
@@ -160,6 +165,20 @@ struct PiDirectView: View {
                             subHz: viewModel.rigState.secondaryFrequencyHz ?? 0,
                             singleReceive: viewModel.rigState.singleReceive == true)
                 }
+            }
+            FloatingWindow(title: "RTTY/PSK", isShowing: $showingDigi,
+                           isConnected: viewModel.connectionState == .connected, height: 960,
+                           keepsContent: false) {
+                DigiPane(controller: viewModel,
+                         rigInfo: DigiRigInfo(state: viewModel.rigState, connected: viewModel.connectionState == .connected))
+            }
+            FloatingWindow(title: "FreeDV", isShowing: $showingFreeDV,
+                           isConnected: viewModel.connectionState == .connected, height: 960,
+                           keepsContent: false) {
+                FreeDVPane(singleReceive: viewModel.rigState.singleReceive == true,
+                           rigInfo: FreeDVRigInfo(state: viewModel.rigState, connected: viewModel.connectionState == .connected),
+                           link: viewModel,
+                           muteRig: { viewModel.setSDRAudible($0, source: .freeDV, side: $1) })
             }
             FloatingWindow(title: "WPSD", isShowing: $showingWPSD,
                            isConnected: viewModel.connectionState == .connected, height: 660,
@@ -397,6 +416,10 @@ struct PiDirectView: View {
                              showLabel: "ft8Pane.show", hideLabel: "ft8Pane.hide")
                 WindowButton(title: "FT4", isShowing: $showingFT4,
                              showLabel: "ft4Pane.show", hideLabel: "ft4Pane.hide")
+                WindowButton(title: "RTTY/PSK", isShowing: $showingDigi,
+                             showLabel: "digiPane.show", hideLabel: "digiPane.hide")
+                WindowButton(title: "FreeDV", isShowing: $showingFreeDV,
+                             showLabel: "freeDVPane.show", hideLabel: "freeDVPane.hide")
                 WindowButton(title: "WPSD", isShowing: $showingWPSD,
                              showLabel: "wpsdPane.show", hideLabel: "wpsdPane.hide")
             }

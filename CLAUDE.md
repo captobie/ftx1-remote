@@ -1102,6 +1102,48 @@ store (`DigitalSessions`); one upload switch serves both. FT4 decoding live on 1
 in the Simulator (DT +0.4 to +0.5); not on a real iPad. Paths under "Digital modes — FT8" for
 those files are out of date.
 
+## iPad RTTY/PSK, receive (2026-12-30; seen on the hub route in the Simulator, the browser decoding a live PSK31 CQ on 14.070; RTTY and SUB not tried)
+
+An **RTTY/PSK** button on the window-button line (both routes, not Demo
+Mode): `DigiPane.swift`, the Mac window's receive half (tuning strip, PSK
+browser, Rig Tones) on the shared `FTX1Digi`, now linked into the iPad.
+`WaterfallBitmap` moved to `FTX1Core/Audio/`. MAIN/SUB only; no file
+decode, logbook or callsign links. **Transmit** (added the same day; built and checked against Demo Mode's
+simulated rig only, **nothing keyed on the air**): `DigiSendSection.swift`
+on the shared `DigiSender` (one, `use(link)` per route). Both view models
+are its `DigiTransmitLink` through their TUNE carrier's methods
+(`FTX1Digi/ViewModels+DigiTransmitLink.swift`); Pi direct's generated audio
+now goes out as one ordered stream (TUNE too). Closing the window acts as
+RX; leaving the app stops.
+
+## iPad FreeDV, receive (2026-12-30; window seen on the hub route in the
+Simulator, and the Simulator slice decodes the off-air sample as the Mac
+does; not yet heard on air or run on a real iPad)
+
+A **FreeDV** button on the window-button line (both routes, not Demo Mode):
+`FreeDVPane.swift`, the Mac window's receive half on the shared
+`FreeDVReceiver`: MAIN/SUB, status line, volume/mute, heard list. No
+transmit, FreeDV Reporter, file decode or SDR source. While decoded speech
+plays, the rig's audio on that receiver is muted
+(`setSDRAudible(source: .freeDV)`). `Scripts/build-rade.sh` now also builds
+iOS arm64 and arm64-Simulator slices (the iPad target excludes x86_64
+Simulator; the committed macOS slice is unchanged). Supersedes "macOS only"
+under "Digital modes — FreeDV".
+
+**Transmit** (added the same day; one over sent through Demo Mode's
+simulated rig with the button shown temporarily, **nothing keyed on the
+air**): TX/RX in
+the same pane, `FreeDVSender` (`use(link)` per route) with
+`FreeDVDeviceMicrophone` (the iPad's mic at its own rate). Both view models
+are its `FreeDVTransmitLink` through the TUNE carrier's methods, with 200 ms
+of silence after keying and receive playback held silent while the mic is
+open (`holdsPlaybackForMicrophone`). No space-bar PTT.
+**FreeDV Reporter** (same day, `FreeDVReporterViews.swift`): the Mac's
+opt-in switch, status message and station list (double tap tunes MAIN,
+`TuneLink.tuneFromFreeDVReporter`), connected only while the window is open;
+this iPad's own call/grid, os "iPadOS". Checked against a local stand-in
+server only; never connected to qso.freedv.org from the iPad.
+
 ## iPad filter window layout (2026-12-30, Simulator-checked in Demo Mode, then tested on a real iPad by the user the same day, working)
 
 `FilterPanel` is now three boxes (MAIN/SUB + a full-width display; the

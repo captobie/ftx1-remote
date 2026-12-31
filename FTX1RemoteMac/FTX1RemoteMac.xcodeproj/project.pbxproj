@@ -19,6 +19,8 @@
 		D7C3A1F0B2E4459C8A6E0101 /* FTX1CW in Frameworks */ = {isa = PBXBuildFile; productRef = D7C3A1F0B2E4459C8A6E0102 /* FTX1CW */; };
 		D7C3A1F0B2E4459C8A6E0103 /* FTX1CW in Frameworks */ = {isa = PBXBuildFile; productRef = D7C3A1F0B2E4459C8A6E0104 /* FTX1CW */; };
 		D7C3A1F0B2E4459C8A6E0105 /* FT8Kit in Frameworks */ = {isa = PBXBuildFile; productRef = D7C3A1F0B2E4459C8A6E0106 /* FT8Kit */; };
+		D7C3A1F0B2E4459C8A6E0107 /* FTX1Digi in Frameworks */ = {isa = PBXBuildFile; productRef = D7C3A1F0B2E4459C8A6E0108 /* FTX1Digi */; };
+		D7C3A1F0B2E4459C8A6E0109 /* FreeDVKit in Frameworks */ = {isa = PBXBuildFile; productRef = D7C3A1F0B2E4459C8A6E010A /* FreeDVKit */; };
 		E2D7A9F14C3B4A5D8E6F0201 /* FTX1Digi in Frameworks */ = {isa = PBXBuildFile; productRef = E2D7A9F14C3B4A5D8E6F0202 /* FTX1Digi */; };
 		EFD383E8E3E34549ADEF876D /* FT8Kit in Frameworks */ = {isa = PBXBuildFile; productRef = C28A82548BE9440A9A9565E9 /* FT8Kit */; };
 		F7A3C2D10B9E4F6A8D1E0301 /* FreeDVKit in Frameworks */ = {isa = PBXBuildFile; productRef = F7A3C2D10B9E4F6A8D1E0302 /* FreeDVKit */; };
@@ -112,6 +114,8 @@
 				392190C1DE2BA02639B8A586 /* FTX1Core in Frameworks */,
 				D7C3A1F0B2E4459C8A6E0103 /* FTX1CW in Frameworks */,
 				D7C3A1F0B2E4459C8A6E0105 /* FT8Kit in Frameworks */,
+				D7C3A1F0B2E4459C8A6E0107 /* FTX1Digi in Frameworks */,
+				D7C3A1F0B2E4459C8A6E0109 /* FreeDVKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -239,6 +243,8 @@
 				3102B10EC9D493C0A039A314 /* FTX1Core */,
 				D7C3A1F0B2E4459C8A6E0104 /* FTX1CW */,
 				D7C3A1F0B2E4459C8A6E0106 /* FT8Kit */,
+				D7C3A1F0B2E4459C8A6E0108 /* FTX1Digi */,
+				D7C3A1F0B2E4459C8A6E010A /* FreeDVKit */,
 			);
 			productName = FTX1RemoteiPad;
 			productReference = C71D270EF71B146CA854B371 /* FTX1RemoteiPad.app */;
@@ -357,6 +363,7 @@
 				CURRENT_PROJECT_VERSION = 12;
 				DEVELOPMENT_TEAM = 9MAKNY2JX8;
 				ENABLE_PREVIEWS = YES;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "FTX1RemoteiPad-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "FTX1 Remote";
@@ -397,6 +404,7 @@
 				CURRENT_PROJECT_VERSION = 12;
 				DEVELOPMENT_TEAM = 9MAKNY2JX8;
 				ENABLE_PREVIEWS = YES;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "FTX1RemoteiPad-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "FTX1 Remote";
@@ -816,6 +824,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 17BAC87E3002922C00096320 /* XCLocalSwiftPackageReference "../../ftx1-remote" */;
 			productName = FT8Kit;
+		};
+		D7C3A1F0B2E4459C8A6E0108 /* FTX1Digi */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 17BAC87E3002922C00096320 /* XCLocalSwiftPackageReference "../../ftx1-remote" */;
+			productName = FTX1Digi;
+		};
+		D7C3A1F0B2E4459C8A6E010A /* FreeDVKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 17BAC87E3002922C00096320 /* XCLocalSwiftPackageReference "../../ftx1-remote" */;
+			productName = FreeDVKit;
 		};
 		E2D7A9F14C3B4A5D8E6F0202 /* FTX1Digi */ = {
 			isa = XCSwiftPackageProductDependency;
