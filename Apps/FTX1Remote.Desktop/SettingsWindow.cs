@@ -7,7 +7,7 @@ using FTX1RemoteWindows.Services;
 
 namespace FTX1Remote.Desktop;
 
-public enum SettingsChange { Connection, Output, SquelchTail, License, Polling, Theme, Hotspot }
+public enum SettingsChange { Connection, Output, SquelchTail, License, Polling, Theme, Hotspot, Station }
 
 /// What isn't needed while operating. Everything applies at once and is saved.
 public sealed class SettingsWindow : Window
@@ -191,7 +191,7 @@ public sealed class SettingsWindow : Window
             if (call != _settings.Callsign)
             {
                 _settings.Callsign = call;
-                _settings.Save();
+                Apply(SettingsChange.Station);
             }
         });
         WhenDone(GridSquare, () =>
@@ -203,7 +203,7 @@ public sealed class SettingsWindow : Window
             if (usable && grid != _settings.GridSquare)
             {
                 _settings.GridSquare = grid;
-                _settings.Save();
+                Apply(SettingsChange.Station);
             }
             GridSquare.Text = _settings.GridSquare;
         });

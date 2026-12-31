@@ -1590,14 +1590,17 @@ transmit and FreeDV Reporter: a **FreeDV** button next to FT4 opens
   changes. All BSD: no source to attach to releases.
 - **Code**: `Services/FreeDv/` — `RadeModem.cs` (P/Invoke, `RadeDecoder`/
   `RadeEncoder`), `FreeDvReceiver`, `FreeDvSender`, `FreeDvModels` (sideband,
-  mode hint, settings), `FreeDvSpeechPlayer`, `FreeDvMicrophone`; wiring and
-  the transmit link in `MainWindow.FreeDv.cs`. The two P/Invoke libraries now
+  mode hint, settings), `FreeDvSpeechPlayer`, `FreeDvMicrophone`; wiring in
+  `MainWindow.FreeDv.cs`. The two P/Invoke libraries now
   share one DllImport resolver (`Services/NativeDlls.cs`).
 - **Behaves as on the Mac**: sources MAIN/SUB/WebSDR/MyKiwiSDR, heard list,
   Open Audio File (speech saved in Recordings), the LSB-below-10-MHz note,
   MAIN or SUB playback muted while its voice is decoded, TX/RX (Ctrl+T) or
   hold Space, 5-minute limit, closing the window ends the over, Settings →
   Audio → **FreeDV microphone**.
+- **Keying** (since 2026-12-31, Core's `FreeDvRigLink`, shared with the Linux app; not tried on
+  the radio since): only once the sound link is connected, and it stops when that breaks or the
+  radio stops answering.
 - **Differences**: the WebSDR source shares the FT8/FT4 windows' capture, and
   its window can't be muted without stopping the decoding (the note says so).
   Space is taken only while the FreeDV window has the keyboard, and losing it

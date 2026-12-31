@@ -28,6 +28,9 @@ ft8_lib (https://github.com/kgoba/ft8_lib), the FT8 and FT4 decoder, Copyright (
   Goba. MIT License. In it kissfft, Copyright (c) Mark Borgerding. BSD-3-Clause.
   See ft8lib/.
 
+FreeDV's RADE V1 modem, in one library: rade_c (https://github.com/freedv/rade_c), Opus, and
+  the callsign code of freedv-backend. BSD licenses: see freedv/ for each one's authors.
+
 SkiaSharp and HarfBuzzSharp, Copyright (c) Microsoft Corporation and Xamarin, Inc.
   MIT License: see skiasharp/ and harfbuzzsharp/, with the notices of Skia, HarfBuzz
   and what they contain.

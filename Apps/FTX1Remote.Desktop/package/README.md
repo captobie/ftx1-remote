@@ -46,6 +46,11 @@ Connect.
   signal on the strip. TX sends what is typed while it is typed, on the same frequency; RX
   sends the rest and unkeys; Esc stops at once. The radio has to be in USB, LSB or DATA-U with
   MOD SOURCE on USB.
+- **Modes → FreeDV** plays digital voice (RADE V1) from MAIN, SUB or a WAV file and lists the
+  callsigns heard. TX, or the space bar held down, sends the microphone's voice, with your
+  callsign at the end. LSB below 10 MHz, USB or DATA-U above, with MOD SOURCE on USB.
+  **Report to FreeDV Reporter** (off at first) shows your callsign, grid square, frequency and
+  what you hear on the public site qso.freedv.org while the window is open.
 - **Log QSO** adds to `~/.local/share/ftx1-remote/log.adi`, and to Wavelog if it is set up in
   Settings → Logbook.
 - Enable Transmit is off at every start.

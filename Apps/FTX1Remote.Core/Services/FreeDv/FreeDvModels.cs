@@ -56,6 +56,11 @@ public static class FreeDvSidebands
         ? FreeDvSideband.Either
         : frequencyHz < LowerBandEdgeHz ? FreeDvSideband.Lower : FreeDvSideband.Upper;
 
+    /// The mode to put a receiver in there; DATA-U stays where it suits.
+    public static RigMode ModeFor(long frequencyHz, RigMode? current) => For(frequencyHz) == FreeDvSideband.Lower
+        ? RigMode.Lsb
+        : current == RigMode.DataUsb ? RigMode.DataUsb : RigMode.Usb;
+
     /// Whether a rig mode receives it the right way up.
     public static bool Suits(this FreeDvSideband sideband, RigMode mode) => sideband switch
     {

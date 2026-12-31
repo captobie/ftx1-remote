@@ -62,6 +62,9 @@ public partial class MainWindow
             case SettingsChange.Hotspot:
                 HotspotChanged();
                 break;
+            case SettingsChange.Station:
+                _freeDvReporter.StationChanged();
+                break;
             case SettingsChange.Theme:
                 ApplyTheme();
                 break;

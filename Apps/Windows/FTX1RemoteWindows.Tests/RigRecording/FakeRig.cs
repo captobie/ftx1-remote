@@ -86,6 +86,7 @@ internal sealed class FakeRig
                 case "main c4fm": _receivers[0].VfoMode = 'H'; break;
                 case "main fm": _receivers[0].VfoMode = '4'; break;
                 case "main usb": _receivers[0].VfoMode = '2'; break;
+                case "main lsb": _receivers[0].VfoMode = '1'; break;
                 case "main cw": _receivers[0].VfoMode = '3'; break;
                 case "main memory": _receivers[0].Memory = true; break;
                 case "sub memory": _receivers[1].Memory = true; break;

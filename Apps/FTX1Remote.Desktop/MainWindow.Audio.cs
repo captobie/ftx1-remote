@@ -85,6 +85,7 @@ public partial class MainWindow
             case RigConnectionState.Disconnected:
                 StopRecording();
                 await _audio.StopAsync();
+                _freeDv.AudioStopped();
                 ShowScope();
                 break;
         }

@@ -10,7 +10,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>ftx1-remote</AssemblyName>
     <RootNamespace>FTX1Remote.Desktop</RootNamespace>
-    <Version>0.12.0</Version>
+    <Version>0.13.0</Version>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -34,7 +34,7 @@
   </ItemGroup>
 
   <!-- Local mode's rigctld (Scripts/build-rigctld-linux.sh), a program of its own: GPL.
-       The FT8 and FT4 decoder (Scripts/build-native-linux.sh ft8). -->
+       The FT8 and FT4 decoder and FreeDV (Scripts/build-native-linux.sh). -->
   <PropertyGroup>
     <NativeMachine>x86_64</NativeMachine>
     <NativeMachine Condition="'$(RuntimeIdentifier)' == 'linux-arm64' Or ('$(RuntimeIdentifier)' == '' And '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'Arm64')">aarch64</NativeMachine>
@@ -44,6 +44,8 @@
           Condition="Exists('..\..\Vendor\linux\$(NativeMachine)\rigctld')" />
     <None Include="..\..\Vendor\linux\$(NativeMachine)\ft8lib.so" Link="ft8\ft8lib.so" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"
           Condition="Exists('..\..\Vendor\linux\$(NativeMachine)\ft8lib.so')" />
+    <None Include="..\..\Vendor\linux\$(NativeMachine)\ftx1rade.so" Link="rade\ftx1rade.so" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"
+          Condition="Exists('..\..\Vendor\linux\$(NativeMachine)\ftx1rade.so')" />
   </ItemGroup>
 
   <ItemGroup>

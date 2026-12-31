@@ -1,4 +1,5 @@
 using FTX1RemoteWindows.Models;
+using FTX1RemoteWindows.Services.FreeDv;
 
 namespace FTX1RemoteWindows.Services;
 
@@ -66,17 +67,21 @@ public sealed partial class RigSession
         }
     }
 
-    /// A spot clicked in Wavelog: MAIN's frequency and, when Wavelog named
-    /// one, its mode — the WebSDR window's click-to-tune rules (not while
-    /// transmitting, not in Memory mode). Returns
-    /// why it didn't tune, in words Settings shows.
-    public string? TuneFromWavelog(WavelogTuneRequest request)
+    /// A spot clicked in Wavelog. Returns why it didn't tune, in words Settings shows.
+    public string? TuneFromWavelog(WavelogTuneRequest request) => TuneMain(request.FrequencyHz, request.Mode);
+
+    /// A station picked in FreeDV Reporter's list, on the band's sideband.
+    public string? TuneToFreeDv(long hz) => TuneMain(hz, FreeDvSidebands.ModeFor(hz, State.Mode));
+
+    /// MAIN's frequency and, if named, its mode, by the WebSDR window's click-to-tune
+    /// rules: not while transmitting, not in Memory mode. Returns why it didn't.
+    private string? TuneMain(long wantedHz, RigMode? wantedMode)
     {
         if (!IsConnected)
         {
             return Loc.S("common.theRigIsntConnected");
         }
-        if (State.Ptt || PttHeld)
+        if (State.Ptt || PttHeld || Options.SenderTransmits())
         {
             return Loc.S("mainWindow.theRigIsTransmitting");
         }
@@ -84,8 +89,8 @@ public sealed partial class RigSession
         {
             return Loc.S("mainWindow.mAINIsInMemory");
         }
-        _ = TuneAsync(request.FrequencyHz != State.FrequencyHz ? request.FrequencyHz : null,
-            request.Mode is { } m && (m != State.Mode || State.MainIsC4fm == true) ? m : null);
+        _ = TuneAsync(wantedHz != State.FrequencyHz ? wantedHz : null,
+            wantedMode is { } m && (m != State.Mode || State.MainIsC4fm == true) ? m : null);
         return null;
 
         async Task TuneAsync(long? hz, RigMode? mode)

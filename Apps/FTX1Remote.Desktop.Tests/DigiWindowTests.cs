@@ -27,75 +27,13 @@ public sealed class DigiWindowTests : IDisposable
     private const string Key = "T currVFO 1", Unkey = "T currVFO 0";
     private readonly string _folder = Directory.CreateTempSubdirectory("ftx1-desktop-test").FullName;
     private readonly FakeAudioStream _stream = new() { Left = 0.001f };
-    private readonly Recorder _sent = new();
+    private readonly TxRecorder _sent = new();
 
     public void Dispose()
     {
         _stream.Dispose();
         _sent.Dispose();
         Directory.Delete(_folder, recursive: true);
-    }
-
-    /// Port 8533's stand-in: keeps each transmission.
-    private sealed class Recorder : IDisposable
-    {
-        private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
-        private readonly List<MemoryStream> _transmissions = [];
-        public int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
-        public int Ended;
-
-        public Recorder()
-        {
-            _listener.Start();
-            _ = Task.Run(async () =>
-            {
-                try
-                {
-                    while (true)
-                    {
-                        using var client = await _listener.AcceptTcpClientAsync();
-                        var pcm = new MemoryStream();
-                        lock (_transmissions)
-                        {
-                            _transmissions.Add(pcm);
-                        }
-                        var buffer = new byte[4096];
-                        while (await client.GetStream().ReadAsync(buffer) is > 0 and var read)
-                        {
-                            lock (_transmissions)
-                            {
-                                pcm.Write(buffer, 0, read);
-                            }
-                        }
-                        Interlocked.Increment(ref Ended);
-                    }
-                }
-                catch (Exception ex) when (ex is ObjectDisposedException or SocketException or IOException)
-                {
-                }
-            });
-        }
-
-        public int Count
-        {
-            get
-            {
-                lock (_transmissions)
-                {
-                    return _transmissions.Count;
-                }
-            }
-        }
-
-        public float[] Audio(int transmission)
-        {
-            lock (_transmissions)
-            {
-                return DigiSignal.Samples(_transmissions[transmission].ToArray());
-            }
-        }
-
-        public void Dispose() => _listener.Dispose();
     }
 
     private DesktopSettings Saved() => DesktopSettings.Load(Path.Combine(_folder, "settings.json"));

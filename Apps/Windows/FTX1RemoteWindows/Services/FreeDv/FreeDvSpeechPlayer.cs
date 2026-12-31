@@ -18,7 +18,7 @@ public sealed class FreeDvSpeechPlayer : IFreeDvSpeechOutput
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(3);
 
     private readonly Func<(string? DeviceId, string? Blocked)> _resolve;
-    private readonly SpeechQueue _queue = new();
+    private readonly FreeDvSpeechQueue _queue = new();
     private MMDevice? _device;
     private WasapiOut? _output;
     private long _triedAt;
@@ -124,85 +124,4 @@ public sealed class FreeDvSpeechPlayer : IFreeDvSpeechOutput
     }
 
     public void Dispose() => Close();
-
-    /// Speech waiting to play: starts once a little has built up (decoded
-    /// audio comes in 120 ms pieces), and again after running dry.
-    private sealed class SpeechQueue : ISampleProvider
-    {
-        private const int PrimeSamples = RadeDecoder.SpeechSampleRate / 4;
-        /// The output's clock isn't the input's: beyond this, drop back to the
-        /// prime level rather than let the delay grow.
-        private const int MaxSamples = RadeDecoder.SpeechSampleRate * 2;
-
-        private readonly object _lock = new();
-        private readonly Queue<float> _samples = new();
-        private bool _primed;
-        private float _volume = 1;
-
-        public WaveFormat WaveFormat { get; } = WaveFormat.CreateIeeeFloatWaveFormat(RadeDecoder.SpeechSampleRate, 1);
-
-        public float Volume
-        {
-            set
-            {
-                lock (_lock)
-                {
-                    _volume = Math.Clamp(value, 0, 1);
-                }
-            }
-        }
-
-        public void Push(float[] speech)
-        {
-            lock (_lock)
-            {
-                foreach (var sample in speech)
-                {
-                    _samples.Enqueue(sample);
-                }
-                if (_samples.Count > MaxSamples)
-                {
-                    while (_samples.Count > PrimeSamples)
-                    {
-                        _samples.Dequeue();
-                    }
-                }
-            }
-        }
-
-        public void Clear()
-        {
-            lock (_lock)
-            {
-                _samples.Clear();
-                _primed = false;
-            }
-        }
-
-        /// Always fills the whole request (silence where there's no speech),
-        /// so the output keeps running between overs.
-        public int Read(float[] buffer, int offset, int count)
-        {
-            lock (_lock)
-            {
-                if (!_primed && _samples.Count >= PrimeSamples)
-                {
-                    _primed = true;
-                }
-                for (var i = 0; i < count; i++)
-                {
-                    if (_primed && _samples.TryDequeue(out var sample))
-                    {
-                        buffer[offset + i] = sample * _volume;
-                    }
-                    else
-                    {
-                        _primed = false;
-                        buffer[offset + i] = 0;
-                    }
-                }
-            }
-            return count;
-        }
-    }
 }

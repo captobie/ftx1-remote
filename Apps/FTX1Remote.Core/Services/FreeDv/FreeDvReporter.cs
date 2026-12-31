@@ -41,7 +41,6 @@ public sealed class FreeDvReporter
     private readonly string _version;
     private readonly Func<(string Callsign, string Grid)> _station;
     private readonly Action<string> _log;
-    private readonly Uri _url;
 
     private bool _active;
     private long? _frequencyHz;
@@ -66,8 +65,11 @@ public sealed class FreeDvReporter
         _version = version;
         _station = station;
         _log = log ?? (_ => { });
-        _url = url ?? FreeDvReporterProtocol.Url();
+        Url = url ?? FreeDvReporterProtocol.Url();
     }
+
+    /// Taken at each connect. The tests put a stand-in's here: they never reach the real site.
+    internal Uri Url { get; set; }
 
     public ConnectionStatus Status { get; private set; } = ConnectionStatus.Off;
     public string RetryReason { get; private set; } = "";
@@ -276,7 +278,7 @@ public sealed class FreeDvReporter
             using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(token))
             {
                 timeout.CancelAfter(ConnectTimeout);
-                await socket.ConnectAsync(_url, timeout.Token);
+                await socket.ConnectAsync(Url, timeout.Token);
             }
             silence.CancelAfter(allowance);
             var buffer = new byte[16 * 1024];
@@ -306,14 +308,14 @@ public sealed class FreeDvReporter
                         allowance = TimeSpan.FromSeconds(incoming.PingInterval + incoming.PingTimeout);
                         silence.CancelAfter(allowance);
                         Write(socket, FreeDvReporterProtocol.ConnectFrame(
-                            station.Callsign, station.Grid, _version, receiveOnly: false, os: "Windows"));
+                            station.Callsign, station.Grid, _version, receiveOnly: false, os: OperatingSystem.IsWindows() ? "Windows" : "Linux"));
                         break;
                     case FreeDvReporterProtocol.Kind.Ping:
                         silence.CancelAfter(allowance);
                         Write(socket, FreeDvReporterProtocol.Pong);
                         break;
                     case FreeDvReporterProtocol.Kind.Connected:
-                        _log($"freedv-reporter: connected to {_url.Host} as {station.Callsign}");
+                        _log($"freedv-reporter: connected to {Url.Host} as {station.Callsign}");
                         break;
                     case FreeDvReporterProtocol.Kind.Event when incoming.Name == "connection_successful":
                         connected = true;

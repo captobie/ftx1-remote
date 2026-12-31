@@ -1,6 +1,7 @@
 using Avalonia.Threading;
 using FTX1RemoteWindows;
 using FTX1RemoteWindows.Services;
+using FTX1RemoteWindows.Services.FreeDv;
 
 namespace FTX1Remote.Desktop.Audio;
 
@@ -35,6 +36,9 @@ public sealed class RigAudio : IDisposable
     private volatile bool _swapped;
     private readonly RecordingInput _recording = new();
     private readonly MonitorInput _monitor = new();
+    private readonly SpeechInput _speech;
+    private bool _silenced;
+    private CwAudioChannel? _replaced;
 
     public RigAudio(DesktopSettings settings, AudioChannelSwapTracker swap, IAudioOutput output, int port)
     {
@@ -44,6 +48,7 @@ public sealed class RigAudio : IDisposable
         _port = port;
         Main = NewPlayer(settings.MainAudio);
         Sub = NewPlayer(settings.SubAudio);
+        _speech = new SpeechInput(output.SampleRate, () => _output.IsRunning ? null : _outputError);
         _swapped = swap.Swapped;
         swap.Changed += _ => _swapped = swap.Swapped;
         output.Stopped += why => Dispatcher.UIThread.Post(() => OutputStopped(why));
@@ -76,8 +81,32 @@ public sealed class RigAudio : IDisposable
     /// Quiet while the computer's microphone is on.
     public bool IsSilenced
     {
-        set => Main.IsSilenced = Sub.IsSilenced = _recording.IsSilenced = value;
+        set
+        {
+            _silenced = _recording.IsSilenced = _speech.IsSilenced = value;
+            ApplySilence();
+        }
     }
+
+    /// The side that is quiet because its decoded voice is played instead; its Mute
+    /// button stays the operator's.
+    public CwAudioChannel? Replaced
+    {
+        set
+        {
+            _replaced = value;
+            ApplySilence();
+        }
+    }
+
+    private void ApplySilence()
+    {
+        Main.IsSilenced = _silenced || _replaced == CwAudioChannel.Main;
+        Sub.IsSilenced = _silenced || _replaced == CwAudioChannel.Sub;
+    }
+
+    /// FreeDV's decoded voice, over the radio's audio.
+    public IFreeDvSpeechOutput Speech => _speech;
 
     /// Takes over what the settings say now.
     public void ApplySettings()
@@ -224,7 +253,7 @@ public sealed class RigAudio : IDisposable
             _onDefault = device.Length == 0;
             // A failure before this try stays on screen until it plays.
             _playingBy = DateTime.UtcNow + RetryOutput;
-            if (_output.Start(device, new PlaybackMix(AudioMix.Create(Main, Sub, _output.SampleRate), _recording, _monitor)) is not { } refused)
+            if (_output.Start(device, new PlaybackMix(AudioMix.Create(Main, Sub, _output.SampleRate), _recording, _monitor, _speech)) is not { } refused)
             {
                 return;
             }

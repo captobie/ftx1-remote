@@ -121,97 +121,6 @@ public class FreeDvReporterTests(ITestOutputHelper output)
 
     // The client, against a stand-in server.
 
-    /// A loopback WebSocket server speaking just enough of the protocol,
-    /// recording what the client sends.
-    private sealed class StandInServer : IAsyncDisposable
-    {
-        private readonly WebApplication _app;
-        public List<string> Received { get; } = [];
-        public int Connections;
-        public bool Closed;
-        public Uri Url { get; private set; } = null!;
-        private WebSocket? _socket;
-
-        private StandInServer(WebApplication app) => _app = app;
-
-        public static async Task<StandInServer> StartAsync()
-        {
-            var builder = WebApplication.CreateSlimBuilder();
-            builder.Logging.ClearProviders();
-            builder.WebHost.ConfigureKestrel(k => k.Listen(IPAddress.Loopback, 0));
-            var app = builder.Build();
-            var server = new StandInServer(app);
-            app.UseWebSockets();
-            app.Run(async context =>
-            {
-                using var socket = await context.WebSockets.AcceptWebSocketAsync();
-                server._socket = socket;
-                Interlocked.Increment(ref server.Connections);
-                await server.SendAsync("""0{"sid":"x","pingInterval":25000,"pingTimeout":20000}""");
-                var buffer = new byte[8192];
-                try
-                {
-                    while (true)
-                    {
-                        var result = await socket.ReceiveAsync(buffer, context.RequestAborted);
-                        if (result.MessageType == WebSocketMessageType.Close)
-                        {
-                            break;
-                        }
-                        var frame = Encoding.UTF8.GetString(buffer, 0, result.Count);
-                        lock (server.Received)
-                        {
-                            server.Received.Add(frame);
-                        }
-                        if (frame.StartsWith("40", StringComparison.Ordinal))
-                        {
-                            await server.SendAsync("""40{"sid":"y"}""");
-                            await server.SendAsync("""42["connection_successful",{}]""");
-                            await server.SendAsync("""42["bulk_update",[["new_connection",{"sid":"a","callsign":"W1AW","grid_square":"FN31"}]]]""");
-                            await server.SendAsync("2");
-                        }
-                    }
-                }
-                catch (Exception)
-                {
-                    // The client went away.
-                }
-                server.Closed = true;
-            });
-            await app.StartAsync();
-            var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
-            server.Url = new Uri(address.Replace("http://", "ws://") + "/socket.io/?EIO=4&transport=websocket");
-            return server;
-        }
-
-        public Task SendAsync(string frame) =>
-            _socket!.SendAsync(Encoding.UTF8.GetBytes(frame), WebSocketMessageType.Text, true, CancellationToken.None);
-
-        public async Task DropAsync() =>
-            await _socket!.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, CancellationToken.None);
-
-        public List<string> Frames()
-        {
-            lock (Received)
-            {
-                return [.. Received];
-            }
-        }
-
-        public async ValueTask DisposeAsync()
-        {
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
-            try
-            {
-                await _app.StopAsync(timeout.Token);
-            }
-            catch (OperationCanceledException)
-            {
-            }
-            await _app.DisposeAsync();
-        }
-    }
-
     private static async Task Until(Func<bool> condition, double seconds = 10)
     {
         var watch = Stopwatch.StartNew();
@@ -225,7 +134,7 @@ public class FreeDvReporterTests(ITestOutputHelper output)
     [Fact]
     public async Task ReportsOurStateAndListsStations()
     {
-        await using var server = await StandInServer.StartAsync();
+        await using var server = await StandInReporter.StartAsync();
         var settings = new FreeDvData { ReporterMessage = "hello" };
         var station = ("te5t", "FN31");
         var reporter = new FreeDvReporter(settings, () => { }, "FTX1Remote test", () => station,
@@ -268,7 +177,7 @@ public class FreeDvReporterTests(ITestOutputHelper output)
     [Fact]
     public async Task ADroppedConnectionRetriesAndANewCallsignReconnects()
     {
-        await using var server = await StandInServer.StartAsync();
+        await using var server = await StandInReporter.StartAsync();
         var station = ("TE5T", "FN31");
         var reporter = new FreeDvReporter(new FreeDvData { ReporterEnabled = true }, () => { }, "FTX1Remote test",
             () => station, output.WriteLine, server.Url);

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using FTX1Remote.Desktop.Audio;
+using FTX1RemoteWindows.Tests;
 using NAudio.Wave;
 
 namespace FTX1Remote.Desktop.Tests;
@@ -77,6 +78,68 @@ internal sealed class FakeAudioStream : IDisposable
         _stop.Cancel();
         _listener.Dispose();
     }
+}
+
+/// Port 8533's stand-in: keeps each transmission.
+internal sealed class TxRecorder : IDisposable
+{
+    private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
+    private readonly List<MemoryStream> _transmissions = [];
+    public int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
+    public int Ended;
+
+    public TxRecorder()
+    {
+        _listener.Start();
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                while (true)
+                {
+                    using var client = await _listener.AcceptTcpClientAsync();
+                    var pcm = new MemoryStream();
+                    lock (_transmissions)
+                    {
+                        _transmissions.Add(pcm);
+                    }
+                    var buffer = new byte[4096];
+                    while (await client.GetStream().ReadAsync(buffer) is > 0 and var read)
+                    {
+                        lock (_transmissions)
+                        {
+                            pcm.Write(buffer, 0, read);
+                        }
+                    }
+                    Interlocked.Increment(ref Ended);
+                }
+            }
+            catch (Exception ex) when (ex is ObjectDisposedException or SocketException or IOException)
+            {
+            }
+        });
+    }
+
+    public int Count
+    {
+        get
+        {
+            lock (_transmissions)
+            {
+                return _transmissions.Count;
+            }
+        }
+    }
+
+    public float[] Audio(int transmission)
+    {
+        lock (_transmissions)
+        {
+            return DigiSignal.Samples(_transmissions[transmission].ToArray());
+        }
+    }
+
+    public void Dispose() => _listener.Dispose();
 }
 
 /// Speakers nobody hears.

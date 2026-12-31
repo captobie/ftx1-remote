@@ -33,6 +33,10 @@ On `raspberrypi`'s desktop, with version 0.10.2
 13d. **Modes → RTTY/PSK**: MAIN in USB or DATA-U on 14.070 (PSK31) or 14.080–14.090 (RTTY).
     Click a signal on the strip; its text appears. Try AFC off, Squelch, and SUB.
 
+13e. **Modes → FreeDV** on 14.236 USB: when a station is received, its voice plays, MAIN's own
+    sound stops, and its callsign appears after the over. **Report to FreeDV Reporter** lists
+    you at qso.freedv.org; a double click on a station there tunes MAIN to it.
+
 ## Transmitting: dummy load, low power
 
 14. **PTT** with the microphone: the voice comes through, letting go unkeys.
@@ -61,10 +65,16 @@ On `raspberrypi`'s desktop, with version 0.10.2
     the radio unkeys at once. Closing only the window sends the rest first.
 21h. **Log QSO** there: the log has RTTY or PSK31 and the signal's own frequency.
 
+21i. **Modes → FreeDV** on 14.236 USB, MOD SOURCE on USB. Press TX, talk, press RX: the radio
+    unkeys after a short tail. Then the same holding the space bar, also in several short
+    overs. Look at ALC and set Level. Closing the app while it sends unkeys at once.
+21j. The same with a second receiver decoding it (the FreeDV app, or this window on a recording
+    of it): the voice has no gaps, and your callsign shows after the over.
+
 ## Windows app: a short look, as code was moved
 
 22. MENU pages, Filter, TUNE (dummy load), Deep Settings, Profiles, WPSD, the scope and a
-    short recording; in the CW window decoding, sending a line and Log QSO; RTTY/PSK, receiving and sending; Wavelog; FT8 and FT4 with PSK Reporter. Local mode if the radio is ever on the PC again.
+    short recording; in the CW window decoding, sending a line and Log QSO; RTTY/PSK and FreeDV, receiving and sending; Wavelog; FT8 and FT4 with PSK Reporter. Local mode if the radio is ever on the PC again.
 
 ## Another evening: the radio's USB on a Linux computer without the hub
 

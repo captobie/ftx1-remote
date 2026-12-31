@@ -1,12 +1,13 @@
 using FTX1RemoteWindows.Services;
+using FTX1RemoteWindows.Services.FreeDv;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
 
 namespace FTX1Remote.Desktop.Audio;
 
-/// The radio's audio with a recording and the CW monitor over it, all on the one output: a sound card
+/// The radio's audio with a recording, the CW monitor and decoded speech over it, all on the one output: a sound card
 /// opened directly takes only one program's audio. Read on the output's thread.
-internal sealed class PlaybackMix(ISampleProvider radio, RecordingInput recording, MonitorInput monitor) : ISampleProvider
+internal sealed class PlaybackMix(ISampleProvider radio, RecordingInput recording, MonitorInput monitor, SpeechInput speech) : ISampleProvider
 {
     private float[] _extra = [];
 
@@ -25,8 +26,56 @@ internal sealed class PlaybackMix(ISampleProvider radio, RecordingInput recordin
             buffer[offset + i] += _extra[i];
         }
         monitor.AddTo(buffer.AsSpan(offset, read));
+        speech.AddTo(buffer.AsSpan(offset, read));
         return read;
     }
+}
+
+/// FreeDV's decoded voice, if any. Pushed on the UI thread, read on the output's.
+internal sealed class SpeechInput : IFreeDvSpeechOutput
+{
+    private readonly FreeDvSpeechQueue _queue = new();
+    private readonly WdlResamplingSampleProvider _resampled;
+    private readonly Func<string?> _problem;
+    private float[] _mono = [];
+    private volatile bool _silenced;
+
+    /// <paramref name="problem"/>: why the output isn't playing.
+    public SpeechInput(int outputRate, Func<string?> problem) =>
+        (_resampled, _problem) = (new WdlResamplingSampleProvider(_queue, outputRate), problem);
+
+    public string? Problem => _problem();
+
+    public float Volume
+    {
+        set => _queue.Volume = value;
+    }
+
+    /// Goes on, but quietly.
+    public bool IsSilenced
+    {
+        set => _silenced = value;
+    }
+
+    public void Push(float[] speech) => _queue.Push(speech);
+
+    public void AddTo(Span<float> stereo)
+    {
+        var count = stereo.Length / 2;
+        if (_mono.Length < count)
+        {
+            _mono = new float[count];
+        }
+        var got = _resampled.Read(_mono, 0, count);
+        for (var i = 0; i < got && !_silenced; i++)
+        {
+            stereo[i * 2] += _mono[i];
+            stereo[i * 2 + 1] += _mono[i];
+        }
+    }
+
+    /// The window that filled it closed; the next one goes on with it.
+    public void Dispose() => _queue.Clear();
 }
 
 /// The CW monitor's tone, if any. Any thread.

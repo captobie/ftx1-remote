@@ -12,8 +12,8 @@ namespace FTX1RemoteWindows;
 
 /// Tools → FreeDV (Controls/FreeDvWindow.cs; FreeDV RADE V1 and FreeDV
 /// Reporter in Services/FreeDv/): the Mac's HubService wiring for the
-/// receiver, sender and reporter plus HubService+FreeDVTransmitLink.swift. Keying goes through the same
-/// transmit gate as the PTT button; the sender's audio goes where the iPad's
+/// receiver, sender and reporter. Keying goes through the same
+/// transmit gate as the PTT button (FreeDvRigLink); the sender's audio goes where the iPad's
 /// microphone audio goes — the Pi's ftx1-txaudio.py in Remote mode, Settings →
 /// Audio → Transmit audio output in Local mode.
 public sealed partial class MainWindow
@@ -25,11 +25,7 @@ public sealed partial class MainWindow
     /// While the window is open: the Kiwi's dial changes without telling
     /// anyone, and the rig may be disconnected.
     private DispatcherQueueTimer? _freeDvReporterTimer;
-    /// The open transmission's audio sink; one per transmission.
-    private ITxAudioSink? _freeDvSink;
-    /// Bumped on every key/unkey, so a key still waiting for the memory scan
-    /// to stop doesn't fire after the unkey that followed it.
-    private int _freeDvKeyGeneration;
+    private FreeDvRigLink _freeDvLink = null!;
     /// Which receivers' own playback FreeDV is holding muted.
     private bool _freeDvHoldsMain;
     private bool _freeDvHoldsSub;
@@ -44,7 +40,12 @@ public sealed partial class MainWindow
             label => Recordings.NewRecordingPath(label, DateTime.Now),
             path => new MediaFoundationReader(path),
             AppLog.Write);
-        _freeDvSender = new FreeDvSender(new FreeDvTransmitLink(this),
+        _freeDvLink = new FreeDvRigLink(_session, OpenTxSink)
+        {
+            OthersTransmit = () => _cwSender.IsKeying || _digiSender.IsTransmitting || _aprsTransmitter.IsTransmitting || _voicePtt.IsActive,
+            AudioProblem = FreeDvAudioProblem,
+        };
+        _freeDvSender = new FreeDvSender(_freeDvLink,
             new WasapiMicrophone(() => AppSettings.FreeDv.MicrophoneDeviceId, () => Loc.S("freeDvMic.notConnected")),
             () => AppSettings.Callsign, post, AppSettings.FreeDv.TxLevelDb, AppLog.Write);
         _freeDvSender.StateChanged += state => _freeDvReceiver.SetSenderActive(state != FreeDvSender.SenderState.Idle);
@@ -103,7 +104,7 @@ public sealed partial class MainWindow
                 LocalSdr = _localSdrSource,
                 WebSdrNote = Ft8WebSdrNote,
                 ShowRecordings = ShowRecordings,
-                TuneMain = TuneFromFreeDvReporter,
+                TuneMain = _session.TuneToFreeDv,
             });
             _freeDvWindow = window;
             window.Closed += (_, _) =>
@@ -132,20 +133,9 @@ public sealed partial class MainWindow
         _freeDvWindow.Activate();
     }
 
-    /// Modes and frequencies only while connected (the last session's would
-    /// otherwise linger in _lastState).
     private void PushRigStateToFreeDv()
     {
-        _freeDvReceiver.RigInfoChanged(IsConnected
-            ? new FreeDvRigInfo(
-                Transmitting: _lastState.Ptt || _pttHeld,
-                MainMode: _lastState.MainIsC4fm == true ? null : _lastState.Mode,
-                SubMode: _lastState.SubIsC4fm == true ? null : _lastState.SubMode,
-                MainHz: _lastState.FrequencyHz > 0 ? _lastState.FrequencyHz : null,
-                SubHz: _lastState.SecondaryFrequencyHz,
-                MainIsC4fm: _lastState.MainIsC4fm == true,
-                SubIsC4fm: _lastState.SubIsC4fm == true)
-            : default);
+        _freeDvReceiver.RigInfoChanged(_freeDvLink.RigInfo);
         UpdateFreeDvReporterFrequency();
     }
 
@@ -154,49 +144,8 @@ public sealed partial class MainWindow
     private void UpdateFreeDvReporterFrequency()
     {
         var channel = _freeDvReceiver.Channel;
-        long? hz = null;
-        var kiwiHz = channel == CwAudioChannel.WebSdr ? _localSdrSource.FrequencyHz : null;
-        if (IsConnected || kiwiHz is not null)
-        {
-            hz = channel switch
-            {
-                CwAudioChannel.Main => _lastState.FrequencyHz,
-                CwAudioChannel.Sub => _lastState.SecondaryFrequencyHz,
-                _ => kiwiHz ?? TransmitterNow().FrequencyHz,
-            };
-        }
-        _freeDvReporter.SetFrequency(hz is > 0 ? hz : null);
-    }
-
-    /// The window's station list: MAIN to a FreeDV Reporter station's
-    /// frequency, on the band's sideband (LSB below 10 MHz, USB above; DATA-U
-    /// kept if MAIN is already in it). The WebSDR click-to-tune rules: not
-    /// while transmitting, not in Memory mode. Returns why it didn't tune.
-    private string? TuneFromFreeDvReporter(long frequencyHz)
-    {
-        if (!IsConnected)
-        {
-            return Loc.S("common.theRigIsntConnected");
-        }
-        if (_lastState.Ptt || _pttHeld || _freeDvSender.IsActive)
-        {
-            return Loc.S("mainWindow.theRigIsTransmitting");
-        }
-        if (_lastState.InMemoryMode)
-        {
-            return Loc.S("mainWindow.mAINIsInMemory");
-        }
-        var mode = FreeDvSidebands.For(frequencyHz) == FreeDvSideband.Lower
-            ? RigMode.Lsb
-            : _lastState.Mode == RigMode.DataUsb ? RigMode.DataUsb : RigMode.Usb;
-        long? hz = frequencyHz != _lastState.FrequencyHz ? frequencyHz : null;
-        RigMode? newMode = mode != _lastState.Mode || _lastState.MainIsC4fm == true ? mode : null;
-        if (hz is not null || newMode is not null)
-        {
-            AppLog.Write($"freedv-reporter: tune {frequencyHz} Hz {mode.DisplayName()}");
-            _ = TuneFromWebSdrAsync(hz, newMode);
-        }
-        return null;
+        _freeDvReporter.SetFrequency(
+            (channel == CwAudioChannel.WebSdr ? _localSdrSource.FrequencyHz : null) ?? _freeDvLink.FrequencyHz(channel));
     }
 
     /// While FreeDV voice is received from MAIN or SUB, that receiver's own
@@ -274,31 +223,6 @@ public sealed partial class MainWindow
         return (outputId, null);
     }
 
-    /// Keys the rig for the FreeDV sender, as the PTT button does: the
-    /// transmit gate has already been checked, the memory scan stops first.
-    private async Task KeyForFreeDvAsync()
-    {
-        var generation = ++_freeDvKeyGeneration;
-        _freeDvSink = null;
-        await _session.KeyForSenderAsync(() => generation == _freeDvKeyGeneration);
-    }
-
-    private async Task UnkeyForFreeDvAsync()
-    {
-        _freeDvKeyGeneration++;
-        var sink = _freeDvSink;
-        _freeDvSink = null;
-        sink?.Finish();
-        await _session.SendPttOffAsync();
-    }
-
-    /// Opens the sink on the first audio of a transmission.
-    private void SendFreeDvAudio(byte[] pcm)
-    {
-        _freeDvSink ??= OpenHubTxSink();
-        _freeDvSink?.Send(pcm);
-    }
-
     /// The window closed, or the app is quitting.
     private void ShutDownFreeDv()
     {
@@ -309,66 +233,24 @@ public sealed partial class MainWindow
         _freeDvReceiver.Dispose();
     }
 
-    /// The Mac's HubService+FreeDVTransmitLink, on this window.
-    private sealed class FreeDvTransmitLink(MainWindow window) : IFreeDvTransmitLink
+    /// Asked before keying only: this walks Windows' device list.
+    private string? FreeDvAudioProblem()
     {
-        public string? TransmitBlock(bool keyedBySender)
+        var local = _connectedMode == ConnectionMode.Local;
+        var txOutput = AppSettings.TxAudioOutputDeviceId;
+        // Local mode sends the audio to the chosen device, never the default one.
+        if (local && (txOutput.Length == 0 || AudioPlayback.ResolveOutputId(txOutput) != txOutput))
         {
-            if (!window.IsConnected)
-            {
-                return Loc.S("digiLink.notConnected");
-            }
-            if (window.TransmitBlockReason(TransmitAction.PttOn) is { } reason)
-            {
-                return reason;
-            }
-            // The band's sideband (freedv.org: LSB below 10 MHz, USB above).
-            var transmitter = window.TransmitterNow();
-            var expected = FreeDvSidebands.For(transmitter.FrequencyHz);
-            if (transmitter.IsC4fm || transmitter.Mode is not { } mode || !expected.Suits(mode))
-            {
-                var name = transmitter.IsC4fm ? "C4FM" : transmitter.Mode?.DisplayName() ?? "—";
-                return Loc.F("freeDvLink.wrongMode", name, expected == FreeDvSideband.Lower ? "LSB" : "USB / DATA-U");
-            }
-            if (keyedBySender)
-            {
-                return null;
-            }
-            if (window._lastState.Ptt || window._pttHeld || window._lastState.MoxEnabled == true
-                || window._hub.IsKeyed || window._digiSender.IsTransmitting
-                || window._aprsTransmitter.IsTransmitting || window._tuning)
-            {
-                return Loc.S("digiLink.alreadyTransmitting");
-            }
-            // Only before keying: these walk Windows' device list.
-            var local = window._connectedMode == ConnectionMode.Local;
-            var txOutput = AppSettings.TxAudioOutputDeviceId;
-            // Local mode sends the audio to the chosen device, never the
-            // default one.
-            if (local && (txOutput.Length == 0 || AudioPlayback.ResolveOutputId(txOutput) != txOutput))
-            {
-                return Loc.S("digiLink.noTransmitAudioOutput");
-            }
-            if (WasapiMicrophone.Resolve(AppSettings.FreeDv.MicrophoneDeviceId) is not { } microphone)
-            {
-                return Loc.S("freeDvMic.notConnected");
-            }
-            // Windows often makes the radio's own input the default recording
-            // device, so the resolved microphone is checked, not just a chosen one.
-            var rigInput = AppSettings.LocalAudioDeviceId;
-            if (local && (rigInput.Length > 0
-                    ? microphone == rigInput
-                    : LocalAudioCapture.IsSameAdapter(microphone, txOutput)))
-            {
-                return Loc.S("freeDvLink.micIsRigInput");
-            }
-            return null;
+            return Loc.S("digiLink.noTransmitAudioOutput");
         }
-
-        public bool RigIsKeyed => window._lastState.Ptt;
-
-        public void SetKeyed(bool keyed) => _ = keyed ? window.KeyForFreeDvAsync() : window.UnkeyForFreeDvAsync();
-
-        public void SendAudio(byte[] pcm) => window.SendFreeDvAudio(pcm);
+        if (WasapiMicrophone.Resolve(AppSettings.FreeDv.MicrophoneDeviceId) is not { } microphone)
+        {
+            return Loc.S("freeDvMic.notConnected");
+        }
+        // Windows often makes the radio's own input the default recording
+        // device, so the resolved microphone is checked, not just a chosen one.
+        var rigInput = AppSettings.LocalAudioDeviceId;
+        return local && (rigInput.Length > 0 ? microphone == rigInput : LocalAudioCapture.IsSameAdapter(microphone, txOutput))
+            ? Loc.S("freeDvLink.micIsRigInput") : null;
     }
 }

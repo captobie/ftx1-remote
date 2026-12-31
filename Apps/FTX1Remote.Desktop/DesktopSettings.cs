@@ -107,6 +107,8 @@ public sealed class DesktopSettings
     public CwSenderSettings CwSend { get; set; } = new();
     public FTX1RemoteWindows.Services.Ft8.Ft8Settings Ft8 { get; set; } = new();
     public FTX1RemoteWindows.Services.Digi.DigiSettings Digi { get; set; } = new();
+    /// The microphone is the PTT's, so the one in here isn't used.
+    public FTX1RemoteWindows.Services.FreeDv.FreeDvData FreeDv { get; set; } = new();
     public bool ShowsDigiSend { get; set; } = true;
     public bool ShowsDigiLog { get; set; } = true;
     /// Which parts of the CW window are open.
@@ -174,6 +176,8 @@ public sealed class DesktopSettings
         settings.CwSend ??= new();
         settings.Ft8 ??= new();
         settings.Digi ??= new();
+        settings.FreeDv ??= new();
+        settings.FreeDv.ReporterMessage ??= "";
         settings.Digi.Macros?.RemoveAll(macro => macro is not { Label: not null, Text: not null });
         settings.CwSend.Macros?.RemoveAll(macro => macro is not { Label: not null, Text: not null });
         settings.Wavelog ??= new();

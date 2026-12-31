@@ -24,7 +24,7 @@ session can pick up the work. Update this file as phases finish.
 | 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | done and tested on `raspberrypi` 2026-12-29 |
 | 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; all six steps built 2026-12-30; the Linux app's PTT and CW key not yet tried on the radio |
 | 4 | Rig-control parity | design approved 2026-12-30; all seven steps built the same day, not yet tried on the radio |
-| 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | design approved 2026-12-30; steps 1 to 4 of 6 built by 2026-12-31, not yet tried on the radio |
+| 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | design approved 2026-12-30; steps 1 to 5 of 6 built by 2026-12-31, not yet tried on the radio |
 | 5b | Hub mode for the Linux and Windows apps | design approved 2026-12-30 |
 | 6 | SDR | |
 | 7 | Release: `.deb` for x64 and arm64, bundled rigctld 4.7 or later, updates, docs | |
@@ -867,7 +867,7 @@ from both decoders. Load, as part of one core:
 | Classic | 1.1% | 2.7% |
 
 So neural is the default on the Pi too. This also closes phase 1's last open check. FT8's
-and FreeDV's load on the Pi hasn't been measured; step 3 and step 5 begin with that.
+and FreeDV's were measured at the start of steps 3 and 5.
 
 **What there is.** The demodulators, modulators and senders for RTTY/PSK, FT8/FT4, FreeDV
 and APRS are in Core and tested on Linux and the Pi. Still in the Windows app: the CW
@@ -1011,6 +1011,27 @@ drawn by the app.
   from there.
 - Tests: `DigiRigLinkTests` (shared) and `DigiWindowTests`: what the window sends is decoded
   again from what arrives at the stand-in for port 8533.
+
+### Step 5: FreeDV (built 2026-12-31, version 0.13.0; not yet tried on the radio)
+
+**Measured first** on `raspberrypi`, with the off-air sample: receiving takes 16 to 17% of one
+core (15 to 16% on noise alone), sending 5%. No throttling, 29 °C. The longest wait for 50 ms of
+sound was 51 ms while receiving; the quarter of a second the player holds covers it.
+
+- In Core, used by the Windows app too: `SenderRigLink` (keying, sound and the refusals, taken
+  out of `DigiRigLink`), `FreeDvRigLink` (adds the band's sideband), `FreeDvSpeechQueue`, and
+  tuning MAIN to a FreeDV Reporter station. So **on Windows FreeDV too now keys only once the
+  sound has somewhere to go**, and stops when that breaks or the radio stops answering.
+- **Modes → FreeDV** (`FreeDvWindow`): the voice goes into the radio's sound (`PlaybackMix`);
+  the receiver it comes from is silent meanwhile, without touching its Mute. The microphone is
+  PTT's. Closing the window ends the over properly, callsign included; Esc stops at once.
+- **Space** talks while held, wherever the keyboard is in the window except a text box; its
+  repeats don't start another over, and another window taking the keyboard ends it.
+- **FreeDV Reporter** as on Windows: off at first, connected only while the window is open. It
+  now says "Linux" there from this app.
+- One transmission at a time, as in step 4, with FreeDV in it.
+- Tests: `FreeDvRigLinkTests` (shared) and `FreeDvWindowTests`: the off-air sample played to the
+  window, and what it sends decoded again with the callsign; the Reporter is a stand-in.
 
 ## Hub mode design (approved by the user 2026-12-30; built after phase 5)
 

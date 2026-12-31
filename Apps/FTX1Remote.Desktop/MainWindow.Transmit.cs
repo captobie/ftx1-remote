@@ -36,7 +36,8 @@ public partial class MainWindow
         _openRemoteAudio = OpenLink;
         TuneButton.Click += async (_, _) => await _session.ToggleTuneAsync();
         _voice.Message += Say;
-        _voice.ActiveChanged += () => _audio.IsSilenced = _voice.IsActive;
+        _voice.ActiveChanged += SilenceForMicrophone;
+        InitFreeDv(microphone);
 
         TransmitButton.IsCheckedChanged += async (_, _) => await _session.TransmitEnabledChangedAsync(TransmitButton.IsChecked == true);
 
@@ -64,6 +65,9 @@ public partial class MainWindow
 
         ShowTransmit();
     }
+
+    /// It would hear the speakers.
+    private void SilenceForMicrophone() => _audio.IsSilenced = _voice.IsActive || _freeDvSender.IsActive;
 
     /// Where a transmission's sound goes: the radio's computer, or its sound card here.
     private ITxAudioLink OpenTransmitAudio() => _isLocal ? _local.TransmitAudio.Open() : _openRemoteAudio();

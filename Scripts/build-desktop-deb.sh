@@ -26,8 +26,8 @@ RIGCTLD="$ROOT/Vendor/linux/$MACHINE/rigctld"
 pin() { sed -n "s/^$1=\"\(.*\)\"$/\1/p" "$ROOT/Scripts/build-rigctld.sh"; }
 grep -aqF "$(pin HAMLIB_VERSION)" "$RIGCTLD" || { echo "error: $RIGCTLD isn't Hamlib $(pin HAMLIB_VERSION)" >&2; exit 1; }
 
-for file in ft8lib.so LICENSE-ft8lib.txt LICENSE-kissfft.txt; do
-  [ -f "$ROOT/Vendor/linux/$MACHINE/$file" ] || { echo "error: no Vendor/linux/$MACHINE/$file: run Scripts/build-native-linux.sh ft8 on that kind of computer" >&2; exit 1; }
+for file in ft8lib.so ftx1rade.so LICENSE-{ft8lib,kissfft,rade_c,opus,freedv-backend}.txt; do
+  [ -f "$ROOT/Vendor/linux/$MACHINE/$file" ] || { echo "error: no Vendor/linux/$MACHINE/$file: run Scripts/build-native-linux.sh on that kind of computer" >&2; exit 1; }
 done
 
 WORK="$(mktemp -d -t build-desktop-deb-XXXXXX)"
@@ -40,12 +40,13 @@ T="$WORK/deb"; LIB="$T/usr/lib/ftx1-remote"; DOC="$T/usr/share/doc/ftx1-remote"
 # ONNX Runtime brings its Windows libraries along, 17 MB.
 rm -f "$WORK/app/onnxruntime.dll" "$WORK/app/onnxruntime_providers_shared.dll"
 
-mkdir -p "$(dirname "$LIB")" "$DOC/hamlib" "$DOC/dotnet" "$DOC/skiasharp" "$DOC/harfbuzzsharp" "$DOC/onnxruntime" "$DOC/ft8lib" "$T/usr/bin" "$T/usr/share/applications" "$T/DEBIAN"
+mkdir -p "$(dirname "$LIB")" "$DOC/hamlib" "$DOC/dotnet" "$DOC/skiasharp" "$DOC/harfbuzzsharp" "$DOC/onnxruntime" "$DOC/ft8lib" "$DOC/freedv" "$T/usr/bin" "$T/usr/share/applications" "$T/DEBIAN"
 cp -r "$WORK/app" "$LIB"
 find "$LIB" -type f -exec chmod 644 {} +
 chmod 755 "$LIB/ftx1-remote"
 install -D -m 755 "$RIGCTLD" "$LIB/hamlib/rigctld"
 [ -f "$LIB/ft8/ft8lib.so" ] || { echo "error: ft8lib.so isn't in the build" >&2; exit 1; }
+[ -f "$LIB/rade/ftx1rade.so" ] || { echo "error: ftx1rade.so isn't in the build" >&2; exit 1; }
 [ ! -e "$LIB/createdump" ] || chmod 755 "$LIB/createdump"
 ln -s ../lib/ftx1-remote/ftx1-remote "$T/usr/bin/ftx1-remote"
 install -m 644 "$PKG/ftx1-remote.desktop" "$T/usr/share/applications/"
@@ -70,6 +71,7 @@ done
 install -m 644 "${NUGET_PACKAGES:-$HOME/.nuget/packages}/microsoft.ml.onnxruntime/$(version_of microsoft.ml.onnxruntime)"/{LICENSE,ThirdPartyNotices.txt} "$DOC/onnxruntime/"
 
 install -m 644 "$ROOT/Vendor/linux/$MACHINE"/LICENSE-{ft8lib,kissfft}.txt "$DOC/ft8lib/"
+install -m 644 "$ROOT/Vendor/linux/$MACHINE"/LICENSE-{rade_c,opus,freedv-backend}.txt "$DOC/freedv/"
 
 # ICU: .NET needs it for the languages, any version. X11 and fontconfig: Avalonia.
 # pipewire-alsa: without it ALSA's default device isn't the desktop's.
@@ -87,8 +89,8 @@ Homepage: https://github.com/captobie/ftx1-remote
 Description: Remote control for the Yaesu FTX-1
  Controls a Yaesu FTX-1 on this computer's USB, or connected to another
  computer over the network: both receivers with audio, meters, split and memories, voice with this computer's
- microphone, CW with a key plugged into it, CW, RTTY and PSK by keyboard, and
- decoded FT8 and FT4.
+ microphone, CW with a key plugged into it, CW, RTTY and PSK by keyboard,
+ FreeDV digital voice, and decoded FT8 and FT4.
 CONTROL
 find "$T" -type d -exec chmod 755 {} +
 mkdir -p "$ROOT/build"
