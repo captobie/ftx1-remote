@@ -4,8 +4,10 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using FTX1Remote.Desktop.Controls;
 using FTX1RemoteWindows;
+using FTX1RemoteWindows.Models;
 using FTX1RemoteWindows.Services;
 using FTX1RemoteWindows.Services.Hub;
 using FTX1RemoteWindows.Tests.RigRecording;
@@ -161,6 +163,139 @@ public sealed class HubModeTests : IDisposable
             return Task.CompletedTask;
         });
         Assert.True(there);
+    });
+
+    private static T Editor<T>(DeepSettingsWindow deep, DeepSettingItem item) where T : Control =>
+        deep.Editor(item) as T ?? deep.Editor(item)!.GetVisualDescendants().OfType<T>().First();
+
+    [Fact]
+    public Task TheGridTheFilterAndDeepSettingsAreTheHubsRadio() => WithHubAsync(async (window, _) =>
+    {
+        (window.Width, window.Height) = (1500, 1000);
+        window.Find<ToggleButton>("MenuButton").IsChecked = window.Find<ToggleButton>("FilterButton").IsChecked = true;
+        Button Cell(string top) => window.Menu.Buttons.Single(b => b.Cell.Top == top).Button;
+        await Ui.UntilAsync(() => window.Session.State is { SquelchType: not null, CwSpeedWpm: not null, NotchHz: not null }, "every page");
+        var att = window.Session.State.AttEnabled == true;
+        Press(Cell("ATT"));
+        Assert.Equal(!att, window.Session.State.AttEnabled);
+        await Ui.UntilAsync(() => _radio.Since(0).Contains(att ? "W RA00; 0" : "W RA01; 0"), "ATT at the radio");
+        await Task.Delay(1300);   // longer than a value is held here
+        Assert.Equal(!att, window.Session.State.AttEnabled);
+        Assert.False(Cell("ANT TUNE").IsEffectivelyEnabled && window.Session.TransmitBlockReason(TransmitAction.PttOn) is null);
+        window.Picture("hub-menu");
+
+        // Another page, which the hub reads although it has no window.
+        while (window.Session.Menu.Page != MenuPage.Cw)
+        {
+            Press(Cell("▶"));
+            await Task.Delay(50);
+        }
+        await Task.Delay(100);
+        window.Picture("hub-menu-cw");
+        while (window.Session.Menu.Page != MenuPage.Fm)
+        {
+            Press(Cell("▶"));
+            await Task.Delay(50);
+        }
+        Press(window.Menu.Buttons.Single(b => b.Cell.Bottom() == "SETTING" && b.Cell.Top == "RADIO").Button);
+        var deep = window.DeepSettings!;
+        await Ui.UntilAsync(() => !deep.IsReading, "the tab");
+        var items = DeepSettingsCatalog.ItemsForTab(1, 1).ToList();
+        var choice = items.First(i => i.ValueType is DeepSettingValueType.Enumeration);
+        Editor<ComboBox>(deep, choice).SelectedIndex = 1;
+        var index = ((DeepSettingValueType.Enumeration)choice.ValueType).Cases[1].Index;
+        await Ui.UntilAsync(() => _radio.Since(0).Contains($"W EX{choice.P1:00}{choice.P2:00}{choice.P3:00}{choice.Encode(index)}; 0"), "the setting at the radio");
+        deep.Picture("hub-deep");
+        deep.Close();
+    });
+
+    [Fact]
+    public Task TheMemoryAndAprsListsAreTheHubsAndTheOwnStay()
+    {
+        // What each computer had before.
+        Directory.CreateDirectory(Path.Combine(_folder, "hub"));
+        new AprsStore(Path.Combine(_folder, "hub", "aprs-history.json"), () => 100, () => 100).RecordStation("HUB-1", 48.1, 11.5, "/", "-", "there", DateTimeOffset.Now, AprsSource.Main);
+        new AprsStore(Path.Combine(_folder, "aprs-history.json"), () => 100, () => 100).RecordStation("OWN-1", 48.1, 11.5, "/", "-", "here", DateTimeOffset.Now, AprsSource.Main);
+        return WithHubAsync(async (window, _) =>
+        {
+            Press(window.Find<Button>("MemoryListButton"));
+            var memory = window.MemoryWindow!;
+            // Never read there either: asked for once, by itself.
+            await Ui.UntilAsync(() => window.Memories.LastScanned is not null && window.Memories.ScanningChannel is null, "the hub's channels");
+            Assert.True(memory.RefreshButton.IsEnabled);
+            Assert.False(memory.IsReading);
+            await Task.Delay(400);
+            memory.Picture("hub-memory");
+            Assert.False(File.Exists(Path.Combine(_folder, "memory-channels.json")));
+
+            var list = Open(AprsListKind.Stations);
+            await Ui.UntilAsync(() => list.Items.OfType<AprsStation>().Any(s => s.Callsign == "HUB-1"), "the hub's stations");
+            Assert.Single(list.Items);
+            Assert.Equal((false, false), (list.Beacon.IsEnabled, list.Settings.IsVisible));
+            Assert.Equal("APRS can't be sent through a hub.", list.Status.Text);
+            list.Picture("hub-aprs");
+            var messages = Open(AprsListKind.Messages);
+            await Ui.UntilAsync(() => messages.EmptyHint.Text!.StartsWith("These are the hub's lists."), "the hint");
+            Assert.False(messages.NewMessage.IsEnabled);
+            messages.Picture("hub-aprs-empty");
+
+            // Scanning, from the main window.
+            await window.Session.SetVfoMemoryModeAsync(true);
+            await Ui.UntilAsync(() => window.Session.State.MemoryChannel == 9 && memory.ScanUp.IsEnabled, "MEM");
+            Press(memory.ScanUp);
+            await Ui.UntilAsync(() => _radio.Since(0).Contains("W SC01; 0") && memory.StopScan.IsVisible, "the scan");
+            Press(memory.StopScan);
+            await Ui.UntilAsync(() => _radio.Since(0).Contains("W SC00; 0") && !memory.StopScan.IsVisible, "its stop");
+
+            Press(window.Find<Button>("ConnectButton"));
+            await Ui.UntilAsync(() => list.Items.OfType<AprsStation>().SingleOrDefault()?.Callsign == "OWN-1", "the own list");
+            Assert.Empty(window.Memories.Entries);
+            messages.Close();
+            list.Close();
+            memory.Close();
+
+            AprsListWindow Open(AprsListKind kind)
+            {
+                var name = Loc.S(kind == AprsListKind.Stations ? "mainWindow.stationsSLIST" : "mainWindow.messagesMLIST");
+                window.ModesMenu().Items.OfType<MenuItem>().Single(i => (string?)i.Header == "APRS").Items.OfType<MenuItem>()
+                    .Single(i => (string?)i.Header == name).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                return window.AprsList(kind)!;
+            }
+        });
+    }
+
+    [Theory]
+    [InlineData("en"), InlineData("de"), InlineData("es"), InlineData("it"), InlineData("fr")]
+    public Task ItSaysThatTheHubsRadioIsSilent(string language) => Ui.RunAsync(async () =>
+    {
+        var before = (System.Globalization.CultureInfo.CurrentUICulture, System.Globalization.CultureInfo.DefaultThreadCurrentUICulture);
+        System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = new(language);
+        try
+        {
+            await using var hub = NewHub();
+            await Task.Run(hub.StartAsync);
+            var window = new MainWindow(Settings(), 9, TimeSpan.FromMilliseconds(200), _speakers, audioPort: 9, dataFolder: _folder) { HubPort = _port };
+            window.Show();
+            window.Click(window.Find<Button>("ConnectButton"));
+            await Ui.UntilAsync(() => window.Session.State.SubMode is not null, "the state");
+            _radio.RigSilent = true;
+            var problem = window.Find<TextBlock>("ProblemText");
+            await Ui.UntilAsync(() => problem.IsVisible, "the silence");
+            Assert.Equal(Loc.F("hubClient.rigNotRespondingX", "127.0.0.1"), problem.Text);
+            Assert.False(window.Find<Button>("ScanButton").IsEnabled);
+            await Task.Delay(50);
+            window.Picture($"hub-silent-{language}");
+            _radio.RigSilent = false;
+            await Ui.UntilAsync(() => !problem.IsVisible, "the answer");
+            var closed = false;
+            window.Closed += (_, _) => closed = true;
+            window.Close();
+            await Ui.UntilAsync(() => closed, "the window to close");
+        }
+        finally
+        {
+            (System.Globalization.CultureInfo.CurrentUICulture, System.Globalization.CultureInfo.DefaultThreadCurrentUICulture) = before;
+        }
     });
 
     [Fact]

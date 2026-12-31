@@ -18,6 +18,7 @@ public sealed class AprsMapWindow : Window
 {
     private readonly AprsStore _store;
     private readonly AprsSettings _settings;
+    private readonly Func<bool> _throughHub;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(15) };
     private readonly StackPanel _empty = new() { Spacing = 6 };
     private readonly TextBlock _emptyTitle = new() { FontSize = 18, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center };
@@ -33,9 +34,9 @@ public sealed class AprsMapWindow : Window
     internal TextBlock EmptyHint { get; } = new() { TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center };
     internal TextBlock Problem { get; } = new() { Foreground = Brushes.OrangeRed, Text = Loc.S("desktopAprs.noMapPictures"), IsVisible = false, TextWrapping = TextWrapping.Wrap };
 
-    public AprsMapWindow(AprsStore store, AprsSettings settings, IMapTiles tiles)
+    public AprsMapWindow(AprsStore store, AprsSettings settings, IMapTiles tiles, Func<bool> throughHub)
     {
-        (_store, _settings) = (store, settings);
+        (_store, _settings, _throughHub) = (store, settings, throughHub);
         Title = Loc.S("aprsMapWindow.aPRSMap");
         (Width, Height, MinWidth, MinHeight) = (900, 620, 520, 340);
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -112,7 +113,8 @@ public sealed class AprsMapWindow : Window
         FitAll.IsEnabled = shown.Count > 0;
         _emptyCard.IsVisible = shown.Count == 0;
         _emptyTitle.Text = Loc.S(all.Count > 0 ? "aprsMapWindow.nothingFromThisReceiver" : "aprsMapWindow.noPositionsHeard");
-        EmptyHint.Text = !_settings.Decodes ? Loc.S("common.aPRSDecodingIsOff")
+        EmptyHint.Text = _throughHub() && all.Count == 0 ? Loc.S("hubClient.aprsFromHub")
+            : !_throughHub() && !_settings.Decodes ? Loc.S("common.aPRSDecodingIsOff")
             : all.Count > 0 ? Loc.S("aprsMapWindow.noPositionReportsFrom")
             : Loc.F("aprsMapWindow.decodedAPRSPositionReports", _settings.FrequencyHz / 1_000_000.0);
         ShowCard();

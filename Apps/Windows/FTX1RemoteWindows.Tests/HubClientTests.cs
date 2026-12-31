@@ -158,7 +158,7 @@ public class HubClientTests
         var state = new RigState();
         RigStateWireMapper.Apply(wire, state);
         var again = RigStateWireMapper.From(state, new HubStateExtras(wire.TransmitEnabled, wire.AudioChannelsSwapped, wire.SingleReceive,
-            wire.SplitEnabled, wire.TxSide is { } side ? side == 1 : null, wire.AprsActive, wire.AprsLastCallsign, wire.AprsSubActive, wire.AprsSubLastCallsign));
+            wire.SplitEnabled, wire.TxSide is { } side ? side == 1 : null, wire.AprsActive, wire.AprsLastCallsign, wire.AprsSubActive, wire.AprsSubLastCallsign, wire.RadioAnswers));
         // Worked out here when the hub doesn't say.
         string[] left = [nameof(RigStateWire.LastUpdated), .. wire.Band is null ? [nameof(RigStateWire.Band)] : Array.Empty<string>(),
             .. wire.FilterSide is null ? [nameof(RigStateWire.FilterSide)] : Array.Empty<string>()];
@@ -226,7 +226,275 @@ public class HubClientTests
         await bench.UntilSameAsync("the audio override");
         Assert.True(await bench.GetAsync(() => bench.Session.AudioSwapped));
         Assert.False(await bench.GetAsync(() => bench.Session.SwapTracker.Swapped));   // this app's own
+        Assert.Empty(await bench.GetAsync(() => bench.Messages.Where(message => message.Length > 0).ToList()));   // none refused
         Assert.Empty(bench.Radio.Rig.Unknown);
+    }
+
+    /// Each control's change here, and the same afterwards on the hub's side: a control
+    /// with another one's command would fall back to what the hub says.
+    [Fact]
+    public async Task EveryMenuAndFilterSettingReachesTheRadioAndStays()
+    {
+        await using var bench = new Bench();
+        await bench.StartAsync();
+        await bench.UntilStateAsync(state => state.CwSpeedWpm is not null && state.SquelchType is not null
+            && state.NotchHz is not null, "every page and the filter");
+        await bench.UntilSameAsync("connecting");
+
+        async Task SetAsync<T>(string what, Func<RigMenuControls, RigFilterControls, Task> set, Func<RigState, T> read, T expected)
+        {
+            Assert.NotEqual(expected, await bench.GetAsync(() => read(bench.Session.State)));
+            var before = bench.Radio.Count;
+            var shown = await bench.GetAsync(() =>
+            {
+                _ = set(bench.Session.Menu, bench.Session.Filter);
+                return read(bench.Session.State);
+            });
+            Assert.True(Equals(expected, shown), $"{what}: {shown} shown at once");
+            await UntilAsync(() => bench.Radio.Since(before).Any(line => line.StartsWith('W') && !line.EndsWith("; ;") || line.StartsWith("L ")), what);
+            var there = default(T);
+            for (var i = 0; !Equals(there, expected); i++)
+            {
+                Assert.True(i < 200, $"{what}: {there} at the hub, {expected} here");
+                await Task.Delay(20);
+                await bench.Hub!.DoAsync((session, _) =>
+                {
+                    there = read(session.State);
+                    return Task.CompletedTask;
+                });
+            }
+        }
+        async Task FlipAsync(string what, Func<RigMenuControls, RigFilterControls, bool, Task> set, Func<RigState, bool?> read)
+        {
+            var on = await bench.GetAsync(() => read(bench.Session.State)) != true;
+            await SetAsync(what, (menu, filter) => set(menu, filter, on), read, on);
+        }
+        async Task OtherAsync(string what, Func<RigMenuControls, RigFilterControls, int, Task> set, Func<RigState, int?> read, int one, int other)
+        {
+            var value = await bench.GetAsync(() => read(bench.Session.State)) == one ? other : one;
+            await SetAsync(what, (menu, filter) => set(menu, filter, value), read, value);
+        }
+
+        await SetAsync("D-LEVEL", (m, _) => m.SetDisplayLevelAsync(-7.5), s => s.DisplayLevel, -7.5);
+        await OtherAsync("D-PEAK", (m, _, v) => m.SetDisplayPeakAsync(v), s => s.DisplayPeak, 1, 2);
+        await FlipAsync("D-MARKER", (m, _, on) => m.SetDisplayMarkerAsync(on), s => s.DisplayMarker);
+        await OtherAsync("D-COLOR", (m, _, v) => m.SetDisplayColorAsync(v), s => s.DisplayColor, 10, 4);
+        await OtherAsync("D-CONTRAST", (m, _, v) => m.SetDisplayContrastAsync(v), s => s.DisplayContrast, 12, 13);
+        await OtherAsync("DIMMER", (m, _, v) => m.SetDisplayDimmerAsync(v), s => s.DisplayDimmer, 7, 8);
+        await FlipAsync("ATT", (m, _, on) => m.SetAttAsync(on), s => s.AttEnabled);
+        await OtherAsync("IPO", (m, _, v) => m.SetPreampAsync(v), s => s.PreampMode, 1, 2);
+        await FlipAsync("DNF", (m, _, on) => m.SetDnfAsync(on), s => s.DnfEnabled);
+        await OtherAsync("AGC", (m, _, v) => m.SetAgcAsync(v), s => s.AgcMode, 1, 2);
+        await FlipAsync("MIC EQ", (m, _, on) => m.SetMicEqAsync(on), s => s.MicEqEnabled);
+        await OtherAsync("PROC", (m, _, v) => m.SetProcLevelAsync(v), s => s.ProcLevel, 33, 34);
+        await FlipAsync("TUNER", (m, _, on) => m.SetTunerAsync(on), s => s.TunerEnabled);
+        await OtherAsync("NB", (m, _, v) => m.SetNbLevelAsync(v), s => s.NbLevel, 6, 7);
+        await OtherAsync("DNR", (m, _, v) => m.SetDnrLevelAsync(v), s => s.DnrLevel, 6, 7);
+        await OtherAsync("ANT", (m, _, v) => m.SetAntSelectAsync(v), s => s.AntSelect, 1, 0);
+        await FlipAsync("TXW", (m, _, on) => m.SetTxwAsync(on), s => s.TxwEnabled);
+        await OtherAsync("AMC", (m, _, v) => m.SetAmcLevelAsync(v), s => s.AmcLevel, 41, 42);
+        await FlipAsync("VOX", (m, _, on) => m.SetVoxAsync(on), s => s.VoxEnabled);
+        await OtherAsync("VOX GAIN", (m, _, v) => m.SetVoxGainAsync(v), s => s.VoxGain, 43, 44);
+        await OtherAsync("VOX DELAY", (m, _, v) => m.SetVoxDelayAsync(v), s => s.VoxDelayMs, 500, 700);
+        await OtherAsync("MONI", (m, _, v) => m.SetMoniLevelAsync(v), s => s.MoniLevel, 45, 46);
+        await FlipAsync("KEYER", (m, _, on) => m.SetKeyerAsync(on), s => s.KeyerEnabled);
+        await FlipAsync("BK-IN", (m, _, on) => m.SetBreakInAsync(on), s => s.BreakIn);
+        await OtherAsync("SPEED", (m, _, v) => m.SetCwSpeedAsync(v), s => s.CwSpeedWpm, 27, 28);
+        await OtherAsync("PITCH", (m, _, v) => m.SetCwPitchAsync(v), s => s.CwPitchHz, 600, 650);
+        await OtherAsync("BK-DELAY", (m, _, v) => m.SetBreakInDelayAsync(v), s => s.BkDelayMs, 300, 400);
+        await FlipAsync("CW SPOT", (m, _, on) => m.SetCwSpotAsync(on), s => s.CwSpot);
+        await OtherAsync("RPT SHIFT", (m, _, v) => m.SetRepeaterShiftAsync(v), s => s.RepeaterShiftMode, 1, 2);
+        await OtherAsync("BEACON", (m, _, v) => m.SetAprsBeaconTypeAsync(v), s => s.AprsBeaconType, 1, 2);
+        await OtherAsync("CH STEP", (m, _, v) => m.SetFmChannelStepAsync(v), s => s.FmChannelStep, 3, 4);
+        await OtherAsync("SQL TYPE", (m, _, v) => m.SetSquelchTypeAsync(v), s => s.SquelchType, 2, 1);
+        await OtherAsync("TONE", (m, _, v) => m.SetToneIndexAsync(v), s => s.CtcssToneIndex, 14, 15);
+        await OtherAsync("DCS", (m, _, v) => m.SetDcsIndexAsync(v), s => s.DcsCodeIndex, 16, 17);
+        await SetAsync("RF POWER", (m, _) => m.SetPowerLevelAsync(0.37), s => s.PowerLevel, 0.37);
+
+        await OtherAsync("WIDTH", (_, f, v) => f.SetWidthAsync(v), s => s.FilterWidthIndex, 9, 10);
+        await OtherAsync("SHIFT", (_, f, v) => f.SetShiftAsync(v), s => s.IfShiftHz, 240, 260);
+        await FlipAsync("NOTCH", (_, f, on) => f.SetNotchAsync(on), s => s.NotchEnabled);
+        await OtherAsync("NOTCH Hz", (_, f, v) => f.SetNotchFrequencyAsync(v), s => s.NotchHz, 1230, 1240);
+        await FlipAsync("CONTOUR", (_, f, on) => f.SetContourAsync(on), s => s.ContourEnabled);
+        await OtherAsync("CONTOUR Hz", (_, f, v) => f.SetContourFrequencyAsync(v), s => s.ContourHz, 810, 820);
+        await FlipAsync("APF", (_, f, on) => f.SetApfAsync(on), s => s.ApfEnabled);
+        await OtherAsync("APF Hz", (_, f, v) => f.SetApfOffsetAsync(v), s => s.ApfHz, 50, 60);
+        await FlipAsync("N/W", (_, f, on) => f.SetNarrowAsync(on), s => s.NarrowEnabled);
+        await SetAsync("the CLAR offset", (_, f) => f.SetClarifierOffsetAsync(FilterSide.Main, 120), s => s.MainClarifier?.OffsetHz, 120);
+        await FlipAsync("RX CLAR", (_, f, on) => f.SetClarifierRxAsync(FilterSide.Main, on), s => s.MainClarifier?.RxOn);
+        await FlipAsync("TX CLAR", (_, f, on) => f.SetClarifierTxAsync(FilterSide.Main, on), s => s.MainClarifier?.TxOn);
+        await bench.DoAsync(() => bench.Session.SetMainModeAsync(RigMode.Usb));
+        await bench.UntilStateAsync(state => state.MicGain is not null, "MIC GAIN, which there is none of in CW");
+        await OtherAsync("MIC GAIN", (m, _, v) => m.SetMicGainAsync(v), s => s.MicGain, 47, 48);
+        var zin = bench.Radio.Count;
+        await bench.DoAsync(() => bench.Session.Menu.TriggerZeroInAsync());
+        await UntilAsync(() => bench.Radio.Since(zin).Any(line => line.StartsWith("W ZI")), "ZIN");
+
+        // The other receiver's filter: blank until the hub has read it.
+        await bench.DoAsync(() =>
+        {
+            Assert.True(bench.Session.Filter.SelectSide(FilterSide.Sub));
+            Assert.Equal((FilterSide.Sub, (int?)null), (bench.Session.State.FilterSide, bench.Session.State.FilterWidthIndex));
+            return Task.CompletedTask;
+        });
+        await bench.UntilStateAsync(state => state.FilterSide == FilterSide.Sub && state.NotchEnabled is not null, "SUB's filter");
+        await bench.UntilSameAsync("SUB's filter");
+        Assert.Empty(await bench.GetAsync(() => bench.Messages.Where(message => message.Length > 0).ToList()));
+        Assert.Empty(bench.Radio.Rig.Unknown);
+
+        // Two that would key it stay here.
+        var keyed = bench.Radio.Count;
+        await bench.DoAsync(async () =>
+        {
+            Assert.NotNull(await bench.Session.Menu.SetMoxAsync(true));
+            Assert.NotNull(await bench.Session.Menu.TriggerAntennaTuneAsync());
+        });
+        await Task.Delay(300);
+        Assert.DoesNotContain(bench.Radio.Since(keyed), line => line.StartsWith("W MX1") || line.StartsWith("W AC") && line != "W AC; ;");
+    }
+
+    [Fact]
+    public async Task ItSaysWhyTheHubRefusedAndGoesBack()
+    {
+        await using var bench = new Bench();
+        await bench.StartAsync();
+        await bench.UntilSameAsync("connecting");
+
+        // Out of the hub's range for it; shown at first.
+        await bench.DoAsync(async () =>
+        {
+            var before = bench.Session.State.CwSpeedWpm;
+            await bench.Session.Menu.SetCwSpeedAsync(99);
+            Assert.Equal(99, bench.Session.State.CwSpeedWpm);
+            Assert.NotEqual(99, before);
+        });
+        await bench.UntilStateAsync(state => state.CwSpeedWpm != 99, "the speed to go back");
+        Assert.Contains(bench.Messages, message => message.StartsWith("The hub refused: "));
+
+        // Only the one who asked hears it.
+        using var context = new SingleThreadContext("other");
+        List<CommandRefusedWire> refusals = [], others = [];
+        HubClient asking = null!, other = null!;
+        var ready = new CountdownEvent(2);
+        await context.InvokeAsync(() =>
+        {
+            HubClient Client(List<CommandRefusedWire> list)
+            {
+                var client = new HubClient("127.0.0.1", bench.Port, TimeSpan.FromMilliseconds(200));
+                client.Refused += list.Add;
+                var first = true;
+                client.StateReceived += _ =>
+                {
+                    if (first)
+                    {
+                        first = false;
+                        ready.Signal();
+                    }
+                };
+                client.Start();
+                return client;
+            }
+            (asking, other) = (Client(refusals), Client(others));
+            return Task.CompletedTask;
+        });
+        await UntilAsync(() => ready.IsSet, "both");
+        await context.InvokeAsync(() =>
+        {
+            asking.Send(new SetTransmitEnabled(false));
+            asking.Send(new SetPtt(true));
+            return Task.CompletedTask;
+        });
+        await UntilAsync(() => refusals.Count == 1, "the refusal");
+        Assert.Equal(("ptt", CommandRefusedWire.TransmitLocked), (refusals[0].Command, refusals[0].Code));
+        Assert.Empty(others);
+        Assert.DoesNotContain(bench.Radio.Since(0), line => line.StartsWith("T currVFO 1", StringComparison.Ordinal));
+        await context.InvokeAsync(() => Task.WhenAll(asking.StopAsync(), other.StopAsync()));
+    }
+
+    [Fact]
+    public async Task ItShowsWhenTheHubsRadioIsSilentOrGone()
+    {
+        await using var bench = new Bench();
+        await bench.StartAsync();
+        Assert.False(await bench.GetAsync(() => bench.Session.RigSilent));
+        bench.Radio.RigSilent = true;
+        await UntilAsync(() => bench.GetAsync(() => bench.Session.RigSilent).Result, "the silence");
+        Assert.Equal(RigLinkProblem.RigNotResponding, await bench.GetAsync(() => bench.Connection.Problem));
+        bench.Radio.RigSilent = false;
+        await UntilAsync(() => !bench.GetAsync(() => bench.Session.RigSilent).Result, "the answer");
+        Assert.Null(await bench.GetAsync(() => bench.Connection.Problem));
+    }
+
+    [Fact]
+    public async Task DeepSettingsAreReadAndWrittenThroughTheHub()
+    {
+        await using var bench = new Bench();
+        await bench.StartAsync();
+        string?[] read = [];
+        await bench.DoAsync(async () => read = await Task.WhenAll(
+            bench.Session.ReadMenuItemAsync(3, 1, 1), bench.Session.ReadMenuItemAsync(3, 1, 1), bench.Session.ReadMenuItemAsync(2, 2, 1)));
+        Assert.All(read, value => Assert.False(string.IsNullOrEmpty(value)));
+        Assert.Equal(read[0], read[1]);
+
+        await bench.DoAsync(() => bench.Session.WriteMenuItemAsync(6, 3, 1, "1"));
+        await UntilAsync(() => bench.Radio.Since(0).Contains("W EX0603011; 0"), "the setting");
+        await bench.DoAsync(async () => Assert.Equal("1", await bench.Session.ReadMenuItemAsync(6, 3, 1)));
+
+        // A drop ends the waiting at once.
+        await bench.DoAsync(async () =>
+        {
+            bench.Radio.RigSilent = true;
+            var waiting = bench.Session.ReadMenuItemAsync(2, 2, 1);
+            var stopping = bench.Connection.StopAsync();
+            await Assert.ThrowsAsync<IOException>(() => waiting.WaitAsync(TimeSpan.FromSeconds(2)));
+            await stopping;
+        });
+        bench.Radio.RigSilent = false;
+    }
+
+    [Fact]
+    public async Task TheHubsListsAreShownInPlaceOfTheOwn()
+    {
+        await using var bench = new Bench();
+        await bench.StartAsync();
+        var folder = Directory.CreateTempSubdirectory("ftx1-own-lists").FullName;
+        try
+        {
+            MemoryListStore memories = null!;
+            await bench.DoAsync(() =>
+            {
+                memories = new MemoryListStore(Path.Combine(folder, "memory.json"));
+                bench.Session.HubListsChanged += () => memories.ShowHubs(bench.Session.HubMemoryList);
+                bench.Session.RefreshHubMemoryList();
+                return Task.CompletedTask;
+            });
+            for (var i = 0; !await bench.GetAsync(() => memories.LastScanned is not null && memories.ScanningChannel is null); i++)
+            {
+                Assert.True(i < 500, "the hub's list");
+                await Task.Delay(20);
+            }
+            var here = await bench.GetAsync(() => memories.Entries.Select(e => $"{e.Channel} {e.FrequencyHz} {e.ModeCode} {e.ToneMode} {e.Shift} {e.Tag}").ToList());
+            Assert.Contains(here, line => line.StartsWith("9 ") && line.EndsWith("CW BEACON"));
+            Assert.False(File.Exists(Path.Combine(folder, "memory.json")));
+            await bench.DoAsync(() => bench.Connection.StopAsync());
+            Assert.Equal((0, (DateTimeOffset?)null), await bench.GetAsync(() => (memories.Entries.Count, memories.LastScanned)));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ListsComeOutAsTheyWentIn()
+    {
+        var at = new DateTimeOffset(2026, 12, 31, 10, 20, 30, TimeSpan.Zero);
+        AprsStation[] stations = [new() { Callsign = "K6NA-7", Latitude = 33.1, Longitude = -117.2, SymbolTable = "/", SymbolCode = "-", Comment = "home", LastHeardAt = at, Source = AprsSource.Sub },
+            new() { Callsign = "W1AW", LastHeardAt = at }];
+        AprsMessage[] messages = [new() { Id = "a", From = "K6NA", To = "TE5T", Text = "hello", MessageId = "12", ReceivedAt = at, Source = AprsSource.Sub }];
+        var push = JsonSerializer.Deserialize<AprsListPushWire>(HubWire.Serialize(HubListWireMapper.AprsList(stations, messages)), HubWire.JsonOptions)!;
+        Assert.Equal(JsonSerializer.Serialize(stations), JsonSerializer.Serialize(HubListWireMapper.StationsOf(push)));
+        Assert.Equal(JsonSerializer.Serialize(messages), JsonSerializer.Serialize(HubListWireMapper.MessagesOf(push)));
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using FTX1RemoteWindows.Models;
+using FTX1RemoteWindows.Services.Hub;
 
 namespace FTX1RemoteWindows.Services;
 
@@ -48,6 +49,29 @@ public sealed class RigFilterControls(RigState state)
             _client = value;
             ClientChanged?.Invoke();
         }
+    }
+
+    /// As RigMenuControls.HubSend.
+    internal Action<RigCommand, Action>? HubSend
+    {
+        get => _hubSend;
+        set
+        {
+            _hubSend = value;
+            ClientChanged?.Invoke();
+        }
+    }
+
+    private Action<RigCommand, Action>? _hubSend;
+
+    /// There is a radio to set, directly or through a hub.
+    public bool IsUsable => _client is not null || _hubSend is not null;
+
+    /// The hub's state was put into <see cref="State"/>.
+    internal void StateShown(bool? singleReceive)
+    {
+        _singleReceive = singleReceive;   // the hub itself goes back to MAIN
+        Changed?.Invoke();
     }
 
     /// From MainWindow's "FR" read. Going single-receive while SUB is
@@ -267,8 +291,13 @@ public sealed class RigFilterControls(RigState state)
     /// name="command"/> to the selected side (its P1 digit is passed in).
     /// The side is read here, on the UI thread, so a MAIN/SUB switch just
     /// before can't be overtaken.
-    private async Task SendAsync(string what, Action applyOptimistic, Func<RigctldClient, string, Task> command)
+    private async Task SendAsync(string what, RigCommand hubCommand, Action applyOptimistic, Func<RigctldClient, string, Task> command)
     {
+        if (_hubSend is { } toHub)
+        {
+            toHub(hubCommand, applyOptimistic);
+            return;
+        }
         if (_client is not { } client)
         {
             Changed?.Invoke();
@@ -296,39 +325,39 @@ public sealed class RigFilterControls(RigState state)
 
     /// 3 digits: P2 ("0") + the 2-digit index, e.g. "SH0017".
     public Task SetWidthAsync(int index) =>
-        SendAsync("Filter width", () => State.FilterWidthIndex = index, (c, p1) => c.SetRawIntAsync($"SH{p1}", index, 3));
+        SendAsync("Filter width", new SetFilterWidth(index), () => State.FilterWidthIndex = index, (c, p1) => c.SetRawIntAsync($"SH{p1}", index, 3));
 
     public Task SetShiftAsync(int hz)
     {
         var snapped = IFShift.Snapped(hz);
-        return SendAsync("IF shift", () => State.IfShiftHz = snapped, (c, p1) => c.SetIFShiftHzAsync(int.Parse(p1), snapped));
+        return SendAsync("IF shift", new SetIfShift(snapped), () => State.IfShiftHz = snapped, (c, p1) => c.SetIFShiftHzAsync(int.Parse(p1), snapped));
     }
 
     public Task SetNotchAsync(bool on) =>
-        SendAsync("Notch", () => State.NotchEnabled = on, (c, p1) => c.SetRawIntAsync($"BP{p1}0", on ? 1 : 0, 3));
+        SendAsync("Notch", new SetNotch(on), () => State.NotchEnabled = on, (c, p1) => c.SetRawIntAsync($"BP{p1}0", on ? 1 : 0, 3));
 
     public Task SetNotchFrequencyAsync(int hz)
     {
         var snapped = IFNotch.SnappedHz(hz);
-        return SendAsync("Notch", () => State.NotchHz = snapped, (c, p1) => c.SetRawIntAsync($"BP{p1}1", IFNotch.Code(snapped), 3));
+        return SendAsync("Notch", new SetNotchFrequency(snapped), () => State.NotchHz = snapped, (c, p1) => c.SetRawIntAsync($"BP{p1}1", IFNotch.Code(snapped), 3));
     }
 
     public Task SetContourAsync(bool on) =>
-        SendAsync("Contour", () => State.ContourEnabled = on, (c, p1) => c.SetRawIntAsync($"CO{p1}0", on ? 1 : 0, 4));
+        SendAsync("Contour", new SetContour(on), () => State.ContourEnabled = on, (c, p1) => c.SetRawIntAsync($"CO{p1}0", on ? 1 : 0, 4));
 
     public Task SetContourFrequencyAsync(int hz)
     {
         var snapped = IFContour.SnappedContourHz(hz);
-        return SendAsync("Contour", () => State.ContourHz = snapped, (c, p1) => c.SetRawIntAsync($"CO{p1}1", snapped, 4));
+        return SendAsync("Contour", new SetContourFrequency(snapped), () => State.ContourHz = snapped, (c, p1) => c.SetRawIntAsync($"CO{p1}1", snapped, 4));
     }
 
     public Task SetApfAsync(bool on) =>
-        SendAsync("APF", () => State.ApfEnabled = on, (c, p1) => c.SetRawIntAsync($"CO{p1}2", on ? 1 : 0, 4));
+        SendAsync("APF", new SetApf(on), () => State.ApfEnabled = on, (c, p1) => c.SetRawIntAsync($"CO{p1}2", on ? 1 : 0, 4));
 
     public Task SetApfOffsetAsync(int hz)
     {
         var snapped = IFContour.SnappedApfHz(hz);
-        return SendAsync("APF", () => State.ApfHz = snapped, (c, p1) => c.SetRawIntAsync($"CO{p1}3", IFContour.ApfCode(snapped), 4));
+        return SendAsync("APF", new SetApfOffset(snapped), () => State.ApfHz = snapped, (c, p1) => c.SetRawIntAsync($"CO{p1}3", IFContour.ApfCode(snapped), 4));
     }
 
     /// A slider released on notch/contour/APF: the frequency, then "on" if
@@ -354,7 +383,7 @@ public sealed class RigFilterControls(RigState state)
     /// tier (HubService.refreshWidthAfterNarrow).
     public async Task SetNarrowAsync(bool on)
     {
-        await SendAsync("Narrow", () => State.NarrowEnabled = on, (c, p1) => c.SetRawBoolAsync($"NA{p1}", on));
+        await SendAsync("Narrow", new SetNarrow(on), () => State.NarrowEnabled = on, (c, p1) => c.SetRawBoolAsync($"NA{p1}", on));
         if (_client is not { } client)
         {
             return;
@@ -400,7 +429,11 @@ public sealed class RigFilterControls(RigState state)
             Changed?.Invoke();
             return false;
         }
-        if (side != State.FilterSide)
+        if (side != State.FilterSide && _hubSend is { } toHub)
+        {
+            toHub(new SetFilterSide(side), () => State.FilterSide = side);
+        }
+        else if (side != State.FilterSide)
         {
             AppLog.Write($"filter: {side.DisplayName()} selected");
             _generation++;
@@ -426,12 +459,14 @@ public sealed class RigFilterControls(RigState state)
         }
         var value = Clarifier.Clamped(hz);
         return SendClarifierAsync(
+            new SetClarifierOffset(side, value),
             () => State.SetClarifier(side, (State.ClarifierFor(side) ?? new ClarifierState(0, false, false)) with { OffsetHz = value }),
             c => c.SetClarifierOffsetAsync(side, value));
     }
 
     public Task SetClarifierRxAsync(FilterSide side, bool on) =>
         SendClarifierAsync(
+            new SetClarifierRx(side, on),
             () => { if (State.ClarifierFor(side) is { } c) State.SetClarifier(side, c with { RxOn = on }); },
             c => c.SetClarifierEnableAsync(side, rx: on));
 
@@ -443,12 +478,18 @@ public sealed class RigFilterControls(RigState state)
             return Task.CompletedTask;
         }
         return SendClarifierAsync(
+            new SetClarifierTx(side, on),
             () => { if (State.ClarifierFor(side) is { } c) State.SetClarifier(side, c with { TxOn = on }); },
             c => c.SetClarifierEnableAsync(side, tx: on));
     }
 
-    private async Task SendClarifierAsync(Action applyOptimistic, Func<RigctldClient, Task> command)
+    private async Task SendClarifierAsync(RigCommand hubCommand, Action applyOptimistic, Func<RigctldClient, Task> command)
     {
+        if (_hubSend is { } toHub)
+        {
+            toHub(hubCommand, applyOptimistic);
+            return;
+        }
         if (_client is not { } client)
         {
             Changed?.Invoke();

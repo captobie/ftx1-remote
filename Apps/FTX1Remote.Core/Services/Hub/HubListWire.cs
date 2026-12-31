@@ -101,7 +101,26 @@ public sealed class MenuItemPushWire
     [JsonPropertyName("value")] public string? Value { get; set; }
 }
 
-/// MemoryListStore / AprsStore contents → the wire.
+/// Hub → the client whose command it didn't carry out, and why. Not in Swift: the iPad and
+/// Mac apps leave a kind of message they don't know alone, and the Mac's hub sends none.
+public sealed class CommandRefusedWire
+{
+    public const string TypeName = "command_refused";
+    /// The hub has no radio to send it to.
+    public const string NotConnected = "not_connected";
+    /// The hub's Enable Transmit is off.
+    public const string TransmitLocked = "transmit_locked";
+
+    [JsonPropertyName("type")] public string Type { get; set; } = TypeName;
+    /// The command's name, as in "cmd".
+    [JsonPropertyName("cmd")] public string Command { get; set; } = "";
+    /// In the hub's language.
+    [JsonPropertyName("reason")] public string Reason { get; set; } = "";
+    /// One of the above, for the client to put in its own words; left out for the rest.
+    [JsonPropertyName("code")] public string? Code { get; set; }
+}
+
+/// MemoryListStore / AprsStore contents → the wire, and back for a hub's client.
 public static class HubListWireMapper
 {
     public static MemoryListPushWire MemoryList(IEnumerable<MemoryChannelEntry> entries, DateTimeOffset? scanned,
@@ -148,6 +167,40 @@ public static class HubListWireMapper
         }).ToList(),
     };
 
+    public static List<MemoryChannelEntry> Entries(MemoryListSnapshotWire list) => list.Entries.Select(e => new MemoryChannelEntry
+    {
+        Channel = e.Channel,
+        FrequencyHz = e.FrequencyHz,
+        ModeCode = e.ModeCode,
+        ToneMode = e.ToneMode,
+        Shift = e.Shift,
+        Tag = e.Tag,
+    }).ToList();
+
+    public static List<AprsStation> StationsOf(AprsListPushWire push) => push.Stations.Select(s => new AprsStation
+    {
+        Callsign = s.Callsign,
+        Latitude = s.Latitude,
+        Longitude = s.Longitude,
+        SymbolTable = s.SymbolTable,
+        SymbolCode = s.SymbolCode,
+        Comment = s.Comment,
+        LastHeardAt = HubWire.FromSwiftDate(s.LastHeardAt),
+        Source = Source(s.Source),
+    }).ToList();
+
+    public static List<AprsMessage> MessagesOf(AprsListPushWire push) => push.Messages.Select(m => new AprsMessage
+    {
+        Id = m.Id,
+        From = m.From,
+        To = m.To,
+        Text = m.Text,
+        MessageId = m.MessageId,
+        ReceivedAt = HubWire.FromSwiftDate(m.ReceivedAt),
+        Source = Source(m.Source),
+    }).ToList();
+
+    private static AprsSource Source(string source) => source == "sub" ? AprsSource.Sub : AprsSource.Main;
     private static string Source(AprsSource source) => source == AprsSource.Sub ? "sub" : "main";
 }
 

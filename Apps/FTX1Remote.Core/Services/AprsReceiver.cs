@@ -5,7 +5,8 @@ namespace FTX1RemoteWindows.Services;
 
 /// APRS receive around a <see cref="RigSession"/>: a decoder per receiver (the
 /// Mac's aprsDecoder/aprsDecoderSub), fed while that receiver's VFO is on the
-/// APRS frequency, both into the one shared history.
+/// APRS frequency, both into the one shared history. With a hub nothing is decoded: its
+/// 8 kHz sound is too coarse for that, and it sends its own lists.
 ///
 /// Belongs to the session's thread, except <see cref="Feed"/>.
 public sealed class AprsReceiver : IDisposable
@@ -58,6 +59,10 @@ public sealed class AprsReceiver : IDisposable
     {
         get
         {
+            if (_session.Hub is not null)
+            {
+                return _session.HubAprsTags;
+            }
             var now = DateTime.UtcNow;
             string? Heard(Side side) => side.LastHeard is { } h && now - h.At < CallsignShownFor ? h.Callsign : null;
             var state = _session.Client is null ? null : _session.State;
@@ -109,10 +114,10 @@ public sealed class AprsReceiver : IDisposable
                 Volatile.Write(ref _sub.GateHz, 0);
                 break;
             case RigChange.MainFrequency:
-                Volatile.Write(ref _main.GateHz, _session.State.FrequencyHz);
+                Volatile.Write(ref _main.GateHz, _session.Hub is null ? _session.State.FrequencyHz : 0);
                 break;
             case RigChange.SubFrequency:
-                Volatile.Write(ref _sub.GateHz, _session.State.SecondaryFrequencyHz ?? 0);
+                Volatile.Write(ref _sub.GateHz, _session.Hub is null ? _session.State.SecondaryFrequencyHz ?? 0 : 0);
                 break;
         }
     }

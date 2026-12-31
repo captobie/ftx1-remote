@@ -72,9 +72,41 @@ connect
   W EX020113; ;
   W KP; ;
 hub client connects
+  W ML1; ;
+  W KR; ;
   W BI; ;
   W KS; ;
   W KP; ;
+  W SD; ;
+  W CS; ;
+  W OS0; ;
+  W EX070101; ;
+  W EX030606; ;
+  W CT0; ;
+  W CN00; ;
+  W CN01; ;
+  W DA; ;
+  W SS04; ;
+  W SS01; ;
+  W SS02; ;
+  W SS03; ;
+  W MX; ;
+  W RA0; ;
+  W PA0; ;
+  W BC0; ;
+  W GT0; ;
+  W PR1; ;
+  W PL; ;
+  W AC; ;
+  W NL0; ;
+  W RL0; ;
+  W EX030704; ;
+  W TS; ;
+  W MG; ;
+  W AO; ;
+  W VX; ;
+  W VG; ;
+  W VD; ;
 poll A:
   W RI0; ;
   W FA; ;
@@ -109,6 +141,19 @@ poll B:
   l currVFO SWR
   l currVFO STRENGTH
   W RM2; ;
+  W ML1; ;
+  W KR; ;
+  W BI; ;
+  W KS; ;
+  W KP; ;
+  W SD; ;
+  W CS; ;
+  W OS0; ;
+  W EX070101; ;
+  W EX030606; ;
+  W CT0; ;
+  W CN00; ;
+  W CN01; ;
   W DA; ;
   W SS04; ;
   W SS01; ;
@@ -160,25 +205,27 @@ poll B:
   W NA0; ;
   W EX020113; ;
   W KP; ;
-  W BI; ;
-  W KS; ;
-  W KP; ;
   = agcMode 2
   = amcLevel 50
   = antSelect 0
   = apfEnabled false
   = apfHz 0
   = aprsActive false
+  = aprsBeaconType 0
   = aprsSubActive false
   = attEnabled false
   = audioChannelsSwapped false
   = band "20m"
+  = bkDelayMs 250
   = breakIn true
   = contourEnabled false
   = contourHz 1000
+  = ctcssToneIndex 8
   = cwMessageStatus 0
   = cwPitchHz 700
   = cwSpeedWpm 20
+  = cwSpot false
+  = dcsCodeIndex 0
   = displayColor 0
   = displayContrast 10
   = displayDimmer 10
@@ -190,15 +237,18 @@ poll B:
   = filterSide 0
   = filterWidthIndex 10
   = fineTuningMode 0
+  = fmChannelStep 0
   = frequencyHz 14047500
   = highSWR false
   = ifShiftHz 0
   = keyerEnabled true
   = lockEnabled false
   = mainClarifier {"offsetHz":0,"rxOn":false,"txOn":false}
+  = mainNarrowEnabled false
   = micEQEnabled false
   = mode "CW"
   = moniEnabled false
+  = moniLevel 50
   = moxEnabled false
   = narrowEnabled false
   = narrowWidthHz 50
@@ -211,6 +261,7 @@ poll B:
   = procEnabled false
   = procLevel 50
   = ptt false
+  = radioAnswers true
   = repeaterShiftMode 0
   = secondaryFrequencyHz 144390000
   = secondaryMode "FM"

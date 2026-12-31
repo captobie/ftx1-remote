@@ -60,6 +60,8 @@ public sealed class AprsListWindow : Window
     private readonly AprsMessaging _messaging;
     private readonly AprsTransmitter _transmitter;
     private readonly AprsSettings _settings;
+    /// The lists are a hub's, and nothing is sent.
+    private readonly Func<bool> _throughHub;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(15) };
     private readonly ScrollViewer _scroller;
     private readonly ItemsControl _list;
@@ -79,9 +81,9 @@ public sealed class AprsListWindow : Window
     /// Settings → APRS is wanted.
     public event Action? SettingsRequested;
 
-    public AprsListWindow(AprsListKind kind, AprsStore store, AprsMessaging messaging, AprsTransmitter transmitter, AprsSettings settings)
+    public AprsListWindow(AprsListKind kind, AprsStore store, AprsMessaging messaging, AprsTransmitter transmitter, AprsSettings settings, Func<bool> throughHub)
     {
-        (_kind, _store, _messaging, _transmitter, _settings) = (kind, store, messaging, transmitter, settings);
+        (_kind, _store, _messaging, _transmitter, _settings, _throughHub) = (kind, store, messaging, transmitter, settings, throughHub);
         var stations = kind == AprsListKind.Stations;
         Title = Loc.S(stations ? "aprsListWindow.aPRSStations" : "aprsListWindow.aPRSMessages");
         (Width, Height, MinWidth, MinHeight) = (920, 480, 740, 300);
@@ -179,7 +181,8 @@ public sealed class AprsListWindow : Window
             ? Loc.P(stations ? "aprsListWindow.stationCount" : "aprsListWindow.messageCount", total)
             : Loc.P(stations ? "aprsListWindow.stationsShown" : "aprsListWindow.messagesShown", total, Items.Count);
         _empty.IsVisible = Items.Count == 0;
-        EmptyHint.Text = !_settings.Decodes ? Loc.S("common.aPRSDecodingIsOff")
+        EmptyHint.Text = _throughHub() && total == 0 ? Loc.S("hubClient.aprsFromHub")
+            : !_throughHub() && !_settings.Decodes ? Loc.S("common.aPRSDecodingIsOff")
             : total > 0 ? Loc.S("aprsListWindow.nothingFromThisReceiver")
             : Loc.F(stations ? "aprsListWindow.decodedStationsAppearHere" : "aprsListWindow.decodedMessagesAppearHere", _settings.FrequencyHz / 1_000_000.0);
         ShowTransmit();
@@ -189,13 +192,15 @@ public sealed class AprsListWindow : Window
 
     private void ShowTransmit()
     {
-        var on = AprsTransmitSettings.Enabled;
+        var hub = _throughHub();
+        var on = AprsTransmitSettings.Enabled && !hub;
         Beacon.IsEnabled = on;
+        NewMessage.IsEnabled = !hub;
         Sending.IsVisible = _transmitter.IsTransmitting;
-        Status.Text = on ? _messaging.BeaconStatus : Loc.S("aprsTransmit.offHint");
+        Status.Text = hub ? Loc.S("hubClient.aprsReceiveOnly") : on ? _messaging.BeaconStatus : Loc.S("aprsTransmit.offHint");
         ToolTip.SetTip(Status, Status.Text);   // it may be cut off
         Next.Text = on && _messaging.NextBeaconAt is { } next ? Loc.F("aprsTransmit.nextBeacon", next.ToLocalTime().ToString("t")) : "";
-        Settings.IsVisible = !on;
+        Settings.IsVisible = !on && !hub;
     }
 
     private void Write(string to)
@@ -310,7 +315,7 @@ public sealed class AprsListWindow : Window
             Cell(station.SymbolTable + station.SymbolCode, mono: true);
             Cell(station.Comment ?? "");
             Age(station.LastHeardAt);
-            ContextFlyout = window.Menu(station);
+            ContextFlyout = window._throughHub() ? null : window.Menu(station);
         }
     }
 
@@ -334,7 +339,7 @@ public sealed class AprsListWindow : Window
                 };
             }
             Age(message.ReceivedAt);
-            ContextFlyout = window.Menu(message);
+            ContextFlyout = window._throughHub() ? null : window.Menu(message);
         }
     }
 }

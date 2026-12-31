@@ -9,7 +9,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>ftx1-hub</AssemblyName>
     <RootNamespace>FTX1Remote.Hub</RootNamespace>
-    <Version>0.4.0</Version>
+    <Version>0.5.0</Version>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- English only (its log), and no ICU library needed on the Pi. -->

@@ -19,6 +19,8 @@ public sealed class HubClient(string host, int port, TimeSpan retry) : IAsyncDis
     /// Every hub sends its state at once to whoever connects.
     private static readonly TimeSpan FirstStateLimit = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan StopLimit = TimeSpan.FromSeconds(1);
+    /// An older hub never answers.
+    private static readonly TimeSpan ReadLimit = TimeSpan.FromSeconds(10);
     private const int MaxMessageBytes = 32 * 1024 * 1024;
 
     private readonly SynchronizationContext _context = SynchronizationContext.Current
@@ -30,6 +32,8 @@ public sealed class HubClient(string host, int port, TimeSpan retry) : IAsyncDis
     /// The newest state not reported yet.
     private RigStateWire? _newest;
     private bool _badMessageLogged;
+    /// On the creating context only.
+    private readonly Dictionary<(int, int, int), TaskCompletionSource<string?>> _reads = [];
 
     public string Host => host;
 
@@ -43,16 +47,61 @@ public sealed class HubClient(string host, int port, TimeSpan retry) : IAsyncDis
     /// the memory is only valid during the call.
     public event Action<bool, ReadOnlyMemory<byte>>? AudioReceived;
 
+    /// The hub's memory list and its APRS history, each whole.
+    public event Action<MemoryListPushWire>? MemoryListReceived;
+    public event Action<AprsListPushWire>? AprsListReceived;
+
+    /// The hub didn't carry a command out. Only ftx1-hub and the Windows app say so.
+    public event Action<CommandRefusedWire>? Refused;
+
     public void Start() => _running = Task.Run(RunAsync);
 
     /// False while there is no connection to send it on.
-    public bool Send(RigCommand command) =>
-        _outbox?.Writer.TryWrite(Encoding.UTF8.GetBytes(RigCommandWire.Serialize(command))) == true;
+    public bool Send(RigCommand command) => Write(RigCommandWire.Serialize(command));
+
+    private bool Write(string json) => _outbox?.Writer.TryWrite(Encoding.UTF8.GetBytes(json)) == true;
+
+    /// A Deep Settings item's raw value from the hub's radio; null if that doesn't answer
+    /// with one. Throws without a connection, when it drops, or when the hub never answers.
+    public async Task<string?> ReadMenuItemAsync(int p1, int p2, int p3)
+    {
+        // The answer names the item, not the question: two for one item share it.
+        if (!_reads.TryGetValue((p1, p2, p3), out var read))
+        {
+            read = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            if (!Write(HubWire.Serialize(new MenuItemReadRequestWire { P1 = p1, P2 = p2, P3 = p3 })))
+            {
+                throw new IOException("Not connected to the hub.");
+            }
+            _reads[(p1, p2, p3)] = read;
+        }
+        try
+        {
+            return await read.Task.WaitAsync(ReadLimit);
+        }
+        finally
+        {
+            if (_reads.TryGetValue((p1, p2, p3), out var waiting) && waiting == read)
+            {
+                _reads.Remove((p1, p2, p3));
+            }
+        }
+    }
+
+    private void EndReads()
+    {
+        foreach (var read in _reads.Values.ToList())
+        {
+            read.TrySetException(new IOException("The connection to the hub was lost."));
+        }
+        _reads.Clear();
+    }
 
     /// Sends what is still waiting, then disconnects.
     public async Task StopAsync()
     {
         _stopped = true;
+        EndReads();
         _outbox?.Writer.TryComplete();
         await Task.WhenAny(_running, Task.Delay(_outbox is null ? TimeSpan.Zero : StopLimit));
         _stop.Cancel();
@@ -79,7 +128,11 @@ public sealed class HubClient(string host, int port, TimeSpan retry) : IAsyncDis
             {
                 return;
             }
-            Report(() => Failed?.Invoke(why));
+            Report(() =>
+            {
+                EndReads();
+                Failed?.Invoke(why);
+            });
             await Task.Delay(retry, _stop.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         }
     }
@@ -207,14 +260,41 @@ public sealed class HubClient(string host, int port, TimeSpan retry) : IAsyncDis
         }
     }
 
+    private void Tell<T>(JsonElement message, Action<T>? received)
+    {
+        if (message.Deserialize<T>(HubWire.JsonOptions) is { } content)
+        {
+            Report(() => received?.Invoke(content));
+        }
+    }
+
     /// One JSON message; true for a state. Kinds it doesn't know are left alone.
     private bool Read(ReadOnlyMemory<byte> json)
     {
         try
         {
             using var message = JsonDocument.Parse(json);
-            if (!message.RootElement.TryGetProperty("type", out var type) || type.GetString() != "state"
-                || message.RootElement.GetProperty("state").Deserialize<RigStateWire>(HubWire.JsonOptions) is not { } state)
+            var root = message.RootElement;
+            switch (root.TryGetProperty("type", out var type) ? type.GetString() : null)
+            {
+                case "state":
+                    break;
+                case "memory_list":
+                    Tell(root, MemoryListReceived);
+                    return false;
+                case "aprs_list":
+                    Tell(root, AprsListReceived);
+                    return false;
+                case CommandRefusedWire.TypeName:
+                    Tell(root, Refused);
+                    return false;
+                case "menu_item":
+                    Tell<MenuItemPushWire>(root, item => _reads.GetValueOrDefault((item.P1, item.P2, item.P3))?.TrySetResult(item.Value));
+                    return false;
+                default:
+                    return false;
+            }
+            if (root.GetProperty("state").Deserialize<RigStateWire>(HubWire.JsonOptions) is not { } state)
             {
                 return false;
             }

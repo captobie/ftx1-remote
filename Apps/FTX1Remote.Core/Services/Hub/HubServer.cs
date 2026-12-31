@@ -81,7 +81,8 @@ public sealed class HubServer : IAsyncDisposable
         /// replace one before it's sent.
         public Channel<string> MemoryListOutbox { get; } = NewestOnly();
         public Channel<string> AprsListOutbox { get; } = NewestOnly();
-        /// Answers to this client's own requests (menu_item, cw_keyer_reply), in order, none
+        /// Answers to this client's own requests (menu_item, cw_keyer_reply)
+        /// and why its commands were refused, in order, none
         /// replaced by a later one.
         public Channel<string> ReplyOutbox { get; } = Channel.CreateBounded<string>(
             new BoundedChannelOptions(ReplyQueueLimit) { FullMode = BoundedChannelFullMode.DropWrite, SingleReader = true });
@@ -667,6 +668,17 @@ public sealed class HubServer : IAsyncDisposable
         {
             AppLog.Write($"hub: client {client.Info.Id}: menu reply dropped (reply queue full)");
         }
+    }
+
+    /// Tells one client why its command wasn't carried out.
+    public void SendRefusal(int clientId, CommandRefusedWire refusal)
+    {
+        Client? client;
+        lock (_gate)
+        {
+            client = _clients.GetValueOrDefault(clientId);
+        }
+        client?.ReplyOutbox.Writer.TryWrite(HubWire.Serialize(refusal));
     }
 
     /// Answers a client's cw_keyer to that client alone, with its id. Never

@@ -27,6 +27,8 @@ Shared between the Swift package and the Windows app's hub (see
   `CWKeyerReply.ErrorCode`/`.Holder`) beside the English `error`/`busy`;
   the iPad shows its own text for a code it knows and the English
   otherwise, so the Windows hub can keep sending text only.
+- `radioAnswers` in the state and the `command_refused` message are the C#
+  hub's own additions; Swift has neither, so they are in no Swift-made file.
 - `rig-commands.json`: one of every `RigCommand` (`{"cmd": …, "value": …}`)
   as the iPad sends it. `HubWireFixtureTests` fails if a command is
   added to `WireMessage.swift` without an example here.

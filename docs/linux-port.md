@@ -25,7 +25,7 @@ session can pick up the work. Update this file as phases finish.
 | 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; all six steps built 2026-12-30; the Linux app's PTT and CW key not yet tried on the radio |
 | 4 | Rig-control parity | design approved 2026-12-30; all seven steps built the same day, not yet tried on the radio |
 | 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | design approved 2026-12-30; all 6 steps built by 2026-12-31, not yet tried on the radio |
-| 5b | Hub mode for the Linux and Windows apps | design approved 2026-12-30 |
+| 5b | Hub mode for the Linux and Windows apps | steps 1 and 2 built 2026-12-31 (receiving), not yet tried on the radio |
 | 6 | SDR | |
 | 7 | Release: `.deb` for x64 and arm64, bundled rigctld 4.7 or later, updates, docs | |
 
@@ -1146,6 +1146,30 @@ last step.
 - Tests: `HubClientTests` (every receive command to the fake radio and back, both sides
   compared; the Swift apps' state fixtures; drops and refusals; sound) and `HubModeTests` (the
   window on the real `HubRunner`).
+
+### Hub step 2: the rest without transmitting (built 2026-12-31, Linux app 0.16.0 and hub 0.5.0; not yet tried on the radio)
+
+- **MENU and FILTER**: `RigMenuControls`/`RigFilterControls` have a `HubSend` beside their
+  client. `SendAsync` takes the hub's command as a required argument, so a new control doesn't
+  compile without one. What a control changes in `RigState` is worked out by comparing the
+  state before and after, and held 1 s like the rest. The other side's filter is blank until
+  the hub has read it. MOX on, ANT TUNE: still step 3.
+- **The hub now reads every MENU page while a client is connected** (CW first, then FM, SSB).
+  It used to read only the page its own window showed, and `ftx1-hub`, which has no window,
+  only ever the SSB page, so an iPad's CW and FM pages mostly showed "—".
+- **Memory list, scan, Deep Settings, APRS lists** are the hub's. Its lists are shown in place
+  of this app's own, which are neither changed nor saved over (`ShowHubs` in both stores).
+  Refresh asks the hub to read; that can't be stopped from here. No APRS is decoded or sent.
+- **Why a command was refused**: `{"type":"command_refused","cmd":…,"reason":…,"code":…}` to the
+  client that sent it, alone. `code` is `not_connected` or `transmit_locked`, which clients put
+  in their own words; everything else is the hub's text. What the session or its controls say
+  while a command runs counts too, such as a scan that can't start. The value goes back at once.
+- **Whether the radio answers**: `radioAnswers` in the state. False shows the usual orange dot
+  and dimmed boxes, with its own advice.
+- `mainNarrowEnabled`, `vhfPreampEnabled`, `uhfPreampEnabled` are sent now, as the Mac does.
+- **Needs hub 0.5.0** for the CW and FM pages, the reasons and the silent radio. With an older
+  hub, or a Mac's, everything else works.
+- The iPad and Mac apps ignore both additions (read in their code, not tried).
 
 ## Mac app as a hub client (started 2026-12-29)
 

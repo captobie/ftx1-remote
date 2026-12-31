@@ -93,7 +93,8 @@ public sealed class HubHost
         server.CwKeyRelay = _cwKey;
 
         session.HubTransmits = () => IsKeyed;
-        session.HubWantsKeyerReads = () => server.HasClients;
+        // A client may be showing any page of the MENU grid.
+        session.Menu.ReadsEveryPage = () => server.HasClients;
         session.StopHubKeyerAsync = StopKeyerIfPlayedAsync;
         session.StopSenders += (why, reason) =>
         {
@@ -121,7 +122,7 @@ public sealed class HubHost
         server.KeyerPlayerDisconnected += _dispatcher.EnqueueKeyerPlayerDisconnected;
         server.CwKeyerHandler = WriteKeyerAsync;
         server.MenuItemReader = ReadMenuItemAsync;
-        server.StatusChanged += () => context.Post(_ => RefreshKeyerForNewClient(), null);
+        server.StatusChanged += () => context.Post(_ => ReadMenuForNewClient(), null);
         // Progress (scanningChannel) as well as contents: the iPad shows the
         // read running.
         memoryList.EntriesChanged += _memoryListThrottle.MarkDirty;
@@ -273,7 +274,8 @@ public sealed class HubHost
             AprsActive: aprs.Main,
             AprsLastCallsign: aprs.MainCallsign,
             AprsSubActive: aprs.Sub,
-            AprsSubLastCallsign: aprs.SubCallsign);
+            AprsSubLastCallsign: aprs.SubCallsign,
+            RadioAnswers: ReachesRadio);
     }
 
     /// Receive audio for the clients, from the audio source's callback on any
@@ -311,25 +313,23 @@ public sealed class HubHost
 
     // Reads and lists for a client
 
+    private bool ReachesRadio => _session.Client is not null && !_session.LinkLost && !_session.RigSilent;
+
     /// A Deep Settings item for a client's read_menu_item: the raw P4, null if
     /// the rig doesn't answer with it. From the server's thread, off the
     /// command FIFO; the client serializes it with everything else on the link.
     private Task<string?> ReadMenuItemAsync(int p1, int p2, int p3) =>
         _session.Client is { } client ? client.GetMenuItemAsync(p1, p2, p3) : Task.FromResult<string?>(null);
 
-    /// Starts the memory list re-read; says what happened, for the log.
-    internal string RefreshMemoryList()
+    /// Starts the memory list re-read, unless it is running. False: no radio to read.
+    internal bool RefreshMemoryList()
     {
-        if (_memoryList.IsScanning)
-        {
-            return "already reading the list";
-        }
         if (_session.Client is null)
         {
-            return "dropped: not connected to the rig";
+            return false;
         }
         _memoryList.Refresh(() => _session.Client);
-        return "reading the list";
+        return true;
     }
 
     // PTT and transmit audio
@@ -437,7 +437,7 @@ public sealed class HubHost
     /// The gate for a key on a client's computer: the same as for its PTT.
     private void UpdateCwKey()
     {
-        var reason = _session.Client is null || _session.LinkLost || _session.RigSilent ? "The hub isn't connected to the radio"
+        var reason = !ReachesRadio ? "The hub isn't connected to the radio"
             : _session.TransmitBlockReason(TransmitAction.PttOn);
         _cwKey.SetBlockReason(reason);
         Options.CwKeyGate?.Invoke(reason);
@@ -526,18 +526,18 @@ public sealed class HubHost
         return await client.WriteKeyerMemoryAsync(slot, text);
     }
 
-    /// BK-IN, keyer speed and pitch as soon as a client connects, rather than
-    /// at the next slow poll: the iPad's CW pane blocks on BK-IN and times its
-    /// chunks by the speed, both from the pushed state. The slow tier keeps
-    /// them current while a client stays connected.
-    private void RefreshKeyerForNewClient()
+    /// The MENU pages as soon as a client connects, rather than at the next slow
+    /// poll. The CW page comes first: the iPad's CW pane blocks on BK-IN and times
+    /// its chunks by the keyer speed, both from the pushed state. The slow tier
+    /// keeps them current while a client stays connected.
+    private void ReadMenuForNewClient()
     {
         var count = Server.Clients.Count;
         var grew = count > _clientCount;
         _clientCount = count;
-        if (grew && _session.Client is { } client)
+        if (grew && ReachesRadio && _session.Client is { } client)
         {
-            _ = _session.Menu.RefreshKeyerAsync(client);
+            _ = _session.Menu.RefreshFromRigAsync(client);
         }
     }
 

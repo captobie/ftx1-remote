@@ -1,4 +1,5 @@
 using FTX1RemoteWindows.Models;
+using FTX1RemoteWindows.Services.Hub;
 
 namespace FTX1RemoteWindows.Services;
 
@@ -20,7 +21,8 @@ public enum MenuPage
 ///
 /// Only the page on screen is read in the slow poll tier, and switching
 /// pages reads the new one at once, so the tier doesn't grow with every page.
-/// The Mac reads all pages every tier; nothing here depends on a hidden
+/// The Mac reads all pages every tier, and so does this one while it is a hub
+/// with clients (<see cref="ReadsEveryPage"/>). Nothing here depends on a hidden
 /// page's values (Enable Transmit's force-unkey sends MOX off
 /// unconditionally).
 public sealed class RigMenuControls(RigState state)
@@ -74,6 +76,30 @@ public sealed class RigMenuControls(RigState state)
         }
     }
 
+    /// Set while the link is a hub, null otherwise: sends a command there and shows what
+    /// the action changes (RigSession.Hub.cs).
+    internal Action<RigCommand, Action>? HubSend
+    {
+        get => _hubSend;
+        set
+        {
+            _hubSend = value;
+            ClientChanged?.Invoke();
+        }
+    }
+
+    private Action<RigCommand, Action>? _hubSend;
+
+    /// There is a radio to set, directly or through a hub.
+    public bool IsUsable => _client is not null || _hubSend is not null;
+
+    /// The hub's state was put into <see cref="State"/>.
+    internal void StateShown() => Changed?.Invoke();
+
+    /// True: every page is read, not only the one on screen. While this program is a hub
+    /// with clients, whose pages it doesn't know.
+    public Func<bool> ReadsEveryPage { get; set; } = () => false;
+
     /// MainWindow's transmit gate (Enable Transmit, the transmitting side's
     /// band and license privileges) — it knows the TX side, which RigState
     /// doesn't carry. Until set, everything is blocked.
@@ -87,148 +113,148 @@ public sealed class RigMenuControls(RigState state)
     // (the hub checks ranges first, HubCommandPolicy.ValueProblem).
 
     public Task SetDisplayLevelAsync(double db) =>
-        SendAsync("D-LEVEL", () => State.DisplayLevel = db, c => c.SetSpectrumScopeLevelAsync(db));
+        SendAsync("D-LEVEL", new SetDisplayLevel(db), () => State.DisplayLevel = db, c => c.SetSpectrumScopeLevelAsync(db));
 
     // "SS"'s PEAK/MARKER sub-functions pack P3 ahead of four fixed "0"s.
     public Task SetDisplayPeakAsync(int level) =>
-        SendAsync("D-PEAK", () => State.DisplayPeak = level, c => c.SetRawPackedDigitAsync("SS01", level, 4));
+        SendAsync("D-PEAK", new SetDisplayPeak(level), () => State.DisplayPeak = level, c => c.SetRawPackedDigitAsync("SS01", level, 4));
 
     public Task SetDisplayMarkerAsync(bool on) =>
-        SendAsync("D-MARKER", () => State.DisplayMarker = on, c => c.SetRawPackedDigitAsync("SS02", on ? 1 : 0, 4));
+        SendAsync("D-MARKER", new SetDisplayMarker(on), () => State.DisplayMarker = on, c => c.SetRawPackedDigitAsync("SS02", on ? 1 : 0, 4));
 
     // "SS"'s COLOR sub-function: P3 "0"-"9"/"A" ahead of four fixed "0"s.
     public Task SetDisplayColorAsync(int index) =>
-        SendAsync("D-COLOR", () => State.DisplayColor = index, c => c.SetSpectrumScopeColorAsync(index));
+        SendAsync("D-COLOR", new SetDisplayColor(index), () => State.DisplayColor = index, c => c.SetSpectrumScopeColorAsync(index));
 
     // "DA" sets contrast and both brightnesses in one command, so each
     // reads the current triple first and writes the other two back
     // unchanged (CommandQueue.swift's .setDisplayContrast).
     public Task SetDisplayContrastAsync(int value) =>
-        SendAsync("D-CONTRAST", () => State.DisplayContrast = value, async c =>
+        SendAsync("D-CONTRAST", new SetDisplayContrast(value), () => State.DisplayContrast = value, async c =>
         {
             var current = await ReadOrNull(() => c.GetDisplaySettingsAsync());
             await c.SetDisplaySettingsAsync(value, current?.Brightness ?? 10, current?.LedBrightness ?? 10);
         });
 
     public Task SetDisplayDimmerAsync(int value) =>
-        SendAsync("DIMMER", () => State.DisplayDimmer = value, async c =>
+        SendAsync("DIMMER", new SetDisplayDimmer(value), () => State.DisplayDimmer = value, async c =>
         {
             var current = await ReadOrNull(() => c.GetDisplaySettingsAsync());
             await c.SetDisplaySettingsAsync(current?.Contrast ?? 10, value, current?.LedBrightness ?? 10);
         });
 
     public Task SetAttAsync(bool on) =>
-        SendAsync("ATT", () => State.AttEnabled = on, c => c.SetRawBoolAsync("RA0", on));
+        SendAsync("ATT", new SetAtt(on), () => State.AttEnabled = on, c => c.SetRawBoolAsync("RA0", on));
 
     // "PA0": P1 fixed to HF/50, P2 = IPO/AMP1/AMP2.
     public Task SetPreampAsync(int mode) =>
-        SendAsync("IPO/AMP", () => State.PreampMode = mode, c => c.SetRawIntAsync("PA0", mode, 1));
+        SendAsync("IPO/AMP", new SetPreamp(mode), () => State.PreampMode = mode, c => c.SetRawIntAsync("PA0", mode, 1));
 
     public Task SetDnfAsync(bool on) =>
-        SendAsync("DNF", () => State.DnfEnabled = on, c => c.SetRawBoolAsync("BC0", on));
+        SendAsync("DNF", new SetDnf(on), () => State.DnfEnabled = on, c => c.SetRawBoolAsync("BC0", on));
 
     public Task SetAgcAsync(int mode) =>
-        SendAsync("AGC", () => State.AgcMode = mode, c => c.SetRawIntAsync("GT0", mode, 1));
+        SendAsync("AGC", new SetAgc(mode), () => State.AgcMode = mode, c => c.SetRawIntAsync("GT0", mode, 1));
 
     // "PR1": plain 0/1 — the manual's 1/2 is wrong (hardware-confirmed).
     public Task SetMicEqAsync(bool on) =>
-        SendAsync("MIC EQ", () => State.MicEqEnabled = on, c => c.SetRawBoolAsync("PR1", on));
+        SendAsync("MIC EQ", new SetMicEq(on), () => State.MicEqEnabled = on, c => c.SetRawBoolAsync("PR1", on));
 
     public Task SetProcLevelAsync(int level) =>
-        SendAsync("PROC LEVEL", () => State.ProcLevel = level, c => c.SetRawIntAsync("PL", level, 3));
+        SendAsync("PROC LEVEL", new SetProcLevel(level), () => State.ProcLevel = level, c => c.SetRawIntAsync("PL", level, 3));
 
     // "AC10x": P1=1 is what works on this rig's internal tuner, not the
     // manual's P1=0 (hardware-confirmed on the Mac; don't "fix" it).
     public Task SetTunerAsync(bool on) =>
-        SendAsync("TUNER", () => State.TunerEnabled = on, c => c.SetRawBoolAsync("AC10", on));
+        SendAsync("TUNER", new SetTuner(on), () => State.TunerEnabled = on, c => c.SetRawBoolAsync("AC10", on));
 
     public Task SetNbLevelAsync(int level) =>
-        SendAsync("NB", () => State.NbLevel = level, c => c.SetRawIntAsync("NL0", level, 3));
+        SendAsync("NB", new SetNbLevel(level), () => State.NbLevel = level, c => c.SetRawIntAsync("NL0", level, 3));
 
     public Task SetDnrLevelAsync(int level) =>
-        SendAsync("DNR", () => State.DnrLevel = level, c => c.SetRawIntAsync("RL0", level, 2));
+        SendAsync("DNR", new SetDnrLevel(level), () => State.DnrLevel = level, c => c.SetRawIntAsync("RL0", level, 2));
 
     // No mnemonic: Table 3's HF ANT SELECT through "EX" 03/07/04.
     public Task SetAntSelectAsync(int antenna) =>
-        SendAsync("ANT", () => State.AntSelect = antenna, c => c.SetMenuItemAsync(3, 7, 4, antenna.ToString()));
+        SendAsync("ANT", new SetAntSelect(antenna), () => State.AntSelect = antenna, c => c.SetMenuItemAsync(3, 7, 4, antenna.ToString()));
 
     // "TS" is a bare 0/1, no MAIN/SUB P1.
     public Task SetTxwAsync(bool on) =>
-        SendAsync("TXW", () => State.TxwEnabled = on, c => c.SetRawBoolAsync("TS", on));
+        SendAsync("TXW", new SetTxw(on), () => State.TxwEnabled = on, c => c.SetRawBoolAsync("TS", on));
 
     public Task SetMicGainAsync(int value) =>
-        SendAsync("MIC GAIN", () => State.MicGain = value, c => c.SetRawIntAsync("MG", value, 3));
+        SendAsync("MIC GAIN", new SetMicGain(value), () => State.MicGain = value, c => c.SetRawIntAsync("MG", value, 3));
 
     public Task SetAmcLevelAsync(int value) =>
-        SendAsync("AMC LEVEL", () => State.AmcLevel = value, c => c.SetRawIntAsync("AO", value, 3));
+        SendAsync("AMC LEVEL", new SetAmcLevel(value), () => State.AmcLevel = value, c => c.SetRawIntAsync("AO", value, 3));
 
     public Task SetVoxAsync(bool on) =>
-        SendAsync("VOX", () => State.VoxEnabled = on, c => c.SetRawBoolAsync("VX", on));
+        SendAsync("VOX", new SetVox(on), () => State.VoxEnabled = on, c => c.SetRawBoolAsync("VX", on));
 
     public Task SetVoxGainAsync(int value) =>
-        SendAsync("VOX GAIN", () => State.VoxGain = value, c => c.SetRawIntAsync("VG", value, 3));
+        SendAsync("VOX GAIN", new SetVoxGain(value), () => State.VoxGain = value, c => c.SetRawIntAsync("VG", value, 3));
 
     /// <paramref name="ms"/> must be one of RigDelayCode's values; anything
     /// else sends nothing.
     public Task SetVoxDelayAsync(int ms) => RigDelayCode.Code(ms) is { } code
-        ? SendAsync("VOX DELAY", () => State.VoxDelayMs = ms, c => c.SetRawIntAsync("VD", code, 2))
+        ? SendAsync("VOX DELAY", new SetVoxDelay(ms), () => State.VoxDelayMs = ms, c => c.SetRawIntAsync("VD", code, 2))
         : Task.CompletedTask;
 
     // "ML1" is MONI's level; "ML0" (its on/off) isn't used — a level of
     // 0 already means off on the rig, so 0 shows as OFF.
     public Task SetMoniLevelAsync(int level) =>
-        SendAsync("MONI LEVEL", () => State.MoniLevel = level, c => c.SetRawIntAsync("ML1", level, 3));
+        SendAsync("MONI LEVEL", new SetMoniLevel(level), () => State.MoniLevel = level, c => c.SetRawIntAsync("ML1", level, 3));
 
     public Task SetKeyerAsync(bool on) =>
-        SendAsync("KEYER", () => State.KeyerEnabled = on, c => c.SetRawBoolAsync("KR", on));
+        SendAsync("KEYER", new SetKeyer(on), () => State.KeyerEnabled = on, c => c.SetRawBoolAsync("KR", on));
 
     public Task SetBreakInAsync(bool on) =>
-        SendAsync("BK-IN", () => State.BreakIn = on, c => c.SetRawBoolAsync("BI", on));
+        SendAsync("BK-IN", new SetBreakIn(on), () => State.BreakIn = on, c => c.SetRawBoolAsync("BI", on));
 
     public Task SetCwSpeedAsync(int wpm) =>
-        SendAsync("CW SPEED", () => State.CwSpeedWpm = wpm, c => c.SetRawIntAsync("KS", wpm, 3));
+        SendAsync("CW SPEED", new SetCwSpeed(wpm), () => State.CwSpeedWpm = wpm, c => c.SetRawIntAsync("KS", wpm, 3));
 
     // "KP" is 00-75: 10 Hz steps above 300 Hz.
     public Task SetCwPitchAsync(int hz) =>
-        SendAsync("CW PITCH", () => State.CwPitchHz = hz, c => c.SetRawIntAsync("KP", (hz - 300) / 10, 2));
+        SendAsync("CW PITCH", new SetCwPitch(hz), () => State.CwPitchHz = hz, c => c.SetRawIntAsync("KP", (hz - 300) / 10, 2));
 
     /// <paramref name="ms"/> must be one of RigDelayCode's values; anything
     /// else sends nothing.
     public Task SetBreakInDelayAsync(int ms) => RigDelayCode.Code(ms) is { } code
-        ? SendAsync("BK-DELAY", () => State.BkDelayMs = ms, c => c.SetRawIntAsync("SD", code, 2))
+        ? SendAsync("BK-DELAY", new SetBreakInDelay(ms), () => State.BkDelayMs = ms, c => c.SetRawIntAsync("SD", code, 2))
         : Task.CompletedTask;
 
     // Momentary: "ZI0" zero-ins the MAIN side. Receive-only, so not
     // transmit-gated (nor is it on the Mac).
     public Task TriggerZeroInAsync() =>
-        SendAsync("ZIN", () => { }, c => c.SendRawFireAndForgetAsync("ZI0"));
+        SendAsync("ZIN", new TriggerZeroIn(), () => { }, c => c.SendRawFireAndForgetAsync("ZI0"));
 
     public Task SetCwSpotAsync(bool on) =>
-        SendAsync("CW SPOT", () => State.CwSpot = on, c => c.SetRawBoolAsync("CS", on));
+        SendAsync("CW SPOT", new SetCwSpot(on), () => State.CwSpot = on, c => c.SetRawBoolAsync("CS", on));
 
     // "OS0": fixed MAIN-side P1.
     public Task SetRepeaterShiftAsync(int mode) =>
-        SendAsync("RPT SHIFT", () => State.RepeaterShiftMode = mode, c => c.SetRawIntAsync("OS0", mode, 1));
+        SendAsync("RPT SHIFT", new SetRepeaterShift(mode), () => State.RepeaterShiftMode = mode, c => c.SetRawIntAsync("OS0", mode, 1));
 
     // A plain rig setting over CAT (Table 3's BEACON TYPE, "EX" 07/01/01),
     // so it works without APRS decoding.
     public Task SetAprsBeaconTypeAsync(int type) =>
-        SendAsync("BEACON", () => State.AprsBeaconType = type, c => c.SetMenuItemAsync(7, 1, 1, type.ToString()));
+        SendAsync("BEACON", new SetAprsBeaconType(type), () => State.AprsBeaconType = type, c => c.SetMenuItemAsync(7, 1, 1, type.ToString()));
 
     // Table 3's FM CH STEP, "EX" 03/06/06.
     public Task SetFmChannelStepAsync(int step) =>
-        SendAsync("CH STEP", () => State.FmChannelStep = step, c => c.SetMenuItemAsync(3, 6, 6, step.ToString()));
+        SendAsync("CH STEP", new SetFmChannelStep(step), () => State.FmChannelStep = step, c => c.SetMenuItemAsync(3, 6, 6, step.ToString()));
 
     // "CT0": fixed MAIN-side P1.
     public Task SetSquelchTypeAsync(int mode) =>
-        SendAsync("SQL TYPE", () => State.SquelchType = mode, c => c.SetRawIntAsync("CT0", mode, 1));
+        SendAsync("SQL TYPE", new SetSquelchType(mode), () => State.SquelchType = mode, c => c.SetRawIntAsync("CT0", mode, 1));
 
     // "CN00"/"CN01" take an index into the tone/code table.
     public Task SetToneIndexAsync(int index) =>
-        SendAsync("TONE FREQ", () => State.CtcssToneIndex = index, c => c.SetRawIntAsync("CN00", index, 3));
+        SendAsync("TONE FREQ", new SetToneFrequency(index), () => State.CtcssToneIndex = index, c => c.SetRawIntAsync("CN00", index, 3));
 
     public Task SetDcsIndexAsync(int index) =>
-        SendAsync("DCS", () => State.DcsCodeIndex = index, c => c.SetRawIntAsync("CN01", index, 3));
+        SendAsync("DCS", new SetDcsCode(index), () => State.DcsCodeIndex = index, c => c.SetRawIntAsync("CN01", index, 3));
 
     /// This program switched MOX on, and no "off" of its has got through since. The rig
     /// doesn't say whether MOX is on.
@@ -251,7 +277,7 @@ public sealed class RigMenuControls(RigState state)
             StatusMessage?.Invoke(reason);
             return reason;
         }
-        await SendAsync("MOX", () => State.MoxEnabled = on, async c =>
+        await SendAsync("MOX", new SetMox(on), () => State.MoxEnabled = on, async c =>
         {
             if (on && BeforeTransmitAsync is { } before)
             {
@@ -283,7 +309,7 @@ public sealed class RigMenuControls(RigState state)
             StatusMessage?.Invoke(reason);
             return reason;
         }
-        await SendAsync("ANT TUNE", () => { }, async c =>
+        await SendAsync("ANT TUNE", new TriggerAntennaTune(), () => { }, async c =>
         {
             if (BeforeTransmitAsync is { } before)
             {
@@ -300,7 +326,7 @@ public sealed class RigMenuControls(RigState state)
     {
         level = Math.Clamp(Math.Round(level * 100) / 100, RigState.MinimumPowerLevel, 1);
         PowerLevelSent?.Invoke(level);
-        return SendAsync("RF POWER", () => State.PowerLevel = level, c => c.SetPowerLevelAsync(level));
+        return SendAsync("RF POWER", new SetPowerLevel(level), () => State.PowerLevel = level, c => c.SetPowerLevelAsync(level));
     }
 
     /// Reads the settings of the page on screen, one best-effort read each
@@ -324,19 +350,22 @@ public sealed class RigMenuControls(RigState state)
                 _refreshPending = false;
                 var generationAtStart = _commandGeneration;
                 var pageAtStart = Page;
-                var apply = pageAtStart switch
+                foreach (var page in PagesToRead())
                 {
-                    MenuPage.Ssb => await ReadSsbPageAsync(client),
-                    MenuPage.Cw => await ReadCwPageAsync(client),
-                    MenuPage.Fm => await ReadFmPageAsync(client),
-                    MenuPage.Transmit => await ReadTransmitPagesAsync(client),
-                    _ => null,
-                };
-                if (apply is not null && generationAtStart == _commandGeneration
-                    && pageAtStart == Page && ReferenceEquals(client, _client))
-                {
-                    apply();
-                    Changed?.Invoke();
+                    var apply = page switch
+                    {
+                        MenuPage.Ssb => await ReadSsbPageAsync(client),
+                        MenuPage.Cw => await ReadCwPageAsync(client),
+                        MenuPage.Fm => await ReadFmPageAsync(client),
+                        MenuPage.Transmit => await ReadTransmitPagesAsync(client),
+                        _ => null,
+                    };
+                    if (apply is not null && generationAtStart == _commandGeneration
+                        && pageAtStart == Page && ReferenceEquals(client, _client))
+                    {
+                        apply();
+                        Changed?.Invoke();
+                    }
                 }
             }
             while (_refreshPending && ReferenceEquals(client, _client));
@@ -346,6 +375,9 @@ public sealed class RigMenuControls(RigState state)
             _refreshInFlight = false;
         }
     }
+
+    /// The CW page first: a hub's client that just connected may want to send.
+    private MenuPage[] PagesToRead() => ReadsEveryPage() ? [MenuPage.Cw, MenuPage.Fm, MenuPage.Ssb] : [Page];
 
     /// The CW window's send pane: break-in and keyer speed, through the same
     /// path as the CW page's BK-IN and CW SPEED buttons (so a slow-tier read
@@ -360,7 +392,7 @@ public sealed class RigMenuControls(RigState state)
     /// RefreshFromRigAsync.
     public async Task RefreshKeyerAsync(RigctldClient client)
     {
-        if (Page == MenuPage.Cw)
+        if (PagesToRead().Contains(MenuPage.Cw))
         {
             return;
         }
@@ -594,8 +626,14 @@ public sealed class RigMenuControls(RigState state)
     /// waiting for the next slow poll, like the Mac's applyOptimistically),
     /// then sends it. A failed send is reported; the next poll puts the
     /// rig's real value back. Never throws.
-    private async Task SendAsync(string what, Action applyOptimistic, Func<RigctldClient, Task> command)
+    /// <paramref name="hubCommand"/> is the same setting for a hub.
+    private async Task SendAsync(string what, RigCommand hubCommand, Action applyOptimistic, Func<RigctldClient, Task> command)
     {
+        if (_hubSend is { } toHub)
+        {
+            toHub(hubCommand, applyOptimistic);
+            return;
+        }
         if (_client is not { } client)
         {
             return;

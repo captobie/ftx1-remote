@@ -541,7 +541,8 @@ Mac's `CommandQueue.swift` does, straight to rigctld, and the page's
 settings are read in the slow poll tier (every 5th poll, ~5 s) with the
 same reads as `HubService.refreshSlowTier` — but only the page on screen,
 and a page switch reads the new page at once (the Mac reads every page
-every tier; this keeps the tier from growing as pages are added). Pages
+every tier; this keeps the tier from growing as pages are added; since 2026-12-31 it
+reads them all too while it is a hub with clients). Pages
 are picked from a tab bar above the grid (the Mac's segmented picker) or
 the ◀/▶ buttons (22/28), which keep each other in step. New `RigctldClient` helpers
 mirror the Swift ones: `GetRawBool`/`SetRawBool`/`SetRawInt`/
@@ -2238,10 +2239,10 @@ already using, Local or Remote.
   - `set_mode` goes through this app's "M currVFO <mode> 0", whose
     passband 0 lets hamlib reset the width on a mode change (the Mac sends
     -1, keeping the rig's own last width). Same as the window's mode picker.
-  - The MENU grid's slow-tier read covers only the page shown in *this*
-    window, so a front-panel change on another page reaches the iPad only
-    once that page is shown here; the iPad's own changes show at once
-    (optimistic).
+  - It tells a client why its command was refused (`command_refused`) and
+    whether the radio answers (`radioAnswers` in the state), both since
+    2026-12-31 and not in the Swift apps, which ignore them. See
+    `docs/linux-port.md`, "Hub step 2".
   - `play_cw_message 0` (stop) isn't gated; the Mac gates every
     `play_cw_message`.
   - Stricter value checks than the Mac (above).

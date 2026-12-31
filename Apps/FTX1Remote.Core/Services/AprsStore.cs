@@ -1,5 +1,6 @@
 using System.Text.Json;
 using FTX1RemoteWindows.Models;
+using FTX1RemoteWindows.Services.Hub;
 
 namespace FTX1RemoteWindows.Services;
 
@@ -30,8 +31,24 @@ public sealed class AprsStore
     /// Raised after any change (including a clear).
     public event Action? Changed;
 
-    public IReadOnlyList<AprsStation> Stations => _stations;
-    public IReadOnlyList<AprsMessage> Messages => _messages;
+    public IReadOnlyList<AprsStation> Stations => _hubs?.Stations ?? _stations;
+    public IReadOnlyList<AprsMessage> Messages => _hubs?.Messages ?? _messages;
+    /// This program's own, whatever is shown.
+    public IReadOnlyList<AprsMessage> OwnMessages => _messages;
+
+    private (List<AprsStation> Stations, List<AprsMessage> Messages)? _hubs;
+
+    /// Shows a hub's lists instead of the own ones, which stay as they are; null: the own
+    /// ones again.
+    public void ShowHubs(AprsListPushWire? push)
+    {
+        if (push is null && _hubs is null)
+        {
+            return;
+        }
+        _hubs = push is null ? null : (HubListWireMapper.StationsOf(push), HubListWireMapper.MessagesOf(push));
+        Changed?.Invoke();
+    }
 
     public AprsStore(string filePath, Func<int> maxStations, Func<int> maxMessages)
     {

@@ -60,7 +60,7 @@ public class HubWireTests
             .Select(p => p.GetCustomAttributes(typeof(System.Text.Json.Serialization.JsonPropertyNameAttribute), false)
                 .Cast<System.Text.Json.Serialization.JsonPropertyNameAttribute>().Single().Name)
             .ToHashSet();
-        Assert.Empty(wireKeys.Except(swiftKeys));
+        Assert.Equal(["radioAnswers"], wireKeys.Except(swiftKeys));   // these two apps' own
         Assert.Empty(swiftKeys.Except(wireKeys));
     }
 

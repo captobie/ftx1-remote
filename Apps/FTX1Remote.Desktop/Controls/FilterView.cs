@@ -156,7 +156,7 @@ public sealed class FilterView : UserControl
     /// Everything from the radio's state.
     public void Refresh()
     {
-        IsEnabled = _controls.Client is not null;
+        IsEnabled = _controls.IsUsable;
         var mode = _state.FilterMode;
         ShowWidth(mode);
 

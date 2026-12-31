@@ -56,6 +56,9 @@ final class HubWireFixtureTests: XCTestCase {
         )
         // Not in the memberwise init.
         state.highSWR = false
+        state.mainNarrowEnabled = true
+        state.vhfPreampEnabled = false
+        state.uhfPreampEnabled = true
         state.procEnabled = false
         state.moniEnabled = true
         state.lockEnabled = false

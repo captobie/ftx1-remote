@@ -1368,6 +1368,15 @@
   <data name="hrdLogbook.thisIsntAnHRD" xml:space="preserve">
     <value>No es un log de HRD (no hay tabla TABLE_HRD_CONTACTS)</value>
   </data>
+  <data name="hubClient.aprsFromHub" xml:space="preserve">
+    <value>Estas son las listas del hub. Las estaciones y los mensajes aparecerán aquí cuando la decodificación APRS esté activada en el hub.</value>
+  </data>
+  <data name="hubClient.aprsReceiveOnly" xml:space="preserve">
+    <value>No se puede transmitir APRS a través de un hub.</value>
+  </data>
+  <data name="hubClient.hubHasNoRadio" xml:space="preserve">
+    <value>El hub no está conectado al equipo.</value>
+  </data>
   <data name="hubClient.noAudio" xml:space="preserve">
     <value>Conectado, pero el hub no envía sonido.</value>
   </data>
@@ -1376,6 +1385,18 @@
   </data>
   <data name="hubClient.receivesOnly" xml:space="preserve">
     <value>Esta app todavía no puede transmitir a través de un hub.</value>
+  </data>
+  <data name="hubClient.refused" xml:space="preserve">
+    <value>Rechazado por el hub: {0}</value>
+  </data>
+  <data name="hubClient.rigNotRespondingAdvice" xml:space="preserve">
+    <value>Comprobar la alimentación del equipo y el cable USB al ordenador del hub.</value>
+  </data>
+  <data name="hubClient.rigNotRespondingX" xml:space="preserve">
+    <value>El hub está en marcha en {0}, pero su equipo no responde.</value>
+  </data>
+  <data name="hubClient.transmitLocked" xml:space="preserve">
+    <value>«Permitir transmisión» está desactivado en el hub.</value>
   </data>
   <data name="kiwiSdrDirectory.couldntLoadTheStation" xml:space="preserve">
     <value>No se pudo cargar la lista de estaciones: {0}</value>

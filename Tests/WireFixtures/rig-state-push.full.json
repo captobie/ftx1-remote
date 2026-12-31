@@ -48,6 +48,7 @@
       "rxOn" : true,
       "txOn" : false
     },
+    "mainNarrowEnabled" : true,
     "memoryChannel" : 2,
     "memoryChannelTag" : "RPT 2M",
     "memoryScan" : "paused",
@@ -102,11 +103,13 @@
     },
     "txSide" : 0,
     "txwEnabled" : false,
+    "uhfPreampEnabled" : true,
     "vfoMemoryMode" : {
       "memory" : {
 
       }
     },
+    "vhfPreampEnabled" : false,
     "voxDelayMs" : 500,
     "voxEnabled" : false,
     "voxGain" : 40

@@ -47,6 +47,7 @@ public partial class MainWindow
         _aprsMessaging = new AprsMessaging(_aprsStore, _aprsTransmitter, AppLog.Write);
         _aprs.HandleMessage = _aprsMessaging.Received;
         _aprs.StationHeard += ShowAprsTags;
+        _session.HubListsChanged += () => _aprsStore.ShowHubs(_session.HubAprsList);
         _aprsTransmitter.Changed += () =>
         {
             if (_aprsTransmitter.IsTransmitting != _aprsWasSending)
@@ -115,7 +116,7 @@ public partial class MainWindow
     {
         if (!_aprsLists.TryGetValue(kind, out var window))
         {
-            window = _aprsLists[kind] = new AprsListWindow(kind, _aprsStore, _aprsMessaging, _aprsTransmitter, _settings.Aprs);
+            window = _aprsLists[kind] = new AprsListWindow(kind, _aprsStore, _aprsMessaging, _aprsTransmitter, _settings.Aprs, () => _session.Hub is not null);
             window.SettingsRequested += ShowAprsSettings;
             window.Closed += (_, _) => _aprsLists.Remove(kind);
             window.Show(this);
@@ -127,7 +128,7 @@ public partial class MainWindow
     {
         if (_aprsMap is null)
         {
-            _aprsMap = new AprsMapWindow(_aprsStore, _settings.Aprs, MapTiles);
+            _aprsMap = new AprsMapWindow(_aprsStore, _settings.Aprs, MapTiles, () => _session.Hub is not null);
             _aprsMap.Closed += (_, _) => _aprsMap = null;
             _aprsMap.Show(this);
         }
@@ -144,6 +145,11 @@ public partial class MainWindow
     {
         _aprsStore.ApplyLimits();
         _aprsMessaging.SettingsChanged();
+        ShowAprs();
+    }
+
+    private void ShowAprs()
+    {
         ShowAprsTags();
         foreach (var window in _aprsLists.Values)
         {

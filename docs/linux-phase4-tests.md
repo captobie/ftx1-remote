@@ -43,7 +43,12 @@ On `raspberrypi`'s desktop, with version 0.10.2
 13g. Settings → Connection → **Hub**, host `raspberrypi`, Connect. The frequencies, modes and
     meters are the radio's, and the sound plays without gaps (muffled above 4 kHz). Tune with the
     wheel, change a mode, swap, and press the speaker button. With an iPad on the hub too, both
-    show the same. Set Connection back to Remote afterwards.
+    show the same.
+13h. Still on **Hub**, with hub 0.5.0 on `raspberrypi`: press a few buttons on each MENU page and
+    move WIDTH, SHIFT and NOTCH, watching the radio. Open Mem List, recall a channel, scan and
+    stop. Change something harmless in Deep Settings and back. Then switch the radio off: the
+    window says that the hub's radio isn't answering, and recovers when it is on again. Set
+    Connection back to Remote afterwards.
 
 ## Transmitting: dummy load, low power
 

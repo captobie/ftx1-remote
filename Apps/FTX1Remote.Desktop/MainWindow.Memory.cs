@@ -13,9 +13,12 @@ public partial class MainWindow
     private MemoryListWindow? _memoryWindow;
 
     internal MemoryListWindow? MemoryWindow => _memoryWindow;
+    internal MemoryListStore Memories => _memories!;
 
     /// A silent radio answers nothing: read then, every channel would look blank.
-    private RigctldClient? MemoryClient => !_closing && _session.IsConnected && !_session.LinkLost && !_session.RigSilent ? _session.Client : null;
+    private RigctldClient? MemoryClient => RadioUsable ? _session.Client : null;
+    /// Directly, or through a hub.
+    private bool RadioUsable => !_closing && _session.IsConnected && !_session.LinkLost && !_session.RigSilent;
 
     private void InitMemory(string dataFolder)
     {
@@ -24,7 +27,7 @@ public partial class MainWindow
         {
             if (_memoryWindow is null)
             {
-                _memoryWindow = new MemoryListWindow(_session, _memories, () => MemoryClient);
+                _memoryWindow = new MemoryListWindow(_session, _memories, () => RadioUsable, ReadMemories);
                 _memoryWindow.Closed += (_, _) => _memoryWindow = null;
                 _memoryWindow.Show(this);
             }
@@ -39,8 +42,21 @@ public partial class MainWindow
             }
             ScanMenu().ShowAt(ScanButton);
         };
+        _session.HubListsChanged += () => _memories.ShowHubs(_session.HubMemoryList);
         SkipButton.Click += async (_, _) => await _session.SkipMemoryScanChannelAsync();
         ShowMemory();
+    }
+
+    private void ReadMemories()
+    {
+        if (_session.Hub is not null)
+        {
+            _session.RefreshHubMemoryList();
+        }
+        else
+        {
+            _memories!.Refresh(() => MemoryClient);
+        }
     }
 
     /// SUB first, as the boxes are.
@@ -59,7 +75,7 @@ public partial class MainWindow
     private void ShowMemory()
     {
         var state = _session.State;
-        var usable = MemoryClient is not null;
+        var usable = RadioUsable;
         var active = usable && state.MemoryScanActive;
         ScanButton.Content = active ? Loc.F("mainWindow.stopX", RigSession.SideName(state.MemoryScanSub)) : Loc.S("mainWindow.scan");
         ScanButton.Classes.Set("accent", active);

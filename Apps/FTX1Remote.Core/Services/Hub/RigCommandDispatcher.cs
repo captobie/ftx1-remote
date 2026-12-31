@@ -14,7 +14,8 @@ namespace FTX1RemoteWindows.Services.Hub;
 /// Before a command runs: the transmit gate and value checks
 /// (HubCommandPolicy.RefusalReason), then the memory-scan stop-before rule
 /// (HubCommandPolicy.MemoryScanStop, through the session's own scan stop).
-/// Refused and unmapped commands are logged ("hub: …") and dropped.
+/// Refused and unmapped commands are logged ("hub: …") and dropped, and the
+/// client is told why (CommandRefusedWire).
 public sealed class RigCommandDispatcher(RigSession session, HubHost host)
 {
     /// Deep enough for a burst of slider releases; a client that floods
@@ -41,6 +42,7 @@ public sealed class RigCommandDispatcher(RigSession session, HubHost host)
         if (!_queue.Writer.TryWrite(new CommandItem(clientId, command)))
         {
             AppLog.Write($"hub: client {clientId}: {command} dropped (command queue full)");
+            Tell(clientId, command, "too many commands at once");
         }
     }
 
@@ -113,9 +115,45 @@ public sealed class RigCommandDispatcher(RigSession session, HubHost host)
         }
     }
 
+    private void Tell(int clientId, RigCommand command, string reason, string? code = null) =>
+        host.Server.SendRefusal(clientId, new CommandRefusedWire { Command = command.Name, Reason = reason, Code = code });
+
+    /// What the session or its controls say while a command runs is that command's: a
+    /// refusal of their own, or a failure on the way to the radio.
     private async Task ExecuteAsync(int clientId, RigCommand command)
     {
+        string? said = null;
+        void Hear(string message) => said = message;
+        session.Message += Hear;
+        session.Menu.StatusMessage += Hear;
+        session.Filter.StatusMessage += Hear;
+        try
+        {
+            await RunCommandAsync(clientId, command);
+        }
+        finally
+        {
+            session.Message -= Hear;
+            session.Menu.StatusMessage -= Hear;
+            session.Filter.StatusMessage -= Hear;
+        }
+        if (said is { Length: > 0 })
+        {
+            Tell(clientId, command, said);
+        }
+    }
+
+    private async Task RunCommandAsync(int clientId, RigCommand command)
+    {
         void Log(string message) => AppLog.Write($"hub: client {clientId}: {command} — {message}");
+        void Refuse(string reason, string? code = null)
+        {
+            Log($"refused: {reason}");
+            Tell(clientId, command, reason, code);
+        }
+        // The gate's first check, and the one a client can put in its own words.
+        string? CodeOfGate() => HubCommandPolicy.TransmitActionFor(command) is not null && !session.Options.TransmitEnabled()
+            ? CommandRefusedWire.TransmitLocked : null;
 
         // The hub's own settings: no rig needed.
         switch (command)
@@ -132,25 +170,32 @@ public sealed class RigCommandDispatcher(RigSession session, HubHost host)
                 // The Mem List window's Refresh; a read already running
                 // isn't started again (the iPad asks on its own when it has
                 // no list yet).
-                Log(host.RefreshMemoryList());
+                if (host.RefreshMemoryList())
+                {
+                    Log("reading the list");
+                }
+                else
+                {
+                    Refuse("not connected to the rig", CommandRefusedWire.NotConnected);
+                }
                 return;
         }
 
         if (HubCommandPolicy.RefusalReason(command, session.Options.TransmitEnabled(), session.Transmitter, session.Privileges) is { } reason)
         {
-            Log($"refused: {reason}");
+            Refuse(reason, CodeOfGate());
             return;
         }
         // Not over another transmitter: a keyer play would key on top of
         // it (or, for a straight key through the Pi, under it).
         if (command is PlayCwTextMemory { Value: not 0 } && host.KeyerPlayRefusal() is { } busy)
         {
-            Log($"refused: {busy}");
+            Refuse(busy);
             return;
         }
         if (session.Client is not { } client)
         {
-            Log("dropped: not connected to the rig");
+            Refuse("not connected to the rig", CommandRefusedWire.NotConnected);
             return;
         }
         AppLog.Write($"hub: client {clientId}: {command}");
@@ -161,7 +206,7 @@ public sealed class RigCommandDispatcher(RigSession session, HubHost host)
             // The lock may have gone on, or the hub be stopping, meanwhile.
             if (HubCommandPolicy.RefusalReason(command, session.Options.TransmitEnabled(), session.Transmitter, session.Privileges) is { } late)
             {
-                Log($"refused: {late}");
+                Refuse(late, CodeOfGate());
                 return;
             }
         }
@@ -277,7 +322,7 @@ public sealed class RigCommandDispatcher(RigSession session, HubHost host)
             case SetFilterSide c:
                 if (!filter.SelectSide(c.Side))
                 {
-                    Log("refused: SUB isn't shown in single-receive display");
+                    Refuse("SUB isn't shown in single-receive display");
                 }
                 break;
 
@@ -295,7 +340,7 @@ public sealed class RigCommandDispatcher(RigSession session, HubHost host)
             case SetMemoryScan c: await session.StartMemoryScanAsync(c.Side == FilterSide.Sub, c.Direction == MemoryScanDirection.Up); break;
 
             default:
-                Log("ignored: no mapping in this hub");
+                Refuse("this hub doesn't know the command");
                 break;
         }
     }

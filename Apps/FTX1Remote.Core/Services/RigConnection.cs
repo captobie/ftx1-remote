@@ -149,6 +149,17 @@ public sealed class RigConnection
             _session.ShowHubState(state);
             _session.HubLinkChanged(lost: false);
         };
+        // A list may come before the first state: the session keeps it.
+        hub.MemoryListReceived += push => IfCurrent(() => _session.ShowHubMemoryList(push.List));
+        hub.AprsListReceived += push => IfCurrent(() => _session.ShowHubAprsList(push));
+        hub.Refused += refusal => IfCurrent(() => _session.ShowHubRefusal(refusal));
+        void IfCurrent(Action show)
+        {
+            if (_hub == hub)
+            {
+                show();
+            }
+        }
         hub.Failed += ex =>
         {
             if (_hub != hub)

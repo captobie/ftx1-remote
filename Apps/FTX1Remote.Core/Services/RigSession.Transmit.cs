@@ -53,11 +53,11 @@ public sealed partial class RigSession
     public event Action<TransmitStop, string>? StopSenders;
 
     /// Stops a keyer memory a hub client played, confirming that it did. Set by
-    /// HubHost, like the two below.
+    /// HubHost, like the one below.
     public Func<string, Task> StopHubKeyerAsync { get; set; } = _ => Task.CompletedTask;
     /// The rig is keyed for a hub client.
     public Func<bool> HubTransmits { get; set; } = () => false;
-    /// A hub client is connected: its CW pane needs the keyer settings.
+    /// Something in this program goes by the keyer settings all the time.
     public Func<bool> HubWantsKeyerReads { get; set; } = () => false;
 
     /// Something other than PTT and TUNE here is transmitting.

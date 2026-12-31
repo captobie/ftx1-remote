@@ -30,7 +30,7 @@ public partial class MainWindow
         if (_deepSettings?.Title != title)
         {
             _deepSettings?.Close();
-            var window = new DeepSettingsWindow(title, p1s, () => MemoryClient);
+            var window = new DeepSettingsWindow(title, p1s, _session, () => RadioUsable);
             _deepSettings = window;
             window.Closed += (_, _) => _deepSettings = _deepSettings == window ? null : _deepSettings;
             window.Show(this);

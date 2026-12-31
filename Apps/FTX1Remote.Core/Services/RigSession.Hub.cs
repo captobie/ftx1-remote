@@ -22,6 +22,16 @@ public sealed partial class RigSession
     /// this a state from just before would make a control jump back.
     private readonly Dictionary<string, (object? Value, DateTime Until)> _held = [];
 
+    /// The hub's memory list and APRS history; null without a hub, or until it sends them.
+    public MemoryListSnapshotWire? HubMemoryList { get; private set; }
+    public AprsListPushWire? HubAprsList { get; private set; }
+    /// Either has changed, or gone.
+    public event Action? HubListsChanged;
+
+    /// The APRS lines of the VFO boxes, as the hub shows them.
+    public HubAprsTags HubAprsTags => new(_shownHubState.AprsActive, _shownHubState.AprsLastCallsign,
+        _shownHubState.AprsSubActive, _shownHubState.AprsSubLastCallsign);
+
     /// Null unless the link is a hub.
     public HubClient? Hub => _hub;
 
@@ -48,10 +58,12 @@ public sealed partial class RigSession
         Menu.ClearState();
         Filter.ClearState();
         _hub = hub;
+        Menu.HubSend = Filter.HubSend = SendSettingToHub;
         _held.Clear();
         _shownHubState = new();
         ClearSession();
         ShowHubState(state);
+        HubListsChanged?.Invoke();   // they may have come first
     }
 
     /// The caller stops it.
@@ -59,7 +71,13 @@ public sealed partial class RigSession
     {
         var hub = _hub;
         _hub = null;
+        Menu.HubSend = Filter.HubSend = null;
         _held.Clear();
+        _shownHubState = new();
+        _rigSilent = false;
+        HubMemoryList = null;
+        HubAprsList = null;
+        HubListsChanged?.Invoke();
         Menu.ClearState();
         Filter.ClearState();
         State.Ptt = false;   // another client's transmission is no longer seen
@@ -86,6 +104,85 @@ public sealed partial class RigSession
         _hubState = state;
         ApplyHubState();
     }
+
+    public void ShowHubMemoryList(MemoryListSnapshotWire list)
+    {
+        HubMemoryList = list;
+        HubListsChanged?.Invoke();
+    }
+
+    public void ShowHubAprsList(AprsListPushWire list)
+    {
+        HubAprsList = list;
+        HubListsChanged?.Invoke();
+    }
+
+    /// The hub reads the channels again; the list comes as it does.
+    public void RefreshHubMemoryList() => SendToHub(new RefreshMemoryList());
+
+    /// The hub didn't carry a command out: what was shown for it goes back now, not when
+    /// it runs out.
+    public void ShowHubRefusal(CommandRefusedWire refusal)
+    {
+        if (_hub is null)
+        {
+            return;
+        }
+        AppLog.Write($"hub-client: the hub refused {refusal.Command}: {refusal.Reason}");
+        if (_held.Count > 0)
+        {
+            _held.Clear();
+            ApplyHubState();
+        }
+        Say(refusal.Code switch
+        {
+            CommandRefusedWire.NotConnected => Loc.S("hubClient.hubHasNoRadio"),
+            CommandRefusedWire.TransmitLocked => Loc.S("hubClient.transmitLocked"),
+            _ => Loc.F("hubClient.refused", refusal.Reason),
+        });
+    }
+
+    // Deep Settings, from whichever radio there is
+
+    /// The item's raw value, or null if the radio doesn't answer with one. Throws when it
+    /// can't be asked.
+    public Task<string?> ReadMenuItemAsync(int p1, int p2, int p3) =>
+        _hub is { } hub ? hub.ReadMenuItemAsync(p1, p2, p3)
+        : Client is { } client ? client.GetMenuItemAsync(p1, p2, p3)
+        : throw new InvalidOperationException(Loc.S("common.notConnected"));
+
+    public Task WriteMenuItemAsync(int p1, int p2, int p3, string rawValue)
+    {
+        if (_hub is null)
+        {
+            return Client is { } client ? client.SetMenuItemAsync(p1, p2, p3, rawValue)
+                : throw new InvalidOperationException(Loc.S("common.notConnected"));
+        }
+        // An empty text is a space, as the client itself writes it; a hub takes no empty one.
+        return SendToHub(new SetMenuItem(p1, p2, p3, rawValue.Length == 0 ? " " : rawValue))
+            ? Task.CompletedTask : throw new InvalidOperationException(Loc.S("common.notConnected"));
+    }
+
+    /// The MENU grid's and the filters' commands: what <paramref name="apply"/> changes in
+    /// the state is shown until the hub confirms it.
+    private void SendSettingToHub(RigCommand command, Action apply)
+    {
+        var before = RigStateWireMapper.From(State, NoExtras);
+        apply();
+        var after = RigStateWireMapper.From(State, NoExtras);
+        var changed = WireValues.Select(value => (value.Name, Before: value.GetValue(before), After: value.GetValue(after)))
+            .Where(value => !Equals(value.Before, value.After)).Select(value => (value.Name, value.After)).ToArray();
+        if (!SendToHub(command, changed) || changed.Length == 0)
+        {
+            ApplyHubState();   // as it was
+        }
+        if (command is SetClarifierOffset or SetClarifierRx or SetClarifierTx)
+        {
+            TransmitChanged();
+        }
+    }
+
+    private static readonly HubStateExtras NoExtras = new(TransmitEnabled: false);
 
     /// Sends a command and shows what it sets at once. False if it couldn't be sent.
     private bool SendToHub(RigCommand command, params (string Property, object? Value)[] shown)
@@ -149,6 +246,13 @@ public sealed partial class RigSession
             }
         }
 
+        // The other receiver's filter isn't known until the hub has read it.
+        if (wire.FilterSide != _hubState.FilterSide)
+        {
+            wire.FilterWidthIndex = wire.IfShiftHz = wire.NotchHz = wire.ContourHz = wire.ApfHz = wire.NarrowWidthHz = null;
+            wire.NotchEnabled = wire.ContourEnabled = wire.ApfEnabled = wire.NarrowEnabled = null;
+        }
+
         // Ten states a second come in, mostly for the meters.
         var onlyMeters = !WireValues.Any(value => !IsMeter(value) && !Equals(value.GetValue(wire), value.GetValue(_shownHubState)));
         _shownHubState = wire;
@@ -156,7 +260,18 @@ public sealed partial class RigSession
         _splitOn = wire.SplitEnabled;
         _txSideSub = wire.TxSide is { } side ? side == 1 : null;
         _singleReceive = wire.SingleReceive;
-        Filter.SingleReceive = _singleReceive;
+        if (!onlyMeters)
+        {
+            Menu.StateShown();
+            Filter.StateShown(_singleReceive);
+        }
+        var silent = wire.RadioAnswers == false;
+        if (silent != _rigSilent)
+        {
+            _rigSilent = silent;
+            AppLog.Write(silent ? "connection: the hub answers, its radio doesn't" : "connection: the hub's radio answers again");
+            Notify(RigChange.RigSilent);
+        }
         MeterReadings = new MeterReadings(State.PowerWatts, State.Swr, State.TxMeters);
         // 0: the hub hasn't read it.
         if (State.FrequencyHz > 0)

@@ -20,7 +20,10 @@ public sealed class MemoryListWindow : Window
 {
     private readonly RigSession _session;
     private readonly MemoryListStore _store;
-    private readonly Func<RigctldClient?> _client;
+    private readonly Func<bool> _usable;
+    private readonly Action _read;
+    /// A hub was asked for its first list, and hasn't sent it yet.
+    private bool _asked;
 
     internal TextBox Search { get; } = new() { PlaceholderText = Loc.S("memoryListWindow.nameChannelFrequency"), Width = 230 };
     internal ComboBox ScanSide { get; } = new() { ItemsSource = new[] { "MAIN", "SUB" }, SelectedIndex = 0 };
@@ -39,10 +42,11 @@ public sealed class MemoryListWindow : Window
     /// The first reading adds a channel at a time.
     private readonly DispatcherTimer _fillTimer = new() { Interval = TimeSpan.FromMilliseconds(300) };
 
-    /// <paramref name="client"/>: null while the radio can't be read.
-    public MemoryListWindow(RigSession session, MemoryListStore store, Func<RigctldClient?> client)
+    /// <paramref name="usable"/>: false while the radio can't be read; <paramref
+    /// name="read"/> starts reading its channels again.
+    public MemoryListWindow(RigSession session, MemoryListStore store, Func<bool> usable, Action read)
     {
-        (_session, _store, _client) = (session, store, client);
+        (_session, _store, _usable, _read) = (session, store, usable, read);
         Title = Loc.S("memoryListWindow.memoryChannels");
         (Width, Height, MinWidth, MinHeight) = (800, 560, 740, 300);
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -67,7 +71,7 @@ public sealed class MemoryListWindow : Window
             }
             else
             {
-                _store.Refresh(_client);
+                _read();
             }
         };
 
@@ -122,15 +126,18 @@ public sealed class MemoryListWindow : Window
     /// From the radio's state and the store; the rows only in what they highlight.
     public void Refresh()
     {
-        var connected = _client() is not null;
-        if (connected && _store.LastScanned is null && !_store.IsScanning && _store.ScanError is null)
+        var connected = _usable();
+        // A hub sends the list it has with its first state.
+        if (connected && !_asked && _store.LastScanned is null && _store.ScanningChannel is null && _store.ScanError is null
+            && (_session.Hub is null || _session.HubMemoryList is not null))
         {
             // Never read: the one time it does so by itself. Comes back here.
-            _store.Refresh(_client);
+            _asked = true;
+            _read();
             return;
         }
         RefreshButton.Content = Loc.S(_store.IsScanning ? "common.stop" : "common.refresh");
-        RefreshButton.IsEnabled = _store.IsScanning || connected;
+        RefreshButton.IsEnabled = _store.IsScanning || (connected && _store.ScanningChannel is null);   // a hub's reading can't be stopped
 
         var state = _session.State;
         var active = connected && state.MemoryScanActive;
@@ -154,7 +161,7 @@ public sealed class MemoryListWindow : Window
             : _store.LastScanned is { } read ? Loc.F("memoryListWindow.xChannelsReadX", _store.Entries.Count, read.ToLocalTime())
             : "";
 
-        _empty.IsVisible = _list.ItemCount == 0 && !_store.IsScanning;
+        _empty.IsVisible = _list.ItemCount == 0 && _store.ScanningChannel is null && !_fillTimer.IsEnabled;
         _emptyHint.Text = Loc.S(_store.Entries.Count > 0 ? "memoryListWindow.noChannelMatchesThe"
             : connected ? "memoryListWindow.clickRefreshToRead" : "memoryListWindow.connectToTheRig");
         foreach (var row in _list.GetVisualDescendants().OfType<ChannelRow>())
@@ -227,7 +234,7 @@ public sealed class MemoryListWindow : Window
         public void Refresh()
         {
             var state = _window._session.State;
-            var connected = _window._client() is not null;
+            var connected = _window._usable();
             _main.IsEnabled = _sub.IsEnabled = connected;
             _main.Classes.Set("accent", connected && state.VfoMemoryRaw == 11 && state.MemoryChannel == _channel);
             _sub.Classes.Set("accent", connected && state.SubVfoMemoryRaw == 11 && state.SubMemoryChannel == _channel);

@@ -19,7 +19,8 @@ namespace FTX1Remote.Desktop;
 /// field. Resets, card and calibration items are listed, never read or sent.
 public sealed class DeepSettingsWindow : Window
 {
-    private readonly Func<RigctldClient?> _client;
+    private readonly RigSession _session;
+    private readonly Func<bool> _canRead;
     private readonly List<(int P1, int P2, string Name)> _tabs;
     private readonly StackPanel _rows = new() { Spacing = 2, Margin = new Thickness(0, 0, 20, 0) };
     private readonly ScrollViewer _scroll;
@@ -40,10 +41,10 @@ public sealed class DeepSettingsWindow : Window
     internal TextBlock Status { get; } = new() { TextWrapping = TextWrapping.Wrap, Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center };
     internal bool IsReading => _progress.Opacity > 0;
 
-    /// <paramref name="client"/>: null while the radio can't be read.
-    public DeepSettingsWindow(string title, int[] p1s, Func<RigctldClient?> client)
+    /// <paramref name="canRead"/>: false while the radio can't be read.
+    public DeepSettingsWindow(string title, int[] p1s, RigSession session, Func<bool> canRead)
     {
-        _client = client;
+        (_session, _canRead) = (session, canRead);
         _tabs = DeepSettingsCatalog.Tabs(p1s);
         Title = title;
         (Width, Height, MinWidth, MinHeight) = (780, 560, 620, 300);
@@ -82,7 +83,7 @@ public sealed class DeepSettingsWindow : Window
         RefreshButton.Click += (_, _) => ShowTab();
         Closing += (_, _) => _commit?.Invoke();
         Closed += (_, _) => _reading++;
-        _usable = _client() is not null;
+        _usable = _canRead();
         Tabs.SelectedIndex = 0;
         Tabs.SelectionChanged += (_, _) => ShowTab();
         ShowTab();
@@ -91,7 +92,7 @@ public sealed class DeepSettingsWindow : Window
     /// From the radio's state: read again once it can be.
     public void Refresh()
     {
-        var usable = _client() is not null;
+        var usable = _canRead();
         if (usable != _usable)
         {
             _usable = usable;
@@ -150,9 +151,9 @@ public sealed class DeepSettingsWindow : Window
             string? raw = null;
             try
             {
-                if (_client() is { } client)
+                if (_canRead())
                 {
-                    raw = await client.GetMenuItemAsync(item.P1, item.P2, item.P3);
+                    raw = await _session.ReadMenuItemAsync(item.P1, item.P2, item.P3);
                 }
             }
             catch (Exception ex)
@@ -294,8 +295,11 @@ public sealed class DeepSettingsWindow : Window
             _outgoing.Remove(id);
             try
             {
-                var client = _client() ?? throw new InvalidOperationException(Loc.S("common.notConnected"));
-                await client.SetMenuItemAsync(next.P1, next.P2, next.P3, text);
+                if (!_canRead())
+                {
+                    throw new InvalidOperationException(Loc.S("common.notConnected"));
+                }
+                await _session.WriteMenuItemAsync(next.P1, next.P2, next.P3, text);
                 AppLog.Write($"deep settings: EX{next.P1:00}{next.P2:00}{next.P3:00}{text} ({next.Label})");
                 Status.Text = "";
             }

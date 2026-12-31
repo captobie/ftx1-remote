@@ -1,5 +1,6 @@
 using System.Text.Json;
 using FTX1RemoteWindows.Models;
+using FTX1RemoteWindows.Services.Hub;
 
 namespace FTX1RemoteWindows.Services;
 
@@ -44,6 +45,7 @@ public sealed class MemoryListStore
     /// Why the last scan stopped early, if it did.
     public string? ScanError { get; private set; }
 
+    /// This program is reading the channels (a hub's reading only has a ScanningChannel).
     public bool IsScanning => _scanCts is not null;
 
     public MemoryListStore(string? filePath = null)
@@ -80,6 +82,33 @@ public sealed class MemoryListStore
             cts.Dispose();
             StatusChanged?.Invoke();
         }
+    }
+
+    /// This app's own list, while a hub's is shown in its place.
+    private (IReadOnlyList<MemoryChannelEntry> Entries, DateTimeOffset? Scanned)? _own;
+
+    /// Shows a hub's list instead of the own one, which is neither changed nor saved over;
+    /// null: the own one again.
+    public void ShowHubs(MemoryListSnapshotWire? list)
+    {
+        if (list is null)
+        {
+            if (_own is { } own)
+            {
+                _own = null;
+                (LastScanned, ScanningChannel) = (own.Scanned, null);
+                SetEntries([.. own.Entries]);
+                StatusChanged?.Invoke();
+            }
+            return;
+        }
+        Cancel();
+        _own ??= (Entries, LastScanned);
+        LastScanned = list.Scanned is { } scanned ? HubWire.FromSwiftDate(scanned) : null;
+        ScanningChannel = list.ScanningChannel;
+        ScanError = null;
+        SetEntries(HubListWireMapper.Entries(list));
+        StatusChanged?.Invoke();
     }
 
     public void Cancel() => _scanCts?.Cancel();

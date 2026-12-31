@@ -87,7 +87,7 @@ public sealed class MenuGridView : UserControl
 
     public void Refresh()
     {
-        _grid.IsEnabled = _controls.Client is not null;
+        _grid.IsEnabled = _controls.IsUsable;
         foreach (var refresh in _refreshers)
         {
             refresh();

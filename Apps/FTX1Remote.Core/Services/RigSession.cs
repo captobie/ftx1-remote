@@ -137,7 +137,13 @@ public sealed partial class RigSession : IDisposable
         _tuneTimer = new RigPollTimer(TuneTickAsync) { Interval = TimeSpan.FromMilliseconds(100) };
         Menu.BeforeTransmitAsync = StopMemoryScanBeforeTransmitAsync;
         Menu.GateReason = TransmitBlockReason;
-        Menu.PowerLevelSent += level => ShowSentPowerLevel(level);
+        Menu.PowerLevelSent += level =>
+        {
+            if (_hub is null)
+            {
+                ShowSentPowerLevel(level);
+            }
+        };
         Filter.IsTransmitting = () => PttHeld || SenderTransmits;
         Filter.ClarifierChanged += () =>
         {

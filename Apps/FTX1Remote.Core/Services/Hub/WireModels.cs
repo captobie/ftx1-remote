@@ -77,6 +77,10 @@ public sealed class RigStateWire
     [JsonPropertyName("agcMode")] public int? AgcMode { get; set; }
     [JsonPropertyName("micEQEnabled")] public bool? MicEqEnabled { get; set; }
     [JsonPropertyName("procLevel")] public int? ProcLevel { get; set; }
+    /// MAIN's; `narrowEnabled` is the selected filter side's.
+    [JsonPropertyName("mainNarrowEnabled")] public bool? MainNarrowEnabled { get; set; }
+    [JsonPropertyName("vhfPreampEnabled")] public bool? VhfPreampEnabled { get; set; }
+    [JsonPropertyName("uhfPreampEnabled")] public bool? UhfPreampEnabled { get; set; }
     [JsonPropertyName("nbLevel")] public int? NbLevel { get; set; }
     [JsonPropertyName("dnrLevel")] public int? DnrLevel { get; set; }
     [JsonPropertyName("filterWidthIndex")] public int? FilterWidthIndex { get; set; }
@@ -122,6 +126,9 @@ public sealed class RigStateWire
     /// 0 MAIN, 1 SUB.
     [JsonPropertyName("memoryScanSide")] public int? MemoryScanSide { get; set; }
     [JsonPropertyName("transmitEnabled")] public bool TransmitEnabled { get; set; }
+    /// Not in Swift, whose decoder leaves it alone, and never sent by the Mac: whether the
+    /// radio answers the hub. False while it is off, unplugged or out of the hub's reach.
+    [JsonPropertyName("radioAnswers")] public bool? RadioAnswers { get; set; }
 
     public RigStateWire Copy() => (RigStateWire)MemberwiseClone();
 }
@@ -217,7 +224,8 @@ public sealed record HubStateExtras(
     bool AprsActive = false,
     string? AprsLastCallsign = null,
     bool AprsSubActive = false,
-    string? AprsSubLastCallsign = null);
+    string? AprsSubLastCallsign = null,
+    bool? RadioAnswers = null);
 
 public static class HubWire
 {
@@ -310,6 +318,9 @@ public static class RigStateWireMapper
             AgcMode = s.AgcMode,
             MicEqEnabled = s.MicEqEnabled,
             ProcLevel = s.ProcLevel,
+            MainNarrowEnabled = s.MainNarrowEnabled,
+            VhfPreampEnabled = s.VhfPreampEnabled,
+            UhfPreampEnabled = s.UhfPreampEnabled,
             NbLevel = s.NbLevel,
             DnrLevel = s.DnrLevel,
             FilterWidthIndex = s.FilterWidthIndex,
@@ -357,6 +368,7 @@ public static class RigStateWireMapper
             },
             MemoryScanSide = s.MemoryScan is null ? null : s.MemoryScanSub ? 1 : 0,
             TransmitEnabled = x.TransmitEnabled,
+            RadioAnswers = x.RadioAnswers,
         };
     }
 
@@ -425,6 +437,9 @@ public static class RigStateWireMapper
         s.AgcMode = w.AgcMode;
         s.MicEqEnabled = w.MicEqEnabled;
         s.ProcLevel = w.ProcLevel;
+        s.MainNarrowEnabled = w.MainNarrowEnabled;
+        s.VhfPreampEnabled = w.VhfPreampEnabled;
+        s.UhfPreampEnabled = w.UhfPreampEnabled;
         s.NbLevel = w.NbLevel;
         s.DnrLevel = w.DnrLevel;
         s.FilterWidthIndex = w.FilterWidthIndex;

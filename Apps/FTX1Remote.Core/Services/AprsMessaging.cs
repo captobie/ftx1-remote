@@ -77,7 +77,7 @@ public sealed class AprsMessaging
         _clock = clock ?? new SystemDigiSenderClock();
         _date = date ?? (() => DateTimeOffset.Now);
         // Own messages left pending by the last run aren't resumed: mark them.
-        foreach (var message in store.Messages.Where(m => m.Delivery?.State == AprsDeliveryState.Pending).ToList())
+        foreach (var message in store.OwnMessages.Where(m => m.Delivery?.State == AprsDeliveryState.Pending).ToList())
         {
             store.UpdateDelivery(message.Id, d =>
             {
@@ -234,7 +234,7 @@ public sealed class AprsMessaging
     /// Sends it once more (a failed or cancelled one starts over).
     public void Resend(string id)
     {
-        if (_store.Messages.FirstOrDefault(m => m.Id == id)?.Delivery is null)
+        if (_store.OwnMessages.FirstOrDefault(m => m.Id == id)?.Delivery is null)
         {
             return;
         }
@@ -268,7 +268,7 @@ public sealed class AprsMessaging
 
     private void Attempt(string id)
     {
-        var message = _store.Messages.FirstOrDefault(m => m.Id == id);
+        var message = _store.OwnMessages.FirstOrDefault(m => m.Id == id);
         if (message?.Delivery?.State != AprsDeliveryState.Pending || message.MessageId is not { } messageId)
         {
             _pending.Remove(id);
@@ -356,7 +356,7 @@ public sealed class AprsMessaging
             {
                 continue;
             }
-            var delivery = _store.Messages.FirstOrDefault(m => m.Id == id)?.Delivery;
+            var delivery = _store.OwnMessages.FirstOrDefault(m => m.Id == id)?.Delivery;
             if (delivery is not { State: AprsDeliveryState.Pending })
             {
                 _pending.Remove(id);
@@ -448,7 +448,7 @@ public sealed class AprsMessaging
 
     private void Settle(string sender, string id, AprsDeliveryState state)
     {
-        var message = _store.Messages.LastOrDefault(m =>
+        var message = _store.OwnMessages.LastOrDefault(m =>
             m.Delivery is not null && m.To.ToUpperInvariant() == sender && m.MessageId == id);
         if (message is null)
         {
