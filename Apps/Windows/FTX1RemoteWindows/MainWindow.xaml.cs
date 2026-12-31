@@ -991,33 +991,10 @@ public sealed partial class MainWindow : Window
     {
         UpdateModeTags();
         var aprs = _aprsReceiver.Tags;
-        ShowCallsignLine(C4fmCallsignAText, C4fmReflectorAText, _lastState.MainIsC4fm == true,
-            aprs.Main, aprs.MainCallsign);
-        // In split that box is the TX VFO, which receives nothing.
-        var split = _splitOn == true;
-        ShowCallsignLine(C4fmCallsignBText, C4fmReflectorBText, !split && _lastState.SubIsC4fm == true,
-            !split && aprs.Sub, aprs.SubCallsign);
+        VfoBox main = VfoBox.For(_session, sub: false, aprs), left = VfoBox.For(_session, sub: true, aprs);
+        (C4fmCallsignAText.Text, C4fmReflectorAText.Text) = (main.Caller ?? "", main.Reflector ?? "");
+        (C4fmCallsignBText.Text, C4fmReflectorBText.Text) = (left.Caller ?? "", left.Reflector ?? "");
         ShowScanIndicators();
-    }
-
-    private void ShowCallsignLine(TextBlock callsign, TextBlock reflector, bool c4fm, bool aprsActive,
-        string? aprsCallsign)
-    {
-        if (c4fm)
-        {
-            callsign.Text = _lastState.C4fmCallsign ?? "";
-            reflector.Text = _lastState.C4fmReflector ?? "";
-        }
-        else if (aprsActive)
-        {
-            callsign.Text = aprsCallsign ?? "";
-            reflector.Text = "APRS";
-        }
-        else
-        {
-            callsign.Text = "";
-            reflector.Text = "";
-        }
     }
 
     private void SetComboSelection(ComboBox box, string? tagText)

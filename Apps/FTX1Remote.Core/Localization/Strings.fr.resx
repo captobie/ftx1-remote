@@ -774,6 +774,24 @@
   <data name="deepSettingsDialog.xNotSentX" xml:space="preserve">
     <value>{0} : non envoyé ({1})</value>
   </data>
+  <data name="desktopAprs.clear" xml:space="preserve">
+    <value>Effacer</value>
+  </data>
+  <data name="desktopAprs.clearHistoryAsk" xml:space="preserve">
+    <value>Supprimer toutes les stations et tous les messages décodés ?</value>
+  </data>
+  <data name="desktopAprs.noMapPictures" xml:space="preserve">
+    <value>Impossible de charger les images de la carte. Elles viennent d'openstreetmap.org.</value>
+  </data>
+  <data name="desktopAprs.transmitHelp" xml:space="preserve">
+    <value>Les balises montrent à tous l'indicatif et la position, aussi sur des cartes publiques. « Autoriser l'émission » doit être activé, et MAIN ou SUB sur cette fréquence en FM avec MOD SOURCE sur USB.</value>
+  </data>
+  <data name="desktopAprs.zoomIn" xml:space="preserve">
+    <value>Zoom avant</value>
+  </data>
+  <data name="desktopAprs.zoomOut" xml:space="preserve">
+    <value>Zoom arrière</value>
+  </data>
   <data name="desktopAudio.chooseAnOutput" xml:space="preserve">
     <value>le poste est relié à cet ordinateur et la sortie par défaut pourrait être son propre audio USB : choisir le périphérique de sortie</value>
   </data>

@@ -774,6 +774,24 @@
   <data name="deepSettingsDialog.xNotSentX" xml:space="preserve">
     <value>{0}: nicht gesendet ({1})</value>
   </data>
+  <data name="desktopAprs.clear" xml:space="preserve">
+    <value>Löschen</value>
+  </data>
+  <data name="desktopAprs.clearHistoryAsk" xml:space="preserve">
+    <value>Alle dekodierten Stationen und Nachrichten löschen?</value>
+  </data>
+  <data name="desktopAprs.noMapPictures" xml:space="preserve">
+    <value>Die Kartenbilder können nicht geladen werden. Sie kommen von openstreetmap.org.</value>
+  </data>
+  <data name="desktopAprs.transmitHelp" xml:space="preserve">
+    <value>Baken zeigen allen Rufzeichen und Position, auch auf öffentlichen Karten. „Senden erlauben“ muss an sein und MAIN oder SUB auf dieser Frequenz in FM stehen, mit MOD SOURCE auf USB.</value>
+  </data>
+  <data name="desktopAprs.zoomIn" xml:space="preserve">
+    <value>Vergrößern</value>
+  </data>
+  <data name="desktopAprs.zoomOut" xml:space="preserve">
+    <value>Verkleinern</value>
+  </data>
   <data name="desktopAudio.chooseAnOutput" xml:space="preserve">
     <value>das Gerät ist an diesem Rechner angeschlossen, und der Systemstandard könnte dessen eigenes USB-Audio sein: Ausgabegerät wählen</value>
   </data>

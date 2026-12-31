@@ -284,7 +284,7 @@ public sealed class ProfilesWindow : Window
     {
         if (changes.Count == 0)
         {
-            await AskAsync(new AskWindow(profile.Name, AskWindow.Text(Loc.S("profiles.noDifferences")), action: null));
+            await AskAsync(new AskWindow(profile.Name, AskWindow.Paragraph(Loc.S("profiles.noDifferences")), action: null));
             return null;
         }
         var list = new StackPanel { Spacing = 6, Margin = new Thickness(0, 0, 20, 0) };
@@ -301,10 +301,10 @@ public sealed class ProfilesWindow : Window
             {
                 var item = ProfileCatalog.ById[change.Id];
                 var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), ColumnSpacing = 12 };
-                var values = AskWindow.Text($"{item.DisplayValue(change.Current)} → {item.DisplayValue(change.Target)}");
+                var values = AskWindow.Paragraph($"{item.DisplayValue(change.Current)} → {item.DisplayValue(change.Target)}");
                 values.TextAlignment = TextAlignment.Right;
                 Grid.SetColumn(values, 1);
-                row.Children.AddRange([AskWindow.Text(item.Label), values]);
+                row.Children.AddRange([AskWindow.Paragraph(item.Label), values]);
                 rows.Children.Add(row);
             }
             var name = ProfileCatalog.MenuName(group.Key)
@@ -322,7 +322,7 @@ public sealed class ProfilesWindow : Window
     }
 
     private Task<bool> ConfirmAsync(string question, string action) =>
-        AskAsync(new AskWindow(Title!, AskWindow.Text(question), action, risky: true));
+        AskAsync(new AskWindow(Title!, AskWindow.Paragraph(question), action, risky: true));
 
     /// Trimmed; null when cancelled.
     private async Task<string?> AskNameAsync(string title, string name)

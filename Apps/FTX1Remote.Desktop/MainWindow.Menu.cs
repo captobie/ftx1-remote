@@ -28,6 +28,7 @@ public partial class MainWindow
             TuneHome = async band => await _session.SetMainFrequencyAsync(_settings.HomeFrequencyHz(band)),
             ShowDeepSettings = ShowDeepSettings,
             ShowRecordings = ShowRecordings,
+            ShowAprsList = ShowAprsList,
             ToggleRecording = ToggleRecording,
             Recording = () => (_recorder.IsRecording, _audio.IsRunning),
         });

@@ -11,7 +11,7 @@ using FTX1RemoteWindows;
 namespace FTX1Remote.Desktop;
 
 /// A settings page: headers, labelled rows and small print, one below the other.
-public sealed class FormPanel : StackPanel
+public class FormPanel : StackPanel
 {
     public FormPanel()
     {
@@ -19,11 +19,13 @@ public sealed class FormPanel : StackPanel
         Spacing = 8;
     }
 
-    public Control Header(string key)
+    public Control Header(string key) => HeaderText(Loc.S(key));
+
+    public Control HeaderText(string text)
     {
         var header = new TextBlock
         {
-            Text = Loc.S(key), FontWeight = FontWeight.SemiBold, FontSize = 16, Margin = new Thickness(0, Children.Count == 0 ? 0 : 14, 0, 0),
+            Text = text, FontWeight = FontWeight.SemiBold, FontSize = 16, Margin = new Thickness(0, Children.Count == 0 ? 0 : 14, 0, 0),
         };
         Children.Add(header);
         return header;

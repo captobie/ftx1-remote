@@ -43,11 +43,14 @@ public partial class VfoBoxView : UserControl
         Refresh();
     }
 
+    /// Who was just decoded on the APRS frequency.
+    public Func<FTX1RemoteWindows.Services.Hub.HubAprsTags> Aprs { get; set; } = () => default;
+
     internal FrequencyDisplay Frequency => _frequency;
 
     public void Refresh()
     {
-        var box = VfoBox.For(_session, _sub);
+        var box = VfoBox.For(_session, _sub, Aprs());
         var connected = _session.IsConnected;
         SideText.Text = box.Label;
         TxRxTag.Background = box.TxRx == "RX" ? Brushes.Green : Brushes.Red;

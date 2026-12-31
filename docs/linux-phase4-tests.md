@@ -36,6 +36,9 @@ On `raspberrypi`'s desktop, with version 0.10.2
 13e. **Modes → FreeDV** on 14.236 USB: when a station is received, its voice plays, MAIN's own
     sound stops, and its callsign appears after the over. **Report to FreeDV Reporter** lists
     you at qso.freedv.org; a double click on a station there tunes MAIN to it.
+13f. Settings → APRS: Decode APRS on. SUB on 144.390 FM: its box says APRS, and the callsign for
+    5 seconds after a packet. **Modes → APRS → Stations** and **Map** fill; the map's pictures
+    load, dragging and the wheel work, a click on a station names it.
 
 ## Transmitting: dummy load, low power
 
@@ -71,10 +74,17 @@ On `raspberrypi`'s desktop, with version 0.10.2
 21j. The same with a second receiver decoding it (the FreeDV app, or this window on a recording
     of it): the voice has no gaps, and your callsign shows after the over.
 
+21k. APRS, dummy load: Settings → APRS → Transmit on, with a position. Enable Transmit on, MAIN on
+    20 m, SUB on 144.390 FM with MOD SOURCE on USB. **Modes → APRS → Beacon Now**: the radio
+    switches to SUB, sends about a second, and goes back to MAIN.
+21l. On the antenna: a beacon shows on aprs.fi, and a message to another station says Delivered.
+    A message from it is acknowledged. Beacons are public, with your position.
+21m. During a beacon PTT is refused; Enable Transmit off ends it at once.
+
 ## Windows app: a short look, as code was moved
 
 22. MENU pages, Filter, TUNE (dummy load), Deep Settings, Profiles, WPSD, the scope and a
-    short recording; in the CW window decoding, sending a line and Log QSO; RTTY/PSK and FreeDV, receiving and sending; Wavelog; FT8 and FT4 with PSK Reporter. Local mode if the radio is ever on the PC again.
+    short recording; in the CW window decoding, sending a line and Log QSO; RTTY/PSK and FreeDV, receiving and sending; APRS lists, a beacon and a message; Wavelog; FT8 and FT4 with PSK Reporter. Local mode if the radio is ever on the PC again.
 
 ## Another evening: the radio's USB on a Linux computer without the hub
 

@@ -1,4 +1,3 @@
-using System.Globalization;
 using FTX1RemoteWindows.Services;
 using FTX1RemoteWindows.Settings;
 using Microsoft.UI.Xaml.Controls;
@@ -10,14 +9,6 @@ namespace FTX1RemoteWindows;
 /// other tab here.
 public sealed partial class SettingsDialog
 {
-    /// Common primary-table symbols; anything else can be typed.
-    private static readonly (string Code, string NameKey)[] AprsSymbols =
-    [
-        ("/-", "aprsSymbol.house"), ("/y", "aprsSymbol.yagi"), ("/>", "aprsSymbol.car"), ("/k", "aprsSymbol.truck"),
-        ("/R", "aprsSymbol.rv"), ("/[", "aprsSymbol.person"), ("/b", "aprsSymbol.bicycle"), ("/s", "aprsSymbol.boat"),
-        ("/'", "aprsSymbol.aircraft"), ("/;", "aprsSymbol.portable"),
-    ];
-
     private bool _aprsTxLoading;
 
     private void InitAprsTx()
@@ -33,12 +24,11 @@ public sealed partial class SettingsDialog
         }
         AprsTxSsidComboBox.SelectedIndex = AprsTransmitSettings.Ssid;
 
-        AprsTxLatitudeBox.Text = CoordinateText(data.Latitude);
-        AprsTxLongitudeBox.Text = CoordinateText(data.Longitude);
+        AprsTxLatitudeBox.Text = AprsTexts.Coordinate(data.Latitude);
+        AprsTxLongitudeBox.Text = AprsTexts.Coordinate(data.Longitude);
 
         AprsTxAmbiguityComboBox.Items.Clear();
-        foreach (var key in new[] { "settings.aprsTransmit.ambiguityExact", "settings.aprsTransmit.ambiguity1",
-                     "settings.aprsTransmit.ambiguity2", "settings.aprsTransmit.ambiguity3", "settings.aprsTransmit.ambiguity4" })
+        foreach (var key in AprsTexts.AmbiguityKeys)
         {
             AprsTxAmbiguityComboBox.Items.Add(Loc.S(key));
         }
@@ -46,7 +36,7 @@ public sealed partial class SettingsDialog
 
         AprsTxSymbolBox.Text = AprsTransmitSettings.Symbol;
         AprsTxSymbolPresetComboBox.Items.Clear();
-        foreach (var (code, nameKey) in AprsSymbols)
+        foreach (var (code, nameKey) in AprsTexts.Symbols)
         {
             AprsTxSymbolPresetComboBox.Items.Add($"{Loc.S(nameKey)}  {code}");
         }
@@ -85,7 +75,7 @@ public sealed partial class SettingsDialog
     {
         if (!_aprsTxLoading && AprsTxSymbolPresetComboBox.SelectedIndex is >= 0 and var index)
         {
-            AprsTxSymbolBox.Text = AprsSymbols[index].Code;
+            AprsTxSymbolBox.Text = AprsTexts.Symbols[index].Code;
         }
     }
 
@@ -108,16 +98,15 @@ public sealed partial class SettingsDialog
     /// Why the Transmit section can't be saved, null when it can.
     private string? AprsTxProblem()
     {
-        if (ParseCoordinate(AprsTxLatitudeBox.Text, 90, out _) is false)
+        if (AprsTexts.ParseCoordinate(AprsTxLatitudeBox.Text, 90, out _) is false)
         {
             return Loc.S("settings.aprsTransmit.badCoordinate");
         }
-        if (ParseCoordinate(AprsTxLongitudeBox.Text, 180, out _) is false)
+        if (AprsTexts.ParseCoordinate(AprsTxLongitudeBox.Text, 180, out _) is false)
         {
             return Loc.S("settings.aprsTransmit.badCoordinate");
         }
-        var symbol = AprsTxSymbolBox.Text;
-        if (symbol.Length != 2 || symbol.Any(c => c > 0x7E || c < 0x20))
+        if (!AprsTexts.IsSymbol(AprsTxSymbolBox.Text))
         {
             return Loc.S("aprsMessaging.badSymbol");
         }
@@ -133,8 +122,8 @@ public sealed partial class SettingsDialog
         var data = AppSettings.AprsTx;
         data.Enabled = AprsTxEnabledCheckBox.IsChecked == true;
         data.Ssid = Math.Max(0, AprsTxSsidComboBox.SelectedIndex);
-        ParseCoordinate(AprsTxLatitudeBox.Text, 90, out var latitude);
-        ParseCoordinate(AprsTxLongitudeBox.Text, 180, out var longitude);
+        AprsTexts.ParseCoordinate(AprsTxLatitudeBox.Text, 90, out var latitude);
+        AprsTexts.ParseCoordinate(AprsTxLongitudeBox.Text, 180, out var longitude);
         data.Latitude = latitude;
         data.Longitude = longitude;
         data.Ambiguity = Math.Max(0, AprsTxAmbiguityComboBox.SelectedIndex);
@@ -149,26 +138,4 @@ public sealed partial class SettingsDialog
             : (int)Math.Clamp(Math.Round(AprsTxDelayBox.Value), AprsTransmitSettings.MinTxDelayMs, AprsTransmitSettings.MaxTxDelayMs);
         AppSettings.SaveAprsTx();
     }
-
-    /// Empty is fine (no position); otherwise decimal degrees with "." or ",".
-    private static bool ParseCoordinate(string text, double limit, out double? value)
-    {
-        value = null;
-        var cleaned = text.Trim().Replace(',', '.');
-        if (cleaned.Length == 0)
-        {
-            return true;
-        }
-        if (!double.TryParse(cleaned, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed)
-            || !double.IsFinite(parsed) || Math.Abs(parsed) > limit)
-        {
-            return false;
-        }
-        value = parsed;
-        return true;
-    }
-
-    /// Decimal degrees with a "." whatever the locale, at most 6 places.
-    private static string CoordinateText(double? value) =>
-        value is { } v ? v.ToString("0.######", CultureInfo.InvariantCulture) : "";
 }

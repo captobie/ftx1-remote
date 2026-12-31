@@ -774,6 +774,24 @@
   <data name="deepSettingsDialog.xNotSentX" xml:space="preserve">
     <value>{0}: non inviato ({1})</value>
   </data>
+  <data name="desktopAprs.clear" xml:space="preserve">
+    <value>Cancella</value>
+  </data>
+  <data name="desktopAprs.clearHistoryAsk" xml:space="preserve">
+    <value>Eliminare tutte le stazioni e i messaggi decodificati?</value>
+  </data>
+  <data name="desktopAprs.noMapPictures" xml:space="preserve">
+    <value>Impossibile caricare le immagini della mappa. Arrivano da openstreetmap.org.</value>
+  </data>
+  <data name="desktopAprs.transmitHelp" xml:space="preserve">
+    <value>I beacon mostrano a tutti nominativo e posizione, anche su mappe pubbliche. «Consenti trasmissione» deve essere attivo, e MAIN o SUB su questa frequenza in FM con MOD SOURCE su USB.</value>
+  </data>
+  <data name="desktopAprs.zoomIn" xml:space="preserve">
+    <value>Ingrandisci</value>
+  </data>
+  <data name="desktopAprs.zoomOut" xml:space="preserve">
+    <value>Riduci</value>
+  </data>
   <data name="desktopAudio.chooseAnOutput" xml:space="preserve">
     <value>l'apparato è collegato a questo computer e l'uscita predefinita potrebbe essere il suo audio USB: scegliere il dispositivo di uscita</value>
   </data>

@@ -1907,8 +1907,7 @@ stay the source of truth.
   (settings behind `IAprsTransmitConfig`, so tests never touch the user's
   file; the app's adapter is `Settings/AppAprsTransmitConfig.cs`, data in
   `AppSettings.AprsTx`), `AprsTransmitter.cs` (planner, link, queue),
-  `AprsMessaging.cs`; `MainWindow.Aprs.cs` is the Mac's `APRSTransmitLink`
-  on this window. `AprsStore` takes its file and limits in the constructor;
+  `AprsMessaging.cs`; Core's `AprsRigLink` is the Mac's `APRSTransmitLink`. `AprsStore` takes its file and limits in the constructor;
   `AprsMessage.Delivery` is optional, so older history files load.
 - **Receiver**: MAIN or SUB, whichever is on the APRS frequency in FM or
   DATA-FM (the current TX side first); refused in split, while scanning, and
@@ -1916,7 +1915,8 @@ stay the source of truth.
   Transmit, amateur bands, License) is judged for that receiver. If it is the
   other side, the key step is `SetTxSideAsync` then PTT, and the unkey is PTT
   off then the side back, each batch chained behind the one before
-  (`EnqueueAprsKeying`).
+  (`AprsRigLink` in Core since 2026-12-31, shared with the Linux app; the sound is
+  opened before the rig is keyed).
 - **Carrier detect** needs Decode APRS on: `AprsDecoder.HeardActivity` (back-to-back
   flags or a decoded frame within 1.5 s, at most 10 s of waiting).
 - **UI**: Settings → APRS → Transmit (applies on Save; no Mac-style "use my

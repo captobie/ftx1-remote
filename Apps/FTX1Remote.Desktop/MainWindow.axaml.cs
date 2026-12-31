@@ -43,6 +43,7 @@ public partial class MainWindow : Window
         InitRecorder(dataFolder ?? DesktopFolders.Data);
         InitLogbook(dataFolder ?? DesktopFolders.Data);
         InitModes();
+        InitAprs(dataFolder ?? DesktopFolders.Data);
         InitMenu();
         InitMemory(dataFolder ?? DesktopFolders.Data);
         InitProfiles(dataFolder ?? DesktopFolders.Data);

@@ -32,7 +32,7 @@ public partial class MainWindow
     {
         if (_settingsWindow is null)
         {
-            _settingsWindow = new SettingsWindow(_settings, _audio.OutputDevices, () => _microphones?.Devices() ?? [], SettingChanged, _logbook);
+            _settingsWindow = new SettingsWindow(_settings, _audio.OutputDevices, () => _microphones?.Devices() ?? [], SettingChanged, _logbook, ClearAprsHistoryAsync);
             _settingsWindow.Closed += (_, _) => _settingsWindow = null;
             _settingsWindow.Show(this);
         }
@@ -64,6 +64,11 @@ public partial class MainWindow
                 break;
             case SettingsChange.Station:
                 _freeDvReporter.StationChanged();
+                _settingsWindow?.AprsForm.ShowSentAs();
+                AprsChanged();
+                break;
+            case SettingsChange.Aprs:
+                AprsChanged();
                 break;
             case SettingsChange.Theme:
                 ApplyTheme();

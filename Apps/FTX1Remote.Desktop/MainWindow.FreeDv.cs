@@ -32,7 +32,7 @@ public partial class MainWindow
             path => new WaveFileReader(path), AppLog.Write);
         _freeDvLink = new FreeDvRigLink(_session, () => (OpenTransmitAudio(), null))
         {
-            OthersTransmit = () => _cwSender.IsKeying || _digiSender.IsTransmitting || _voice.IsActive,
+            OthersTransmit = () => _cwSender.IsKeying || _digiSender.IsTransmitting || _aprsTransmitter.IsTransmitting || _voice.IsActive,
         };
         _freeDvSender = new FreeDvSender(_freeDvLink, microphone, () => _settings.Callsign, post, _settings.FreeDv.TxLevelDb, AppLog.Write);
         _freeDvReporter = new FreeDvReporter(_settings.FreeDv, _settings.Save,

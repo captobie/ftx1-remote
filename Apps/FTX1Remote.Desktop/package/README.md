@@ -51,9 +51,16 @@ Connect.
   callsign at the end. LSB below 10 MHz, USB or DATA-U above, with MOD SOURCE on USB.
   **Report to FreeDV Reporter** (off at first) shows your callsign, grid square, frequency and
   what you hear on the public site qso.freedv.org while the window is open.
+- **Modes → APRS** lists the stations and messages decoded on the APRS frequency, and shows the
+  stations on a map. Turn it on in Settings → APRS; it then runs in the background. Beacons and
+  messages have their own switch there. They show your callsign and position to everyone, on
+  public maps too. The map's pictures come from openstreetmap.org, which sees the area you look
+  at; they are kept in `~/.cache/ftx1-remote`.
 - **Log QSO** adds to `~/.local/share/ftx1-remote/log.adi`, and to Wavelog if it is set up in
   Settings → Logbook.
 - Enable Transmit is off at every start.
 
 Settings are in `~/.config/ftx1-remote`, the log in `~/.local/share/ftx1-remote`. Neither
 is removed with the package.
+
+Map data © OpenStreetMap contributors, https://www.openstreetmap.org/copyright.

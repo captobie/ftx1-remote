@@ -774,6 +774,24 @@
   <data name="deepSettingsDialog.xNotSentX" xml:space="preserve">
     <value>{0}: no enviado ({1})</value>
   </data>
+  <data name="desktopAprs.clear" xml:space="preserve">
+    <value>Borrar</value>
+  </data>
+  <data name="desktopAprs.clearHistoryAsk" xml:space="preserve">
+    <value>¿Borrar todas las estaciones y mensajes decodificados?</value>
+  </data>
+  <data name="desktopAprs.noMapPictures" xml:space="preserve">
+    <value>No se pueden cargar las imágenes del mapa. Vienen de openstreetmap.org.</value>
+  </data>
+  <data name="desktopAprs.transmitHelp" xml:space="preserve">
+    <value>Las balizas muestran a todos el indicativo y la posición, también en mapas públicos. «Permitir transmisión» debe estar activado, y MAIN o SUB en esta frecuencia en FM con MOD SOURCE en USB.</value>
+  </data>
+  <data name="desktopAprs.zoomIn" xml:space="preserve">
+    <value>Acercar</value>
+  </data>
+  <data name="desktopAprs.zoomOut" xml:space="preserve">
+    <value>Alejar</value>
+  </data>
   <data name="desktopAudio.chooseAnOutput" xml:space="preserve">
     <value>el equipo está conectado a este ordenador y la salida predeterminada podría ser su propio audio USB: elegir el dispositivo de salida</value>
   </data>

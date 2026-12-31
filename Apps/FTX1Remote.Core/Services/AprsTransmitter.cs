@@ -80,8 +80,7 @@ public static class AprsTransmitPlanner
     }
 }
 
-/// What the APRS transmitter needs from the app; MainWindow implements it
-/// (the Mac's HubService+APRSTransmitLink). All calls on the UI thread.
+/// What the APRS transmitter needs of the rig (AprsRigLink). All calls on the UI thread.
 public interface IAprsTransmitLink
 {
     /// Before keying: the receiver to use, or why not now (incl. no rig, no
@@ -91,6 +90,10 @@ public interface IAprsTransmitLink
     /// <paramref name="side"/>, the receiver the packet is going out on, not
     /// the TX side the rig reports (it may not have caught up with the switch).
     string? TransmitBlock(AprsSource side);
+    /// Before keying: opens the way for the audio. Null once it is open, else why not.
+    Task<string?> OpenAudioAsync() => Task.FromResult<string?>(null);
+    /// What was opened isn't needed after all; Unkey closes it too.
+    void CloseAudio() { }
     /// Keys the rig, first moving the TX side to <paramref name="switchTo"/>
     /// when given — in that order.
     void Key(AprsSource? switchTo);
@@ -234,6 +237,10 @@ public sealed class AprsTransmitter
             IsTransmitting = false;
             _log($"aprs-tx: stopped: {reason}");
         }
+        else if (current is not null)
+        {
+            _link.CloseAudio();
+        }
         Changed?.Invoke();
         foreach (var packet in dropped)
         {
@@ -306,12 +313,6 @@ public sealed class AprsTransmitter
             {
                 return AprsSendOutcome.Blocked("cancelled");
             }
-            decision = _link.PlanTransmit();
-            if (decision.Plan is not { } again)
-            {
-                return AprsSendOutcome.Blocked(decision.BlockedReason ?? "");
-            }
-            plan = again;
             break;
         }
 
@@ -319,6 +320,20 @@ public sealed class AprsTransmitter
         var bits = Ax25Encoder.LineBits(frame, Ax25Encoder.Flags(AprsTransmitSettings.TxDelayMs / 1000.0), TailFlags);
         var level = (float)Math.Pow(10, AprsTransmitSettings.LevelDb / 20);
         var samples = Ax25Encoder.Afsk(bits, SampleRate, level);
+
+        var refused = await _link.OpenAudioAsync();
+        if (token.IsCancellationRequested)
+        {
+            return AprsSendOutcome.Blocked("cancelled");
+        }
+        // Asked again: something else may have keyed meanwhile.
+        var final = refused is null ? _link.PlanTransmit() : AprsTransmitDecision.Blocked(refused);
+        if (final.Plan is not { } now)
+        {
+            _link.CloseAudio();
+            return AprsSendOutcome.Blocked(final.BlockedReason ?? "");
+        }
+        plan = now;
 
         _link.Key(plan.RestoreSide is not null ? plan.Side : null);
         IsTransmitting = true;

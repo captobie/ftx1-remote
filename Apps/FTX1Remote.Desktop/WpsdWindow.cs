@@ -411,7 +411,7 @@ internal sealed class WpsdWindow : Window
         }
         var title = WpsdText.ActionTitle(action);
         var asked = _cts.Token;
-        Question = new AskWindow(title, AskWindow.Text(WpsdText.ActionConfirmation(action)), title, risky: true);
+        Question = new AskWindow(title, AskWindow.Paragraph(WpsdText.ActionConfirmation(action)), title, risky: true);
         var yes = await Question.ShowDialog<bool>(this);
         Question = null;
         // Not to another hotspot than the one it was asked for.

@@ -228,7 +228,7 @@ public sealed class LocalModeTests : IDisposable
         foreach (var language in new[] { "de", "es", "it", "fr", "en" })
         {
             System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = new(language);
-            var other = new SettingsWindow(new DesktopSettings { Connection = RadioConnection.Local }, () => [], () => [], _ => { }, window.Logbook) { Width = settings.MinWidth, Height = settings.MinHeight };
+            var other = new SettingsWindow(new DesktopSettings { Connection = RadioConnection.Local }, () => [], () => [], _ => { }, window.Logbook, () => Task.CompletedTask) { Width = settings.MinWidth, Height = settings.MinHeight };
             other.Show();
             await Task.Delay(100);
             other.Picture("settings-local-" + language);

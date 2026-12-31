@@ -9,6 +9,7 @@ namespace FTX1RemoteWindows.Tests;
 /// AprsMessaging.cs): the Windows port of the Mac's APRSTransmitTests — the
 /// encoder against the app's own decoder, the info fields, the receiver choice,
 /// the transmitter's keying and messaging's retries and acks.
+[Collection("AprsTransmitSettings")]
 public sealed class AprsTransmitTests : IDisposable
 {
     private readonly AprsTransmitConfigData _config = new()

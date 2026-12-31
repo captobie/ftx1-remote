@@ -147,7 +147,7 @@ public sealed class AprsListWindow : Window
             var now = DateTimeOffset.Now;
             foreach (var (cell, at) in _timeCells)
             {
-                cell.Text = Relative(now, at);
+                cell.Text = AprsTexts.Ago(now, at);
             }
         };
         _relativeTimeTimer.Start();
@@ -185,13 +185,11 @@ public sealed class AprsListWindow : Window
             {
                 var row = Row(StationColumns, bold: false,
                     s.Callsign,
-                    SourceLabel(s.Source),
-                    s.Latitude is { } lat && s.Longitude is { } lon
-                        ? string.Create(CultureInfo.InvariantCulture, $"{lat:0.0000}, {lon:0.0000}")
-                        : "—",
+                    AprsTexts.Source(s.Source),
+                    AprsTexts.Position(s),
                     (s.SymbolTable ?? "") + (s.SymbolCode ?? ""),
                     s.Comment ?? "",
-                    Relative(now, s.LastHeardAt));
+                    AprsTexts.Ago(now, s.LastHeardAt));
                 Decorate(row, timeColumn: 5, s.LastHeardAt);
                 _list.Items.Add(row);
             }
@@ -206,8 +204,8 @@ public sealed class AprsListWindow : Window
             foreach (var m in messages)
             {
                 var row = Row(MessageColumns, bold: false,
-                    m.From, m.To, m.Delivery is null ? SourceLabel(m.Source) : "", m.Text,
-                    m.Delivery is { } delivery ? DeliveryLabel(delivery) : "", Relative(now, m.ReceivedAt));
+                    m.From, m.To, m.Delivery is null ? AprsTexts.Source(m.Source) : "", m.Text,
+                    m.Delivery is { } delivery ? AprsTexts.Delivery(delivery) : "", AprsTexts.Ago(now, m.ReceivedAt));
                 ((TextBlock)row.Children[1]).FontFamily = MonoFont;
                 if (m.Delivery is { } own)
                 {
@@ -278,19 +276,6 @@ public sealed class AprsListWindow : Window
             ? Loc.F("aprsTransmit.nextBeacon", next.ToLocalTime().ToString("t", CultureInfo.CurrentCulture))
             : "";
     }
-
-    private static string DeliveryLabel(AprsDelivery delivery) => delivery.State switch
-    {
-        AprsDeliveryState.Pending when delivery.Note is { } note => Loc.F("aprsDelivery.waiting", note),
-        AprsDeliveryState.Pending => delivery.Attempts == 0
-            ? Loc.S("aprsDelivery.queued")
-            : Loc.F("aprsDelivery.sent", delivery.Attempts, AprsMessaging.RetryDelays.Length),
-        AprsDeliveryState.Acked => Loc.S("aprsDelivery.acked"),
-        AprsDeliveryState.Rejected => Loc.S("aprsDelivery.rejected"),
-        AprsDeliveryState.Failed when delivery.Note is { } note => Loc.F("aprsDelivery.failedReason", note),
-        AprsDeliveryState.Failed => Loc.S("aprsDelivery.failed"),
-        _ => Loc.S("aprsDelivery.cancelled"),
-    };
 
     private static Brush DeliveryBrush(AprsDeliveryState state) => new SolidColorBrush(state switch
     {
@@ -429,18 +414,4 @@ public sealed class AprsListWindow : Window
 
     [DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(IntPtr hwnd);
-
-    private static string SourceLabel(AprsSource source) => source == AprsSource.Main ? "Main" : "Sub";
-
-    private static string Relative(DateTimeOffset now, DateTimeOffset at)
-    {
-        var elapsed = now - at;
-        return elapsed.TotalSeconds switch
-        {
-            < 60 => Loc.S("common.justNow"),
-            < 3600 => Loc.F("common.xMinAgo", (int)elapsed.TotalMinutes),
-            < 86400 => Loc.F("common.xHAgo", (int)elapsed.TotalHours),
-            _ => Loc.F("common.xDAgo", (int)elapsed.TotalDays),
-        };
-    }
 }

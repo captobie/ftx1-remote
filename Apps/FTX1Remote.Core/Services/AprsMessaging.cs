@@ -394,6 +394,21 @@ public sealed class AprsMessaging
 
     // Received
 
+    /// A message decoded on <paramref name="source"/>: answered, then listed. Not our own
+    /// coming back from a digipeater (it is listed already), nor an ack or reject for one
+    /// of ours, which shows as that one's state.
+    public void Received(string from, string to, string text, string? messageId, AprsSource source)
+    {
+        HandleIncoming(from, to, text, messageId);
+        if (AprsTransmitSettings.SourceCall is { } myCall
+            && (from.ToUpperInvariant() == myCall
+                || (to.ToUpperInvariant() == myCall && messageId is null && AprsOutgoing.ReplyTo(text, null) is not null)))
+        {
+            return;
+        }
+        _store.RecordMessage(from, to, text, messageId, _date(), source);
+    }
+
     /// Every decoded message (both receivers): acks for our messages, and an
     /// ack back for messages to us that carry an id.
     public void HandleIncoming(string from, string to, string text, string? messageId)

@@ -235,7 +235,7 @@ public sealed class RecordingsWindow : Window
     {
         var picked = _recordings.Where(r => _checked.Contains(r.Path)).ToList();
         if (picked.Count > 0 && await AskAsync(new AskWindow(Loc.S("recordingsWindow.deleteSelected"),
-            AskWindow.Text(Loc.P("recordingsWindow.deleteSelectedConfirm", picked.Count)), Loc.S("recordingsWindow.delete"), risky: true)))
+            AskWindow.Paragraph(Loc.P("recordingsWindow.deleteSelectedConfirm", picked.Count)), Loc.S("recordingsWindow.delete"), risky: true)))
         {
             Delete(picked);
             Reload();
@@ -247,7 +247,7 @@ public sealed class RecordingsWindow : Window
         // Only those the question counted: one recorded meanwhile stays.
         var all = _recordings.Where(r => r.Path != _recordingPath()).ToList();
         if (all.Count > 0 && await AskAsync(new AskWindow(Loc.S("recordingsWindow.deleteAll"),
-            AskWindow.Text(Loc.F("recordingsWindow.deleteAllXRecordings", all.Count)), Loc.S("recordingsWindow.deleteAll"), risky: true)))
+            AskWindow.Paragraph(Loc.F("recordingsWindow.deleteAllXRecordings", all.Count)), Loc.S("recordingsWindow.deleteAll"), risky: true)))
         {
             Delete(all);
             Reload();
@@ -284,7 +284,7 @@ public sealed class RecordingsWindow : Window
         var copied = await Task.Run(() => Recordings.Export(picked, folder));
         var name = Path.GetFileName(folder.TrimEnd('/'));
         await AskAsync(new AskWindow(Loc.S("recordingsWindow.exportComplete"),
-            AskWindow.Text(Loc.P("recordingsWindow.exportedXOfY", picked.Count, copied, name.Length > 0 ? name : folder)), action: null));
+            AskWindow.Paragraph(Loc.P("recordingsWindow.exportedXOfY", picked.Count, copied, name.Length > 0 ? name : folder)), action: null));
     }
 
     private void ShowFolder()

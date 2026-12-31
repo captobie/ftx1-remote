@@ -7,7 +7,7 @@ using FTX1RemoteWindows.Services;
 
 namespace FTX1Remote.Desktop;
 
-public enum SettingsChange { Connection, Output, SquelchTail, License, Polling, Theme, Hotspot, Station }
+public enum SettingsChange { Connection, Output, SquelchTail, License, Polling, Theme, Hotspot, Station, Aprs }
 
 /// What isn't needed while operating. Everything applies at once and is saved.
 public sealed class SettingsWindow : Window
@@ -15,6 +15,7 @@ public sealed class SettingsWindow : Window
     private readonly DesktopSettings _settings;
     private readonly Action<SettingsChange> _changed;
     private readonly Control _hotspotHeader;
+    private readonly Control _aprsHeader;
     private bool _listing;
 
     internal ComboBox ConnectionBox { get; } = new() { ItemsSource = new[] { Loc.S("desktopSettings.connectionRemote"), Loc.S("desktopSettings.connectionLocal") } };
@@ -30,6 +31,7 @@ public sealed class SettingsWindow : Window
     internal TextBox GridSquare { get; } = new() { PlaceholderText = Loc.S("settings.eGFN31pr"), MaxLength = 8 };
     internal TextBlock StationError { get; } = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.OrangeRed, IsVisible = false };
     internal LogbookForm LogbookForm { get; }
+    internal AprsForm AprsForm { get; }
     internal List<TextBox> HomeBoxes { get; } = [];
     internal TextBlock HomeError { get; } = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.OrangeRed, IsVisible = false };
     internal TextBox HotspotHost { get; } = new() { PlaceholderText = "wpsd" };
@@ -41,7 +43,7 @@ public sealed class SettingsWindow : Window
     internal NumericUpDown SlowPollEvery { get; } = FormPanel.Number(1, DesktopSettings.MaxSlowPollEvery, 1);
 
     public SettingsWindow(DesktopSettings settings, Func<IReadOnlyList<AudioDevice>> outputs, Func<IReadOnlyList<AudioDevice>> microphones,
-        Action<SettingsChange> changed, Logbook logbook)
+        Action<SettingsChange> changed, Logbook logbook, Func<Task> clearAprsHistory)
     {
         _settings = settings;
         _changed = changed;
@@ -73,6 +75,8 @@ public sealed class SettingsWindow : Window
         InitStation();
         form.Header("settings.logbook");
         form.Children.Add(LogbookForm = new LogbookForm(settings, logbook, WhenDone));
+        _aprsHeader = form.HeaderText("APRS");
+        form.Children.Add(AprsForm = new AprsForm(settings, () => changed(SettingsChange.Aprs), clearAprsHistory, WhenDone));
         form.Header("settings.license");
         form.Row("settings.license", LicenseBox);
         form.Note("desktopSettings.licenseHelp");
@@ -216,6 +220,14 @@ public sealed class SettingsWindow : Window
         PollInterval.BringIntoView();
         _hotspotHeader.BringIntoView();
         (HotspotHost.Text?.Length > 0 ? HotspotPassword : HotspotHost).Focus();
+    }, Avalonia.Threading.DispatcherPriority.Background);
+
+    /// For the APRS windows' "Settings…".
+    public void ShowAprs() => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+    {
+        PollInterval.BringIntoView();
+        _aprsHeader.BringIntoView();
+        AprsForm.Decode.Focus();
     }, Avalonia.Threading.DispatcherPriority.Background);
 
     private void InitHotspot()

@@ -24,7 +24,7 @@ session can pick up the work. Update this file as phases finish.
 | 2 | Headless Pi hub `ftx1-hub`: systemd service serving the iPad/iPhone hub protocol, basic `.deb` | done and tested on `raspberrypi` 2026-12-29 |
 | 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; all six steps built 2026-12-30; the Linux app's PTT and CW key not yet tried on the radio |
 | 4 | Rig-control parity | design approved 2026-12-30; all seven steps built the same day, not yet tried on the radio |
-| 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | design approved 2026-12-30; steps 1 to 5 of 6 built by 2026-12-31, not yet tried on the radio |
+| 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | design approved 2026-12-30; all 6 steps built by 2026-12-31, not yet tried on the radio |
 | 5b | Hub mode for the Linux and Windows apps | design approved 2026-12-30 |
 | 6 | SDR | |
 | 7 | Release: `.deb` for x64 and arm64, bundled rigctld 4.7 or later, updates, docs | |
@@ -1032,6 +1032,28 @@ sound was 51 ms while receiving; the quarter of a second the player holds covers
 - One transmission at a time, as in step 4, with FreeDV in it.
 - Tests: `FreeDvRigLinkTests` (shared) and `FreeDvWindowTests`: the off-air sample played to the
   window, and what it sends decoded again with the callsign; the Reporter is a stand-in.
+
+### Step 6: APRS (built 2026-12-31, version 0.14.0; not yet tried on the radio)
+
+- Core got what was the Windows window's: `AprsRigLink` (which receiver, keying, sound),
+  `AprsTexts`, the rule for which messages are listed (`AprsMessaging.Received`) and the APRS
+  tags in the frequency boxes (`VfoBox`). The sender now **opens the sound first and keys only
+  once it is open**, in the Windows app too.
+- **Modes → APRS**: Stations (S.LIST), Messages (M.LIST), Map, Beacon Now. S.LIST and M.LIST on
+  the MENU's FM page open the lists too. Settings → **APRS** applies at once.
+- Decoding runs in the background once Settings → APRS → Decode APRS is on and MAIN or SUB is on
+  the APRS frequency; no window has to be open. It is off at first, and so is transmitting.
+- One transmission at a time, as in steps 4 and 5. Enable Transmit off, Disconnect, a lost link
+  and closing the app stop a packet. **A message that isn't acknowledged yet, and the beacon at
+  an interval, go on by themselves** once the radio is connected and Enable Transmit is on again.
+- **Map** (`MapView`, `OsmTiles`): drawn by the app from openstreetmap.org's tiles; no browser.
+  Tiles are asked for only while the map is open, two at a time, say "FTX1Remote-Linux/version"
+  as the program, and are kept for a week or longer in `~/.cache/ftx1-remote/tiles` (at most
+  100 MB). The tile server sees which area is looked at. Without the internet the stations
+  still show, on kept tiles or on gray.
+- Tests: `AprsTests` (packets in the fake radio's sound, what is sent decoded again, the map
+  with painted tiles, the tile store against a stand-in server) and `AprsRigLinkTests`. No test
+  asks a map server or keys a radio.
 
 ## Hub mode design (approved by the user 2026-12-30; built after phase 5)
 

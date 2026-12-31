@@ -774,6 +774,24 @@
   <data name="deepSettingsDialog.xNotSentX" xml:space="preserve">
     <value>{0}: not sent ({1})</value>
   </data>
+  <data name="desktopAprs.clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="desktopAprs.clearHistoryAsk" xml:space="preserve">
+    <value>Delete every decoded station and message?</value>
+  </data>
+  <data name="desktopAprs.noMapPictures" xml:space="preserve">
+    <value>The map pictures can't be loaded. They come from openstreetmap.org.</value>
+  </data>
+  <data name="desktopAprs.transmitHelp" xml:space="preserve">
+    <value>Beacons show your callsign and position to everyone, on public maps too. Enable Transmit has to be on, and MAIN or SUB on this frequency in FM with MOD SOURCE on USB.</value>
+  </data>
+  <data name="desktopAprs.zoomIn" xml:space="preserve">
+    <value>Zoom in</value>
+  </data>
+  <data name="desktopAprs.zoomOut" xml:space="preserve">
+    <value>Zoom out</value>
+  </data>
   <data name="desktopAudio.chooseAnOutput" xml:space="preserve">
     <value>the radio is connected to this computer, and the system default could be its own USB audio: choose the output device</value>
   </data>

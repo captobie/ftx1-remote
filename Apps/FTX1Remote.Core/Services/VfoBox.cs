@@ -1,4 +1,5 @@
 using FTX1RemoteWindows.Models;
+using FTX1RemoteWindows.Services.Hub;
 
 namespace FTX1RemoteWindows.Services;
 
@@ -26,13 +27,14 @@ public sealed record VfoBox
     public required string? Scan { get; init; }
     public required string? RxClarifier { get; init; }
     public required string? TxClarifier { get; init; }
-    /// In C4FM: who is transmitting through the WPSD hotspot, and its reflector.
+    /// In C4FM: who is transmitting through the WPSD hotspot, and its reflector. On the
+    /// APRS frequency: the station just decoded, and "APRS".
     public required string? Caller { get; init; }
     public required string? Reflector { get; init; }
     /// SUB while the radio shows a single receiver.
     public required bool Hidden { get; init; }
 
-    public static VfoBox For(RigSession session, bool sub)
+    public static VfoBox For(RigSession session, bool sub, HubAprsTags aprs = default)
     {
         var state = session.State;
         var split = session.SplitOn == true;
@@ -44,6 +46,8 @@ public sealed record VfoBox
         var splitTx = sub && split;
         var clarifier = sub && !split ? null : state.MainClarifier;
         var c4fm = !splitTx && !scanning && (sub ? state.SubIsC4fm : state.MainIsC4fm) == true;
+        // A split TX VFO receives nothing.
+        var onAprs = !c4fm && !splitTx && !scanning && (sub ? aprs.Sub : aprs.Main);
         return new VfoBox
         {
             Label = splitTx ? "SPLIT" : RigSession.SideName(sub),
@@ -68,8 +72,8 @@ public sealed record VfoBox
                 ? Loc.F("clarifierIndicator.rx", Clarifier.Label(clarifier.OffsetHz)) : null,
             TxClarifier = clarifier is { TxOn: true }
                 ? Loc.F("clarifierIndicator.tx", Clarifier.Label(clarifier.OffsetHz)) : null,
-            Caller = c4fm ? state.C4fmCallsign : null,
-            Reflector = c4fm ? state.C4fmReflector : null,
+            Caller = c4fm ? state.C4fmCallsign : onAprs ? (sub ? aprs.SubCallsign : aprs.MainCallsign) : null,
+            Reflector = c4fm ? state.C4fmReflector : onAprs ? "APRS" : null,
             Hidden = sub && !split && session.SingleReceive == true,
         };
     }

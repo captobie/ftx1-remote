@@ -41,7 +41,7 @@ public partial class MainWindow
         _cwSender = new CwSender(new CwRigLink
         {
             Client = () => _session.IsConnected ? _session.Client : null,
-            BlockReason = () => _digiSender.IsTransmitting || _freeDvSender.IsActive ? CwSendBlock.Transmitting : _session.CwSendBlockReason(),
+            BlockReason = () => _digiSender.IsTransmitting || _freeDvSender.IsActive || _aprsTransmitter.IsTransmitting ? CwSendBlock.Transmitting : _session.CwSendBlockReason(),
             SpeedWpm = () => _session.IsConnected ? _session.State.CwSpeedWpm : null,
             Ptt = () => _session.State.Ptt,
             PitchHz = () => _session.State.CwPitchHz,
@@ -67,6 +67,7 @@ public partial class MainWindow
                 _digiSender.Stop(reason);
             }
             _freeDvSender.Stop(reason);
+            _aprsTransmitter.StopAll(reason);
         };
         _session.Options.SenderTransmits = () => IsSending;
         _session.Options.KeyerReadsWanted = () => _cwWindow is not null || _cwKeyWindow is not null || _cwSender.IsSending;
@@ -84,12 +85,12 @@ public partial class MainWindow
     }
 
     /// Something of the Modes menu has the radio keyed.
-    private bool IsSending => _cwSender.IsKeying || _digiSender.IsTransmitting || _freeDvSender.IsActive;
+    private bool IsSending => _cwSender.IsKeying || _digiSender.IsTransmitting || _freeDvSender.IsActive || _aprsTransmitter.IsTransmitting;
 
     private void InitDigi()
     {
         _digi = new DigiReceiver(new DigiReceiverOptions { Settings = _settings.Digi, SaveSettings = _settings.Save });
-        _digiLink = new DigiRigLink(_session, () => (OpenTransmitAudio(), null)) { OthersTransmit = () => _cwSender.IsKeying || _freeDvSender.IsActive || _voice.IsActive };
+        _digiLink = new DigiRigLink(_session, () => (OpenTransmitAudio(), null)) { OthersTransmit = () => _cwSender.IsKeying || _freeDvSender.IsActive || _aprsTransmitter.IsTransmitting || _voice.IsActive };
         _digiSender = new DigiSender(_digiLink, _digi, () => _settings.Callsign, () => _settings.GridSquare, _settings.Digi.TxLevelDb, AppLog.Write);
         _digiSender.Echo += _digi.AppendTransmitted;
         _digiSender.StateChanged += state =>
@@ -139,6 +140,7 @@ public partial class MainWindow
             item.Click += (_, _) => show();
             menu.Items.Add(item);
         }
+        menu.Items.Add(AprsMenu());
         return menu;
     }
 
@@ -164,6 +166,7 @@ public partial class MainWindow
         _freeDv.Ingest(main, sub, rate);
         _ft8.Ingest(main, sub, rate);
         _ft4.Ingest(main, sub, rate);
+        _aprs.Feed(main, sub, rate);
     }
 
     private void ShowFt8(Ft8Receiver receiver)
@@ -216,6 +219,7 @@ public partial class MainWindow
                 _digiSender.Stop(Loc.S("digiLink.notConnected"));
             }
             _freeDvSender.Stop(Loc.S("digiLink.notConnected"));
+            _aprsTransmitter.StopAll(Loc.S("digiLink.notConnected"));
         }
     }
 
@@ -250,6 +254,7 @@ public partial class MainWindow
         _digiWindow?.Close();
         _digi.Dispose();
         StopFreeDv();
+        StopAprs();
         _cwWindow?.Close();
         _cw.Dispose();
         foreach (var window in _ft8Windows.Values.ToList())
