@@ -972,6 +972,24 @@ drawn by the app.
 - Tests: `LoggingTests` (shared), `CwSendTests` (the real window, the stand-in radio's keyer,
   a stand-in Wavelog). Nothing was sent to a real Wavelog.
 
+### Step 3: FT8, FT4 and PSK Reporter (built 2026-12-31, version 0.11.0; not yet tried on the radio)
+
+- **Load, measured first**: on the Raspberry Pi 4 a 15 s slot of FT8 takes about 50 ms of one
+  core, a 7.5 s slot of FT4 about 70 ms. No reason to limit anything there.
+- In Core, used by the Windows app too: `Ft8Store`, `PskReporterUploader` (settings, station
+  and program name handed in, `PskReporterOptions`) and, new, `Ft8Receiver`, which joins a
+  mode's decoder, its messages and the reports. The server's name is now looked up in the
+  background: without a network that had held up the window.
+- **Modes → FT8** and **FT4** (`Ft8Window`, one for each; both can be open): MAIN or SUB, no
+  SDR yet (phase 6). Unlike on Windows it also says when no sound arrives and when the
+  receiver isn't in USB or DATA-U.
+- `ft8lib.so` ships in the package. The arm64 one comes from `Scripts/build-native-linux.sh ft8`
+  run on a Raspberry Pi, copied to `Vendor/linux/aarch64/`.
+- Tests: `PskReporterUploaderTests` and `Ft8WindowTests`, which plays a slot of FT4 at its
+  time through the whole app, and has a PSK Reporter of its own.
+- FT4 needs the computer's clock right to about half a second (FT8: one second). The app
+  doesn't check it.
+
 ## Hub mode design (approved by the user 2026-12-30; built after phase 5)
 
 A third choice in Settings → Connection, after Remote and Local: **Hub**. The Linux and

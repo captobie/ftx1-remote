@@ -1,9 +1,22 @@
+using System.Net;
 using System.Net.Sockets;
 using FTX1RemoteWindows.Models;
-using FTX1RemoteWindows.Settings;
-using Microsoft.UI.Dispatching;
 
 namespace FTX1RemoteWindows.Services.Ft8;
+
+public sealed class PskReporterOptions
+{
+    public required Ft8Settings Settings { get; init; }
+    /// After each change to <see cref="Settings"/>.
+    public required Action SaveSettings { get; init; }
+    /// The operator's own callsign and grid square.
+    public required Func<(string Callsign, string Grid)> Station { get; init; }
+    /// This program's name and version, which PSK Reporter shows.
+    public required string Software { get; init; }
+    /// Where to; the tests have a receiver of their own.
+    public string Host { get; set; } = PskReporterPacket.Host;
+    public int Port { get; set; } = PskReporterPacket.Port;
+}
 
 /// Uploads the FT8 and FT4 windows' decodes to PSK Reporter (their "Upload
 /// to PSK Reporter" checkbox — one setting, shared by both windows) — the
@@ -20,7 +33,7 @@ namespace FTX1RemoteWindows.Services.Ft8;
 /// the first 3 datagrams of a connection and hourly after; one UDP flow (one
 /// source port) kept for the whole app session.
 ///
-/// UI thread only.
+/// Belongs to the SynchronizationContext it is made on.
 public sealed class PskReporterUploader : IDisposable
 {
     public static readonly TimeSpan FlushInterval = TimeSpan.FromMinutes(5);
@@ -29,7 +42,8 @@ public sealed class PskReporterUploader : IDisposable
     public static readonly TimeSpan TemplateInterval = TimeSpan.FromHours(1);
     public const int TemplatePackets = 3;
 
-    private readonly DispatcherQueueTimer _flushTimer;
+    private readonly PskReporterOptions _options;
+    private readonly RigPollTimer _flushTimer;
     /// The modes whose windows are decoding; running while non-empty.
     private readonly HashSet<Ft8Mode> _activeModes = [];
     private readonly List<PskReporterPacket.Report> _pending = [];
@@ -42,6 +56,8 @@ public sealed class PskReporterUploader : IDisposable
     private DateTimeOffset? _lastTemplatesAt;
     private uint _sequence;
     private bool _enabled;
+    private bool _connecting;
+    private bool _disposed;
 
     /// Last time PTT changed either way, so a slot the rig transmitted in
     /// can be skipped (its audio isn't off-air reception).
@@ -57,28 +73,51 @@ public sealed class PskReporterUploader : IDisposable
     /// Status changed (UI thread).
     public event Action? Changed;
 
-    public PskReporterUploader(DispatcherQueue dispatcher)
+    public PskReporterUploader(PskReporterOptions options)
     {
-        _flushTimer = dispatcher.CreateTimer();
-        _flushTimer.IsRepeating = false;
-        _flushTimer.Tick += (_, _) =>
+        _options = options;
+        _flushTimer = new RigPollTimer(() =>
         {
             Flush();
             ScheduleFlush();
-        };
-        _enabled = AppSettings.Ft8.PskReporterEnabled;
+            return Task.CompletedTask;
+        });
+        _enabled = options.Settings.PskReporterEnabled;
     }
 
+    /// The app is closing: what is still queued goes out if that takes no time.
     public void Dispose()
     {
+        _disposed = true;
         _flushTimer.Stop();
-        Flush();
+        try
+        {
+            if (_enabled && _pending.Count > 0 && StationIsSet)
+            {
+                if (_client is null)
+                {
+                    var addresses = Dns.GetHostAddressesAsync(_options.Host);
+                    if (addresses.Wait(TimeSpan.FromSeconds(1)))
+                    {
+                        OpenConnection(addresses.Result);
+                    }
+                }
+                if (_client is { } client)
+                {
+                    SendPending(client);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write($"pskreporter: last upload failed: {ex.Message}");
+        }
         CloseConnection();
     }
 
     /// Callsign and grid from Settings → Station; nothing is sent without both.
-    public static bool StationIsSet =>
-        !string.IsNullOrWhiteSpace(AppSettings.Callsign) && !string.IsNullOrWhiteSpace(AppSettings.GridSquare);
+    public bool StationIsSet =>
+        _options.Station() is var (call, grid) && !string.IsNullOrWhiteSpace(call) && !string.IsNullOrWhiteSpace(grid);
 
     public bool IsRunning => _activeModes.Count > 0;
 
@@ -92,8 +131,8 @@ public sealed class PskReporterUploader : IDisposable
                 return;
             }
             _enabled = value;
-            AppSettings.Ft8.PskReporterEnabled = value;
-            AppSettings.SaveFt8();
+            _options.Settings.PskReporterEnabled = value;
+            _options.SaveSettings();
             AppLog.Write($"pskreporter: upload {(value ? "on" : "off")}");
             if (value)
             {
@@ -136,7 +175,7 @@ public sealed class PskReporterUploader : IDisposable
         Changed?.Invoke();
     }
 
-    /// PTT changed (MainWindow calls this on every rig-state update).
+    /// PTT, on every rig-state update.
     public void NotePtt(bool transmitting)
     {
         if (transmitting == _isTransmitting)
@@ -160,7 +199,7 @@ public sealed class PskReporterUploader : IDisposable
             AppLog.Write($"pskreporter: slot {slotStart:HH:mm:ss}: rig transmitted, not reported");
             return;
         }
-        var myCall = AppSettings.Callsign.Trim().ToUpperInvariant();
+        var myCall = _options.Station().Callsign.Trim().ToUpperInvariant();
         foreach (var spot in spots)
         {
             if (PskReporterReports.From(spot.DialFrequencyHz, spot.AbsoluteFrequencyHz, spot.SpottedCallsign, spot.SpottedGrid, spot.Mode, spot.UtcTimestamp) is not { } report
@@ -198,13 +237,10 @@ public sealed class PskReporterUploader : IDisposable
         || _lastTemplatesAt is not { } at
         || DateTimeOffset.UtcNow - at >= TemplateInterval;
 
-    private static PskReporterPacket.Receiver Receiver()
+    private PskReporterPacket.Receiver Receiver()
     {
-        var version = typeof(PskReporterUploader).Assembly.GetName().Version;
-        return new PskReporterPacket.Receiver(
-            AppSettings.Callsign.Trim().ToUpperInvariant(),
-            AppSettings.GridSquare.Trim(),
-            $"FTX1Remote Windows {version?.ToString(3) ?? "?"}");
+        var (call, grid) = _options.Station();
+        return new PskReporterPacket.Receiver(call.Trim().ToUpperInvariant(), grid.Trim(), _options.Software);
     }
 
     private List<PskReporterPacket.Datagram> Encode(bool includeTemplates) =>
@@ -223,9 +259,10 @@ public sealed class PskReporterUploader : IDisposable
         Changed?.Invoke();
     }
 
-    private void Flush()
+    /// Finding the server the first time can take seconds, which nothing waits for.
+    private async void Flush()
     {
-        if (_pending.Count == 0)
+        if (_pending.Count == 0 || _connecting || _disposed)
         {
             return;
         }
@@ -236,31 +273,27 @@ public sealed class PskReporterUploader : IDisposable
         }
         try
         {
-            var client = OpenConnection();
-            var reports = 0;
-            // Each datagram decides templates for itself, so a split batch on
-            // a fresh connection still carries them in its first three.
-            while (_pending.Count > 0)
+            if (_client is null)
             {
-                var withTemplates = NeedsTemplates;
-                if (Encode(withTemplates).FirstOrDefault() is not { } datagram)
+                _connecting = true;
+                try
                 {
-                    break;
+                    var addresses = await Dns.GetHostAddressesAsync(_options.Host);
+                    if (_disposed)
+                    {
+                        return;
+                    }
+                    OpenConnection(addresses);
                 }
-                client.Send(datagram.Data, datagram.Data.Length);
-                AppLog.Write($"pskreporter: sent {datagram.ReportCount} report(s), {datagram.Data.Length} bytes, seq {_sequence}, templates {withTemplates}");
-                if (withTemplates)
+                finally
                 {
-                    _lastTemplatesAt = DateTimeOffset.UtcNow;
+                    _connecting = false;
                 }
-                _datagramsOnConnection++;
-                unchecked { _sequence += (uint)datagram.ReportCount; }
-                _pending.RemoveRange(0, datagram.ReportCount);
-                reports += datagram.ReportCount;
             }
-            SentThisSession += reports;
-            LastUploadAt = DateTimeOffset.Now;
-            LastError = null;
+            if (StationIsSet)
+            {
+                SendPending(_client!);
+            }
         }
         catch (Exception ex)
         {
@@ -269,25 +302,40 @@ public sealed class PskReporterUploader : IDisposable
         Changed?.Invoke();
     }
 
-    private UdpClient OpenConnection()
+    private void SendPending(UdpClient client)
     {
-        if (_client is { } existing)
+        // Each datagram decides templates for itself, so a split batch on
+        // a fresh connection still carries them in its first three.
+        while (_pending.Count > 0)
         {
-            return existing;
+            var withTemplates = NeedsTemplates;
+            if (Encode(withTemplates).FirstOrDefault() is not { } datagram)
+            {
+                break;
+            }
+            client.Send(datagram.Data, datagram.Data.Length);
+            AppLog.Write($"pskreporter: sent {datagram.ReportCount} report(s), {datagram.Data.Length} bytes, seq {_sequence}, templates {withTemplates}");
+            if (withTemplates)
+            {
+                _lastTemplatesAt = DateTimeOffset.UtcNow;
+            }
+            _datagramsOnConnection++;
+            unchecked { _sequence += (uint)datagram.ReportCount; }
+            _pending.RemoveRange(0, datagram.ReportCount);
+            SentThisSession += datagram.ReportCount;
         }
-        var host = PskReporterPacket.Host;
-#if DEBUG
-        if (Environment.GetEnvironmentVariable("FTX1REMOTE_PSKREPORTER_HOST") is { Length: > 0 } overrideHost)
-        {
-            host = overrideHost;
-        }
-#endif
-        var client = new UdpClient();
-        client.Connect(host, PskReporterPacket.Port);
+        LastUploadAt = DateTimeOffset.Now;
+        LastError = null;
+    }
+
+    private void OpenConnection(IPAddress[] addresses)
+    {
+        var address = addresses.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork) ?? addresses[0];
+        var client = new UdpClient(address.AddressFamily);
+        client.Connect(address, _options.Port);
         _client = client;
         _datagramsOnConnection = 0;
-        AppLog.Write($"pskreporter: connection to {host}:{PskReporterPacket.Port}");
-        return client;
+        AppLog.Write($"pskreporter: connection to {_options.Host}:{_options.Port}");
     }
 
     /// UDP gets no reply, so this only sees local failures (no route, DNS).

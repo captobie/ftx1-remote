@@ -1,6 +1,7 @@
 using FTX1RemoteWindows.Controls;
 using FTX1RemoteWindows.Services;
 using FTX1RemoteWindows.Services.Ft8;
+using FTX1RemoteWindows.Settings;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 
@@ -14,10 +15,8 @@ namespace FTX1RemoteWindows;
 /// reopened window shows the session so far.
 public sealed partial class MainWindow
 {
-    private Ft8Store _ft8Store = null!;
-    private Ft8Store _ft4Store = null!;
-    private Ft8DecodeCoordinator _ft8Coordinator = null!;
-    private Ft8DecodeCoordinator _ft4Coordinator = null!;
+    private Ft8Receiver _ft8 = null!;
+    private Ft8Receiver _ft4 = null!;
     private PskReporterUploader _pskReporter = null!;
     private Ft8Window? _ft8Window;
     private Ft8Window? _ft4Window;
@@ -35,11 +34,22 @@ public sealed partial class MainWindow
     /// Called once from the constructor.
     private void InitFt8()
     {
-        _pskReporter = new PskReporterUploader(DispatcherQueue);
-        _ft8Store = new Ft8Store(Ft8Mode.Ft8);
-        _ft4Store = new Ft8Store(Ft8Mode.Ft4);
-        _ft8Coordinator = WireFt8(_ft8Store);
-        _ft4Coordinator = WireFt8(_ft4Store);
+        var options = new PskReporterOptions
+        {
+            Settings = AppSettings.Ft8,
+            SaveSettings = AppSettings.SaveFt8,
+            Station = () => (AppSettings.Callsign, AppSettings.GridSquare),
+            Software = $"FTX1Remote Windows {typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "?"}",
+        };
+#if DEBUG
+        if (Environment.GetEnvironmentVariable("FTX1REMOTE_PSKREPORTER_HOST") is { Length: > 0 } host)
+        {
+            options.Host = host;
+        }
+#endif
+        _pskReporter = new PskReporterUploader(options);
+        _ft8 = MakeFt8Receiver(Ft8Mode.Ft8);
+        _ft4 = MakeFt8Receiver(Ft8Mode.Ft4);
         // A native session starting or ending moves the SDR source between
         // the page capture and the Kiwi's own frames.
         var nativeActive = false;
@@ -54,8 +64,8 @@ public sealed partial class MainWindow
     }
 
     private bool Ft8WantsWebSdr => !_localSdrSource.IsActive && (
-        (_ft8Store.IsRunning && _ft8Store.Channel == CwAudioChannel.WebSdr)
-        || (_ft4Store.IsRunning && _ft4Store.Channel == CwAudioChannel.WebSdr)
+        (_ft8.Store.IsRunning && _ft8.Store.Channel == CwAudioChannel.WebSdr)
+        || (_ft4.Store.IsRunning && _ft4.Store.Channel == CwAudioChannel.WebSdr)
         || (_freeDvReceiver.IsRunning && _freeDvReceiver.Channel == CwAudioChannel.WebSdr));
 
     /// Starts or stops the WebSDR capture to match what the windows want.
@@ -67,8 +77,8 @@ public sealed partial class MainWindow
                 (samples, rate) =>
                 {
                     // Capture thread; each coordinator drops it unless its window picked WebSDR.
-                    _ft8Coordinator.Ingest(samples, rate, CwAudioChannel.WebSdr);
-                    _ft4Coordinator.Ingest(samples, rate, CwAudioChannel.WebSdr);
+                    _ft8.Coordinator.Ingest(samples, rate, CwAudioChannel.WebSdr);
+                    _ft4.Coordinator.Ingest(samples, rate, CwAudioChannel.WebSdr);
                     _freeDvReceiver.Ingest(samples, rate, CwAudioChannel.WebSdr);
                 },
                 (phase, detail) => DispatcherQueue.TryEnqueue(() =>
@@ -122,67 +132,40 @@ public sealed partial class MainWindow
         };
     }
 
-    private Ft8DecodeCoordinator WireFt8(Ft8Store store)
+    private Ft8Receiver MakeFt8Receiver(Ft8Mode mode)
     {
-        var coordinator = new Ft8DecodeCoordinator(store.Mode, work => DispatcherQueue.TryEnqueue(() => work()))
+        var store = new Ft8Store(mode, AppSettings.Ft8, AppSettings.SaveFt8, CwAudioChannel.Main, CwAudioChannel.Sub, CwAudioChannel.WebSdr);
+        var receiver = new Ft8Receiver(store, _pskReporter, channel => channel switch
         {
-            // Read on the decoder's worker when a slot begins.
-            DialFrequencyProvider = channel => channel switch
-            {
-                CwAudioChannel.Sub => _lastState.SecondaryFrequencyHz ?? 0,
-                // A native Kiwi's dial; a web page's isn't known (0: PSK
-                // Reporter drops it), as on the Mac.
-                CwAudioChannel.WebSdr or CwAudioChannel.MyKiwiSdr => _localSdrSource.FrequencyHz ?? 0,
-                _ => _lastState.FrequencyHz,
-            },
+            CwAudioChannel.Sub => _lastState.SecondaryFrequencyHz ?? 0,
+            // A native Kiwi's dial; a web page's isn't known (0: PSK
+            // Reporter drops it), as on the Mac.
+            CwAudioChannel.WebSdr or CwAudioChannel.MyKiwiSdr => _localSdrSource.FrequencyHz ?? 0,
+            _ => _lastState.FrequencyHz,
+        })
+        {
+            // Only the operator's own Kiwi is at our QTH: a public SDR's
+            // decodes aren't ours to report.
+            IsOurs = spot => spot.Channel != CwAudioChannel.WebSdr || _localSdrSource.IsOwnKiwi,
         };
-        coordinator.SetChannel(store.Channel);
-        store.ChannelChanged += channel =>
+        store.ChannelChanged += _ =>
         {
-            coordinator.SetChannel(channel);
             _localSdrSource.Update();
             UpdateFt8WebSdrTap();
         };
         _localSdrSource.AddConsumer(
             store.Mode.Name().ToLowerInvariant(),
             () => store.IsRunning && store.Channel == CwAudioChannel.WebSdr,
-            (samples, rate) => coordinator.Ingest(samples, rate, CwAudioChannel.WebSdr));
-        coordinator.SpotsDecoded += decoded =>
-        {
-            var spots = decoded.Select(d => new Ft8Spot(d, store.Mode.Name())).ToList();
-            store.Record(spots);
-            // Only the operator's own Kiwi is at our QTH: a public SDR's
-            // decodes aren't ours to report.
-            _pskReporter.Enqueue(spots.Where(s => s.Channel != CwAudioChannel.WebSdr || _localSdrSource.IsOwnKiwi).ToList());
-        };
-        coordinator.CycleStatusChanged += store.UpdateCycleStatus;
-        return coordinator;
+            (samples, rate) => receiver.Coordinator.Ingest(samples, rate, CwAudioChannel.WebSdr));
+        return receiver;
     }
 
     /// From the audio routing (audio thread), every chunk: cheap while no
     /// window decodes.
     private void IngestFt8(float[] main, float[] sub, int sampleRate)
     {
-        var wanted8 = _ft8Store.IsRunning;
-        var wanted4 = _ft4Store.IsRunning;
-        if (!wanted8 && !wanted4)
-        {
-            return;
-        }
-        var subHasAudio = sub.Any(sample => sample != 0);
-        foreach (var (store, coordinator) in new[] { (_ft8Store, _ft8Coordinator), (_ft4Store, _ft4Coordinator) })
-        {
-            if (!store.IsRunning)
-            {
-                continue;
-            }
-            if (subHasAudio)
-            {
-                store.NoteSubAudio();
-            }
-            coordinator.Ingest(main, sampleRate, CwAudioChannel.Main);
-            coordinator.Ingest(sub, sampleRate, CwAudioChannel.Sub);
-        }
+        _ft8.Ingest(main, sub, sampleRate);
+        _ft4.Ingest(main, sub, sampleRate);
     }
 
     private void Ft8Button_Click(object sender, RoutedEventArgs e) => OpenFt8Window(Ft8Mode.Ft8);
@@ -197,9 +180,8 @@ public sealed partial class MainWindow
             existing.Activate();
             return;
         }
-        var store = mode == Ft8Mode.Ft8 ? _ft8Store : _ft4Store;
-        var coordinator = mode == Ft8Mode.Ft8 ? _ft8Coordinator : _ft4Coordinator;
-        var window = new Ft8Window(store, _pskReporter, _localSdrSource, () => IsConnected ? _singleReceive : null, Ft8WebSdrNote);
+        var receiver = mode == Ft8Mode.Ft8 ? _ft8 : _ft4;
+        var window = new Ft8Window(receiver.Store, _pskReporter, _localSdrSource, () => IsConnected ? _singleReceive : null, Ft8WebSdrNote);
         if (mode == Ft8Mode.Ft8)
         {
             _ft8Window = window;
@@ -220,23 +202,18 @@ public sealed partial class MainWindow
                 _ft4Window = null;
             }
         };
-        store.IsRunning = true;
-        coordinator.Start();
+        receiver.Start();
         _localSdrSource.Update();
         UpdateFt8WebSdrTap();
-        _pskReporter.Start(mode);
         window.Activate();
     }
 
     /// The window closed, or the app is quitting with it open.
     private void StopFt8Decoding(Ft8Mode mode)
     {
-        var store = mode == Ft8Mode.Ft8 ? _ft8Store : _ft4Store;
-        (mode == Ft8Mode.Ft8 ? _ft8Coordinator : _ft4Coordinator).Stop();
-        store.IsRunning = false;
+        (mode == Ft8Mode.Ft8 ? _ft8 : _ft4).Stop();
         _localSdrSource.Update();
         UpdateFt8WebSdrTap();
-        _pskReporter.Stop(mode);
     }
 
     /// Both windows (app shutdown).
@@ -247,8 +224,8 @@ public sealed partial class MainWindow
         _ft8WebSdrTimer?.Stop();
         _ft8WebSdrTap?.Dispose();
         _pskReporter.Dispose();
-        _ft8Coordinator.Dispose();
-        _ft4Coordinator.Dispose();
+        _ft8.Dispose();
+        _ft4.Dispose();
     }
 
     private void ApplyThemeToFt8Windows()

@@ -18,6 +18,7 @@
     <Compile Include="..\Windows\FTX1RemoteWindows.Tests\CwSignal.cs" Link="Linked\CwSignal.cs" />
     <Compile Include="..\Windows\FTX1RemoteWindows.Tests\RigRecording\FakeRig.cs" Link="Linked\FakeRig.cs" />
     <Compile Include="..\Windows\FTX1RemoteWindows.Tests\RigRecording\FakeRigctld.cs" Link="Linked\FakeRigctld.cs" />
+    <Content Include="..\..\Tests\FT8KitTests\Resources\ft4_synthetic.wav" Link="ft4_synthetic.wav" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

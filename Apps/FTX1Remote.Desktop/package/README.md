@@ -38,6 +38,10 @@ Connect.
 - **Modes → CW** decodes CW from MAIN, SUB or a WAV file, while its window is open, and sends
   with the radio's own keyer. BK-IN has to be on. Sending overwrites the keyer memory chosen
   there (1 at first). If the app is killed, the radio finishes the line it has.
+- **Modes → FT8** and **FT4** decode those from MAIN or SUB while their windows are open; both
+  can be. They don't transmit. The computer's clock has to be right: to about a second for
+  FT8, half a second for FT4. **Upload to PSK Reporter** (off at first) sends the callsigns
+  heard, with yours and your grid square, to the public site pskreporter.info.
 - **Log QSO** adds to `~/.local/share/ftx1-remote/log.adi`, and to Wavelog if it is set up in
   Settings → Logbook.
 - Enable Transmit is off at every start.

@@ -105,6 +105,7 @@ public sealed class DesktopSettings
     public string GridSquare { get; set; } = "";
     public CwReceiverSettings Cw { get; set; } = new();
     public CwSenderSettings CwSend { get; set; } = new();
+    public FTX1RemoteWindows.Services.Ft8.Ft8Settings Ft8 { get; set; } = new();
     /// Which parts of the CW window are open.
     public bool ShowsCwSend { get; set; } = true;
     public bool ShowsCwLog { get; set; } = true;
@@ -168,6 +169,7 @@ public sealed class DesktopSettings
         settings.CwKey ??= new() { UseMidi = true };
         settings.Cw ??= new();
         settings.CwSend ??= new();
+        settings.Ft8 ??= new();
         settings.CwSend.Macros?.RemoveAll(macro => macro is not { Label: not null, Text: not null });
         settings.Wavelog ??= new();
         settings.Wavelog.Url ??= "";

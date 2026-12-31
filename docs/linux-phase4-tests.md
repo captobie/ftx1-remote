@@ -26,6 +26,11 @@ On `raspberrypi`'s desktop, with version 0.10.2
 13a. **Modes → CW**: tune MAIN to a CW signal; the text appears, about 3½ s behind with
     Neural. Try Classic, SUB, Rig Pitch, and Open Audio File with the recording of step 12.
 
+13b. **Modes → FT8** on 14.074 USB: messages every 15 s, also with SUB. Then **FT4** on 14.080.
+    Both windows open at once.
+13c. **Upload to PSK Reporter** (needs callsign and grid in Settings → Station): after about 5
+    minutes "sent" goes up; "View on PSK Reporter" shows the stations.
+
 ## Transmitting: dummy load, low power
 
 14. **PTT** with the microphone: the voice comes through, letting go unkeys.
@@ -48,7 +53,7 @@ On `raspberrypi`'s desktop, with version 0.10.2
 ## Windows app: a short look, as code was moved
 
 22. MENU pages, Filter, TUNE (dummy load), Deep Settings, Profiles, WPSD, the scope and a
-    short recording; in the CW window decoding, sending a line and Log QSO; Wavelog. Local mode if the radio is ever on the PC again.
+    short recording; in the CW window decoding, sending a line and Log QSO; Wavelog; FT8 and FT4 with PSK Reporter. Local mode if the radio is ever on the PC again.
 
 ## Another evening: the radio's USB on a Linux computer without the hub
 

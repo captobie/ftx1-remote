@@ -24,6 +24,10 @@ ONNX Runtime, Copyright (c) Microsoft Corporation. MIT License: see onnxruntime/
 CWNet.onnx, the CW decoder's model, from CWDecode (https://github.com/captobie/cwdecode)
   by Carl Obermeier. MIT License, whose text is the one in LICENSE.
 
+ft8_lib (https://github.com/kgoba/ft8_lib), the FT8 and FT4 decoder, Copyright (c) 2018 Kārlis
+  Goba. MIT License. In it kissfft, Copyright (c) Mark Borgerding. BSD-3-Clause.
+  See ft8lib/.
+
 SkiaSharp and HarfBuzzSharp, Copyright (c) Microsoft Corporation and Xamarin, Inc.
   MIT License: see skiasharp/ and harfbuzzsharp/, with the notices of Skia, HarfBuzz
   and what they contain.

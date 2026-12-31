@@ -795,6 +795,12 @@
   <data name="desktopAudio.xIsntConnected" xml:space="preserve">
     <value>"{0}" isn't connected, playing on the system default</value>
   </data>
+  <data name="desktopFt8.needsUsb" xml:space="preserve">
+    <value>{0} is in {1} — {2} needs USB or DATA-U</value>
+  </data>
+  <data name="desktopFt8.noAudio" xml:space="preserve">
+    <value>No sound from the radio is arriving</value>
+  </data>
   <data name="desktopLog.imported" xml:space="preserve">
     <value>{0} added, {1} already there</value>
   </data>

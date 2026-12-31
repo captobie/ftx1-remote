@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using FTX1RemoteWindows;
 using FTX1RemoteWindows.Models;
 using FTX1RemoteWindows.Services;
+using FTX1RemoteWindows.Services.Ft8;
 
 namespace FTX1Remote.Desktop;
 
@@ -13,7 +14,15 @@ public partial class MainWindow
     private CwSender _cwSender = null!;
     private CwWindow? _cwWindow;
 
+    private PskReporterOptions _pskReporterOptions = null!;
+    private PskReporterUploader _pskReporter = null!;
+    private Ft8Receiver _ft8 = null!;
+    private Ft8Receiver _ft4 = null!;
+    private readonly Dictionary<Ft8Mode, Ft8Window> _ft8Windows = [];
+
     internal CwReceiver Cw => _cw;
+    internal PskReporterOptions PskReporterOptions => _pskReporterOptions;
+    internal PskReporterUploader PskReporter => _pskReporter;
     internal CwSender CwSender => _cwSender;
     internal CwWindow? CwWindow => _cwWindow;
 
@@ -52,13 +61,31 @@ public partial class MainWindow
             }
             PushRigToModes();
         };
+        InitFt8();
         ModesButton.Flyout = ModesMenu();
+    }
+
+    private void InitFt8()
+    {
+        _pskReporterOptions = new PskReporterOptions
+        {
+            Settings = _settings.Ft8,
+            SaveSettings = _settings.Save,
+            Station = () => (_settings.Callsign, _settings.GridSquare),
+            Software = $"FTX1Remote Linux {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}",
+        };
+        _pskReporter = new PskReporterUploader(_pskReporterOptions);
+        (_ft8, _ft4) = (Receiver(Ft8Mode.Ft8), Receiver(Ft8Mode.Ft4));
+
+        Ft8Receiver Receiver(Ft8Mode mode) => new(
+            new Ft8Store(mode, _settings.Ft8, _settings.Save, CwAudioChannel.Main, CwAudioChannel.Sub), _pskReporter,
+            channel => channel == CwAudioChannel.Sub ? _session.State.SecondaryFrequencyHz ?? 0 : _session.State.FrequencyHz);
     }
 
     internal MenuFlyout ModesMenu()
     {
         var menu = new MenuFlyout { Placement = PlacementMode.Bottom };
-        foreach (var (name, show) in new (string, Action)[] { ("CW", ShowCw) })
+        foreach (var (name, show) in new (string, Action)[] { ("CW", ShowCw), ("FT8", () => ShowFt8(_ft8)), ("FT4", () => ShowFt8(_ft4)) })
         {
             var item = new MenuItem { Header = name };
             item.Click += (_, _) => show();
@@ -74,7 +101,41 @@ public partial class MainWindow
             ? new CwRigInfo(_session.PttHeld || state.Ptt, state.CwPitchHz,
                 state.MainIsC4fm == true ? null : state.Mode, state.SubIsC4fm == true ? null : state.SubMode)
             : default);
+        _pskReporter.NotePtt(_session.IsConnected && (_session.PttHeld || state.Ptt));
     }
+
+    private void IngestModes(float[] main, float[] sub, int rate)
+    {
+        _cw.Ingest(main, sub, rate);
+        _ft8.Ingest(main, sub, rate);
+        _ft4.Ingest(main, sub, rate);
+    }
+
+    private void ShowFt8(Ft8Receiver receiver)
+    {
+        var mode = receiver.Store.Mode;
+        if (!_ft8Windows.TryGetValue(mode, out var window))
+        {
+            window = _ft8Windows[mode] = new Ft8Window(receiver.Store, _pskReporter, () => _settings.Callsign, Rig);
+            window.Closed += (_, _) =>
+            {
+                _ft8Windows.Remove(mode);
+                receiver.Stop();
+            };
+            receiver.Start();
+            window.Show(this);
+        }
+        window.Activate();
+
+        Ft8RigInfo Rig()
+        {
+            var (connected, state) = (_session.IsConnected, _session.State);
+            return new Ft8RigInfo(_audio.IsStreaming, connected ? _session.SingleReceive : null,
+                connected && state.MainIsC4fm != true ? state.Mode : null, connected && state.SubIsC4fm != true ? state.SubMode : null);
+        }
+    }
+
+    internal Ft8Window? Ft8Window(Ft8Mode mode) => _ft8Windows.GetValueOrDefault(mode);
 
     private bool _cwWasKeying;
 
@@ -127,5 +188,12 @@ public partial class MainWindow
         _cwSender.Stop();   // the stop goes out before the link closes
         _cwWindow?.Close();
         _cw.Dispose();
+        foreach (var window in _ft8Windows.Values.ToList())
+        {
+            window.Close();
+        }
+        _pskReporter.Dispose();
+        _ft8.Dispose();
+        _ft4.Dispose();
     }
 }

@@ -82,7 +82,7 @@ public sealed class Ft8Window : Window
         AddRow(status, 0);
 
         // Source row.
-        foreach (var channel in Ft8Store.OfferedChannels)
+        foreach (var channel in _store.OfferedChannels)
         {
             var item = new SelectorBarItem
             {
@@ -285,7 +285,7 @@ public sealed class Ft8Window : Window
 
     private void RefreshUpload()
     {
-        var stationSet = PskReporterUploader.StationIsSet;
+        var stationSet = _uploader.StationIsSet;
         _uploadBox.IsEnabled = stationSet;
         _uploadBox.IsChecked = _uploader.IsEnabled;
         _uploadStatus.Foreground = Gray;

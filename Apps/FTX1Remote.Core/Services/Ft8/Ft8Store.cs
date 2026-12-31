@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using FTX1RemoteWindows.Settings;
 
 namespace FTX1RemoteWindows.Services.Ft8;
 
@@ -11,16 +10,18 @@ public sealed class Ft8Store
     /// Generous enough for a long session without unbounded growth.
     public const int MaxSpots = 2_000;
 
-    /// The sources the window offers (MyKiwiSDR only while enabled in Settings).
-    public static readonly CwAudioChannel[] OfferedChannels = [CwAudioChannel.Main, CwAudioChannel.Sub, CwAudioChannel.WebSdr];
-
     private static readonly TimeSpan SubAudioTimeout = TimeSpan.FromSeconds(2);
 
     private readonly List<Ft8Spot> _spots = [];
+    private readonly Ft8Settings _settings;
+    private readonly Action _saveSettings;
     private CwAudioChannel _channel;
     private long _lastSubAudioTicks;
 
     public Ft8Mode Mode { get; }
+
+    /// The sources the app's window offers.
+    public IReadOnlyList<CwAudioChannel> OfferedChannels { get; }
 
     /// Spots, newest last.
     public IReadOnlyList<Ft8Spot> Spots => _spots;
@@ -36,18 +37,19 @@ public sealed class Ft8Store
 
     /// Spots, status, source or SUB availability changed.
     public event Action? Changed;
-    /// The source was changed by the user (MainWindow passes it on).
+    /// The source was changed by the user.
     public event Action<CwAudioChannel>? ChannelChanged;
     /// One decode cycle's spots were added (the window prepends their rows).
     public event Action<IReadOnlyList<Ft8Spot>>? SpotsRecorded;
     /// The spots were cleared (the window rebuilds its rows).
     public event Action? Cleared;
 
-    public Ft8Store(Ft8Mode mode)
+    /// <paramref name="saveSettings"/>: after each change to <paramref name="settings"/>.
+    public Ft8Store(Ft8Mode mode, Ft8Settings settings, Action saveSettings, params CwAudioChannel[] offered)
     {
-        Mode = mode;
-        var saved = (mode == Ft8Mode.Ft8 ? AppSettings.Ft8.Ft8Channel : AppSettings.Ft8.Ft4Channel).Normalized();
-        _channel = Array.IndexOf(OfferedChannels, saved) >= 0 ? saved : CwAudioChannel.Main;
+        (Mode, OfferedChannels, _settings, _saveSettings) = (mode, offered, settings, saveSettings);
+        var saved = (mode == Ft8Mode.Ft8 ? settings.Ft8Channel : settings.Ft4Channel).Normalized();
+        _channel = offered.Contains(saved) ? saved : CwAudioChannel.Main;
     }
 
     /// The decoded source, saved per mode.
@@ -64,13 +66,13 @@ public sealed class Ft8Store
             _channel = value;
             if (Mode == Ft8Mode.Ft8)
             {
-                AppSettings.Ft8.Ft8Channel = value;
+                _settings.Ft8Channel = value;
             }
             else
             {
-                AppSettings.Ft8.Ft4Channel = value;
+                _settings.Ft4Channel = value;
             }
-            AppSettings.SaveFt8();
+            _saveSettings();
             ChannelChanged?.Invoke(value);
             Changed?.Invoke();
         }

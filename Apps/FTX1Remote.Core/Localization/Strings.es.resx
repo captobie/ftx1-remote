@@ -795,6 +795,12 @@
   <data name="desktopAudio.xIsntConnected" xml:space="preserve">
     <value>«{0}» no está conectado; se reproduce en la salida predeterminada del sistema</value>
   </data>
+  <data name="desktopFt8.needsUsb" xml:space="preserve">
+    <value>{0} está en {1}: {2} necesita USB o DATA-U</value>
+  </data>
+  <data name="desktopFt8.noAudio" xml:space="preserve">
+    <value>No llega sonido del equipo</value>
+  </data>
   <data name="desktopLog.imported" xml:space="preserve">
     <value>{0} añadidos, {1} ya estaban</value>
   </data>
