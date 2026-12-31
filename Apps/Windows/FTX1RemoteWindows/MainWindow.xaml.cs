@@ -143,7 +143,7 @@ public sealed partial class MainWindow : Window
     /// Upper bound of the SQL sliders, which show `SquelchRange - threshold`
     /// so that further right = tighter — same inversion and range as the
     /// Mac's ContentView.squelchDisplayRange.
-    private const double SquelchRange = 0.05;
+    private const double SquelchRange = SquelchGate.Range;
 
     private readonly ChannelPlayer _mainPlayer;
     private readonly ChannelPlayer _subPlayer;

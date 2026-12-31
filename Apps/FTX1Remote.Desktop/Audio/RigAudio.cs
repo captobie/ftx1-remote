@@ -11,7 +11,7 @@ public sealed class RigAudio : IDisposable
 {
     /// The SQL sliders' range: they show this less the threshold, as in the other
     /// apps, so that further right is tighter.
-    public const double SquelchRange = 0.05;
+    public const double SquelchRange = SquelchGate.Range;
 
     private static readonly TimeSpan RetryOutput = TimeSpan.FromSeconds(3);
 
@@ -65,12 +65,7 @@ public sealed class RigAudio : IDisposable
     public Action<float[], float[], int>? Received { get; set; }
 
     private ChannelPlayer NewPlayer(ChannelAudio audio) =>
-        new((float)audio.Volume, Threshold(audio), audio.Muted, _settings.SquelchTailSeconds);
-
-    /// The slider's left end is off: static never dips far enough to open the
-    /// squelch at any threshold (as on the Mac and iPad).
-    private static float Threshold(ChannelAudio audio) =>
-        audio.SquelchThreshold >= SquelchRange - 0.0005 ? float.MaxValue : (float)audio.SquelchThreshold;
+        new((float)audio.Volume, (float)audio.SquelchThreshold, audio.Muted, _settings.SquelchTailSeconds);
 
     /// Quiet while the computer's microphone is on.
     public bool IsSilenced
@@ -84,7 +79,7 @@ public sealed class RigAudio : IDisposable
         foreach (var (player, audio) in new[] { (Main, _settings.MainAudio), (Sub, _settings.SubAudio) })
         {
             player.Volume = (float)audio.Volume;
-            player.SquelchThreshold = Threshold(audio);
+            player.SquelchThreshold = (float)audio.SquelchThreshold;
             player.IsMuted = audio.Muted;
             player.SquelchHangSeconds = _settings.SquelchTailSeconds;
         }

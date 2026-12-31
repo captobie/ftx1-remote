@@ -16,6 +16,10 @@ public sealed class SquelchGate
     /// Settings → Audio's default, the Mac's.
     public const double DefaultHangSeconds = 1.5;
 
+    /// The SQL sliders' range. This much or (nearly) more is off, always open: HF
+    /// noise and a strong station are louder and never dip.
+    public const double Range = 0.05;
+
     public SquelchGate(float threshold = 0.015f)
     {
         Threshold = threshold;
@@ -39,7 +43,7 @@ public sealed class SquelchGate
 
     public bool Update(float rms, DateTime now)
     {
-        if (rms <= Threshold)
+        if (rms <= Threshold || Threshold >= Range - 0.0005)
         {
             _lastQuietDetected = now;
             IsOpen = true;
