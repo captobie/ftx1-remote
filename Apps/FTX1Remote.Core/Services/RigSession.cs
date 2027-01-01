@@ -217,7 +217,7 @@ public sealed partial class RigSession : IDisposable
 
     private void ClearSession()
     {
-        _unkeyOwed = _moxOwed = false;
+        _unkeyOwed = _moxOwed = _mayBeKeyed = false;
         ForgetTuning();
         ClearMemoryState();
         // The slow tier reads "ST" on its first poll.

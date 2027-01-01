@@ -510,8 +510,20 @@
   <data name="cwReceiver.couldntReadXX" xml:space="preserve">
     <value>No se pudo leer «{0}»: {1}</value>
   </data>
+  <data name="cwRemoteKeyingDriver.connectingToTheHub" xml:space="preserve">
+    <value>Conectando con el hub…</value>
+  </data>
   <data name="cwRemoteKeyingDriver.connectingToThePi" xml:space="preserve">
     <value>Conectando con el keyer del Pi…</value>
+  </data>
+  <data name="cwRemoteKeyingDriver.hub" xml:space="preserve">
+    <value>Hub: {0}</value>
+  </data>
+  <data name="cwRemoteKeyingDriver.hubClosedThe" xml:space="preserve">
+    <value>El hub cerró la conexión</value>
+  </data>
+  <data name="cwRemoteKeyingDriver.hubTooOld" xml:space="preserve">
+    <value>Este hub no puede manipular CW desde aquí. Un Mac no puede en absoluto; actualizar cualquier otro hub.</value>
   </data>
   <data name="cwRemoteKeyingDriver.piKeyer" xml:space="preserve">
     <value>Keyer del Pi: {0}</value>
@@ -830,6 +842,9 @@
   </data>
   <data name="desktopFt8.noAudio" xml:space="preserve">
     <value>No llega sonido del equipo</value>
+  </data>
+  <data name="desktopHub.transmitShared" xml:space="preserve">
+    <value>"{0}" del hub: se aplica a todos los conectados a él.</value>
   </data>
   <data name="desktopLog.imported" xml:space="preserve">
     <value>{0} añadidos, {1} ya estaban</value>
@@ -1377,14 +1392,20 @@
   <data name="hubClient.hubHasNoRadio" xml:space="preserve">
     <value>El hub no está conectado al equipo.</value>
   </data>
+  <data name="hubClient.keyerMacWindow" xml:space="preserve">
+    <value>la ventana CW del Mac está transmitiendo</value>
+  </data>
+  <data name="hubClient.keyerOtherDevice" xml:space="preserve">
+    <value>otro dispositivo del hub está transmitiendo</value>
+  </data>
+  <data name="hubClient.noAnswer" xml:space="preserve">
+    <value>El hub no respondió.</value>
+  </data>
   <data name="hubClient.noAudio" xml:space="preserve">
     <value>Conectado, pero el hub no envía sonido.</value>
   </data>
   <data name="hubClient.noProfiles" xml:space="preserve">
     <value>Los perfiles no funcionan a través de un hub. Conectar en modo Remoto o Local.</value>
-  </data>
-  <data name="hubClient.receivesOnly" xml:space="preserve">
-    <value>Esta app todavía no puede transmitir a través de un hub.</value>
   </data>
   <data name="hubClient.refused" xml:space="preserve">
     <value>Rechazado por el hub: {0}</value>
@@ -3135,6 +3156,9 @@
   </data>
   <data name="straightKey.holdingTheLineUp" xml:space="preserve">
     <value>Manteniendo la línea liberada: {0}</value>
+  </data>
+  <data name="straightKey.hubModeTheHub" xml:space="preserve">
+    <value>Modo hub: el hub pasa la manipulación al ordenador conectado al equipo, que manipula el segundo puerto USB del equipo y reproduce allí la temporización. En el equipo, poner CW SETTING → MODE CW → PC KEYING en {0} y dejar allí RPTT SELECT en OFF. Cambiar esto desarma.</value>
   </data>
   <data name="straightKey.iambicMode" xml:space="preserve">
     <value>Modo yámbico</value>

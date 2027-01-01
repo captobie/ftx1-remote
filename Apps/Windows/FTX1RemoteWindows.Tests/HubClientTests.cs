@@ -10,7 +10,7 @@ using Xunit;
 namespace FTX1RemoteWindows.Tests;
 
 /// Hub mode: a RigSession whose link is a hub, against the real hub on the fake radio.
-public class HubClientTests
+public partial class HubClientTests
 {
     private static async Task UntilAsync(Func<bool> done, string what)
     {
@@ -35,6 +35,7 @@ public class HubClientTests
         public int Port { get; } = FreePort();
         public FakeRigctld Radio { get; } = new();
         public HeadlessHub? Hub { get; private set; }
+        public Func<ITxAudioSink?>? OpenSink { get; init; }
         public RigSession Session { get; private set; } = null!;
         public RigConnection Connection { get; private set; } = null!;
         public List<string> Messages { get; } = [];
@@ -42,7 +43,7 @@ public class HubClientTests
 
         public async Task StartHubAsync()
         {
-            Hub = new HeadlessHub(100, 2, IPAddress.Loopback, Radio.Port, Port, _data);
+            Hub = new HeadlessHub(100, 2, IPAddress.Loopback, Radio.Port, Port, _data, OpenSink);
             await Hub.Started.WaitAsync(TimeSpan.FromSeconds(12));
         }
 
@@ -191,40 +192,40 @@ public class HubClientTests
         await DoAsync("SUB's mode", s => s.SetSubModeAsync(RigMode.Am, c4fm: false), "W MD15; 0");
         await DoAsync("SUB in C4FM", s => s.SetSubModeAsync(null, c4fm: true), "W MD1H; 0");
         await DoAsync("power", s => s.SetPowerLevelAsync(0.3));
-        Assert.Equal(0.3, await bench.GetAsync(() => bench.Session.State.PowerLevel));
+        await bench.UntilStateAsync(state => state.PowerLevel == 0.3, "the power");
         await DoAsync("a band", s => s.SetBandAsync(BandPlan.BandNamed("20m")!));
-        Assert.Equal("20m", await bench.GetAsync(() => bench.Session.State.Band));
+        await bench.UntilStateAsync(state => state.Band == "20m", "the band");
         await DoAsync("a swap", s => s.SwapVfoAsync(), "W SV; 0");
-        Assert.True(await bench.GetAsync(() => bench.Session.AudioSwapped));
+        await bench.UntilStateAsync(_ => bench.Session.AudioSwapped == true, "the audio swap");
         await DoAsync("a swap back", s => s.SwapVfoAsync(), "W SV; 0");
         await DoAsync("TX on SUB", s => s.SetTxSideAsync(true), "W FT1; 0");
         await DoAsync("TX on MAIN", s => s.SetTxSideAsync(false), "W FT0; 0");
         await DoAsync("MAIN to MEM", s => s.SetVfoMemoryModeAsync(true));
-        Assert.Equal((9, "CW BEACON"), await bench.GetAsync(() => (bench.Session.State.MemoryChannel ?? 0, bench.Session.State.MemoryChannelTag ?? "")));
+        await bench.UntilStateAsync(state => state is { MemoryChannel: 9, MemoryChannelTag: "CW BEACON" }, "the channel");
         await DoAsync("a channel", s => s.SetMemoryChannelAsync(false, 12));
         await DoAsync("the next channel down", s => s.StepMemoryChannelAsync(false, up: false));
         await DoAsync("a recall", s => s.RecallMemoryChannelAsync(12, sub: false));
-        Assert.Equal("40M SSB", await bench.GetAsync(() => bench.Session.State.MemoryChannelTag));
+        await bench.UntilStateAsync(state => state.MemoryChannelTag == "40M SSB", "the recalled channel");
         await DoAsync("a scan", s => s.StartMemoryScanAsync(sub: false, up: true), "W SC01; 0");
-        Assert.True(await bench.GetAsync(() => bench.Session.State.MemoryScanActive));
+        await bench.UntilStateAsync(state => state.MemoryScanActive, "the scan");
         await DoAsync("its stop", s => s.StopMemoryScanFromButtonAsync(), "W SC00; 0");
         await DoAsync("MAIN to VFO", s => s.SetVfoMemoryModeAsync(false));
         await DoAsync("SUB to MEM", s => s.SetSubVfoMemoryModeAsync(true));
         await DoAsync("SUB's channel", s => s.SetMemoryChannelAsync(true, 2));
         await DoAsync("SUB to VFO", s => s.SetSubVfoMemoryModeAsync(false));
         await DoAsync("SPLIT", s => s.SetSplitAsync(true), "W ST1; 0");
-        Assert.True(await bench.GetAsync(() => bench.Session.SplitOn));
+        await bench.UntilStateAsync(_ => bench.Session.SplitOn == true, "split");
         await DoAsync("SPLIT off", s => s.SetSplitAsync(false), "W ST0; 0");
         var main = await bench.GetAsync(() => bench.Session.State.FrequencyHz);
         await DoAsync("quick split", s => s.QuickSplitAsync(2_000), $"F Sub {main + 2000}");
-        Assert.Equal(main + 2000, await bench.GetAsync(() => bench.Session.State.SecondaryFrequencyHz));
+        await bench.UntilStateAsync(state => state.SecondaryFrequencyHz == main + 2000, "the TX frequency");
         await bench.DoAsync(() =>
         {
             bench.Session.ToggleAudioSwap();
             return Task.CompletedTask;
         });
         await bench.UntilSameAsync("the audio override");
-        Assert.True(await bench.GetAsync(() => bench.Session.AudioSwapped));
+        await bench.UntilStateAsync(_ => bench.Session.AudioSwapped == true, "the audio swap");
         Assert.False(await bench.GetAsync(() => bench.Session.SwapTracker.Swapped));   // this app's own
         Assert.Empty(await bench.GetAsync(() => bench.Messages.Where(message => message.Length > 0).ToList()));   // none refused
         Assert.Empty(bench.Radio.Rig.Unknown);
@@ -342,7 +343,12 @@ public class HubClientTests
         Assert.Empty(await bench.GetAsync(() => bench.Messages.Where(message => message.Length > 0).ToList()));
         Assert.Empty(bench.Radio.Rig.Unknown);
 
-        // Two that would key it stay here.
+        // Two that would key it stay here while the hub's Enable Transmit is off.
+        await bench.DoAsync(() =>
+        {
+            bench.Session.SetHubTransmitEnabled(false);
+            return Task.CompletedTask;
+        });
         var keyed = bench.Radio.Count;
         await bench.DoAsync(async () =>
         {
@@ -495,27 +501,6 @@ public class HubClientTests
         var push = JsonSerializer.Deserialize<AprsListPushWire>(HubWire.Serialize(HubListWireMapper.AprsList(stations, messages)), HubWire.JsonOptions)!;
         Assert.Equal(JsonSerializer.Serialize(stations), JsonSerializer.Serialize(HubListWireMapper.StationsOf(push)));
         Assert.Equal(JsonSerializer.Serialize(messages), JsonSerializer.Serialize(HubListWireMapper.MessagesOf(push)));
-    }
-
-    [Fact]
-    public async Task NothingTransmits()
-    {
-        await using var bench = new Bench();
-        await bench.StartAsync();
-        await bench.DoAsync(async () =>
-        {
-            var session = bench.Session;
-            Assert.NotNull(session.TransmitBlockReason(TransmitAction.PttOn));
-            Assert.NotNull(session.TuneBlockReason());
-            Assert.NotNull(session.CwSendBlockReason());
-            await session.PressPttAsync();
-            await session.ToggleTuneAsync();
-            Assert.False(session.IsTuning);
-            await session.TransmitEnabledChangedAsync(false);
-        });
-        Assert.Contains("This app can't transmit through a hub yet.", bench.Messages);
-        await Task.Delay(300);
-        Assert.DoesNotContain(bench.Radio.Since(0), line => line.StartsWith("T currVFO", StringComparison.Ordinal) || line.StartsWith("W MX1", StringComparison.Ordinal));
     }
 
     [Fact]

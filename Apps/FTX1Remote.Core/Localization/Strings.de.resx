@@ -510,8 +510,20 @@
   <data name="cwReceiver.couldntReadXX" xml:space="preserve">
     <value>„{0}“ konnte nicht gelesen werden: {1}</value>
   </data>
+  <data name="cwRemoteKeyingDriver.connectingToTheHub" xml:space="preserve">
+    <value>Verbinden mit dem Hub…</value>
+  </data>
   <data name="cwRemoteKeyingDriver.connectingToThePi" xml:space="preserve">
     <value>Verbinden mit dem Pi-Keyer…</value>
+  </data>
+  <data name="cwRemoteKeyingDriver.hub" xml:space="preserve">
+    <value>Hub: {0}</value>
+  </data>
+  <data name="cwRemoteKeyingDriver.hubClosedThe" xml:space="preserve">
+    <value>Der Hub hat die Verbindung geschlossen</value>
+  </data>
+  <data name="cwRemoteKeyingDriver.hubTooOld" xml:space="preserve">
+    <value>Dieser Hub kann von hier aus kein CW tasten. Ein Mac kann es gar nicht, jeden anderen Hub aktualisieren.</value>
   </data>
   <data name="cwRemoteKeyingDriver.piKeyer" xml:space="preserve">
     <value>Pi-Keyer: {0}</value>
@@ -830,6 +842,9 @@
   </data>
   <data name="desktopFt8.noAudio" xml:space="preserve">
     <value>Vom Gerät kommt kein Ton an</value>
+  </data>
+  <data name="desktopHub.transmitShared" xml:space="preserve">
+    <value>"{0}" des Hubs: gilt für alle, die mit ihm verbunden sind.</value>
   </data>
   <data name="desktopLog.imported" xml:space="preserve">
     <value>{0} hinzugefügt, {1} schon vorhanden</value>
@@ -1377,14 +1392,20 @@
   <data name="hubClient.hubHasNoRadio" xml:space="preserve">
     <value>Der Hub ist nicht mit dem Funkgerät verbunden.</value>
   </data>
+  <data name="hubClient.keyerMacWindow" xml:space="preserve">
+    <value>das CW-Fenster des Mac sendet</value>
+  </data>
+  <data name="hubClient.keyerOtherDevice" xml:space="preserve">
+    <value>ein anderes Gerät am Hub sendet</value>
+  </data>
+  <data name="hubClient.noAnswer" xml:space="preserve">
+    <value>Der Hub hat nicht geantwortet.</value>
+  </data>
   <data name="hubClient.noAudio" xml:space="preserve">
     <value>Verbunden, aber der Hub sendet keinen Ton.</value>
   </data>
   <data name="hubClient.noProfiles" xml:space="preserve">
     <value>Profile funktionieren nicht über einen Hub. Mit Remote oder Lokal verbinden.</value>
-  </data>
-  <data name="hubClient.receivesOnly" xml:space="preserve">
-    <value>Diese App kann über einen Hub noch nicht senden.</value>
   </data>
   <data name="hubClient.refused" xml:space="preserve">
     <value>Vom Hub abgelehnt: {0}</value>
@@ -3135,6 +3156,9 @@
   </data>
   <data name="straightKey.holdingTheLineUp" xml:space="preserve">
     <value>Leitung wird offen gehalten: {0}</value>
+  </data>
+  <data name="straightKey.hubModeTheHub" xml:space="preserve">
+    <value>Hub-Modus: Der Hub gibt die Tastung an den Rechner am Gerät weiter; dieser tastet den zweiten USB-Port des Geräts und gibt das Timing dort wieder. Am Gerät CW SETTING → MODE CW → PC KEYING auf {0} stellen und RPTT SELECT dort auf OFF lassen. Eine Änderung entschärft.</value>
   </data>
   <data name="straightKey.iambicMode" xml:space="preserve">
     <value>Iambic-Modus</value>

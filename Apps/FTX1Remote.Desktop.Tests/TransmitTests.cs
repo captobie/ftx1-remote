@@ -28,7 +28,7 @@ public sealed class TransmitTests : IDisposable
         Directory.Delete(_folder, recursive: true);
     }
 
-    private sealed class FakeMicrophone : IMicrophone, IMicrophoneList
+    internal sealed class FakeMicrophone : IMicrophone, IMicrophoneList
     {
         private Timer? _timer;
         public bool IsRunning => _timer is not null;

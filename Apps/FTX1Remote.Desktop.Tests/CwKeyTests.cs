@@ -48,7 +48,7 @@ public sealed partial class CwKeyTests : IDisposable
     }
 
     /// Says it is armed, and records what comes.
-    private sealed class FakeKeyingService : IDisposable
+    internal sealed class FakeKeyingService : IDisposable
     {
         private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
         private readonly List<string> _keys = [];

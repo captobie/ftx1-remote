@@ -22,6 +22,14 @@ public sealed partial class RigSession
     /// this a state from just before would make a control jump back.
     private readonly Dictionary<string, (object? Value, DateTime Until)> _held = [];
 
+    /// This program has keyed the rig through the hub and not unkeyed it. The hub unkeys
+    /// by itself when the connection closes. Also read by the microphone's thread.
+    private volatile bool _hubKeyed;
+    /// The hub has shown the MOX this program switched on.
+    private bool _hubMoxSeen;
+    /// How long a key may take to show in the hub's state.
+    private static readonly TimeSpan HubKeyLimit = TimeSpan.FromSeconds(2);
+
     /// The hub's memory list and APRS history; null without a hub, or until it sends them.
     public MemoryListSnapshotWire? HubMemoryList { get; private set; }
     public AprsListPushWire? HubAprsList { get; private set; }
@@ -61,6 +69,7 @@ public sealed partial class RigSession
         Menu.HubSend = Filter.HubSend = SendSettingToHub;
         _held.Clear();
         _shownHubState = new();
+        _hubKeyed = _hubMoxSeen = false;
         ClearSession();
         ShowHubState(state);
         HubListsChanged?.Invoke();   // they may have come first
@@ -71,6 +80,8 @@ public sealed partial class RigSession
     {
         var hub = _hub;
         _hub = null;
+        _hubKeyed = PttHeld = false;
+        Menu.MoxWentOff();
         Menu.HubSend = Filter.HubSend = null;
         _held.Clear();
         _shownHubState = new();
@@ -95,7 +106,133 @@ public sealed partial class RigSession
         _linkLost = lost;
         _held.Clear();
         AppLog.Write(lost ? "connection: lost, reconnecting" : "connection: restored");
+        if (lost)
+        {
+            // The hub has unkeyed by itself, or is about to. Nothing goes on by itself
+            // once it is back.
+            _hubKeyed = PttHeld = false;
+            State.Ptt = false;
+            StopSenders?.Invoke(TransmitStop.Disconnecting, Loc.S("connection.connectionLost"));
+            if (IsTuning)
+            {
+                _ = StopTuneAsync(Loc.S("connection.connectionLost"));
+            }
+            _shownHubState = _shownHubState.Copy();
+            _shownHubState.Ptt = false;
+        }
         Notify(RigChange.Link);
+        if (!lost && Menu.MoxIsOurs)
+        {
+            // A hub with other clients, or a Mac, left it on.
+            AppLog.Write("mox: the link is back — switching MOX off");
+            EndHubMox();
+        }
+        TransmitChanged();
+    }
+
+    // Transmitting through the hub, which has the last word with its own gate
+
+    private bool KeyThroughHub()
+    {
+        if (!SendKeying(new SetPtt(true), HubKeyLimit, (nameof(RigStateWire.Ptt), true)))
+        {
+            return false;
+        }
+        _hubKeyed = true;   // from here on the audio goes out, behind the command
+        TransmitChanged();
+        return true;
+    }
+
+    /// Only what this program keyed.
+    private void UnkeyThroughHub()
+    {
+        if (!_hubKeyed)
+        {
+            return;
+        }
+        _hubKeyed = false;
+        SendKeying(new SetPtt(false), HubConfirmLimit, (nameof(RigStateWire.Ptt), false));
+        TransmitChanged();
+    }
+
+    private void EndHubMox()
+    {
+        // Without a connection it stays ours, for when the hub is back.
+        if (Menu.MoxIsOurs && SendKeying(new SetMox(false), HubConfirmLimit, (nameof(RigStateWire.MoxEnabled), false)))
+        {
+            Menu.MoxWentOff();
+            _hubMoxSeen = false;
+        }
+    }
+
+    /// Switches the hub's Enable Transmit, for everyone on it.
+    public void SetHubTransmitEnabled(bool on) =>
+        SendToHub(new SetTransmitEnabled(on), (nameof(RigStateWire.TransmitEnabled), on));
+
+    /// Transmit audio through the hub, one per transmission. It takes frames only while
+    /// this program has the rig keyed; the hub unkeys when they stop for 1.5 s.
+    public ITxAudioLink OpenHubAudio() => new HubAudioLink(this, _linkLost ? null : _hub);
+
+    private sealed class HubAudioLink(RigSession session, HubClient? hub) : ITxAudioLink
+    {
+        private volatile bool _finished;
+
+        public Task<string?> Connected => Task.FromResult(hub is null ? Loc.S("connection.connectionLost") : null);
+        public string? Failure => hub is null || session._hub != hub || session._linkLost ? Loc.S("connection.connectionLost") : null;
+        public void Finish() => _finished = true;
+
+        public void Send(byte[] pcm)
+        {
+            if (!_finished && session._hubKeyed && pcm.Length > 0)
+            {
+                hub?.SendAudio(pcm);
+            }
+        }
+    }
+
+    /// The radio's CW keyer, its own or the hub's; null while it can't be reached.
+    public IRigCwKeyer? CwKeyer => _hub is null ? Client : _linkLost ? null : _hubKeyer?.Hub == _hub ? _hubKeyer : _hubKeyer = new HubCwKeyer(this, _hub);
+
+    private HubCwKeyer? _hubKeyer;
+
+    /// A hub's keyer. A Mac lets one client at a time have it; the other hubs always
+    /// say yes.
+    private sealed class HubCwKeyer(RigSession session, HubClient hub) : IRigCwKeyer
+    {
+        private bool _ours;
+
+        public HubClient Hub => hub;
+
+        public Task EnsureTextMemoryAsync(int slot) => hub.AskKeyerAsync(new CwKeyerRequestWire { Slot = slot });
+
+        public async Task<string> WriteKeyerMemoryAsync(int slot, string text, CancellationToken cancellationToken) =>
+            (await hub.AskKeyerAsync(new CwKeyerRequestWire { Slot = slot, Text = text })).Stored ?? "";
+
+        public async Task<string?> AcquireAsync()
+        {
+            var reply = await hub.AskKeyerAsync(new CwKeyerRequestWire { Action = CwKeyerRequestWire.AcquireAction });
+            _ours = reply is { Busy: null, BusyCode: null };
+            return _ours ? null : HubClient.KeyerHolder(reply);
+        }
+
+        public void Release()
+        {
+            if (_ours)
+            {
+                _ours = false;
+                hub.ReleaseKeyer();
+            }
+        }
+
+        public Task PlayAsync(int slot)
+        {
+            if (slot == 0 && !_ours)
+            {
+                return Task.CompletedTask;   // it may be another's message
+            }
+            return session.SendKeying(new PlayCwTextMemory(slot), HubConfirmLimit) ? Task.CompletedTask
+                : throw new InvalidOperationException(Loc.S("connection.connectionLost"));
+        }
     }
 
     /// A state from the hub.
@@ -134,13 +271,33 @@ public sealed partial class RigSession
             _held.Clear();
             ApplyHubState();
         }
-        Say(refusal.Code switch
+        var why = refusal.Code switch
         {
             CommandRefusedWire.NotConnected => Loc.S("hubClient.hubHasNoRadio"),
             CommandRefusedWire.TransmitLocked => Loc.S("hubClient.transmitLocked"),
             _ => Loc.F("hubClient.refused", refusal.Reason),
-        });
+        };
+        if (refusal.Command == SetMoxName)
+        {
+            Menu.MoxWentOff();
+            ApplyHubState();
+        }
+        else if ((refusal.Command == SetPttName && _hubKeyed) || refusal.Command == PlayName)
+        {
+            // What counted on the rig being keyed ends now.
+            StopSenders?.Invoke(TransmitStop.Locked, why);
+            PttHeld = false;
+            UnkeyThroughHub();
+            if (IsTuning)
+            {
+                _ = StopTuneAsync(why);
+            }
+            TransmitChanged();
+        }
+        Say(why);
     }
+
+    private static readonly string SetPttName = new SetPtt(true).Name, SetMoxName = new SetMox(true).Name, PlayName = new PlayCwTextMemory(1).Name;
 
     // Deep Settings, from whichever radio there is
 
@@ -187,6 +344,17 @@ public sealed partial class RigSession
     /// Sends a command and shows what it sets at once. False if it couldn't be sent.
     private bool SendToHub(RigCommand command, params (string Property, object? Value)[] shown)
     {
+        if (!SendKeying(command, HubConfirmLimit, shown))
+        {
+            return false;
+        }
+        Say("");
+        return true;
+    }
+
+    /// Without clearing the message line, which may just say why something stopped.
+    private bool SendKeying(RigCommand command, TimeSpan heldFor, params (string Property, object? Value)[] shown)
+    {
         if (_linkLost || _hub?.Send(command) != true)
         {
             AppLog.Write($"hub-client: {command} not sent: no connection");
@@ -200,25 +368,24 @@ public sealed partial class RigSession
         {
             _held.Clear();   // it brings a frequency or a channel of its own
         }
-        Say("");
         if (shown.Length == 0)
         {
             return true;
         }
-        var until = DateTime.UtcNow + HubConfirmLimit;
+        var until = DateTime.UtcNow + heldFor;
         foreach (var (property, value) in shown)
         {
             _held[property] = (value, until);
         }
         ApplyHubState();
-        _ = GiveUpHeldAsync();
+        _ = GiveUpHeldAsync(heldFor);
         return true;
     }
 
     /// A hub that refused may have nothing new to send.
-    private async Task GiveUpHeldAsync()
+    private async Task GiveUpHeldAsync(TimeSpan heldFor)
     {
-        await Task.Delay(HubConfirmLimit + TimeSpan.FromMilliseconds(20));
+        await Task.Delay(heldFor + TimeSpan.FromMilliseconds(20));
         if (_hub is not null && _held.Count > 0)
         {
             ApplyHubState();
@@ -254,9 +421,19 @@ public sealed partial class RigSession
         }
 
         // Ten states a second come in, mostly for the meters.
+        var locked = _shownHubState.TransmitEnabled && !wire.TransmitEnabled;
         var onlyMeters = !WireValues.Any(value => !IsMeter(value) && !Equals(value.GetValue(wire), value.GetValue(_shownHubState)));
         _shownHubState = wire;
         RigStateWireMapper.Apply(wire, State);
+        if (Menu.MoxIsOurs)
+        {
+            _hubMoxSeen |= wire.MoxEnabled == true;
+            if (_hubMoxSeen && wire.MoxEnabled == false)
+            {
+                _hubMoxSeen = false;   // switched off elsewhere
+                Menu.MoxWentOff();
+            }
+        }
         _splitOn = wire.SplitEnabled;
         _txSideSub = wire.TxSide is { } side ? side == 1 : null;
         _singleReceive = wire.SingleReceive;
@@ -285,6 +462,23 @@ public sealed partial class RigSession
         foreach (var change in onlyMeters ? HubMeterChanges : HubChanges)
         {
             Notify(change);
+        }
+        if (locked)
+        {
+            // Here or by anyone: the hub unkeys, and what sends here has to stop too.
+            StopSenders?.Invoke(TransmitStop.Locked, Loc.S("transmitGate.transmitDisabled"));
+            PttHeld = false;
+            UnkeyThroughHub();
+            EndHubMox();
+            if (IsTuning)
+            {
+                _ = StopTuneAsync(Loc.S("tune.transmitOff"));
+            }
+            TransmitChanged();
+        }
+        else if (!onlyMeters)
+        {
+            EnforcePrivilegesWhileKeyed();
         }
     }
 

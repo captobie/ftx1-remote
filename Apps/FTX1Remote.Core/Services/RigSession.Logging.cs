@@ -16,7 +16,7 @@ public sealed partial class RigSession
     /// waits while there's a reason.
     public CwSendBlock? CwSendBlockReason()
     {
-        if (!IsConnected)
+        if (!IsConnected || (_hub is not null && (_linkLost || RigSilent)))
         {
             return CwSendBlock.NotConnected;
         }
@@ -25,7 +25,7 @@ public sealed partial class RigSession
             return CwSendBlock.TransmitBlocked(reason);
         }
         // Not State.Ptt: that is on while the sender's own line goes out.
-        if (PttHeld || IsTuning)
+        if (PttHeld || IsTuning || (_hub is not null && State.Ptt && !Options.SenderTransmits()))
         {
             return CwSendBlock.Transmitting;
         }

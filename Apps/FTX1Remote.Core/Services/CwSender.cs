@@ -18,8 +18,8 @@ public sealed class CwSenderSettings
 /// HubService instead).
 public sealed class CwRigLink
 {
-    /// The connected client, or null.
-    public required Func<RigctldClient?> Client { get; init; }
+    /// The radio's keyer while it can be reached, or null.
+    public required Func<IRigCwKeyer?> Client { get; init; }
     /// Why the rig can't send right now, or null (see CwSendBlock).
     public required Func<CwSendBlock?> BlockReason { get; init; }
     /// The rig's keyer speed ("KS"), if read.
@@ -193,10 +193,11 @@ public sealed class CwSender : IHasTheirCall
         }
         _run?.Cancel();
         _run = null;
-        if (_rig.Client() is { } client)
+        if (_rig.Client() is { } keyer)
         {
             // Never gated: stopping must always get through.
-            _ = SendQuietlyAsync(() => client.SetRawIntAsync("KY0", 0, 1));
+            _ = SendQuietlyAsync(() => keyer.PlayAsync(0));
+            keyer.Release();
         }
         IsKeying = false;
         Keying?.Invoke(null);
@@ -258,6 +259,7 @@ public sealed class CwSender : IHasTheirCall
                 }
                 catch (Exception ex)
                 {
+                    _rig.Client()?.Release();
                     item.State = CwSendState.Failed;
                     item.FailureReason = ex.Message;
                     AppLog.Write($"cw-sender: send failed: {ex.Message}");
@@ -290,7 +292,7 @@ public sealed class CwSender : IHasTheirCall
         while (item.SentChunks < item.Chunks.Count)
         {
             var chunk = item.Chunks[item.SentChunks];
-            var client = await WaitUntilSendableAsync(token);
+            var keyer = await WaitUntilSendableAsync(token);
             item.State = CwSendState.Sending;
             Changed?.Invoke();
 
@@ -298,14 +300,14 @@ public sealed class CwSender : IHasTheirCall
             if (_slotCheckedAsText != slot)
             {
                 SetActivity(Loc.F("cwSender.checkingKeyerMemoryX", slot));
-                await client.EnsureTextMemoryAsync(slot);
+                await keyer.EnsureTextMemoryAsync(slot);
                 _slotCheckedAsText = slot;
                 token.ThrowIfCancellationRequested();
             }
             SetActivity(Loc.F("cwSender.writingKeyerMemoryX", slot));
             // Not cancelled mid-write: an abandoned read would leave the
             // rig's late reply in the stream. Checked right after instead.
-            var stored = await client.WriteKeyerMemoryAsync(slot, chunk);
+            var stored = await keyer.WriteKeyerMemoryAsync(slot, chunk);
             token.ThrowIfCancellationRequested();
             if (stored != chunk)
             {
@@ -331,7 +333,7 @@ public sealed class CwSender : IHasTheirCall
             Changed?.Invoke();
             try
             {
-                await client.SetRawIntAsync("KY0", slot, 1);
+                await keyer.PlayAsync(slot);
                 token.ThrowIfCancellationRequested();
                 Keying?.Invoke(new CwKeyingChunk(chunk, wpm, _rig.PitchHz?.Invoke()));
                 await WaitUntilKeyedAsync(startedAt, expected, token);
@@ -348,11 +350,12 @@ public sealed class CwSender : IHasTheirCall
             Changed?.Invoke();
         }
         item.State = CwSendState.Sent;
+        _rig.Client()?.Release();   // the next line asks for it again
         Changed?.Invoke();
     }
 
     /// Waits while something blocks sending, showing it in the pane.
-    private async Task<RigctldClient> WaitUntilSendableAsync(CancellationToken token)
+    private async Task<IRigCwKeyer> WaitUntilSendableAsync(CancellationToken token)
     {
         while (true)
         {
@@ -360,9 +363,19 @@ public sealed class CwSender : IHasTheirCall
             {
                 SetActivity(Loc.F("cwSender.waitingX", block.Message));
             }
-            else if (_rig.Client() is { } client)
+            else if (_rig.Client() is { } keyer)
             {
-                return client;
+                var holder = await keyer.AcquireAsync();
+                if (token.IsCancellationRequested)
+                {
+                    keyer.Release();
+                    token.ThrowIfCancellationRequested();
+                }
+                if (holder is null)
+                {
+                    return keyer;
+                }
+                SetActivity(Loc.F("cwSender.waitingX", holder));
             }
             await Task.Delay(500, token);
         }

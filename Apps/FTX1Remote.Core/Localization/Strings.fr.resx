@@ -510,8 +510,20 @@
   <data name="cwReceiver.couldntReadXX" xml:space="preserve">
     <value>Impossible de lire « {0} » : {1}</value>
   </data>
+  <data name="cwRemoteKeyingDriver.connectingToTheHub" xml:space="preserve">
+    <value>Connexion au hub…</value>
+  </data>
   <data name="cwRemoteKeyingDriver.connectingToThePi" xml:space="preserve">
     <value>Connexion au keyer du Pi…</value>
+  </data>
+  <data name="cwRemoteKeyingDriver.hub" xml:space="preserve">
+    <value>Hub : {0}</value>
+  </data>
+  <data name="cwRemoteKeyingDriver.hubClosedThe" xml:space="preserve">
+    <value>Le hub a fermé la connexion</value>
+  </data>
+  <data name="cwRemoteKeyingDriver.hubTooOld" xml:space="preserve">
+    <value>Ce hub ne peut pas manipuler en CW depuis ici. Un Mac ne le peut pas du tout ; mettre à jour tout autre hub.</value>
   </data>
   <data name="cwRemoteKeyingDriver.piKeyer" xml:space="preserve">
     <value>Keyer du Pi : {0}</value>
@@ -830,6 +842,9 @@
   </data>
   <data name="desktopFt8.noAudio" xml:space="preserve">
     <value>Aucun son n'arrive du poste</value>
+  </data>
+  <data name="desktopHub.transmitShared" xml:space="preserve">
+    <value>« {0} » du hub : s'applique à tous ceux qui y sont connectés.</value>
   </data>
   <data name="desktopLog.imported" xml:space="preserve">
     <value>{0} ajoutés, {1} déjà présents</value>
@@ -1377,14 +1392,20 @@
   <data name="hubClient.hubHasNoRadio" xml:space="preserve">
     <value>Le hub n'est pas connecté au poste.</value>
   </data>
+  <data name="hubClient.keyerMacWindow" xml:space="preserve">
+    <value>la fenêtre CW du Mac émet</value>
+  </data>
+  <data name="hubClient.keyerOtherDevice" xml:space="preserve">
+    <value>un autre appareil du hub émet</value>
+  </data>
+  <data name="hubClient.noAnswer" xml:space="preserve">
+    <value>Le hub n'a pas répondu.</value>
+  </data>
   <data name="hubClient.noAudio" xml:space="preserve">
     <value>Connecté, mais le hub n'envoie pas de son.</value>
   </data>
   <data name="hubClient.noProfiles" xml:space="preserve">
     <value>Les profils ne fonctionnent pas à travers un hub. Se connecter en mode Distant ou Local.</value>
-  </data>
-  <data name="hubClient.receivesOnly" xml:space="preserve">
-    <value>Cette application ne peut pas encore émettre à travers un hub.</value>
   </data>
   <data name="hubClient.refused" xml:space="preserve">
     <value>Refusé par le hub : {0}</value>
@@ -3135,6 +3156,9 @@
   </data>
   <data name="straightKey.holdingTheLineUp" xml:space="preserve">
     <value>Ligne maintenue relâchée : {0}</value>
+  </data>
+  <data name="straightKey.hubModeTheHub" xml:space="preserve">
+    <value>Mode hub : le hub transmet la manipulation à l'ordinateur relié au poste, qui manipule le second port USB du poste et y restitue la temporisation. Sur le poste, régler CW SETTING → MODE CW → PC KEYING sur {0} et y laisser RPTT SELECT sur OFF. Les modifier désarme.</value>
   </data>
   <data name="straightKey.iambicMode" xml:space="preserve">
     <value>Mode iambique</value>

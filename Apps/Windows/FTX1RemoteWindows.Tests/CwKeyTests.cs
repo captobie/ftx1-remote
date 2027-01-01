@@ -560,7 +560,7 @@ public class CwKeyingDriverTests
 }
 
 /// The Remote driver against a stand-in for ftx1-cwkey.py on loopback.
-public class CwRemoteKeyingDriverTests
+public partial class CwRemoteKeyingDriverTests
 {
     private sealed class FakePi : IDisposable
     {

@@ -100,7 +100,7 @@ public abstract class SenderRigLink(RigSession session, Func<(ITxAudioSink? Sink
     /// Why the rig wouldn't transmit this program's audio in the mode it is in; null when
     /// it would, or that isn't known.
     public async Task<string?> ModSourceWarningAsync() =>
-        session.Client is { } client && TransmitMode is { } mode && mode is RigMode.DataUsb or RigMode.Usb or RigMode.Lsb
-            && await ModSource.OtherThanUsbAsync(client, mode) is { } found
+        session.IsConnected && TransmitMode is { } mode && mode is RigMode.DataUsb or RigMode.Usb or RigMode.Lsb
+            && await ModSource.OtherThanUsbAsync(session.ReadMenuItemAsync, mode) is { } found
             ? Loc.F("digiLink.modSourceWarning", found.Group, found.Source) : null;
 }

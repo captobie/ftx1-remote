@@ -261,8 +261,9 @@ public sealed class CwKeyWindow : Window
             _delay.Value = _key.IsRemote ? Settings.RemotePlayoutDelayMs : Settings.PlayoutDelayMs;
         }
         _address.Text = _key.PiKeyerAddress;
+        ((TextBlock)((Grid)_addressRow).Children[0]).Text = _key.IsThroughHub ? "Hub" : Loc.S("straightKey.piKeyer");
         _invertedWarning.IsVisible = Settings.InvertedPolarity;
-        _portFooter.Text = Loc.F(_key.IsRemote ? "straightKey.remoteModeThePis" : "straightKey.theRigsSecondUsb", Settings.KeyingLine.WireName());
+        _portFooter.Text = Loc.F(_key.IsThroughHub ? "straightKey.hubModeTheHub" : _key.IsRemote ? "straightKey.remoteModeThePis" : "straightKey.theRigsSecondUsb", Settings.KeyingLine.WireName());
         _updating = false;
     }
 

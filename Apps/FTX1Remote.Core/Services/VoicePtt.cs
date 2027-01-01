@@ -25,6 +25,8 @@ public sealed class VoicePtt
     /// Polls in a row that found the rig unkeyed; the first may have asked before it
     /// was keyed.
     private const int UnkeyedPollLimit = 3;
+    /// A hub sends its state far more often than it asks the rig.
+    private static readonly TimeSpan HubUnkeyedLimit = TimeSpan.FromSeconds(1.5);
     private static readonly TimeSpan Tick = TimeSpan.FromMilliseconds(100);
     /// After the release: the last syllable is still in the microphone's buffer…
     private static readonly TimeSpan CaptureTail = TimeSpan.FromMilliseconds(100);
@@ -58,7 +60,7 @@ public sealed class VoicePtt
         {
             if (change == RigChange.PollDone && _current is { IsOpen: true } transmission)
             {
-                transmission.UnkeyedPolls = _session.State.Ptt ? 0 : transmission.UnkeyedPolls + 1;
+                transmission.PollFound(_session.State.Ptt);
             }
         };
     }
@@ -239,7 +241,7 @@ public sealed class VoicePtt
             var why = (transmission.Sink as ITxAudioLink)?.Failure is { } failure ? Loc.F("voicePtt.audioLinkFailed", failure)
                 : _session.LinkLost ? Loc.S("connection.connectionLost")
                 : transmission.SinceAudio > SilenceLimit ? Loc.S("voicePtt.noSound")
-                : transmission.UnkeyedPolls >= UnkeyedPollLimit ? Loc.S("digiSender.keyingEnded")
+                : transmission.UnkeyedPolls >= UnkeyedPollLimit && transmission.SinceKeyed > (_session.Hub is null ? TimeSpan.Zero : HubUnkeyedLimit) ? Loc.S("digiSender.keyingEnded")
                 : null;
             if (why is not null)
             {
@@ -254,8 +256,8 @@ public sealed class VoicePtt
     /// Bluetooth would be keyed with nothing to say.
     private async Task WarnAboutModSourceAsync(int press)
     {
-        if (_session.Client is { } client && _session.Transmitter.Mode is { } mode
-            && await ModSource.OtherThanUsbAsync(client, mode) is { } found && press == _press)
+        if (_session.IsConnected && _session.Transmitter.Mode is { } mode
+            && await ModSource.OtherThanUsbAsync(_session.ReadMenuItemAsync, mode) is { } found && press == _press)
         {
             Message?.Invoke(Loc.F("voicePtt.modSourceWarning", found.Group, found.Source));
         }
@@ -278,7 +280,16 @@ public sealed class VoicePtt
             set => _sink = value;
         }
 
-        public int UnkeyedPolls;
+        public int UnkeyedPolls { get; private set; }
+        private long _keyedAt = Stopwatch.GetTimestamp();
+        public TimeSpan SinceKeyed => Stopwatch.GetElapsedTime(_keyedAt);
+
+        public void PollFound(bool keyed)
+        {
+            UnkeyedPolls = keyed ? 0 : UnkeyedPolls + 1;
+            _keyedAt = keyed ? Stopwatch.GetTimestamp() : _keyedAt;
+        }
+
         public bool IsOpen => _open && !_finished;
         public bool HasAudio => Interlocked.Read(ref _lastAudio) != 0;
         public TimeSpan SinceAudio => Stopwatch.GetElapsedTime(Interlocked.Read(ref _lastAudio));
@@ -323,7 +334,7 @@ public static class ModSource
 {
     /// What the rig would transmit instead of its USB audio, and the menu group to
     /// change it in. Null when it is USB or AUTO, unknown, or the mode has none.
-    public static async Task<(string Group, string Source)?> OtherThanUsbAsync(RigctldClient client, RigMode mode)
+    public static async Task<(string Group, string Source)?> OtherThanUsbAsync(Func<int, int, int, Task<string?>> read, RigMode mode)
     {
         (int P2, int P3, string Name)? group = mode switch
         {
@@ -339,7 +350,7 @@ public static class ModSource
         }
         try
         {
-            return int.TryParse(await client.GetMenuItemAsync(1, item.P2, item.P3), out var value) ? value switch
+            return int.TryParse(await read(1, item.P2, item.P3), out var value) ? value switch
             {
                 0 => (item.Name, "MIC"),
                 2 => (item.Name, "Bluetooth"),

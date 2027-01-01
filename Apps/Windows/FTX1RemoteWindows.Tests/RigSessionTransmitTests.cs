@@ -521,4 +521,25 @@ public class RigSessionTransmitTests
         Assert.False(stuck.IsCompleted);
         await stuck;
     });
+
+    /// A sender has just stopped, and its own unkey is still waiting its turn.
+    [Fact]
+    public Task ClosingDoesNotOvertakeAnUnkeyStillWaiting() => RunAsync(async b =>
+    {
+        await b.Session.KeyForAprsAsync(null);
+        b.Server.SlowCommand = "f Sub";
+        var stuck = b.Session.Client!.GetSubFrequencyAsync();
+        b.Mark();
+        var unkey = b.Session.SendPttOffAsync();
+        b.Session.UnkeyBeforeDetach();
+        Assert.Contains("T currVFO 0", b.Sets);
+        await stuck;
+        await unkey;
+        b.Server.SlowCommand = null;
+        await b.Session.Client!.GetSubFrequencyAsync();   // behind the other unkey
+        // Answered: nothing is left to do.
+        b.Mark();
+        b.Session.UnkeyBeforeDetach();
+        Assert.Empty(b.Sets);
+    });
 }

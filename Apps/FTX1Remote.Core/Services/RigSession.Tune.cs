@@ -39,10 +39,6 @@ public sealed partial class RigSession
         {
             return Loc.S("digiLink.notConnected");
         }
-        if (HubReceivesOnly is { } notYet)
-        {
-            return notYet;
-        }
         if (PttHeld || State.Ptt || State.MoxEnabled == true || SenderTransmits)
         {
             return Loc.S("digiLink.alreadyTransmitting");
@@ -53,7 +49,7 @@ public sealed partial class RigSession
         }
         // The gate judges the transmission as it will be: in CW.
         var tx = Transmitter with { Mode = RigMode.Cw, IsC4fm = false };
-        return TransmitGate.BlockReason(TransmitAction.PttOn, Options.TransmitEnabled(), tx, _privileges);
+        return TransmitGate.BlockReason(TransmitAction.PttOn, TransmitEnabled, tx, _privileges);
     }
 
     /// The TUNE button: starts, or stops a running one.
@@ -61,10 +57,12 @@ public sealed partial class RigSession
 
     private async Task StartTuneAsync()
     {
-        if (IsTuning || Client is not { } client)
+        if (IsTuning || !IsConnected)
         {
             return;
         }
+        // Null: through a hub.
+        var client = Client;
         if (TuneBlockReason() is { } reason)
         {
             TuneMessage = reason;
@@ -110,16 +108,13 @@ public sealed partial class RigSession
             // In order: mode, power, then key.
             if (_tunePreviousMode != RigMode.Cw)
             {
-                _commandGeneration++;
-                await client.SetModeAsync(RigMode.Cw);
-                State.Mode = RigMode.Cw;
+                await SendTuneModeAsync(client, RigMode.Cw);
             }
             if (_tunePreviousPower is not null && IsTuning)
             {
                 // Same local update as the power slider, so the next poll
                 // can't fight it; a failure here stops the tune before keying.
-                ShowSentPowerLevel(TunePowerLevel);
-                await client.SetPowerLevelAsync(TunePowerLevel);
+                await SendTunePowerAsync(client, TunePowerLevel);
             }
             if (!IsTuning)
             {
@@ -128,7 +123,16 @@ public sealed partial class RigSession
                 await RestoreTunePowerAsync(client);
                 return;
             }
-            await client.SetPttAsync(true);
+            if (client is not null)
+            {
+                _keyedCount++;
+                _mayBeKeyed = true;
+                await client.SetPttAsync(true);
+            }
+            else if (!KeyThroughHub())
+            {
+                throw new InvalidOperationException(Loc.S("connection.connectionLost"));
+            }
             _tuneTimer.Start();
         }
         catch (Exception ex)
@@ -136,6 +140,30 @@ public sealed partial class RigSession
             AppLog.Write($"tune: start failed: {ex.Message}");
             await StopTuneAsync(Loc.F("mainWindow.setPTTFailedX", ex.Message));
         }
+    }
+
+    private async Task SendTuneModeAsync(RigctldClient? client, RigMode mode)
+    {
+        if (client is null)
+        {
+            SetHubMode(sub: false, mode.RawValue());
+            return;
+        }
+        _commandGeneration++;
+        await client.SetModeAsync(mode);
+        State.Mode = mode;
+    }
+
+    /// Shown at once, so the next poll can't fight it.
+    private async Task SendTunePowerAsync(RigctldClient? client, double level)
+    {
+        if (client is null)
+        {
+            await SetPowerLevelAsync(level);
+            return;
+        }
+        ShowSentPowerLevel(level);
+        await client.SetPowerLevelAsync(level);
     }
 
     /// The link must be open before anything is changed or keyed. That can take seconds,
@@ -184,7 +212,8 @@ public sealed partial class RigSession
         AppLog.Write($"tune: stopped{(reason is null ? "" : $": {reason}")}");
         var guard = _tuneGuard;
         _tuneGuard = null;
-        if (Client is not { } client)
+        var client = Client;
+        if (client is null && (_hub is null || _linkLost))
         {
             guard?.Finish();
             return;
@@ -194,11 +223,15 @@ public sealed partial class RigSession
         guard?.Finish();
         await RestoreTuneModeAsync(client);
         await RestoreTunePowerAsync(client);
+        if (client is null && reason is not null)
+        {
+            Say(reason);   // sending through a hub cleared it
+        }
     }
 
     /// Only if the power still reads 15 W, so a change the operator made
     /// while tuning stays.
-    private async Task RestoreTunePowerAsync(RigctldClient client)
+    private async Task RestoreTunePowerAsync(RigctldClient? client)
     {
         var previous = _tunePreviousPower;
         _tunePreviousPower = null;
@@ -206,8 +239,7 @@ public sealed partial class RigSession
         {
             try
             {
-                ShowSentPowerLevel(level);
-                await client.SetPowerLevelAsync(level);
+                await SendTunePowerAsync(client, level);
             }
             catch (Exception ex)
             {
@@ -220,7 +252,7 @@ public sealed partial class RigSession
         State.PowerLevel is { } now && Math.Abs(now - TunePowerLevel) <= TunePowerTolerance;
 
     /// Only if the operator hasn't changed the mode meanwhile.
-    private async Task RestoreTuneModeAsync(RigctldClient client)
+    private async Task RestoreTuneModeAsync(RigctldClient? client)
     {
         var previous = _tunePreviousMode;
         _tunePreviousMode = null;
@@ -228,9 +260,7 @@ public sealed partial class RigSession
         {
             try
             {
-                _commandGeneration++;
-                await client.SetModeAsync(mode);
-                State.Mode = mode;
+                await SendTuneModeAsync(client, mode);
             }
             catch (Exception ex)
             {
@@ -269,7 +299,7 @@ public sealed partial class RigSession
             await StopTuneAsync(Loc.F("voicePtt.audioLinkFailed", broken));
             return;
         }
-        if (!Options.TransmitEnabled())
+        if (!TransmitEnabled)
         {
             await StopTuneAsync(Loc.S("tune.transmitOff"));
             return;
@@ -309,11 +339,23 @@ public sealed partial class RigSession
         _tunePreviousMode = null;
         var previousPower = _tunePreviousPower;
         _tunePreviousPower = null;
+        if (_hub is not null)
+        {
+            UnkeyThroughHub();
+            if (previous is { } mode && mode != RigMode.Cw && State.Mode == RigMode.Cw)
+            {
+                SetHubMode(sub: false, mode.RawValue());
+            }
+            if (previousPower is { } level && TunePowerStillSet())
+            {
+                _ = SetPowerLevelAsync(level);
+            }
+        }
         if (Client is { } client)
         {
             try
             {
-                client.SetPttAsync(false).Wait(TimeSpan.FromSeconds(1));
+                _mayBeKeyed = !client.SetPttAsync(false).Wait(TimeSpan.FromSeconds(1));
                 if (previous is { } mode && mode != RigMode.Cw && State.Mode == RigMode.Cw)
                 {
                     client.SetModeAsync(mode).Wait(TimeSpan.FromSeconds(1));

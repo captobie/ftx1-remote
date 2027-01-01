@@ -31,9 +31,9 @@ public sealed class AprsRigLink(RigSession session, AprsReceiver receiver, Func<
         {
             return AprsTransmitDecision.Blocked(Loc.S("digiLink.notConnected"));
         }
-        if (session.HubReceivesOnly is { } hub)
+        if (session.Hub is not null)
         {
-            return AprsTransmitDecision.Blocked(hub);
+            return AprsTransmitDecision.Blocked(Loc.S("hubClient.aprsReceiveOnly"));
         }
         if (session.State.Ptt || session.PttHeld || session.IsTuning || session.State.MoxEnabled == true || session.HubTransmits() || OthersTransmit())
         {

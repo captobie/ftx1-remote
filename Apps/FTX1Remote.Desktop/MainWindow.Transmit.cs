@@ -18,6 +18,9 @@ public partial class MainWindow
     private VoicePtt _voice = null!;
     private IMicrophoneList? _microphones;
     private bool _pttPressed;
+    /// This app's own Enable Transmit; the button shows the hub's while there is one.
+    private bool _transmitEnabled;
+    private bool _showingTransmitEnabled;
     private Func<ITxAudioLink> _openRemoteAudio = null!;
 
     internal VoicePtt Voice => _voice;
@@ -25,7 +28,7 @@ public partial class MainWindow
     private void InitTransmit(IMicrophone microphone, int port)
     {
         _microphones = microphone as IMicrophoneList;
-        _session.Options.TransmitEnabled = () => TransmitButton.IsChecked == true;
+        _session.Options.TransmitEnabled = () => _transmitEnabled;
         RemoteTxAudioClient OpenLink()
         {
             var link = new RemoteTxAudioClient(_connection.Host, port);
@@ -39,7 +42,22 @@ public partial class MainWindow
         _voice.ActiveChanged += SilenceForMicrophone;
         InitFreeDv(microphone);
 
-        TransmitButton.IsCheckedChanged += async (_, _) => await _session.TransmitEnabledChangedAsync(TransmitButton.IsChecked == true);
+        TransmitButton.IsCheckedChanged += async (_, _) =>
+        {
+            if (_showingTransmitEnabled)
+            {
+                return;
+            }
+            var on = TransmitButton.IsChecked == true;
+            if (_session.Hub is not null)
+            {
+                _session.SetHubTransmitEnabled(on);
+                ShowTransmit();   // as it is, if it couldn't be sent
+                return;
+            }
+            _transmitEnabled = on;
+            await _session.TransmitEnabledChangedAsync(on);
+        };
 
         PttButton.PointerPressed += async (_, e) =>
         {
@@ -69,8 +87,9 @@ public partial class MainWindow
     /// It would hear the speakers.
     private void SilenceForMicrophone() => _audio.IsSilenced = _voice.IsActive || _freeDvSender.IsActive;
 
-    /// Where a transmission's sound goes: the radio's computer, or its sound card here.
-    private ITxAudioLink OpenTransmitAudio() => _isLocal ? _local.TransmitAudio.Open() : _openRemoteAudio();
+    /// Where a transmission's sound goes: the radio's computer, its sound card here, or
+    /// the hub.
+    private ITxAudioLink OpenTransmitAudio() => _isLocal ? _local.TransmitAudio.Open() : _isHub ? _session.OpenHubAudio() : _openRemoteAudio();
 
     private async void ReleasePtt()
     {
@@ -83,7 +102,7 @@ public partial class MainWindow
 
     /// Red while the radio transmits, whoever keyed it; dimmed while PTT would be
     /// refused, with the reason. It can still be pressed then: letting go unkeys a
-    /// transmission started elsewhere.
+    /// transmission started elsewhere (not with a hub).
     private void ShowTransmit()
     {
         var keyed = _session.IsConnected && (_session.PttHeld || _session.State.Ptt);
@@ -99,7 +118,11 @@ public partial class MainWindow
         {
             PttText.ClearValue(TextBlock.ForegroundProperty);
         }
-        TransmitButton.IsEnabled = _session.HubReceivesOnly is null;
+        var hubs = _session.Hub is not null;
+        _showingTransmitEnabled = true;
+        TransmitButton.IsChecked = _session.TransmitEnabled;
+        _showingTransmitEnabled = false;
+        ToolTip.SetTip(TransmitButton, hubs ? Loc.F("desktopHub.transmitShared", Loc.S("mainWindow.enableTransmit")) : Loc.S("mainWindow.whenOffPTTAnd"));
         ShowTune();
         _menu?.Refresh();   // MOX and ANT TUNE go by the same gate
         ToolTip.SetTip(PttButton, reason ?? Loc.S("mainWindow.holdToTransmit"));

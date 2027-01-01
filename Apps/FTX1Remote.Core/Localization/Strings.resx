@@ -510,8 +510,20 @@
   <data name="cwReceiver.couldntReadXX" xml:space="preserve">
     <value>Couldn't read “{0}”: {1}</value>
   </data>
+  <data name="cwRemoteKeyingDriver.connectingToTheHub" xml:space="preserve">
+    <value>Connecting to the hub…</value>
+  </data>
   <data name="cwRemoteKeyingDriver.connectingToThePi" xml:space="preserve">
     <value>Connecting to the Pi keyer…</value>
+  </data>
+  <data name="cwRemoteKeyingDriver.hub" xml:space="preserve">
+    <value>Hub: {0}</value>
+  </data>
+  <data name="cwRemoteKeyingDriver.hubClosedThe" xml:space="preserve">
+    <value>The hub closed the connection</value>
+  </data>
+  <data name="cwRemoteKeyingDriver.hubTooOld" xml:space="preserve">
+    <value>This hub can't key CW from here. A Mac can't at all; update any other hub.</value>
   </data>
   <data name="cwRemoteKeyingDriver.piKeyer" xml:space="preserve">
     <value>Pi keyer: {0}</value>
@@ -830,6 +842,9 @@
   </data>
   <data name="desktopFt8.noAudio" xml:space="preserve">
     <value>No sound from the radio is arriving</value>
+  </data>
+  <data name="desktopHub.transmitShared" xml:space="preserve">
+    <value>The hub's "{0}": it applies to everyone connected to it.</value>
   </data>
   <data name="desktopLog.imported" xml:space="preserve">
     <value>{0} added, {1} already there</value>
@@ -1377,14 +1392,20 @@
   <data name="hubClient.hubHasNoRadio" xml:space="preserve">
     <value>The hub isn't connected to the radio.</value>
   </data>
+  <data name="hubClient.keyerMacWindow" xml:space="preserve">
+    <value>the Mac's CW window is sending</value>
+  </data>
+  <data name="hubClient.keyerOtherDevice" xml:space="preserve">
+    <value>another device on the hub is sending</value>
+  </data>
+  <data name="hubClient.noAnswer" xml:space="preserve">
+    <value>The hub didn't answer.</value>
+  </data>
   <data name="hubClient.noAudio" xml:space="preserve">
     <value>Connected, but the hub sends no sound.</value>
   </data>
   <data name="hubClient.noProfiles" xml:space="preserve">
     <value>Profiles don't work through a hub. Connect with Remote or Local.</value>
-  </data>
-  <data name="hubClient.receivesOnly" xml:space="preserve">
-    <value>This app can't transmit through a hub yet.</value>
   </data>
   <data name="hubClient.refused" xml:space="preserve">
     <value>The hub refused: {0}</value>
@@ -3135,6 +3156,9 @@
   </data>
   <data name="straightKey.holdingTheLineUp" xml:space="preserve">
     <value>Holding the line up: {0}</value>
+  </data>
+  <data name="straightKey.hubModeTheHub" xml:space="preserve">
+    <value>Hub mode: the hub passes your keying to the computer the rig is on, which keys the rig's second USB port and plays your timing out there. On the rig set CW SETTING → MODE CW → PC KEYING to {0}, and leave RPTT SELECT there OFF. Changing these disarms.</value>
   </data>
   <data name="straightKey.iambicMode" xml:space="preserve">
     <value>Iambic mode</value>

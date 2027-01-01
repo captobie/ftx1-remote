@@ -20,7 +20,7 @@ public sealed class RigctldError : Exception
 /// Talks to rigctld's plain-text TCP protocol directly — this app connects
 /// straight to the Pi's rigctld.service (see repo root CLAUDE.md's "Remote
 /// rigctld (Option A)"), never through a Mac hub.
-public sealed class RigctldClient : IAsyncDisposable
+public sealed class RigctldClient : IAsyncDisposable, IRigCwKeyer
 {
     /// rigctld's own keyword for "whichever VFO is active" — matches the
     /// Swift client's currentVFOArg. The Pi's rigctld runs with -o (per
@@ -1044,6 +1044,9 @@ public sealed class RigctldClient : IAsyncDisposable
             _roundTripLock.Release();
         }
     }
+
+    /// Plays TEXT keyer memory <paramref name="slot"/>; 0 stops the keyer.
+    public Task PlayAsync(int slot) => SetRawIntAsync("KY0", slot, 1);
 
     /// Makes keyer memory <paramref name="slot"/> a TEXT memory (CW SETTING →
     /// KEYER → CW MEMORY 1-5, "EX" 02 02 06-10: 0 TEXT, 1 MESSAGE); a MESSAGE

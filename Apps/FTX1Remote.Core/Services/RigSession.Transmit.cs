@@ -78,11 +78,11 @@ public sealed partial class RigSession
     /// through) — Enable Transmit, the amateur bands and, when chosen, the
     /// license privileges, all on the transmitting side. The Mac's
     /// HubService.transmitBlockReason.
-    public string? TransmitBlockReason(TransmitAction action) => HubReceivesOnly ??
-        TransmitGate.BlockReason(action, Options.TransmitEnabled(), Transmitter, _privileges);
+    public string? TransmitBlockReason(TransmitAction action) =>
+        TransmitGate.BlockReason(action, TransmitEnabled, Transmitter, _privileges);
 
-    /// Transmitting through a hub isn't built yet.
-    public string? HubReceivesOnly => _hub is null ? null : Loc.S("hubClient.receivesOnly");
+    /// Enable Transmit: this program's own, or the hub's, which all its clients share.
+    public bool TransmitEnabled => _hub is null ? Options.TransmitEnabled() : _shownHubState.TransmitEnabled;
 
     /// Something that decides whether the rig transmits, or may, has changed.
     /// Call it after changing State.Ptt from outside, too.
@@ -102,7 +102,8 @@ public sealed partial class RigSession
     private void EnforcePrivilegesWhileKeyed()
     {
         // With a hub it may be another client's transmission.
-        var keyed = _hub is null && (PttHeld || State.Ptt || State.MoxEnabled == true);
+        var keyed = _hub is null ? PttHeld || State.Ptt || State.MoxEnabled == true
+            : _hubKeyed || Menu.MoxIsOurs || Options.SenderTransmits();
         if (!keyed)
         {
             _privilegeUnkeySent = false;
@@ -169,12 +170,7 @@ public sealed partial class RigSession
     /// when the gate refused it.
     public async Task<bool> PressPttAsync()
     {
-        if (HubReceivesOnly is { } notYet)
-        {
-            Say(notYet);
-            return false;
-        }
-        if (Client is null)
+        if (!IsConnected)
         {
             return false;
         }
@@ -184,6 +180,11 @@ public sealed partial class RigSession
         {
             AppLog.Write($"transmit-gate: blocked PTT on ({reason}) at {Transmitter.FrequencyHz} Hz");
             Say(reason);
+            return false;
+        }
+        if (_hub is not null && State.Ptt && !_hubKeyed)
+        {
+            Say(Loc.S("digiLink.alreadyTransmitting"));
             return false;
         }
         PttHeld = true;
@@ -200,7 +201,8 @@ public sealed partial class RigSession
     /// The control was let go. Always unkeys, whoever keyed the rig and even if
     /// the press was refused, so pressing and releasing ends a TX started
     /// elsewhere. The T 0 queues behind a T 1 still in flight (RigctldClient
-    /// serializes commands), so a quick tap can't leave the rig keyed.
+    /// serializes commands), so a quick tap can't leave the rig keyed. Through a hub
+    /// only what this program keyed: the rest is another client's.
     public async Task ReleasePttAsync()
     {
         PttHeld = false;
@@ -241,18 +243,38 @@ public sealed partial class RigSession
 
     private async Task SendPttOnAsync()
     {
+        if (_hub is not null)
+        {
+            KeyThroughHub();
+            return;
+        }
         if (Client is not { } client)
         {
             return;
         }
         try
         {
+            _keyedCount++;
+            _mayBeKeyed = true;
             await client.SetPttAsync(true);
         }
         catch (Exception ex)
         {
             Say(Loc.F("mainWindow.setPTTFailedX", ex.Message));
         }
+    }
+
+    /// Keyed by this program, and no unkey sent since has been answered: closing must
+    /// not overtake one that is still waiting its turn.
+    private bool _mayBeKeyed;
+    private int _keyedCount;
+
+    private async Task UnkeyRigAsync(RigctldClient client)
+    {
+        var keyed = _keyedCount;
+        await client.SetPttAsync(false);
+        _unkeyOwed = false;
+        _mayBeKeyed &= keyed != _keyedCount;   // not when keyed again meanwhile
     }
 
     /// An unkey didn't get through: sent again as soon as the radio answers.
@@ -278,17 +300,21 @@ public sealed partial class RigSession
         }
     }
 
-    /// PTT off, for whoever keyed it. Never gated.
+    /// PTT off, for whoever keyed it (through a hub, only for this program). Never gated.
     public async Task SendPttOffAsync()
     {
+        if (_hub is not null)
+        {
+            UnkeyThroughHub();
+            return;
+        }
         if (Client is not { } client)
         {
             return;
         }
         try
         {
-            await client.SetPttAsync(false);
-            _unkeyOwed = false;
+            await UnkeyRigAsync(client);
             State.Ptt = false;
             TransmitChanged();
         }
@@ -305,6 +331,14 @@ public sealed partial class RigSession
     /// serializes commands, so this lands after any key-up already in flight.
     private async Task ForceUnkeyAsync(string reason)
     {
+        if (_hub is not null)
+        {
+            PttHeld = false;
+            UnkeyThroughHub();
+            EndHubMox();
+            TransmitChanged();
+            return;
+        }
         if (Client is not { } client)
         {
             return;
@@ -312,8 +346,7 @@ public sealed partial class RigSession
         AppLog.Write($"transmit-gate: {reason} — forcing PTT and MOX off");
         try
         {
-            await client.SetPttAsync(false);
-            _unkeyOwed = false;
+            await UnkeyRigAsync(client);
             PttHeld = false;
             State.Ptt = false;
         }
@@ -346,12 +379,20 @@ public sealed partial class RigSession
         StopSenders?.Invoke(TransmitStop.Disconnecting, "disconnecting from the rig");
         // Unkeys (and restores the mode) itself.
         StopTuneBeforeDetach();
+        if (_hub is not null)
+        {
+            // Queued; the connection closes behind them, which would unkey too.
+            PttHeld = false;
+            UnkeyThroughHub();
+            EndHubMox();
+            return;
+        }
         var mox = Menu.MoxIsOurs;
-        if (!(PttHeld || senderKeyed || mox) || Client is not { } client)
+        if (!(PttHeld || senderKeyed || mox || _mayBeKeyed) || Client is not { } client)
         {
             return;
         }
-        PttHeld = false;
+        PttHeld = _mayBeKeyed = false;
         try
         {
             var unkeyed = Task.WhenAll(client.SetPttAsync(false), mox ? client.SetMoxAsync(false) : Task.CompletedTask);

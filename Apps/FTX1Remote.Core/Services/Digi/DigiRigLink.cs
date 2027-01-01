@@ -11,13 +11,13 @@ public sealed class DigiRigLink(RigSession session, Func<(ITxAudioSink? Sink, st
     /// A SET-menu item's value; null if it can't be read.
     public async Task<string?> ReadMenuItemAsync(int p1, int p2, int p3)
     {
-        if (Session.Client is not { } client)
+        if (!Session.IsConnected)
         {
             return null;
         }
         try
         {
-            return await client.GetMenuItemAsync(p1, p2, p3);
+            return await Session.ReadMenuItemAsync(p1, p2, p3);
         }
         catch (Exception ex)
         {

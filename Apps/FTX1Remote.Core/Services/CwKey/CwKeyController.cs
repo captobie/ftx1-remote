@@ -33,7 +33,7 @@ public sealed class CwKeyControllerOptions
 
 /// Tools → CW Key (the Mac's StraightKeyController): owns the key sources and
 /// the driver — CwKeyingDriver in Local mode, CwRemoteKeyingDriver (keying on
-/// the Pi) in Remote — feeds the driver the transmit gate, pushes the paddle
+/// the Pi, or through a hub) in Remote and Hub mode — feeds the driver the transmit gate, pushes the paddle
 /// keyer's settings to the interface, and publishes what the window shows.
 /// Arming is never remembered. Everything here runs on the UI thread.
 public sealed class CwKeyController
@@ -72,6 +72,8 @@ public sealed class CwKeyController
     public event Action? Changed;
 
     public bool IsRemote { get; private set; }
+    /// Remote, but by way of a hub.
+    public bool IsThroughHub { get; private set; }
     public string PiKeyerAddress => $"{_host}:{_port}";
     public CwKeySettings Settings => _options.Settings;
     public IReadOnlyList<string> MidiDevices() => _options.Midi.Devices();
@@ -91,14 +93,16 @@ public sealed class CwKeyController
 
     /// The connection mode and Pi host, which pick the driver. A change
     /// replaces it (disarmed).
-    public void Configure(bool remote, string host, int port = CwRemoteKeyingDriver.DefaultPort)
+    public void Configure(bool remote, string host, int port = CwRemoteKeyingDriver.DefaultPort, bool throughHub = false)
     {
-        if (_shutDown || (_driver is not null && remote == IsRemote && (!remote || (host == _host && port == _port))))
+        throughHub &= remote;
+        if (_shutDown || (_driver is not null && remote == IsRemote && throughHub == IsThroughHub && (!remote || (host == _host && port == _port))))
         {
             return;
         }
         _driver?.Shutdown();
         IsRemote = remote;
+        IsThroughHub = throughHub;
         _host = host;
         _port = port;
         var generation = ++_generation;
@@ -111,7 +115,7 @@ public sealed class CwKeyController
         });
         if (remote)
         {
-            _remoteDriver = new CwRemoteKeyingDriver(_source, host, Environment.MachineName, RemoteSettings(), OnSnapshot, port);
+            _remoteDriver = new CwRemoteKeyingDriver(_source, host, Environment.MachineName, RemoteSettings(), OnSnapshot, port, throughHub);
             _driver = _remoteDriver;
         }
         else

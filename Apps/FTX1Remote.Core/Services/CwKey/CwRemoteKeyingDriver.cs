@@ -52,8 +52,10 @@ public static class CwKeyWire
         public int? PlayoutDelayMs { get; init; }
     }
 
+    public static string Json<T>(T message) => JsonSerializer.Serialize(message, Options);
+
     /// One JSON line (with its newline).
-    public static byte[] Line<T>(T message) => Encoding.UTF8.GetBytes(JsonSerializer.Serialize(message, Options) + "\n");
+    public static byte[] Line<T>(T message) => Encoding.UTF8.GetBytes(Json(message) + "\n");
 
     public static Status? ParseStatus(string line)
     {
@@ -72,10 +74,10 @@ public static class CwKeyWire
 public sealed record CwRemoteSettings(CwKeyingLine Line, bool InvertedPolarity, double PlayoutDelay,
     double HeartbeatTimeout, double MaxKeyDown);
 
-/// Straight key in Remote mode (Swift's CWRemoteKeyingDriver): the rig's
+/// Straight key in Remote and Hub mode (Swift's CWRemoteKeyingDriver): the rig's
 /// keying port is on the Pi, so the key interface's events are forwarded —
 /// device timestamps untouched — and the Pi does the clock sync, playout and
-/// line toggling.
+/// line toggling. A hub passes them on to it, with its own gate in between.
 ///
 /// The session exists only while armed, the interface is connected and
 /// nothing blocks transmitting. Losing any of them sends cw_bye and closes,
@@ -97,6 +99,7 @@ public sealed class CwRemoteKeyingDriver : ICwKeyingDriver
     private readonly ICwKeySource _source;
     private readonly string _host;
     private readonly int _port;
+    private readonly bool _throughHub;
     private readonly string _clientId;
     private readonly Action<CwKeySnapshot> _onSnapshot;
     private readonly CwKeyThread _thread;
@@ -115,8 +118,8 @@ public sealed class CwRemoteKeyingDriver : ICwKeyingDriver
     private readonly List<(uint Ms, bool Down)> _early = [];
     private string? _loggedRefusal;
     private CwKeyDeviceStatus? _deviceStatus;
-    private TcpClient? _client;
-    private NetworkStream? _stream;
+    private ICwKeyLink? _client;
+    private bool _ready;
     private string? _connectionError;
     private CwKeyWire.Status? _piStatus;
     private uint _seq;
@@ -131,8 +134,9 @@ public sealed class CwRemoteKeyingDriver : ICwKeyingDriver
     private string? _feedbackMessage;
 
     public CwRemoteKeyingDriver(ICwKeySource source, string host, string clientId, CwRemoteSettings settings,
-        Action<CwKeySnapshot> onSnapshot, int port = DefaultPort)
+        Action<CwKeySnapshot> onSnapshot, int port = DefaultPort, bool throughHub = false)
     {
+        _throughHub = throughHub;
         _source = source;
         _host = host;
         _port = port;
@@ -143,7 +147,7 @@ public sealed class CwRemoteKeyingDriver : ICwKeyingDriver
         _thread = new CwKeyThread("cw-remote-keying", () => { });
     }
 
-    private bool Ready => _stream is not null;
+    private bool Ready => _ready;
 
     private bool MayKey => !_shutDown && _armed && _blockReason is null && _link.IsConnected;
     private bool Wanted => MayKey && (ReleaseWhenIdle is null || _inUse);
@@ -168,7 +172,7 @@ public sealed class CwRemoteKeyingDriver : ICwKeyingDriver
             _feedback.Reset();
             _feedbackMessage = null;
         }
-        AppLog.Write($"cw-key: {(armed ? "armed" : "disarmed")} (Pi keyer {_host})");
+        AppLog.Write($"cw-key: {(armed ? "armed" : "disarmed")} ({Keyer} {_host})");
         Reconcile();
     });
 
@@ -285,9 +289,9 @@ public sealed class CwRemoteKeyingDriver : ICwKeyingDriver
 
     private void Connect()
     {
-        var client = new TcpClient { NoDelay = true, SendTimeout = 1000 };
+        ICwKeyLink client = _throughHub ? new CwKeyHubLink(_host, _port) : new CwKeyTcpLink(_host, _port);
         _client = client;
-        _stream = null;
+        _ready = false;
         _connectionError = null;
         _piStatus = null;
         AppLog.Write($"cw-key: connecting to {_host}:{_port}");
@@ -296,62 +300,47 @@ public sealed class CwRemoteKeyingDriver : ICwKeyingDriver
             try
             {
                 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-                await client.ConnectAsync(_host, _port, timeout.Token);
-                var stream = client.GetStream();
-                _thread.Post(() => Connected(client, stream));
-                await ReadStatusesAsync(client, stream);
-                _thread.Post(() => Dropped(client, Loc.S("cwRemoteKeyingDriver.piKeyerClosedThe")));
+                await client.ConnectAsync(timeout.Token);
+                _thread.Post(() => Connected(client));
+                while (await client.ReadAsync() is { } message)
+                {
+                    if (CwKeyWire.ParseStatus(message) is { } status)
+                    {
+                        _thread.Post(() => StatusReceived(client, status));
+                    }
+                }
+                _thread.Post(() => Dropped(client, Loc.S(_throughHub ? "cwRemoteKeyingDriver.hubClosedThe" : "cwRemoteKeyingDriver.piKeyerClosedThe")));
+            }
+            catch (CwKeyNotSupportedException ex)
+            {
+                _thread.Post(() => Dropped(client, ex.Message));
             }
             catch (Exception ex)
             {
-                _thread.Post(() => Dropped(client, Loc.F("cwRemoteKeyingDriver.piKeyer", ex.Message)));
+                _thread.Post(() => Dropped(client, Problem(ex)));
             }
         });
     }
 
-    private void Connected(TcpClient client, NetworkStream stream)
+    /// For the log.
+    private string Keyer => _throughHub ? "the hub" : "the Pi keyer";
+
+    private string Problem(Exception ex) => Loc.F(_throughHub ? "cwRemoteKeyingDriver.hub" : "cwRemoteKeyingDriver.piKeyer", ex.Message);
+
+    private void Connected(ICwKeyLink client)
     {
         if (!ReferenceEquals(client, _client))
         {
             return;
         }
-        _stream = stream;
-        AppLog.Write("cw-key: connected to the Pi keyer");
+        _ready = true;
+        AppLog.Write($"cw-key: connected to {Keyer}");
         SendHello();
         SendEarly();
         Publish();
     }
 
-    private async Task ReadStatusesAsync(TcpClient client, NetworkStream stream)
-    {
-        var buffer = new byte[4096];
-        var pending = new List<byte>();
-        while (true)
-        {
-            var count = await stream.ReadAsync(buffer);
-            if (count == 0)
-            {
-                return;
-            }
-            pending.AddRange(buffer.AsSpan(0, count));
-            int newline;
-            while ((newline = pending.IndexOf((byte)'\n')) >= 0)
-            {
-                var line = Encoding.UTF8.GetString(pending.GetRange(0, newline).ToArray());
-                pending.RemoveRange(0, newline + 1);
-                if (CwKeyWire.ParseStatus(line) is { } status)
-                {
-                    _thread.Post(() => StatusReceived(client, status));
-                }
-            }
-            if (pending.Count > 4096)
-            {
-                pending.Clear();
-            }
-        }
-    }
-
-    private void StatusReceived(TcpClient client, CwKeyWire.Status status)
+    private void StatusReceived(ICwKeyLink client, CwKeyWire.Status status)
     {
         if (!ReferenceEquals(client, _client))
         {
@@ -363,13 +352,13 @@ public sealed class CwRemoteKeyingDriver : ICwKeyingDriver
         }
         if (status.Error is { } error && error != _piStatus?.Error)
         {
-            AppLog.Write($"cw-key: Pi keyer: {error}");
+            AppLog.Write($"cw-key: {Keyer}: {error}");
         }
         _piStatus = status;
         Publish();
     }
 
-    private void Dropped(TcpClient client, string message)
+    private void Dropped(ICwKeyLink client, string message)
     {
         if (!ReferenceEquals(client, _client))
         {
@@ -378,7 +367,7 @@ public sealed class CwRemoteKeyingDriver : ICwKeyingDriver
         AppLog.Write($"cw-key: {message}");
         client.Dispose();
         _client = null;
-        _stream = null;
+        _ready = false;
         _connectionError = message;
         _piStatus = null;
         var again = Wanted;
@@ -406,17 +395,17 @@ public sealed class CwRemoteKeyingDriver : ICwKeyingDriver
 
     private void Send<T>(T message)
     {
-        if (_stream is not { } stream || _client is not { } client)
+        if (!_ready || _client is not { } client)
         {
             return;
         }
         try
         {
-            stream.Write(CwKeyWire.Line(message));
+            client.Send(CwKeyWire.Json(message));
         }
         catch (Exception ex)
         {
-            Dropped(client, Loc.F("cwRemoteKeyingDriver.piKeyer", ex.Message));
+            Dropped(client, Problem(ex));
         }
     }
 
@@ -429,16 +418,15 @@ public sealed class CwRemoteKeyingDriver : ICwKeyingDriver
             return;
         }
         AppLog.Write($"cw-key: session closed: {reason}");
-        var stream = _stream;
+        var wasReady = _ready;
         _client = null;
-        _stream = null;
+        _ready = false;
         _piStatus = null;
-        if (stream is not null)
+        if (wasReady)
         {
             try
             {
-                stream.Write(CwKeyWire.Line(new CwKeyWire.Bye(++_seq)));
-                client.Client.Shutdown(SocketShutdown.Send);
+                client.Finish(CwKeyWire.Json(new CwKeyWire.Bye(++_seq)));
             }
             catch (Exception ex)
             {
@@ -551,7 +539,7 @@ public sealed class CwRemoteKeyingDriver : ICwKeyingDriver
         }
         else if (!Ready || _piStatus is null)
         {
-            cutoff = CwCutoff.Remote(_connectionError ?? Loc.S("cwRemoteKeyingDriver.connectingToThePi"));
+            cutoff = CwCutoff.Remote(_connectionError ?? Loc.S(_throughHub ? "cwRemoteKeyingDriver.connectingToTheHub" : "cwRemoteKeyingDriver.connectingToThePi"));
         }
         else
         {

@@ -277,6 +277,11 @@ public sealed class RigMenuControls(RigState state)
             StatusMessage?.Invoke(reason);
             return reason;
         }
+        if (_hubSend is not null)
+        {
+            // Off is for anyone's, on is ours.
+            MoxIsOurs = on;
+        }
         await SendAsync("MOX", new SetMox(on), () => State.MoxEnabled = on, async c =>
         {
             if (on && BeforeTransmitAsync is { } before)

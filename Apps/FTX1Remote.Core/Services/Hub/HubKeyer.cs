@@ -30,6 +30,9 @@ public sealed class CwKeyerReplyWire
     public const string BadSlotCode = "keyer_bad_slot";
     public const string BadTextCode = "keyer_bad_text";
     public const string NotConnectedCode = "rigctld_not_connected";
+    /// Only from a Mac, which lets one client at a time use the keyer.
+    public const string NotHolderCode = "keyer_not_holder";
+    public const string MacWindowCode = "mac_cw_window";
 
     [JsonPropertyName("type")] public string Type { get; set; } = "cw_keyer_reply";
     [JsonPropertyName("id")] public int Id { get; set; }

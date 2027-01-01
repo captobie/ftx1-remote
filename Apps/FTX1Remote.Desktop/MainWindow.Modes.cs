@@ -40,7 +40,7 @@ public partial class MainWindow
         _cw = new CwReceiver(new CwReceiverOptions { Settings = _settings.Cw, SaveSettings = _settings.Save });
         _cwSender = new CwSender(new CwRigLink
         {
-            Client = () => _session.IsConnected ? _session.Client : null,
+            Client = () => _session.CwKeyer,
             BlockReason = () => _digiSender.IsTransmitting || _freeDvSender.IsActive || _aprsTransmitter.IsTransmitting ? CwSendBlock.Transmitting : _session.CwSendBlockReason(),
             SpeedWpm = () => _session.IsConnected ? _session.State.CwSpeedWpm : null,
             Ptt = () => _session.State.Ptt,

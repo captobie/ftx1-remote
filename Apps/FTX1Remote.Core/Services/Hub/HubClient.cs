@@ -21,6 +21,8 @@ public sealed class HubClient(string host, int port, TimeSpan retry) : IAsyncDis
     private static readonly TimeSpan StopLimit = TimeSpan.FromSeconds(1);
     /// An older hub never answers.
     private static readonly TimeSpan ReadLimit = TimeSpan.FromSeconds(10);
+    /// Writing a keyer memory takes the radio up to 3 s.
+    private static readonly TimeSpan KeyerLimit = TimeSpan.FromSeconds(15);
     private const int MaxMessageBytes = 32 * 1024 * 1024;
 
     private readonly SynchronizationContext _context = SynchronizationContext.Current
@@ -34,6 +36,8 @@ public sealed class HubClient(string host, int port, TimeSpan retry) : IAsyncDis
     private bool _badMessageLogged;
     /// On the creating context only.
     private readonly Dictionary<(int, int, int), TaskCompletionSource<string?>> _reads = [];
+    private readonly Dictionary<int, TaskCompletionSource<CwKeyerReplyWire>> _keyerAsks = [];
+    private int _keyerAsk;
 
     public string Host => host;
 
@@ -60,6 +64,76 @@ public sealed class HubClient(string host, int port, TimeSpan retry) : IAsyncDis
     public bool Send(RigCommand command) => Write(RigCommandWire.Serialize(command));
 
     private bool Write(string json) => _outbox?.Writer.TryWrite(Encoding.UTF8.GetBytes(json)) == true;
+
+    /// Transmit audio, 8 kHz mono Int16LE, in order with the commands. From any thread.
+    /// The hub takes it only from the client that keyed the radio.
+    public bool SendAudio(ReadOnlySpan<byte> pcm)
+    {
+        if (_outbox is not { } outbox)
+        {
+            return false;
+        }
+        // Behind a stuck network it would only be heard late.
+        if (Volatile.Read(ref _waitingAudio) >= MaxWaitingAudio)
+        {
+            return false;
+        }
+        var frame = new byte[pcm.Length + 1];
+        frame[0] = RigCommandWire.TxAudioTag;
+        pcm.CopyTo(frame.AsSpan(1));
+        Interlocked.Increment(ref _waitingAudio);
+        if (outbox.Writer.TryWrite(frame))
+        {
+            return true;
+        }
+        Interlocked.Decrement(ref _waitingAudio);
+        return false;
+    }
+
+    private const int MaxWaitingAudio = 50;
+    private int _waitingAudio;
+
+    /// Asks the hub's CW keyer. Throws with a readable reason when it refuses, never
+    /// answers, or the connection drops.
+    public async Task<CwKeyerReplyWire> AskKeyerAsync(CwKeyerRequestWire request)
+    {
+        request.Id = ++_keyerAsk;
+        var answer = new TaskCompletionSource<CwKeyerReplyWire>(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (!Write(HubWire.Serialize(request)))
+        {
+            throw new IOException(Loc.S("connection.connectionLost"));
+        }
+        _keyerAsks[request.Id] = answer;
+        try
+        {
+            var reply = await answer.Task.WaitAsync(KeyerLimit);
+            return reply.Error is null && reply.ErrorCode is null ? reply : throw new InvalidOperationException(reply.ErrorCode switch
+            {
+                CwKeyerReplyWire.NotConnectedCode => Loc.S("hubClient.hubHasNoRadio"),
+                CwKeyerReplyWire.NotHolderCode => Loc.F("hubClient.refused", KeyerHolder(reply)),
+                _ => Loc.F("hubClient.refused", reply.Error ?? reply.ErrorCode),
+            });
+        }
+        catch (TimeoutException)
+        {
+            throw new InvalidOperationException(Loc.S("hubClient.noAnswer"));
+        }
+        finally
+        {
+            _keyerAsks.Remove(request.Id);
+        }
+    }
+
+    /// Gives the keyer back; the answer says nothing.
+    public void ReleaseKeyer() => Write(HubWire.Serialize(new CwKeyerRequestWire { Id = ++_keyerAsk, Action = CwKeyerRequestWire.ReleaseAction }));
+
+    /// Who has the keyer, for "Waiting: …".
+    public static string KeyerHolder(CwKeyerReplyWire reply) => reply.BusyCode switch
+    {
+        CwKeyerReplyWire.MacWindowCode => Loc.S("hubClient.keyerMacWindow"),
+        null when reply.Busy is { } text => text,
+        _ => Loc.S("hubClient.keyerOtherDevice"),
+    };
 
     /// A Deep Settings item's raw value from the hub's radio; null if that doesn't answer
     /// with one. Throws without a connection, when it drops, or when the hub never answers.
@@ -95,6 +169,11 @@ public sealed class HubClient(string host, int port, TimeSpan retry) : IAsyncDis
             read.TrySetException(new IOException("The connection to the hub was lost."));
         }
         _reads.Clear();
+        foreach (var ask in _keyerAsks.Values.ToList())
+        {
+            ask.TrySetException(new IOException(Loc.S("connection.connectionLost")));
+        }
+        _keyerAsks.Clear();
     }
 
     /// Sends what is still waiting, then disconnects.
@@ -175,6 +254,7 @@ public sealed class HubClient(string host, int port, TimeSpan retry) : IAsyncDis
         }
 
         var outbox = Channel.CreateUnbounded<byte[]>(new UnboundedChannelOptions { SingleReader = true });
+        Volatile.Write(ref _waitingAudio, 0);
         _outbox = outbox;
         if (_stopped)
         {
@@ -207,6 +287,10 @@ public sealed class HubClient(string host, int port, TimeSpan retry) : IAsyncDis
             {
                 // Binary, as the iPad sends its JSON.
                 await socket.SendAsync(message, WebSocketMessageType.Binary, true, _stop.Token);
+                if (message[0] == RigCommandWire.TxAudioTag)
+                {
+                    Interlocked.Decrement(ref _waitingAudio);
+                }
             }
             if (socket.State == WebSocketState.Open)
             {
@@ -287,6 +371,9 @@ public sealed class HubClient(string host, int port, TimeSpan retry) : IAsyncDis
                     return false;
                 case CommandRefusedWire.TypeName:
                     Tell(root, Refused);
+                    return false;
+                case "cw_keyer_reply":
+                    Tell<CwKeyerReplyWire>(root, reply => _keyerAsks.GetValueOrDefault(reply.Id)?.TrySetResult(reply));
                     return false;
                 case "menu_item":
                     Tell<MenuItemPushWire>(root, item => _reads.GetValueOrDefault((item.P1, item.P2, item.P3))?.TrySetResult(item.Value));

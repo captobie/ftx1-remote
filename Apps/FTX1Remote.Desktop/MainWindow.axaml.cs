@@ -93,7 +93,7 @@ public partial class MainWindow : Window
     {
         _isLocal = _settings.Connection == RadioConnection.Local;
         _isHub = _settings.Connection == RadioConnection.Hub;
-        _session.Options.OpenTuneLink = _isLocal ? null : _openRemoteAudio;
+        _session.Options.OpenTuneLink = _isLocal ? null : OpenTransmitAudio;
         if (_isLocal)
         {
             _connection.Start("127.0.0.1", _port, _local.Rigctld);
@@ -199,6 +199,8 @@ public partial class MainWindow : Window
         }
         _closing = true;
         StopCwKey();   // unkeys
+        // While the senders still count as transmitting, or it wouldn't wait for the unkey.
+        _session.UnkeyBeforeDetach();
         StopModes();
         StopLogbook();
         StopMemory();

@@ -199,6 +199,7 @@ public sealed class RigConnection
         if (_hub is { } hub)
         {
             _hub = null;
+            _session.UnkeyBeforeDetach();   // sent before the connection closes
             _session.DetachHub();
             State = RigConnectionState.Disconnected;
             Changed?.Invoke();

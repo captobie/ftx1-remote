@@ -6,6 +6,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using FTX1Remote.Desktop.Controls;
+using FTX1Remote.Desktop.CwKeying;
 using FTX1RemoteWindows;
 using FTX1RemoteWindows.Models;
 using FTX1RemoteWindows.Services;
@@ -16,7 +17,7 @@ using Xunit;
 namespace FTX1Remote.Desktop.Tests;
 
 /// The window connected to a hub: the real one, on the fake radio and a fake sound stream.
-public sealed class HubModeTests : IDisposable
+public sealed partial class HubModeTests : IDisposable
 {
     private readonly string _folder = Directory.CreateTempSubdirectory("ftx1-hub-mode").FullName;
     private readonly FakeRigctld _radio = new();
@@ -35,13 +36,14 @@ public sealed class HubModeTests : IDisposable
     {
         _radio.Dispose();
         _sound.Dispose();
+        _keyingService.Dispose();
         Directory.Delete(_folder, recursive: true);
     }
 
     private HubRunner NewHub() => new(
         new HubSettings { RigHost = "127.0.0.1", License = "off", Port = _port, PollIntervalMs = 100, SlowPollEvery = 2 },
         Path.Combine(_folder, "hub"),
-        new HubRunnerOptions { RigctldPort = _radio.Port, AudioPort = _sound.Port, LoopbackOnly = true, OpenTransmitSink = () => null });
+        new HubRunnerOptions { RigctldPort = _radio.Port, AudioPort = _sound.Port, LoopbackOnly = true, OpenTransmitSink = () => _heard, CwKeyPort = _keyingService.Port });
 
     private DesktopSettings Settings()
     {
@@ -53,15 +55,14 @@ public sealed class HubModeTests : IDisposable
 
     private Task RunAsync(Func<MainWindow, Task> test, HubRunner? hub = null) => Ui.RunAsync(async () =>
     {
-        var window = new MainWindow(Settings(), 9, TimeSpan.FromMilliseconds(200), _speakers, audioPort: 9, dataFolder: _folder) { HubPort = _port };
+        var window = new MainWindow(Settings(), 9, TimeSpan.FromMilliseconds(200), _speakers, audioPort: 9, _microphone, txAudioPort: 9,
+            key: new CwKeyParts(_midi, path => new LinuxSerialPort(path), new FakeOutput(), 9), dataFolder: _folder) { HubPort = _port };
         window.Show();
         Assert.True(window.Find<TextBox>("HostBox").IsVisible);
         window.Click(window.Find<Button>("ConnectButton"));
         await test(window);
-        var closed = false;
-        window.Closed += (_, _) => closed = true;
-        window.Close();
-        await Ui.UntilAsync(() => closed, "the window to close");
+        window.Close();   // or already closed by the test
+        await Ui.UntilAsync(() => !window.IsVisible, "the window to close");
     });
 
     private Task WithHubAsync(Func<MainWindow, HubRunner, Task> test) => RunAsync(async window =>
@@ -101,12 +102,12 @@ public sealed class HubModeTests : IDisposable
         window.Find<Slider>("PowerSlider").Value = 25;
         await Ui.UntilAsync(() => window.Session.State.PowerLevel == 0.25 && _radio.Since(0).Any(line => line.Contains("RFPOWER 0.25")), "the power");
 
-        // Nothing here transmits.
-        Assert.False(window.Find<ToggleButton>("TransmitButton").IsEnabled);
+        // The hub's Enable Transmit is off.
+        Assert.False(window.Find<ToggleButton>("TransmitButton").IsChecked);
         Assert.False(window.Find<Button>("TuneButton").IsEnabled);
         window.Click(window.Find<Border>("PttButton"));
         await Task.Delay(300);
-        Assert.Equal("This app can't transmit through a hub yet.", window.Find<TextBlock>("MessageText").Text);
+        Assert.NotEqual("", window.Find<TextBlock>("MessageText").Text);
         Assert.DoesNotContain(_radio.Since(0), line => line.StartsWith("T currVFO", StringComparison.Ordinal));
         window.Picture("hub");
 

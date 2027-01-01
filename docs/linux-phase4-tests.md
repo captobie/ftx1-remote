@@ -50,6 +50,24 @@ On `raspberrypi`'s desktop, with version 0.10.2
     window says that the hub's radio isn't answering, and recovers when it is on again. Set
     Connection back to Remote afterwards.
 
+## Transmitting through the hub: dummy load, low power
+
+Linux app 0.17.0, Settings → Connection → **Hub**, host `raspberrypi` (hub 0.5.0). Enable Transmit
+is the hub's: an iPad's lock follows it. Switch it off when done.
+
+13i. **PTT** with the microphone for about 10 s: the voice comes through without gaps, letting go
+    unkeys. Then hold it and switch Enable Transmit off on the iPad: the radio unkeys.
+13j. Hold PTT on the iPad: the Linux app shows it, and its own PTT refuses. Pressing it there must
+    not cut the iPad off.
+13k. **TUNE**: stop it by hand once, let it run its 20 s once. Mode and power come back.
+13l. **TUNE**, then in a terminal `pkill -9 ftx1-remote`: the radio unkeys within about 2 s. It stays
+    in CW at 15 W; set both back.
+13m. **MOX** on, then Disconnect: MOX goes off. **ANT TUNE** runs.
+13n. Modes → CW (radio in CW, BK-IN on): send a line, and stop another halfway.
+13o. Modes → RTTY/PSK (DATA-U) and FreeDV: a short transmission each, sound without gaps.
+13p. **CW Key**, with a key at this computer: it says "Hub", keys with the right timing, and stops when
+    Enable Transmit goes off.
+
 ## Transmitting: dummy load, low power
 
 14. **PTT** with the microphone: the voice comes through, letting go unkeys.

@@ -1125,7 +1125,7 @@ the user.
 **Decided by the user 2026-12-30:** phase 5 first; both protocol additions; Windows as the
 last step.
 
-### Hub step 1: the link, the main window, receive sound (built 2026-12-31, version 0.15.0; not yet tried on the radio)
+### Hub step 1: the link, the main window, receive sound (built 2026-12-31, version 0.15.0; tested by the user 2027-01-01)
 
 - **Core**: `HubClient` (the WebSocket, `Services/Hub/`), `RigSession.Hub.cs` (the second link:
   `Hub` beside `Client`; every receive-side method sends the hub's command instead),
@@ -1147,7 +1147,7 @@ last step.
   compared; the Swift apps' state fixtures; drops and refusals; sound) and `HubModeTests` (the
   window on the real `HubRunner`).
 
-### Hub step 2: the rest without transmitting (built 2026-12-31, Linux app 0.16.0 and hub 0.5.0; not yet tried on the radio)
+### Hub step 2: the rest without transmitting (built 2026-12-31, Linux app 0.16.0 and hub 0.5.0; tested by the user 2027-01-01)
 
 - **MENU and FILTER**: `RigMenuControls`/`RigFilterControls` have a `HubSend` beside their
   client. `SendAsync` takes the hub's command as a required argument, so a new control doesn't
@@ -1170,6 +1170,33 @@ last step.
 - **Needs hub 0.5.0** for the CW and FM pages, the reasons and the silent radio. With an older
   hub, or a Mac's, everything else works.
 - The iPad and Mac apps ignore both additions (read in their code, not tried).
+
+### Hub step 3: transmit in the Linux app (built 2027-01-01, version 0.17.0; only the stand-in radio keyed so far)
+
+- **Enable Transmit** is the hub's own, the same one the iPad's lock switches, so it applies to
+  everyone on the hub (the button's hint says so). This app's own is separate, still off at
+  every start, and back on the button after Disconnect.
+- **PTT, TUNE, MOX, ANT TUNE**, and the RTTY/PSK and FreeDV senders go through `RigSession`'s
+  usual methods, so their rules are unchanged. `_hubKeyed` marks what this app keyed: it sends
+  sound and unkeys only then, and refuses to key over another client's transmission.
+- **It ends here too** when anyone switches the hub's Enable Transmit off, when the hub refuses
+  the key, when this app's License choice forbids it, and when the connection drops. Nothing
+  starts again by itself. A MOX switched on here is switched off on Disconnect and, if the
+  connection had dropped, once it is back.
+- **Sound** follows the key command on the same connection, so none of it can arrive first. TUNE
+  sends silence, so the hub unkeys within 1.5 s if the app hangs.
+- **CW** uses the hub's keyer requests (`IRigCwKeyer`, the radio's own keyer or the hub's). A Mac
+  hub lends its keyer to one sender at a time; the window then says who has it.
+- **CW Key**: `CwKeyLink.cs` holds both ways to `ftx1-cwkey`, straight to it or through the hub's
+  `/cw-key`.
+- **Known limits**: if the connection drops during TUNE, the radio is unkeyed but stays in CW at
+  15 W. A Mac as the hub gives no reasons for refusing and takes no CW key. APRS doesn't
+  transmit through a hub.
+- **Fixed on the way** (in the Linux app since 0.14.0): closing the window in the middle of an
+  APRS packet could drop the unkey that was still waiting its turn. It failed 3 times in 4 on the
+  Pi. In Remote mode `ftx1-txaudio` would have unkeyed by itself. The session now remembers that
+  it may have the radio keyed until an unkey is answered (`_mayBeKeyed`), and closing waits for it.
+- **The hub is unchanged** (0.5.0).
 
 ## Mac app as a hub client (started 2026-12-29)
 
