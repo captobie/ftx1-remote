@@ -26,7 +26,7 @@ session can pick up the work. Update this file as phases finish.
 | 4 | Rig-control parity | design approved 2026-12-30; all seven steps built the same day, not yet tried on the radio |
 | 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | design approved 2026-12-30; all 6 steps built by 2026-12-31, not yet tried on the radio |
 | 5b | Hub mode for the Linux and Windows apps | steps 1 to 3 built by 2027-01-01 and tried on the radio by the user (tests 13g–21); step 4, the Windows app, built 2027-01-01, only a stand-in radio keyed so far |
-| 6 | SDR | |
+| 6 | SDR | design written 2027-01-01, waiting for the user's approval |
 | 7 | Release: `.deb` for x64 and arm64, bundled rigctld 4.7 or later, updates, docs | |
 
 ### Phase 1 progress
@@ -1222,6 +1222,72 @@ last step.
   SDR windows, how it sounds.
 - **Fixed on the way**: the Audio and Enable Transmit switches said "start time" instead of "on"
   in German, Spanish, French and Italian.
+
+## Phase 6 design: the SDR windows (written 2027-01-01; waiting for the user's approval)
+
+The Windows app's SDR window and Integrated View in the Linux app: the user's KiwiSDR and
+RTL-SDR, public KiwiSDRs, and WebSDR and OpenWebRX pages, following and tuning the radio in
+Remote, Local and Hub mode.
+
+**Measured first (2027-01-01)**
+- *RTL-SDR on the Pi 4*, signal processing alone, as part of one core: SSB 6%, FM 5%,
+  broadcast FM 11%; the waterfall's spectrum 8% on the full width and 22% zoomed in. So at
+  most about a third of a core, plus drawing.
+- *Web pages*: Avalonia's own web view (`Avalonia.Controls.WebView` 12.1.2, MIT) on the
+  system's WebKitGTK. On this PC and on the Pi's desktop a local test page opened inside a
+  window, answered our scripts and sent messages back; the picture was checked on the Pi
+  only. It takes about 260 MB more memory on the Pi. **A page's sound stays off** until it
+  is clicked or a script starts it; the script was tried on the Pi, and worked. No real SDR
+  page has been tried yet.
+
+**What there is.** In Core and tested on Linux and the Pi: the Kiwi and RTL-SDR connections,
+waterfall data, passband, rig link, the calculations behind the scope and 3D view, DX
+cluster, DX labels, band plans, and the decoders' SDR source. Still in the Windows app:
+`LocalSdrModel` (1,737 lines, what the native window does), its player, the station
+directory, and the web window's `WebSdrFollowModel` and `SdrPageBridge`. They hang on Windows'
+timers, settings, password store, sound and browser. They move to Core behind interfaces, as
+the modes' receivers did in phase 5, and Windows is rewired to them. The views are written anew.
+
+**The SDR window** (an **SDR** button in the main window's top row)
+- *Native view*, as on Windows: flat waterfall, scope and 3D; band bar; click, drag and wheel
+  tuning; passband; S-meter; Follow, Tune rig, Follow width, MAIN/SUB/Auto; Mute on TX; the
+  receiver controls; Record; DX labels and cluster spots.
+- *Favorites and Stations*: the KiwiSDR list, and its map on the app's own map (APRS has one).
+- *Web pages*: WebSDR, OpenWebRX, and a Kiwi's own page if preferred.
+- The decoders (CW, RTTY/PSK, FT8/FT4, FreeDV) get **SDR** as a source.
+- Settings gains **SDR**: the Kiwi's address and password (in a file only the user can read,
+  like the hotspot's), the RTL-SDR's address and correction, the DX cluster.
+- The SDR's sound is mixed into the app's one output, as recordings are, and mutes the
+  receiver it follows while it is heard. Nothing connects by itself; closing disconnects.
+- In Hub mode the SDR is still reached from this computer directly, not through the hub.
+
+**Integrated View** (receive on the SDR, transmit on the radio) uses the same view, and the
+PTT, TUNE and gate the main window has.
+
+**Recommended limits**
+- *Web pages are optional.* WebKitGTK is a "recommended" package: apt normally installs it,
+  but the app runs without it and then says what to install. The native view never needs it.
+- *Web pages don't feed the decoders, and have no Record.* On Windows that takes a capture of
+  the browser's sound and its downloads; neither comes with this web view. Every KiwiSDR
+  and the RTL-SDR can do both natively.
+- *3D view on the Pi*: measured before it is built. If everything together takes more than 40%
+  of a core, it gets fewer rows a second there.
+- *The WebSDR directory* (websdr.org) opens as a page inside the window; the app never reads
+  its list, as agreed for the other apps.
+
+**Steps**, each with all tests, pictures in five languages, and a package:
+1. `LocalSdrModel` and its player in Core; the SDR window with the flat waterfall, sound,
+   tuning, S-meter, Follow and Tune rig, for the Kiwi; Settings → SDR. On Windows the user
+   opens the SDR window once, since its model moves.
+2. RTL-SDR, band bar, receiver controls, passband, labels and spots, Record, and the decoders'
+   SDR source with the Reporters.
+3. Scope and 3D view; Favorites, station list and map.
+4. Web pages. A real page of each kind first, with its sound.
+5. Integrated View. Dummy load.
+
+**Tests.** The real window against a stand-in Kiwi and a stand-in `rtl_tcp` in the same
+process, checking what each was sent, and against the stand-in radio for the rig link. Public
+receivers have few places, so nothing automated connects to one.
 
 ## Mac app as a hub client (started 2026-12-29)
 
