@@ -16,7 +16,7 @@ public partial class MainWindow
     private RigAudio _audio = null!;
     private ChannelAudioView _mainAudioView = null!;
     private ChannelAudioView _subAudioView = null!;
-    /// Saves once a slider has rested.
+    /// Saves once a slider or the SDR's tuning has rested.
     private readonly DispatcherTimer _saveTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
 
     internal RigAudio Audio => _audio;
@@ -62,6 +62,11 @@ public partial class MainWindow
     private void AudioSettingChanged()
     {
         _audio.ApplySettings();
+        SaveSoon();
+    }
+
+    private void SaveSoon()
+    {
         _saveTimer.Stop();
         _saveTimer.Start();
     }

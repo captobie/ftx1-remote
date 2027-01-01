@@ -331,7 +331,7 @@ public sealed class WebSdrFollowModel
                 return true;
             }
             var known = KnownStation;
-            var isKiwi = known?.Platform == SdrPlatform.KiwiSdr || LocalSdrModel.IsSavedHost(_hostPort);
+            var isKiwi = known?.Platform == SdrPlatform.KiwiSdr || LocalSdrModel.IsSameHost(AppSettings.LocalSdr.SavedHostPort, _hostPort);
             if (!isKiwi)
             {
                 return false;
@@ -383,7 +383,7 @@ public sealed class WebSdrFollowModel
             {
                 return null;
             }
-            var host = LocalSdrModel.SavedRtlHostPort;
+            var host = AppSettings.LocalSdr.SavedRtlHostPort;
             return host.Length > 0 && LocalSdrModel.IsValidHost(host) ? WebSdrFavorite.Create(host, OwnRtlName) : null;
         }
     }
@@ -399,7 +399,7 @@ public sealed class WebSdrFollowModel
             {
                 return null;
             }
-            var host = LocalSdrModel.SavedHostPort;
+            var host = AppSettings.LocalSdr.SavedHostPort;
             return LocalSdrModel.IsValidHost(host)
                 ? WebSdrFavorite.Create(host, OwnKiwiName, platform: SdrPlatform.KiwiSdr)
                 : null;

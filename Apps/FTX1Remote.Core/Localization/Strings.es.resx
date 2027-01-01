@@ -879,6 +879,9 @@
   <data name="desktopSettings.hotspotAdminHelp" xml:space="preserve">
     <value>Inicio de sesión de administrador del panel, usado por el Panel de control de WPSD para enlazar reflectores y reiniciar el hotspot o sus servicios. La contraseña se guarda sin cifrar en un archivo que solo puede leer la cuenta propia y se envía al hotspot sin cifrar, como desde un navegador.</value>
   </data>
+  <data name="desktopSettings.kiwiHelp" xml:space="preserve">
+    <value>El propio KiwiSDR en la red doméstica o la tailnet (puerto 8073 si no se indica). La contraseña se guarda sin cifrar en un archivo que solo puede leer la cuenta propia; dejarla vacía si el Kiwi no tiene.</value>
+  </data>
   <data name="desktopSettings.licenseHelp" xml:space="preserve">
     <value>PTT y el manipulador de CW se rechazan fuera de estos privilegios. Desactivado solo comprueba las bandas de radioaficionado.</value>
   </data>
@@ -932,6 +935,18 @@
   </data>
   <data name="desktopRecordings.showFolder" xml:space="preserve">
     <value>Mostrar la carpeta Grabaciones en el gestor de archivos</value>
+  </data>
+  <data name="desktopSdr.badPassword" xml:space="preserve">
+    <value>Contraseña incorrecta: el KiwiSDR la ha rechazado. Revisarla en Ajustes → SDR.</value>
+  </data>
+  <data name="desktopSdr.help" xml:space="preserve">
+    <value>Escuchar en el propio KiwiSDR, que puede seguir al equipo y sintonizarlo</value>
+  </data>
+  <data name="desktopSdr.noHost" xml:space="preserve">
+    <value>Configurar la dirección del propio KiwiSDR en Ajustes → SDR.</value>
+  </data>
+  <data name="desktopSdr.radioQuiet" xml:space="preserve">
+    <value>{0} del equipo está en silencio mientras suena el SDR.</value>
   </data>
   <data name="desktopSettings.stationHelp" xml:space="preserve">
     <value>El indicativo propio y el localizador Maidenhead (4 o 6 caracteres), para los mensajes y el log.</value>

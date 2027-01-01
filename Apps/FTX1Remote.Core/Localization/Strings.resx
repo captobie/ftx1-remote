@@ -879,6 +879,9 @@
   <data name="desktopSettings.hotspotAdminHelp" xml:space="preserve">
     <value>The dashboard's admin login, used by the WPSD Control Panel to link reflectors and restart or reboot the hotspot. The password is kept unencrypted in a file only your account can read, and goes to the hotspot unencrypted, as it does from a browser.</value>
   </data>
+  <data name="desktopSettings.kiwiHelp" xml:space="preserve">
+    <value>Your own KiwiSDR on the home network or tailnet (port 8073 unless given). The password is kept unencrypted in a file only your account can read; leave it empty if the Kiwi has none.</value>
+  </data>
   <data name="desktopSettings.licenseHelp" xml:space="preserve">
     <value>PTT and the CW key are refused outside these privileges. Off checks the amateur bands only.</value>
   </data>
@@ -932,6 +935,18 @@
   </data>
   <data name="desktopRecordings.showFolder" xml:space="preserve">
     <value>Show the Recordings folder in the file manager</value>
+  </data>
+  <data name="desktopSdr.badPassword" xml:space="preserve">
+    <value>Wrong password: the KiwiSDR refused it. Check it in Settings → SDR.</value>
+  </data>
+  <data name="desktopSdr.help" xml:space="preserve">
+    <value>Listen on your own KiwiSDR, which can follow the rig and tune it</value>
+  </data>
+  <data name="desktopSdr.noHost" xml:space="preserve">
+    <value>Set your KiwiSDR's address in Settings → SDR.</value>
+  </data>
+  <data name="desktopSdr.radioQuiet" xml:space="preserve">
+    <value>The rig's {0} is silent while the SDR plays.</value>
   </data>
   <data name="desktopSettings.stationHelp" xml:space="preserve">
     <value>Your callsign and Maidenhead locator (4 or 6 characters), for messages and the log.</value>

@@ -665,7 +665,7 @@ public sealed class KiwiWaterfallView : UserControl
 
     private string PlaceholderText() => _model.Waterfall switch
     {
-        LocalSdrModel.WaterfallState.Failed => Loc.F("localSdr.waterfall.failed", LocalSdrPanel.Message(_model.WaterfallError)),
+        LocalSdrModel.WaterfallState.Failed => Loc.F("localSdr.waterfall.failed", SdrTexts.Message(_model.WaterfallError)),
         LocalSdrModel.WaterfallState.Connecting or LocalSdrModel.WaterfallState.Running => Loc.S("localSdr.waterfall.waiting"),
         _ => Loc.S("localSdr.waterfall.idle"),
     };
@@ -779,7 +779,7 @@ public sealed class KiwiWaterfallView : UserControl
         var geometry = _model.Geometry;
         var span = geometry.SpanHz(frame.Zoom);
         var leftHz = geometry.HzAtColumn(0, frame.Start, frame.Zoom);
-        var spacing = TickSpacing(span, width);
+        var spacing = SdrTexts.TickSpacing(span, width);
         var digits = Math.Max(0, (int)Math.Ceiling(-Math.Log10(spacing / 1_000_000)));
         var first = Math.Ceiling(leftHz / spacing) * spacing;
         var brush = new SolidColorBrush(Color.FromArgb(200, 160, 160, 160));
@@ -800,21 +800,6 @@ public sealed class KiwiWaterfallView : UserControl
             Canvas.SetTop(label, 5);
             _scale.Children.Add(label);
         }
-    }
-
-    public static double TickSpacing(double spanHz, double width)
-    {
-        var labels = Math.Max(2, width / 80);
-        var raw = spanHz / labels;
-        var power = Math.Pow(10, Math.Floor(Math.Log10(raw)));
-        foreach (var factor in new[] { 1.0, 2, 5, 10 })
-        {
-            if (factor * power >= raw)
-            {
-                return factor * power;
-            }
-        }
-        return 10 * power;
     }
 
     // MARK: Mouse

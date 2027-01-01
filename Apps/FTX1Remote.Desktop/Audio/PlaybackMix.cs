@@ -5,9 +5,9 @@ using NAudio.Wave.SampleProviders;
 
 namespace FTX1Remote.Desktop.Audio;
 
-/// The radio's audio with a recording, the CW monitor and decoded speech over it, all on the one output: a sound card
+/// The radio's audio with a recording, the CW monitor, decoded speech and the SDR over it, all on the one output: a sound card
 /// opened directly takes only one program's audio. Read on the output's thread.
-internal sealed class PlaybackMix(ISampleProvider radio, RecordingInput recording, MonitorInput monitor, SpeechInput speech) : ISampleProvider
+internal sealed class PlaybackMix(ISampleProvider radio, RecordingInput recording, MonitorInput monitor, SpeechInput speech, SdrInput sdr) : ISampleProvider
 {
     private float[] _extra = [];
 
@@ -27,6 +27,7 @@ internal sealed class PlaybackMix(ISampleProvider radio, RecordingInput recordin
         }
         monitor.AddTo(buffer.AsSpan(offset, read));
         speech.AddTo(buffer.AsSpan(offset, read));
+        sdr.AddTo(buffer.AsSpan(offset, read));
         return read;
     }
 }
@@ -76,6 +77,71 @@ internal sealed class SpeechInput : IFreeDvSpeechOutput
 
     /// The window that filled it closed; the next one goes on with it.
     public void Dispose() => _queue.Clear();
+}
+
+/// The SDR's sound, if one is connected. Filled on the UI thread, read on the output's.
+internal sealed class SdrInput(int outputRate)
+{
+    private readonly Lock _lock = new();
+    private KiwiPlayQueue? _queue;
+    private ISampleProvider? _resampled;
+    private float[] _mono = [];
+    private volatile bool _silenced;
+
+    public bool IsOpen
+    {
+        get { lock (_lock) return _queue is not null; }
+    }
+
+    /// Goes on, but quietly.
+    public bool IsSilenced
+    {
+        set => _silenced = value;
+    }
+
+    public void Open(KiwiPlayQueue queue)
+    {
+        lock (_lock)
+        {
+            (_queue, _resampled) = (queue, new WdlResamplingSampleProvider(queue, outputRate));
+        }
+    }
+
+    /// False: another one has taken its place.
+    public bool Close(KiwiPlayQueue queue)
+    {
+        lock (_lock)
+        {
+            if (_queue != queue)
+            {
+                return false;
+            }
+            (_queue, _resampled) = (null, null);
+            return true;
+        }
+    }
+
+    public void AddTo(Span<float> stereo)
+    {
+        lock (_lock)
+        {
+            if (_resampled is null)
+            {
+                return;
+            }
+            var count = stereo.Length / 2;
+            if (_mono.Length < count)
+            {
+                _mono = new float[count];
+            }
+            var got = _resampled.Read(_mono, 0, count);
+            for (var i = 0; i < got && !_silenced; i++)
+            {
+                stereo[i * 2] += _mono[i];
+                stereo[i * 2 + 1] += _mono[i];
+            }
+        }
+    }
 }
 
 /// The CW monitor's tone, if any. Any thread.

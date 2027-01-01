@@ -879,6 +879,9 @@
   <data name="desktopSettings.hotspotAdminHelp" xml:space="preserve">
     <value>La connexion d'administration du tableau de bord, utilisée par le Panneau de contrôle WPSD pour lier des réflecteurs et redémarrer le hotspot ou ses services. Le mot de passe est conservé non chiffré dans un fichier lisible par ce seul compte et envoyé non chiffré au hotspot, comme depuis un navigateur.</value>
   </data>
+  <data name="desktopSettings.kiwiHelp" xml:space="preserve">
+    <value>Son propre KiwiSDR sur le réseau domestique ou le tailnet (port 8073 sauf indication). Le mot de passe est conservé non chiffré dans un fichier lisible par ce seul compte ; le laisser vide si le Kiwi n'en a pas.</value>
+  </data>
   <data name="desktopSettings.licenseHelp" xml:space="preserve">
     <value>Le PTT et le manipulateur CW sont refusés hors de ces privilèges. Désactivé ne vérifie que les bandes radioamateurs.</value>
   </data>
@@ -932,6 +935,18 @@
   </data>
   <data name="desktopRecordings.showFolder" xml:space="preserve">
     <value>Afficher le dossier Enregistrements dans le gestionnaire de fichiers</value>
+  </data>
+  <data name="desktopSdr.badPassword" xml:space="preserve">
+    <value>Mot de passe incorrect : le KiwiSDR l'a refusé. Le vérifier dans Paramètres → SDR.</value>
+  </data>
+  <data name="desktopSdr.help" xml:space="preserve">
+    <value>Écouter sur son propre KiwiSDR, qui peut suivre le poste et l'accorder</value>
+  </data>
+  <data name="desktopSdr.noHost" xml:space="preserve">
+    <value>Définir l'adresse de son KiwiSDR dans Paramètres → SDR.</value>
+  </data>
+  <data name="desktopSdr.radioQuiet" xml:space="preserve">
+    <value>{0} du poste est muet tant que le SDR est audible.</value>
   </data>
   <data name="desktopSettings.stationHelp" xml:space="preserve">
     <value>L'indicatif personnel et le locator Maidenhead (4 ou 6 caractères), pour les messages et le log.</value>

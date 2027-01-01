@@ -7,7 +7,7 @@ using FTX1RemoteWindows.Services;
 
 namespace FTX1Remote.Desktop;
 
-public enum SettingsChange { Connection, Output, SquelchTail, License, Polling, Theme, Hotspot, Station, Aprs }
+public enum SettingsChange { Connection, Output, SquelchTail, License, Polling, Theme, Hotspot, Station, Aprs, Sdr }
 
 /// What isn't needed while operating. Everything applies at once and is saved.
 public sealed class SettingsWindow : Window
@@ -16,6 +16,7 @@ public sealed class SettingsWindow : Window
     private readonly Action<SettingsChange> _changed;
     private readonly Control _hotspotHeader;
     private readonly Control _aprsHeader;
+    private readonly Control _sdrHeader;
     private bool _listing;
 
     internal ComboBox ConnectionBox { get; } = new() { ItemsSource = new[] { Loc.S("desktopSettings.connectionRemote"), Loc.S("desktopSettings.connectionLocal"), Loc.S("desktopSettings.connectionHub") } };
@@ -39,6 +40,9 @@ public sealed class SettingsWindow : Window
     internal TextBox HotspotUser { get; } = new() { PlaceholderText = DesktopSettings.DefaultHotspotUser };
     internal TextBox HotspotPassword { get; } = new() { PasswordChar = '•', RevealPassword = false };
     internal TextBlock HotspotError { get; } = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.OrangeRed, IsVisible = false };
+    internal TextBox KiwiHost { get; } = new() { PlaceholderText = "kiwisdr.local:8073" };
+    internal TextBox KiwiPassword { get; } = new() { PasswordChar = '•', RevealPassword = false };
+    internal TextBlock KiwiError { get; } = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.OrangeRed, IsVisible = false };
     internal NumericUpDown PollInterval { get; } = FormPanel.Number(DesktopSettings.MinPollMs, DesktopSettings.MaxPollMs, 100);
     internal NumericUpDown SlowPollEvery { get; } = FormPanel.Number(1, DesktopSettings.MaxSlowPollEvery, 1);
 
@@ -104,6 +108,12 @@ public sealed class SettingsWindow : Window
         form.Row("settings.devices.wpsdAdminPassword", HotspotPassword);
         form.Note("desktopSettings.hotspotAdminHelp");
         InitHotspot();
+        _sdrHeader = form.HeaderText("SDR");
+        form.Row("settings.myKiwiSDRAddress", KiwiHost);
+        form.Row("settings.myKiwiSDRPassword", KiwiPassword);
+        form.Children.Add(KiwiError);
+        form.Note("desktopSettings.kiwiHelp");
+        InitKiwi();
         form.Header("settings.polling");
         form.Row("settings.vFOMetersIntervalMs", PollInterval);
         form.Row("settings.menuSettingsReadEvery", SlowPollEvery);
@@ -234,7 +244,6 @@ public sealed class SettingsWindow : Window
     {
         HotspotHost.Text = _settings.HotspotHost;
         HotspotUser.Text = _settings.HotspotUser;
-        HotspotPassword.Text = _settings.HotspotPassword.Read();
         HotspotCaller.IsChecked = _settings.ShowsHotspotCaller;
         HotspotCaller.IsCheckedChanged += (_, _) =>
         {
@@ -263,26 +272,61 @@ public sealed class SettingsWindow : Window
                 Apply(SettingsChange.Hotspot);
             }
         });
-        WhenDone(HotspotPassword, () =>
+        PasswordField(HotspotPassword, _settings.HotspotPassword, ShowHotspotError, SettingsChange.Hotspot);
+
+        void ShowHotspotError(string? text) => (HotspotError.Text, HotspotError.IsVisible) = (text, text is not null);
+    }
+
+    /// For the SDR window's "Settings…".
+    public void ShowSdr() => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+    {
+        PollInterval.BringIntoView();
+        _sdrHeader.BringIntoView();
+        (KiwiHost.Text?.Length > 0 ? KiwiPassword : KiwiHost).Focus();
+    }, Avalonia.Threading.DispatcherPriority.Background);
+
+    private void InitKiwi()
+    {
+        KiwiHost.Text = _settings.Sdr.Host;
+        WhenDone(KiwiHost, () =>
         {
-            var password = HotspotPassword.Text ?? "";
-            if (password == _settings.HotspotPassword.Read())
+            var text = KiwiHost.Text ?? "";
+            var host = WpsdControlClient.NormalizeHost(text);
+            var usable = host.Length == 0 || (!LocalSdrModel.IsRtlHost(host) && LocalSdrModel.IsValidHost(host));
+            ShowKiwiError(usable ? null : Loc.F("settings.xIsntAHostName", text.Trim()));
+            if (usable && host != _settings.Sdr.Host)
+            {
+                _settings.Sdr.Host = host;
+                Apply(SettingsChange.Sdr);
+            }
+            KiwiHost.Text = _settings.Sdr.Host;
+        });
+        PasswordField(KiwiPassword, _settings.KiwiPassword, ShowKiwiError, SettingsChange.Sdr);
+
+        void ShowKiwiError(string? text) => (KiwiError.Text, KiwiError.IsVisible) = (text, text is not null);
+    }
+
+    private void PasswordField(TextBox box, PrivateFile file, Action<string?> showError, SettingsChange change)
+    {
+        box.Text = file.Read();
+        WhenDone(box, () =>
+        {
+            var password = box.Text ?? "";
+            if (password == file.Read())
             {
                 return;
             }
             try
             {
-                _settings.HotspotPassword.Write(password);
-                ShowHotspotError(null);
-                _changed(SettingsChange.Hotspot);
+                file.Write(password);
+                showError(null);
+                _changed(change);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                ShowHotspotError(ex.Message);
+                showError(ex.Message);
             }
         });
-
-        void ShowHotspotError(string? text) => (HotspotError.Text, HotspotError.IsVisible) = (text, text is not null);
     }
 
     /// On Enter, on leaving the field and on closing the window.

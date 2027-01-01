@@ -1,6 +1,7 @@
 using FTX1RemoteWindows.Controls;
 using FTX1RemoteWindows.Models;
 using FTX1RemoteWindows.Services;
+using FTX1RemoteWindows.Settings;
 
 namespace FTX1RemoteWindows;
 
@@ -30,6 +31,26 @@ public sealed partial class MainWindow
         SetAudioActive = SetKiwiAudioActive,
         Source = _localSdrSource,
         RigFilter = side => IsConnected ? KiwiPassband.FromRigFilter(_lastState, side) : null,
+    };
+
+    /// What the model takes from this app; for the Integrated View's too.
+    internal static LocalSdrOptions MakeLocalSdrOptions() => new()
+    {
+        Settings = AppSettings.LocalSdr,
+        Save = AppSettings.SaveLocalSdr,
+        StartPlayer = sampleRate =>
+        {
+            var player = new KiwiAudioPlayer(sampleRate);
+            if (player.Start(AudioPlayback.ResolveOutputId(AppSettings.AudioOutputDeviceId)) is { } error)
+            {
+                AppLog.Write($"kiwisdr: no audio output: {error}");
+            }
+            return player;
+        },
+        ReadPassword = LocalSdrPassword.Read,
+        Callsign = () => AppSettings.Callsign,
+        TransmitHoldSeconds = () => AppSettings.TransmitHoldSeconds,
+        PausesWaterfallOnTransmit = () => AppSettings.PauseWaterfallOnTransmit,
     };
 
     /// An SDR's tune to the receiver it follows: MAIN through the WebSDR

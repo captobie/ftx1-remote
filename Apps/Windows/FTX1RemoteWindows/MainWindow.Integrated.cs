@@ -24,7 +24,7 @@ public sealed partial class MainWindow : IIntegratedRigHost
     /// An open window hears about changed addresses.
     private void UpdateIntegratedButton()
     {
-        var hasReceiver = LocalSdrModel.HasOwnKiwi || LocalSdrModel.HasOwnRtl;
+        var hasReceiver = AppSettings.LocalSdr.HasOwnKiwi || AppSettings.LocalSdr.HasOwnRtl;
         IntegratedButton.Visibility = hasReceiver ? Visibility.Visible : Visibility.Collapsed;
         if (!hasReceiver)
         {
@@ -55,7 +55,7 @@ public sealed partial class MainWindow : IIntegratedRigHost
                 Source = rig.Source,
                 RigFilter = rig.RigFilter,
             };
-            _integratedWindow = new IntegratedWindow(this, new LocalSdrModel(link, lockedRigLink: true));
+            _integratedWindow = new IntegratedWindow(this, new LocalSdrModel(link, MakeLocalSdrOptions(), lockedRigLink: true));
             _integratedWindow.Closed += (_, _) =>
             {
                 _integratedWindow = null;

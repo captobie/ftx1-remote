@@ -226,7 +226,7 @@ public sealed class LocalSdrPanel : UserControl
         _frequencyBox.LostFocus += (_, _) =>
         {
             _frequencyFocused = false;
-            _frequencyBox.Text = KHzText(Model.FrequencyHz);
+            _frequencyBox.Text = SdrTexts.KHz(Model.FrequencyHz);
         };
         _frequencyBox.KeyDown += (_, e) =>
         {
@@ -683,7 +683,7 @@ public sealed class LocalSdrPanel : UserControl
             _frequencyText.Text = DottedHz(Model.FrequencyHz);
             if (!_frequencyFocused)
             {
-                _frequencyBox.Text = KHzText(Model.FrequencyHz);
+                _frequencyBox.Text = SdrTexts.KHz(Model.FrequencyHz);
             }
             var available = Model.AvailableModes;
             foreach (var (mode, button) in _modeButtons)
@@ -694,7 +694,7 @@ public sealed class LocalSdrPanel : UserControl
 
             _zoomOutButton.IsEnabled = Model.CanZoomOut;
             _zoomInButton.IsEnabled = Model.CanZoomIn;
-            _zoomSpanText.Text = Model.View is { } view ? SpanText(Model.Geometry.SpanHz(view.Zoom)) : "";
+            _zoomSpanText.Text = Model.View is { } view ? SdrTexts.Span(Model.Geometry.SpanHz(view.Zoom)) : "";
             _passbandText.Text = $"{Model.Passband.RangeText(Model.Mode)} · {Model.Passband.Width} Hz";
             _resetPassbandButton.IsEnabled = !Model.IsPassbandDefault;
 
@@ -768,7 +768,7 @@ public sealed class LocalSdrPanel : UserControl
         {
             // The face's dB-over-S9 is dBm + 73.
             _meter.Update(dbm + 73, new MeterReadings(null, null, null), false);
-            _sUnitsText.Text = SUnits(dbm);
+            _sUnitsText.Text = SdrTexts.SUnits(dbm);
             _dbmText.Text = $"{dbm:0} dBm";
         }
         else
@@ -778,17 +778,6 @@ public sealed class LocalSdrPanel : UserControl
             _dbmText.Text = "— dBm";
         }
         _overloadText.Text = Model.MeterOverload ? Loc.S("localSdr.adcOverload") : "";
-    }
-
-    /// S-units with S9 = −73 dBm and 6 dB a unit, then dB over S9.
-    private static string SUnits(double dbm)
-    {
-        if (dbm >= -73)
-        {
-            var over = (int)Math.Round(dbm + 73);
-            return over <= 0 ? "S9" : $"S9+{over}";
-        }
-        return $"S{Math.Max(0, (int)Math.Round((dbm + 127) / 6))}";
     }
 
     /// Only a warning (out of range, a refused tune); nothing when all is well.
@@ -802,46 +791,22 @@ public sealed class LocalSdrPanel : UserControl
         LocalSdrModel.ConnectionState.Connecting => Loc.F("localSdr.status.connecting", Model.ConnectedHostPort),
         LocalSdrModel.ConnectionState.Connected => Loc.F("localSdr.status.connected", Model.ConnectedHostPort,
                                                          Model.SampleRate.ToString("F1", CultureInfo.InvariantCulture)),
-        _ => Message(Model.Error),
-    };
-
-    public static string Message(KiwiSdrError? error) => error?.Kind switch
-    {
-        KiwiErrorKind.InvalidHost => Loc.S("localSdr.error.invalidHost"),
-        KiwiErrorKind.BadPassword => Loc.S("localSdr.error.badPassword"),
-        KiwiErrorKind.Busy => Loc.S("localSdr.error.busy"),
-        KiwiErrorKind.Down => Loc.S("localSdr.error.down"),
-        KiwiErrorKind.Redirect => Loc.F("localSdr.error.redirect", error.Detail),
-        KiwiErrorKind.Refused => Loc.F("localSdr.error.refused", error.Code),
-        KiwiErrorKind.Unreachable => Loc.F("localSdr.error.unreachable", error.Detail),
-        KiwiErrorKind.NoResponse => Loc.S("localSdr.error.noResponse"),
-        _ => "",
+        _ => SdrTexts.Message(Model.Error),
     };
 
     // MARK: Helpers
 
     private void CommitFrequency()
     {
-        var text = _frequencyBox.Text.Trim().Replace(',', '.');
-        if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var kHz) && kHz > 0)
+        if (SdrTexts.ParseKHz(_frequencyBox.Text) is { } hz)
         {
-            Model.SetFrequency((int)Math.Round(kHz * 1000, MidpointRounding.AwayFromZero));
+            Model.SetFrequency(hz);
         }
-        _frequencyBox.Text = KHzText(Model.FrequencyHz);
-    }
-
-    internal static string KHzText(int hz)
-    {
-        var text = (hz / 1000.0).ToString("F3", CultureInfo.InvariantCulture).TrimEnd('0');
-        return text.EndsWith('.') ? text[..^1] : text;
+        _frequencyBox.Text = SdrTexts.KHz(Model.FrequencyHz);
     }
 
     /// "14.074.000" — frequencies never follow the locale.
     internal static string DottedHz(int hz) => hz.ToString("N0", CultureInfo.InvariantCulture).Replace(',', '.');
-
-    private static string SpanText(double hz) => hz >= 1_000_000
-        ? $"{(hz / 1e6).ToString(hz >= 10_000_000 ? "F0" : "F1", CultureInfo.InvariantCulture)} MHz"
-        : $"{(hz / 1000).ToString("F1", CultureInfo.InvariantCulture)} kHz";
 
     private static void AutomationProperties_Name(DependencyObject element, string name) =>
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(element, name);

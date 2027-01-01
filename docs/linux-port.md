@@ -1289,6 +1289,32 @@ PTT, TUNE and gate the main window has.
 process, checking what each was sent, and against the stand-in radio for the rig link. Public
 receivers have few places, so nothing automated connects to one.
 
+### Step 1: the SDR window with the KiwiSDR (built 2027-01-01, version 0.18.0; not yet tried with a real Kiwi)
+
+- **Core** (`Services/Kiwi/`): `LocalSdrModel` from the Windows app. What belongs to an app
+  comes in through `LocalSdrOptions`: settings and how to save them, the player (`ISdrPlayer`),
+  the password, the callsign, the transmit hold. Also `LocalSdrData` (the settings, in the same
+  JSON as before), `KiwiPlayQueue` (the sound waiting to be played), `SdrTexts`, and
+  `OneShotTimer` in place of WinUI's timer. Windows' `KiwiAudioPlayer` is now only its output.
+- **Linux app**: the **SDR** button opens `SdrWindow` (`MainWindow.Sdr.cs`): Connect, flat
+  waterfall (`Controls/KiwiWaterfall.cs`: click, drag, wheel, the passband and its edges),
+  zoom, volume and Mute, S-meter, frequency, steps and modes, Follow with Auto/MAIN/SUB, Follow
+  width, Tune rig, Mute on TX. Dragging the passband was planned for step 2; it came with
+  the waterfall.
+- **Sound**: one more input of the app's mix (`RigAudio.StartSdr`), so it plays without the
+  radio connected too. While it is heard the receiver it follows is silent, whatever that
+  one's own Mute says, and comes back when the SDR is muted, disconnected or closed.
+- **Settings → SDR**: address and password (`~/.config/ftx1-remote/kiwi-password`, readable by
+  the user only).
+- **Tests**: `SdrTests` on `StandInKiwi`, which plays a tone and sends rows with one carrier;
+  `LocalSdrTests` for what both apps share.
+- **Results**: Linux app 212 passed and 1 skipped on WSL; shared tests 1,087 on WSL, Windows and
+  the Pi; on Windows also the recordings and the Hub mode run with the real app. Its SDR window
+  was compiled but not opened.
+- **On the Pi 4**, the whole app with a stand-in Kiwi: 25–39% of a core at 1000×680, 36%
+  filling the screen, once .NET has finished compiling; over 100% for the first seconds after
+  connecting. Measured without the radio connected.
+
 ## Mac app as a hub client (started 2026-12-29)
 
 User request: the Mac app can connect to a hub. Settings → rigctld →

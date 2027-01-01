@@ -70,6 +70,9 @@ public partial class MainWindow
             case SettingsChange.Aprs:
                 AprsChanged();
                 break;
+            case SettingsChange.Sdr:
+                _sdrWindow?.Refresh();
+                break;
             case SettingsChange.Theme:
                 ApplyTheme();
                 break;

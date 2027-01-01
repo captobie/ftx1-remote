@@ -39,8 +39,11 @@ public sealed class RigAudio : IDisposable
     private readonly RecordingInput _recording = new();
     private readonly MonitorInput _monitor = new();
     private readonly SpeechInput _speech;
+    private readonly SdrInput _sdr;
     private bool _silenced;
     private CwAudioChannel? _replaced;
+    private bool _sdrForMain;
+    private bool _sdrForSub;
 
     public RigAudio(DesktopSettings settings, AudioChannelSwapTracker swap, IAudioOutput output, int port)
     {
@@ -51,6 +54,7 @@ public sealed class RigAudio : IDisposable
         Main = NewPlayer(settings.MainAudio);
         Sub = NewPlayer(settings.SubAudio);
         _speech = new SpeechInput(output.SampleRate, () => _output.IsRunning ? null : _outputError);
+        _sdr = new SdrInput(output.SampleRate);
         _swapped = swap.Swapped;
         swap.Changed += _ => _swapped = swap.Swapped;
         output.Stopped += why => Dispatcher.UIThread.Post(() => OutputStopped(why));
@@ -85,7 +89,7 @@ public sealed class RigAudio : IDisposable
     {
         set
         {
-            _silenced = _recording.IsSilenced = _speech.IsSilenced = value;
+            _silenced = _recording.IsSilenced = _speech.IsSilenced = _sdr.IsSilenced = value;
             ApplySilence();
         }
     }
@@ -103,9 +107,60 @@ public sealed class RigAudio : IDisposable
 
     private void ApplySilence()
     {
-        Main.IsSilenced = _silenced || _replaced == CwAudioChannel.Main;
-        Sub.IsSilenced = _silenced || _replaced == CwAudioChannel.Sub;
+        Main.IsSilenced = _silenced || _sdrForMain || _replaced == CwAudioChannel.Main;
+        Sub.IsSilenced = _silenced || _sdrForSub || _replaced == CwAudioChannel.Sub;
     }
+
+    // The SDR, over the radio's audio or alone
+
+    /// The side that is quiet because the SDR, which follows it, is heard instead.
+    public void SetSdrHeard(bool heard, bool sub)
+    {
+        if (sub)
+        {
+            _sdrForSub = heard;
+        }
+        else
+        {
+            _sdrForMain = heard;
+        }
+        ApplySilence();
+        Changed?.Invoke();
+    }
+
+    public ISdrPlayer StartSdr(double sampleRate)
+    {
+        var queue = new KiwiPlayQueue(sampleRate, 0);
+        _sdr.Open(queue);
+        if (!_timer.IsEnabled)
+        {
+            StartOutput();
+            _timer.Start();
+        }
+        return new SdrPlayer(this, queue);
+    }
+
+    private void StopSdr(KiwiPlayQueue queue)
+    {
+        if (_sdr.Close(queue) && !IsNeeded)
+        {
+            StopOutput();
+        }
+    }
+
+    private sealed class SdrPlayer(RigAudio audio, KiwiPlayQueue queue) : ISdrPlayer
+    {
+        public float Volume { set => queue.Volume = value; }
+        public double BufferedSeconds => queue.BufferedSeconds;
+        public void Push(short[] samples) => queue.Push(samples);
+        public void Dispose() => audio.StopSdr(queue);
+    }
+
+    /// Something is to be heard, so the output has to run.
+    private bool IsNeeded => _source is not null || PlayingPath is not null || _sdr.IsOpen;
+
+    /// Why nothing can be heard, if so.
+    public string? OutputProblem => _outputError ?? (_nowhere && _onDefault ? Loc.S("desktopAudio.nowhere") : null);
 
     /// FreeDV's decoded voice, over the radio's audio.
     public IFreeDvSpeechOutput Speech => _speech;
@@ -148,7 +203,7 @@ public sealed class RigAudio : IDisposable
             return;
         }
         _source = null;
-        if (PlayingPath is null)
+        if (!IsNeeded)
         {
             StopOutput();
         }
@@ -214,7 +269,7 @@ public sealed class RigAudio : IDisposable
         }
         PlayingPath = null;
         _recording.Close();
-        if (_source is null)
+        if (!IsNeeded)
         {
             StopOutput();
         }
@@ -224,7 +279,7 @@ public sealed class RigAudio : IDisposable
     /// The output device chosen in the window changed.
     public void RestartOutput()
     {
-        if (_source is not null || PlayingPath is not null)
+        if (IsNeeded)
         {
             _outputError = null;
             StartOutput();
@@ -258,7 +313,7 @@ public sealed class RigAudio : IDisposable
             _onDefault = device.Length == 0;
             // A failure before this try stays on screen until it plays.
             _playingBy = DateTime.UtcNow + RetryOutput;
-            if (_output.Start(device, new PlaybackMix(AudioMix.Create(Main, Sub, _output.SampleRate), _recording, _monitor, _speech)) is not { } refused)
+            if (_output.Start(device, new PlaybackMix(AudioMix.Create(Main, Sub, _output.SampleRate), _recording, _monitor, _speech, _sdr)) is not { } refused)
             {
                 return;
             }
@@ -270,7 +325,7 @@ public sealed class RigAudio : IDisposable
 
     private void OutputStopped(string why)
     {
-        if ((_source is null && PlayingPath is null) || _output.IsRunning)
+        if (!IsNeeded || _output.IsRunning)
         {
             return;
         }
@@ -351,7 +406,7 @@ public sealed class RigAudio : IDisposable
             AudioLinkPhase.WaitingForStream => (Loc.S("mainWindow.connectedNoAudioAnother"), false),
             _ => (Loc.S("mainWindow.connectingTo8532"), false),
         };
-        if ((_outputError ?? (_nowhere && _onDefault ? Loc.S("desktopAudio.nowhere") : null)) is { } problem)
+        if (OutputProblem is { } problem)
         {
             return (text + Loc.F("mainWindow.noAudioOutputX", problem), false);
         }

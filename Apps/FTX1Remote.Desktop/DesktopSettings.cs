@@ -100,6 +100,11 @@ public sealed class DesktopSettings
     [JsonIgnore]
     public PrivateFile HotspotPassword => new(Path.Combine(Path.GetDirectoryName(_path) ?? "", "wpsd-password"));
 
+    /// The SDR window's, and the operator's own receivers.
+    public LocalSdrData Sdr { get; set; } = new();
+    [JsonIgnore]
+    public PrivateFile KiwiPassword => new(Path.Combine(Path.GetDirectoryName(_path) ?? "", "kiwi-password"));
+
     /// The operator's own, for the macros and the log.
     public string Callsign { get; set; } = "";
     public string GridSquare { get; set; } = "";
@@ -179,6 +184,8 @@ public sealed class DesktopSettings
         settings.Digi ??= new();
         settings.FreeDv ??= new();
         settings.Aprs ??= new();
+        settings.Sdr ??= new();
+        settings.Sdr.Mend();
         settings.Aprs.Mend();
         settings.FreeDv.ReporterMessage ??= "";
         settings.Digi.Macros?.RemoveAll(macro => macro is not { Label: not null, Text: not null });

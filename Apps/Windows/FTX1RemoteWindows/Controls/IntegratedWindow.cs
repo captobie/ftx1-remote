@@ -575,21 +575,21 @@ public sealed class IntegratedWindow : Window
     /// The receiver to use now.
     private SdrReceiver Receiver => _receiverChoice.Receiver(
         _rigAboveKiwi is { } above ? (above ? SdrReceiverChoiceExtensions.KiwiTopHz + 1 : 1) : 0,
-        LocalSdrModel.HasOwnKiwi, LocalSdrModel.HasOwnRtl,
+        AppSettings.LocalSdr.HasOwnKiwi, AppSettings.LocalSdr.HasOwnRtl,
         _targetHost.Length == 0 ? null : LocalSdrModel.IsRtlHost(_targetHost) ? SdrReceiver.RtlSdr : SdrReceiver.KiwiSdr)
         ?? SdrReceiver.KiwiSdr;
 
     private string ReceiverName => Receiver == SdrReceiver.RtlSdr ? "RTL-SDR" : "KiwiSDR";
 
     private string ReceiverHost =>
-        Receiver == SdrReceiver.RtlSdr ? LocalSdrModel.SavedRtlHostPort : LocalSdrModel.SavedHostPort;
+        Receiver == SdrReceiver.RtlSdr ? AppSettings.LocalSdr.SavedRtlHostPort : AppSettings.LocalSdr.SavedHostPort;
 
     /// After a change of choice, band or Settings: the lights, the picker, the
     /// names, and (settled for a second) the session.
     private void UpdateReceiver()
     {
-        var hasKiwi = LocalSdrModel.HasOwnKiwi;
-        var hasRtl = LocalSdrModel.HasOwnRtl;
+        var hasKiwi = AppSettings.LocalSdr.HasOwnKiwi;
+        var hasRtl = AppSettings.LocalSdr.HasOwnRtl;
         _kiwiPill!.Visibility = hasKiwi ? Visibility.Visible : Visibility.Collapsed;
         _rtlPill!.Visibility = hasRtl ? Visibility.Visible : Visibility.Collapsed;
         _receiverBar.Visibility = hasKiwi && hasRtl ? Visibility.Visible : Visibility.Collapsed;
@@ -647,8 +647,8 @@ public sealed class IntegratedWindow : Window
     public void OnSettingsChanged()
     {
         if ((Model.IsConnected || Model.IsLoadingPassword)
-            && !(LocalSdrModel.HasOwnKiwi && _targetHost == LocalSdrModel.SavedHostPort)
-            && !(LocalSdrModel.HasOwnRtl && _targetHost == LocalSdrModel.SavedRtlHostPort))
+            && !(AppSettings.LocalSdr.HasOwnKiwi && _targetHost == AppSettings.LocalSdr.SavedHostPort)
+            && !(AppSettings.LocalSdr.HasOwnRtl && _targetHost == AppSettings.LocalSdr.SavedRtlHostPort))
         {
             Disconnect();
         }
@@ -715,7 +715,7 @@ public sealed class IntegratedWindow : Window
     }
 
     /// Signed kHz, "." always (frequencies don't follow the locale).
-    private static string OffsetText(int hz) => (hz < 0 ? "-" : "+") + LocalSdrPanel.KHzText(Math.Abs(hz));
+    private static string OffsetText(int hz) => (hz < 0 ? "-" : "+") + SdrTexts.KHz(Math.Abs(hz));
 
     /// Why TX can't be moved now (Free), null if it can.
     private string? TransmitRefusal()
@@ -901,7 +901,7 @@ public sealed class IntegratedWindow : Window
             LocalSdrModel.ConnectionState.Connecting => Loc.F("localSdr.status.connecting", Model.ConnectedHostPort),
             LocalSdrModel.ConnectionState.Connected => Loc.F("localSdr.status.connected", Model.ConnectedHostPort,
                 Model.SampleRate.ToString("F1", CultureInfo.InvariantCulture)),
-            _ => LocalSdrPanel.Message(Model.Error),
+            _ => SdrTexts.Message(Model.Error),
         };
     }
 

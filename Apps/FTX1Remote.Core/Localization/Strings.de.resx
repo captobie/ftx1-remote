@@ -879,6 +879,9 @@
   <data name="desktopSettings.hotspotAdminHelp" xml:space="preserve">
     <value>Die Admin-Anmeldung des Dashboards, für das WPSD-Bedienfeld zum Verbinden von Reflektoren und zum Neustarten des Hotspots oder seiner Dienste. Das Passwort liegt unverschlüsselt in einer Datei, die nur das eigene Benutzerkonto lesen kann, und geht wie aus einem Browser unverschlüsselt an den Hotspot.</value>
   </data>
+  <data name="desktopSettings.kiwiHelp" xml:space="preserve">
+    <value>Der eigene KiwiSDR im Heimnetz oder Tailnet (Port 8073, wenn nichts angegeben). Das Passwort liegt unverschlüsselt in einer Datei, die nur das eigene Benutzerkonto lesen kann; leer lassen, wenn der Kiwi keines hat.</value>
+  </data>
   <data name="desktopSettings.licenseHelp" xml:space="preserve">
     <value>PTT und CW-Taste werden außerhalb dieser Rechte abgelehnt. „Aus“ prüft nur die Amateurfunkbänder.</value>
   </data>
@@ -932,6 +935,18 @@
   </data>
   <data name="desktopRecordings.showFolder" xml:space="preserve">
     <value>Den Ordner Aufnahmen im Dateimanager zeigen</value>
+  </data>
+  <data name="desktopSdr.badPassword" xml:space="preserve">
+    <value>Falsches Passwort: Der KiwiSDR hat es abgelehnt. Unter Einstellungen → SDR prüfen.</value>
+  </data>
+  <data name="desktopSdr.help" xml:space="preserve">
+    <value>Über den eigenen KiwiSDR hören, der dem Gerät folgen und es abstimmen kann</value>
+  </data>
+  <data name="desktopSdr.noHost" xml:space="preserve">
+    <value>Adresse des eigenen KiwiSDR unter Einstellungen → SDR festlegen.</value>
+  </data>
+  <data name="desktopSdr.radioQuiet" xml:space="preserve">
+    <value>{0} des Geräts ist stumm, solange der SDR zu hören ist.</value>
   </data>
   <data name="desktopSettings.stationHelp" xml:space="preserve">
     <value>Eigenes Rufzeichen und Maidenhead-Locator (4 oder 6 Zeichen), für Nachrichten und das Log.</value>

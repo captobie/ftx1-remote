@@ -112,10 +112,23 @@ is the hub's: an iPad's lock follows it. Switch it off when done.
     A message from it is acknowledged. Beacons are public, with your position.
 21m. During a beacon PTT is refused; Enable Transmit off ends it at once.
 
+## The SDR window (Linux app 0.18.0)
+
+Nothing here transmits except 21r. Close the Kiwi in the other apps first, or it may be full.
+
+21n. Settings → **SDR**: your Kiwi's address, and its password if it has one. **SDR** button →
+    Connect: waterfall and sound, MAIN silent. Mute there brings MAIN back; so does closing.
+21o. Turn the radio's dial and change its mode: the SDR follows. Click, drag and scroll in the
+    waterfall, type a frequency, press a mode: the radio follows.
+21p. Zoom in and drag the passband's edges; the sound gets narrower or wider. Reset.
+21q. Leave it playing for half an hour: no gaps, and no growing delay against the radio.
+21r. Dummy load: PTT. The SDR is silent and its waterfall stands still until just after.
+
 ## Windows app: a short look, as code was moved
 
 22. MENU pages, Filter, TUNE (dummy load), Deep Settings, Profiles, WPSD, the scope and a
-    short recording; in the CW window decoding, sending a line and Log QSO; RTTY/PSK and FreeDV, receiving and sending; APRS lists, a beacon and a message; Wavelog; FT8 and FT4 with PSK Reporter. Local mode if the radio is ever on the PC again.
+    short recording; in the CW window decoding, sending a line and Log QSO; RTTY/PSK and FreeDV, receiving and sending; APRS lists, a beacon and a message; Wavelog; FT8 and FT4 with PSK Reporter. The SDR window with the Kiwi
+    (and the RTL-SDR, and Integrated View): sound, tuning both ways. Local mode if the radio is ever on the PC again.
 
 ## Windows app through the hub
 

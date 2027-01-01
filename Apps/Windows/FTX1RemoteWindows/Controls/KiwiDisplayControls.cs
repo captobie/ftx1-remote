@@ -84,8 +84,8 @@ public sealed class KiwiDisplayControls : UserControl
     private static string Percent(double value) => $"{Math.Round(value * 100):0} %";
 
     private FrameworkElement Knob(string labelKey, double min, double max, double step,
-                                  Func<AppSettings.LocalSdrData, double> get,
-                                  Action<AppSettings.LocalSdrData, double> set, Func<double, string> format)
+                                  Func<LocalSdrData, double> get,
+                                  Action<LocalSdrData, double> set, Func<double, string> format)
     {
         var box = new StackPanel();
         var header = new Grid();

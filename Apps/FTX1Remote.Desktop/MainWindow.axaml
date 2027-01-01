@@ -84,6 +84,7 @@
         <!-- Wrap to the next line together. -->
         <StackPanel Orientation="Horizontal" Spacing="6">
           <Button x:Name="ModesButton" Content="{l:Str Key=desktopModes.modes}" ToolTip.Tip="{l:Str Key=desktopModes.help}" />
+          <Button x:Name="SdrButton" Content="SDR" ToolTip.Tip="{l:Str Key=desktopSdr.help}" />
           <Button x:Name="CwKeyButton" Content="CW Key" ToolTip.Tip="{l:Str Key=cwKeyWindow.help}" />
           <Button x:Name="WpsdButton" Content="WPSD" ToolTip.Tip="{l:Str Key=wpsd.buttonHelp}" />
           <Button x:Name="ProfilesButton" Content="{l:Str Key=profiles.title}" ToolTip.Tip="{l:Str Key=profiles.buttonHelp}" />

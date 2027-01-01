@@ -103,7 +103,7 @@ public sealed class WebSdrWindow : Window
 
     public WebSdrWindow(WebSdrRigLink rig, LocalSdrRigLink kiwiRig)
     {
-        var native = new LocalSdrModel(kiwiRig);
+        var native = new LocalSdrModel(kiwiRig, MainWindow.MakeLocalSdrOptions());
         Model = new WebSdrFollowModel(rig, native);
         _panel = new LocalSdrPanel(native, () => Model.StationName) { Visibility = Visibility.Collapsed };
         Title = "SDR";

@@ -1384,7 +1384,7 @@ truth for protocol and rules, and `Tests/KiwiSDRFixtures/` for recorded frames.
   waterfall clients, events through `Channel<T>`). `KiwiTests.cs` parses the
   Mac's fixtures and runs the sound client against a fake Kiwi on
   `HttpListener` (handshake, setup commands, audio, bad password).
-- **App side**: `Services/LocalSdrModel.cs` (UI thread; connect, tune, passband,
+- **App side**: `LocalSdrModel.cs` (in Core since 2027-01-01, as is the player's queue; UI thread; connect, tune, passband,
   receiver controls, rig link, waterfall view requests, throttles as on the
   Mac: retune 50 ms, rig send 100 ms, view 60 ms, receiver 100 ms, Follow
   debounce 400 ms), `Services/Kiwi/KiwiAudioPlayer.cs` (WASAPI via NAudio, 250 ms

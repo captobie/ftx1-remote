@@ -29,19 +29,27 @@ public sealed class SMeter : UserControl
 
     private readonly Face _face;
     private readonly Canvas _needle;
-    private readonly Action<MeterSelection> _selected;
-    private MeterSelection _selection;
+    private readonly Action<MeterSelection>? _selected;
+    private MeterSelection? _selection;
     private double _fraction = -1;
     private double? _strengthDb;
     private MeterReadings _readings = new(null, null, null);
     private bool _transmits;
 
     public SMeter(bool sub, MeterSelection selection, Action<MeterSelection> selected)
+        : this(Loc.S(sub ? "sMeter.subMeter" : "sMeter.mainMeter"), selection, selected)
     {
-        _selection = selection;
-        _selected = selected;
-        AutomationProperties.SetName(this, Loc.S(sub ? "sMeter.subMeter" : "sMeter.mainMeter"));
         ToolTip.SetTip(this, Loc.S("sMeter.clickToChooseWhat"));
+        PointerReleased += (_, _) => ShowPicker();
+    }
+
+    /// Of a receiver that can't transmit: the S scale alone.
+    public SMeter(string name) : this(name, null, null) { }
+
+    private SMeter(string name, MeterSelection? selection, Action<MeterSelection>? selected)
+    {
+        (_selection, _selected) = (selection, selected);
+        AutomationProperties.SetName(this, name);
 
         _face = new Face { Width = DesignWidth, Height = DesignHeight, Selection = selection };
         _needle = BuildNeedle();
@@ -56,7 +64,6 @@ public sealed class SMeter : UserControl
                 Child = new Panel { Width = DesignWidth, Height = DesignHeight, ClipToBounds = true, Children = { _face, _needle } },
             },
         };
-        PointerReleased += (_, _) => ShowPicker();
         MoveNeedle();
     }
 
@@ -71,7 +78,7 @@ public sealed class SMeter : UserControl
 
     private void MoveNeedle()
     {
-        var fraction = _transmits ? _selection.Fraction(_readings) : SMeterScale.FractionForStrengthDb(_strengthDb);
+        var fraction = _transmits && _selection is { } selection ? selection.Fraction(_readings) : SMeterScale.FractionForStrengthDb(_strengthDb);
         // Less than a hair's width: not worth 20 redraws.
         if (Math.Abs(fraction - _fraction) < 0.004)
         {
@@ -93,7 +100,7 @@ public sealed class SMeter : UserControl
         _selection = selection;
         _face.Selection = selection;
         _face.InvalidateVisual();
-        _selected(selection);
+        _selected?.Invoke(selection);
         MoveNeedle();
     }
 
@@ -180,7 +187,7 @@ public sealed class SMeter : UserControl
             },
         };
 
-        public MeterSelection Selection;
+        public MeterSelection? Selection;
 
         public override void Render(DrawingContext context)
         {
@@ -201,12 +208,16 @@ public sealed class SMeter : UserControl
             }
             Text(context, "dB", 10, FontWeight.SemiBold, Blue, PointAt(1.005, 0));
 
-            Text(context, Selection.Title(), 10, FontWeight.Bold, Ink, new Point(6, PointAt(0, 38).Y), leading: true);
-            if (Selection.Unit() is { } unit)
+            if (Selection is not { } selection)
+            {
+                return;
+            }
+            Text(context, selection.Title(), 10, FontWeight.Bold, Ink, new Point(6, PointAt(0, 38).Y), leading: true);
+            if (selection.Unit() is { } unit)
             {
                 Text(context, unit, 10, FontWeight.SemiBold, Ink, PointAt(0.97, 40));
             }
-            foreach (var (label, fraction) in Selection.Ticks())
+            foreach (var (label, fraction) in selection.Ticks())
             {
                 Text(context, label, 10, FontWeight.SemiBold, Ink, PointAt(fraction, 40));
                 context.DrawLine(new Pen(Ink, 1.5), PointAt(fraction, 54), PointAt(fraction, 64));

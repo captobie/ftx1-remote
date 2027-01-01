@@ -20,6 +20,7 @@
     <Compile Include="..\Windows\FTX1RemoteWindows.Tests\RigRecording\FakeRig.cs" Link="Linked\FakeRig.cs" />
     <Compile Include="..\Windows\FTX1RemoteWindows.Tests\RigRecording\FakeRigctld.cs" Link="Linked\FakeRigctld.cs" />
     <Compile Include="..\Windows\FTX1RemoteWindows.Tests\StandInReporter.cs" Link="Linked\StandInReporter.cs" />
+    <Compile Include="..\Windows\FTX1RemoteWindows.Tests\StandInKiwi.cs" Link="Linked\StandInKiwi.cs" />
     <Content Include="..\..\Tests\FreeDVKitTests\Resources\rade_offair_50s.wav" Link="rade_offair_50s.wav" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\Tests\FT8KitTests\Resources\ft4_synthetic.wav" Link="ft4_synthetic.wav" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
