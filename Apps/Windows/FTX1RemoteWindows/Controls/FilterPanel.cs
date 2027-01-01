@@ -197,10 +197,10 @@ public sealed class FilterPanel : UserControl
         OnClientChanged();
     }
 
-    /// The panel is disabled while there's no client.
+    /// The panel is disabled while there's no radio.
     private void OnClientChanged()
     {
-        IsEnabled = Controls.Client is not null;
+        IsEnabled = Controls.IsUsable;
         RefreshUI();
     }
 
@@ -343,7 +343,7 @@ public sealed class FilterPanel : UserControl
             ? Loc.S("filterPanel.sUBReceiverIsntShown")
             : Loc.S("filterPanel.applyTheFilterControls2"));
 
-        _display.Update(new FilterPassbandModel(_state), isActive: Controls.Client is not null);
+        _display.Update(new FilterPassbandModel(_state), isActive: Controls.IsUsable);
     }
 
     /// The live spectrum for the display (see FilterDisplay.UpdateSpectrum):

@@ -103,7 +103,7 @@ public sealed class MenuGrid : UserControl
         _cells.PageRequested += ShowPage;
         controls.Changed += RefreshLabels;
         controls.ClientChanged += OnClientChanged;
-        IsEnabled = controls.Client is not null;
+        IsEnabled = controls.IsUsable;
         _transmitSettings = transmitSettings;
         _columns = transmitSettings ? TransmitColumns : PageColumns;
         TransmitMode = transmitMode;
@@ -196,11 +196,11 @@ public sealed class MenuGrid : UserControl
         }
     }
 
-    /// The grid is disabled while there's no client.
+    /// The grid is disabled while there's no radio.
     private void OnClientChanged()
     {
-        IsEnabled = Controls.Client is not null;
-        if (Controls.Client is null)
+        IsEnabled = Controls.IsUsable;
+        if (!Controls.IsUsable)
         {
             _deepSettings?.Hide();
         }
@@ -388,13 +388,16 @@ public sealed class MenuGrid : UserControl
     /// The Deep Settings screen that's open, so a disconnect can close it.
     private DeepSettingsDialog? _deepSettings;
 
+    /// Deep Settings' reads and writes (RigSession's, for either kind of link).
+    public DeepSettingsAccess? DeepSettings { get; set; }
+
     private async void ShowDeepSettings(string title, int[] p1s)
     {
-        if (Controls.Client is not { } client || _deepSettings is not null)
+        if (!Controls.IsUsable || DeepSettings is not { } access || _deepSettings is not null)
         {
             return;
         }
-        _deepSettings = new DeepSettingsDialog(XamlRoot, ActualTheme, title, p1s, client);
+        _deepSettings = new DeepSettingsDialog(XamlRoot, ActualTheme, title, p1s, access);
         try
         {
             await _deepSettings.ShowAsync();

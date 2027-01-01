@@ -43,12 +43,19 @@
                               SelectionChanged="ConnectionModeComboBox_SelectionChanged">
                         <ComboBoxItem Content="{l:Str Key=settings.remotePiOverTailscale}" Tag="Remote" />
                         <ComboBoxItem Content="{l:Str Key=settings.localUSBOnThis}" Tag="Local" />
+                        <ComboBoxItem Content="{l:Str Key=settings.hubOnAnother}" Tag="Hub" />
                     </ComboBox>
 
                     <StackPanel x:Name="RemoteSettingsPanel" Spacing="12">
                         <TextBox x:Name="PiHostBox" Header="{l:Str Key=settings.piHostname}" Width="320" HorizontalAlignment="Left"
                                  PlaceholderText="{l:Str Key=settings.eGFtx1Pi}" />
                         <TextBlock Text="{l:Str Key=settings.rigctldOnThePi}" Foreground="Gray" FontSize="12" />
+                    </StackPanel>
+
+                    <StackPanel x:Name="HubSettingsPanel" Spacing="12" Visibility="Collapsed">
+                        <TextBox x:Name="HubHostBox" Header="{l:Str Key=settings.hubsComputer}" Width="320" HorizontalAlignment="Left"
+                                 PlaceholderText="raspberrypi" />
+                        <TextBlock Text="{l:Str Key=settings.hubModeHelp}" Foreground="Gray" FontSize="12" TextWrapping="Wrap" />
                     </StackPanel>
 
                     <StackPanel x:Name="LocalSettingsPanel" Spacing="12" Visibility="Collapsed">
@@ -70,7 +77,7 @@
                     </StackPanel>
 
                     <!-- The Mac's RigctldVersionBox: follows the fields above (unsaved). -->
-                    <StackPanel Spacing="4">
+                    <StackPanel x:Name="VersionPanel" Spacing="4">
                         <TextBlock Text="{l:Str Key=settings.version}" Style="{StaticResource BodyStrongTextBlockStyle}" />
                         <Border BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1"
                                 Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"

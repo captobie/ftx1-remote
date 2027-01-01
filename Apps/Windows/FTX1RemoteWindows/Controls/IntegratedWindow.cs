@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using FTX1RemoteWindows.Models;
 using FTX1RemoteWindows.Services;
+using FTX1RemoteWindows.Services.Hub;
 using FTX1RemoteWindows.Settings;
 using Microsoft.UI;
 using Microsoft.UI.Dispatching;
@@ -21,6 +22,8 @@ public interface IIntegratedRigHost
     RigState State { get; }
     bool IsConnected { get; }
     RigctldClient? Client { get; }
+    /// Set in Hub mode, in place of the client (RigMenuControls.HubSend).
+    Action<RigCommand, Action>? HubSend { get; }
     MenuGrid MainGrid { get; }
     MeterReadings MeterReadings { get; }
     bool SplitOn { get; }
@@ -139,6 +142,7 @@ public sealed class IntegratedWindow : Window
     private bool _pttPointerDown;
     private bool _spaceDown;
     private RigctldClient? _client;
+    private Action<RigCommand, Action>? _hubSend;
     private readonly DispatcherQueueTimer _readTimer;
     private readonly DispatcherQueueTimer _txThrottle;
     private long? _queuedTx;
@@ -915,6 +919,16 @@ public sealed class IntegratedWindow : Window
             {
                 _ = _transmitGrid.Controls.RefreshFromRigAsync(client);
             }
+        }
+        if (_host.HubSend != _hubSend)
+        {
+            _hubSend = _host.HubSend;
+            _filter.Controls.HubSend = _hubSend;
+            _transmitGrid.Controls.HubSend = _hubSend;
+        }
+        if (_hubSend is not null)
+        {
+            _transmitGrid.RefreshLabels();   // nothing is read there: the hub's state just comes
         }
         if (connected && state.FrequencyHz > 0 && state.FrequencyHz > SdrReceiverChoiceExtensions.KiwiTopHz != _rigAboveKiwi)
         {

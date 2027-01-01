@@ -23,7 +23,7 @@ public sealed partial class MainWindow
     /// In Local mode the audio needs the Transmit audio output: without one PTT only
     /// keys, as it always did, for a microphone plugged into the radio.
     private bool PttUsesMicrophone() => AppSettings.PttMicrophoneDeviceId != AppSettings.RadioMicrophone
-        && (_connectedMode == ConnectionMode.Remote || AppSettings.TxAudioOutputDeviceId.Length > 0);
+        && (_connectedMode != ConnectionMode.Local || AppSettings.TxAudioOutputDeviceId.Length > 0);
 
     /// Windows often makes the radio's own input the default recording device: what
     /// it receives would go straight out again.

@@ -8,7 +8,7 @@ using Microsoft.UI.Xaml;
 namespace FTX1RemoteWindows;
 
 // Tools → CW Key: the key interface keys the rig over RTS/DTR (this PC in
-// Local mode, the Pi in Remote mode). The controller runs from launch whether
+// Local mode, the Pi in Remote mode, whatever the hub uses in Hub mode). The controller runs from launch whether
 // or not the window is open (the indicator works while disarmed, for
 // practice); this file feeds it the rig's state.
 public sealed partial class MainWindow
@@ -52,8 +52,16 @@ public sealed partial class MainWindow
         {
             return;
         }
-        _cwKey.Configure((IsConnected ? _connectedMode : AppSettings.ConnectionMode) == ConnectionMode.Remote, AppSettings.PiHost);
-        if (!IsConnected)
+        var mode = IsConnected ? _connectedMode : AppSettings.ConnectionMode;
+        if (mode == ConnectionMode.Hub)
+        {
+            _cwKey.Configure(remote: true, AppSettings.HubHost, HubClientPort, throughHub: true);
+        }
+        else
+        {
+            _cwKey.Configure(mode == ConnectionMode.Remote, AppSettings.PiHost);
+        }
+        if (!IsConnected || (_session.Hub is not null && (_session.LinkLost || _session.RigSilent)))
         {
             _cwKey.RigChanged(Loc.S("straightKeyController.rigNotConnected"), null,
                 _lastState.CwPitchHz, null);

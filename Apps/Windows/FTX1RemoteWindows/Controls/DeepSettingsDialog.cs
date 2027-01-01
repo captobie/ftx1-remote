@@ -9,6 +9,10 @@ using static FTX1RemoteWindows.Models.DeepSettingValueType;
 
 namespace FTX1RemoteWindows.Controls;
 
+/// How the dialog reads an item's raw value (null: the rig didn't answer with one) and
+/// writes it.
+public sealed record DeepSettingsAccess(Func<int, int, int, Task<string?>> Read, Func<int, int, int, string, Task> Write);
+
 /// Port of the Mac's DeepSettingsView (Apps/Mac/FTX1RemoteMac/
 /// DeepSettingsView.swift): one of the rig's page-3 SET-mode screens,
 /// opened from the MENU grid's FM/C4FM page. Rendered generically from
@@ -30,7 +34,7 @@ public sealed class DeepSettingsDialog : ContentDialog
 {
     private static readonly SolidColorBrush Secondary = new(Microsoft.UI.Colors.Gray);
 
-    private readonly RigctldClient _client;
+    private readonly DeepSettingsAccess _rig;
     private readonly List<(int P1, int P2, string Name)> _tabs;
     private readonly ListView _tabList = new() { SelectionMode = ListViewSelectionMode.Single };
     private readonly StackPanel _rows = new() { Spacing = 2 };
@@ -41,9 +45,9 @@ public sealed class DeepSettingsDialog : ContentDialog
     /// stops instead of filling rows that are gone.
     private int _loadGeneration;
 
-    public DeepSettingsDialog(XamlRoot root, ElementTheme theme, string title, int[] p1s, RigctldClient client)
+    public DeepSettingsDialog(XamlRoot root, ElementTheme theme, string title, int[] p1s, DeepSettingsAccess rig)
     {
-        _client = client;
+        _rig = rig;
         _tabs = DeepSettingsCatalog.Tabs(p1s);
         XamlRoot = root;
         RequestedTheme = theme;
@@ -144,7 +148,7 @@ public sealed class DeepSettingsDialog : ContentDialog
                 string? raw;
                 try
                 {
-                    raw = await _client.GetMenuItemAsync(item.P1, item.P2, item.P3);
+                    raw = await _rig.Read(item.P1, item.P2, item.P3);
                 }
                 catch (Exception ex)
                 {
@@ -305,7 +309,7 @@ public sealed class DeepSettingsDialog : ContentDialog
         }
         try
         {
-            await _client.SetMenuItemAsync(item.P1, item.P2, item.P3, raw);
+            await _rig.Write(item.P1, item.P2, item.P3, raw);
             AppLog.Write($"deep settings: EX{item.P1:00}{item.P2:00}{item.P3:00}{raw} ({item.Label})");
             _status.Text = "";
         }

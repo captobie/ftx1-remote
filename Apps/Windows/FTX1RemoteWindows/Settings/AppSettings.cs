@@ -12,10 +12,12 @@ namespace FTX1RemoteWindows.Settings;
 /// rigctld.service over Tailscale; Local launches (or adopts) a rigctld.exe
 /// on this PC against a USB-attached rig. Either way this app only ever
 /// talks rigctld's TCP protocol — never CAT over the serial port itself.
+/// Hub connects to another hub that has the rig, as the iPad does (MainWindow.HubClient.cs).
 public enum ConnectionMode
 {
     Remote,
     Local,
+    Hub,
 }
 
 /// Which external logbook the CW window logs to and reads worked-before
@@ -52,6 +54,7 @@ public static class AppSettings
         // keeps behaving exactly as it did.
         public ConnectionMode ConnectionMode { get; set; } = ConnectionMode.Remote;
         public string PiHost { get; set; } = "";
+        public string HubHost { get; set; } = "";
         /// Pre-0.10 explicit path, read only for migration (RigctldChoice).
         public string RigctldPath { get; set; } = "";
         /// RigctldBinary.Choice.StoredValue; null until first saved.
@@ -290,6 +293,17 @@ public static class AppSettings
         set
         {
             _cache.PiHost = value;
+            Save();
+        }
+    }
+
+    /// The hub's computer in Hub mode.
+    public static string HubHost
+    {
+        get => _cache.HubHost;
+        set
+        {
+            _cache.HubHost = value;
             Save();
         }
     }

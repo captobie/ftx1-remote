@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using FTX1RemoteWindows.Controls;
 using FTX1RemoteWindows.Models;
 using FTX1RemoteWindows.Services;
+using FTX1RemoteWindows.Services.Hub;
 using FTX1RemoteWindows.Services.Digi;
 using FTX1RemoteWindows.Settings;
 using Microsoft.UI;
@@ -231,7 +232,7 @@ public sealed partial class MainWindow : Window
         _session.StopSenders += StopSenders;
         _session.Privileges = AppSettings.ActivePrivileges;
         _session.Message += message => StatusText.Text = message;
-        _menuGrid = new MenuGrid(_menu);
+        _menuGrid = new MenuGrid(_menu) { DeepSettings = new(_session.ReadMenuItemAsync, _session.WriteMenuItemAsync) };
         _menu.StatusMessage += message => StatusText.Text = message;
         _menuGrid.FrequencyRequested += async hz => await _session.SetMainFrequencyAsync(hz);
         _menuGrid.AprsListRequested += ShowAprsList;
@@ -280,7 +281,7 @@ public sealed partial class MainWindow : Window
             Settings = cwSenderSettings,
             SaveSettings = () => AppSettings.CwSender = cwSenderSettings,
             Station = () => (AppSettings.Callsign, AppSettings.GridSquare),
-            Client = () => _client,
+            Client = () => _session.CwKeyer,
             BlockReason = _session.CwSendBlockReason,
             SpeedWpm = () => _lastState.CwSpeedWpm,
             Ptt = () => _lastState.Ptt,
@@ -346,14 +347,12 @@ public sealed partial class MainWindow : Window
             });
 
         _audioChannelsSwapped = _swapTracker.Swapped;
-        AudioSwapToggle.IsChecked = _swapTracker.Swapped;
-        UpdateAudioSwapTooltip();
+        ShowAudioSwap();
         _swapTracker.Changed += reason =>
         {
             _audioChannelsSwapped = _swapTracker.Swapped;
             AppSettings.AudioChannelsSwapped = _swapTracker.Swapped;
-            AudioSwapToggle.IsChecked = _swapTracker.Swapped;
-            UpdateAudioSwapTooltip();
+            ShowAudioSwap();
             AppLog.Write($"audio-routing: swapped={_swapTracker.Swapped} ({reason}) main {_lastState.FrequencyHz} sub {_lastState.SecondaryFrequencyHz}");
         };
 
@@ -413,7 +412,8 @@ public sealed partial class MainWindow : Window
         };
 
         _hub = CreateHub();
-        if (AppSettings.HubEnabled)
+        _hubConnection = CreateHubConnection();
+        if (HubWanted)
         {
             _ = _hub.StartAsync();
         }
@@ -431,6 +431,7 @@ public sealed partial class MainWindow : Window
             _hub.Close();
             StopWavelog();
             _session.UnkeyBeforeDetach();
+            CloseHubConnection();
             _audioStatusTimer.Stop();
             _wpsd.Stop();
             _playback.Stop();
@@ -476,7 +477,7 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private bool IsConnected => _client is not null;
+    private bool IsConnected => _session.IsConnected;
 
     /// The mode of the current session (set on a successful Connect) — the
     /// Settings rigctld tab is locked while connected, but this is what
@@ -489,6 +490,8 @@ public sealed partial class MainWindow : Window
     {
         ConnectionStateText.Text = AppSettings.ConnectionMode == ConnectionMode.Local
             ? Loc.F("mainWindow.disconnectedLocalXX", (AppSettings.ComPort.Length > 0 ? AppSettings.ComPort : Loc.S("mainWindow.noCOMPortSet")), AppSettings.BaudRate)
+            : AppSettings.ConnectionMode == ConnectionMode.Hub
+            ? Loc.F("mainWindow.disconnectedHubX", (AppSettings.HubHost.Length > 0 ? AppSettings.HubHost : Loc.S("mainWindow.noHubSet")))
             : Loc.F("mainWindow.disconnectedRemoteX", (AppSettings.PiHost.Length > 0 ? AppSettings.PiHost : Loc.S("mainWindow.noPiHostSet")));
         ConnectionStateText.Foreground = ThemeEngine.SecondaryTextBrush;
     }
@@ -528,7 +531,7 @@ public sealed partial class MainWindow : Window
 
     private async void SettingsButton_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new SettingsDialog(this, IsConnected, _rigctldProcess.LastResolution, _hub.Server, HubAudioRunning,
+        var dialog = new SettingsDialog(this, IsConnected || HubConnectionRuns, _rigctldProcess.LastResolution, _hub.Server, HubAudioRunning,
             _wavelogReporter, _wavelogTuner, TransmitterNow().FrequencyHz);
         SettingsButton.IsEnabled = false;
         try
@@ -551,7 +554,7 @@ public sealed partial class MainWindow : Window
     private async Task ApplySettingsAsync(SettingsDialog dialog)
     {
         AppLog.Write($"settings: saved ({AppSettings.ConnectionMode} mode, poll {AppSettings.PollIntervalMs} ms, slow tier every {AppSettings.SlowPollEvery})");
-        if (!IsConnected)
+        if (!IsConnected && !HubConnectionRuns)
         {
             ShowDisconnected();
         }
@@ -670,13 +673,18 @@ public sealed partial class MainWindow : Window
 
     private async void ConnectButton_Click(object sender, RoutedEventArgs e)
     {
-        if (IsConnected)
+        if (IsConnected || HubConnectionRuns)
         {
             await DisconnectAsync(null);
             return;
         }
 
         var mode = AppSettings.ConnectionMode;
+        if (mode == ConnectionMode.Hub)
+        {
+            ConnectToHub();
+            return;
+        }
         string host;
         string description;
         if (mode == ConnectionMode.Remote)
@@ -838,6 +846,11 @@ public sealed partial class MainWindow : Window
     /// exits underneath a session.
     private async Task DisconnectAsync(string? reason)
     {
+        if (HubConnectionRuns)
+        {
+            await DisconnectFromHubAsync();
+            return;
+        }
         AppLog.Write($"connection: disconnecting{(reason is null ? "" : $" — {reason}")}");
         _session.StopPolling();
         _session.UnkeyBeforeDetach();
@@ -846,14 +859,7 @@ public sealed partial class MainWindow : Window
         await _hub.StopKeyerIfPlayedAsync("disconnecting from the rig");
         await StopAudioAsync();
         var client = _session.Detach();
-        _scope.SetActive(false);
-        _mainMeter.Reset();
-        _subMeter.Reset();
-        UpdateStatusStrip();
-        PushRigStateToWebSdr();
-        PushRigStateToLocalSdr();
-        PushRigStateToCw();
-        PushRigStateToWavelog();
+        ShowSessionEnded();
         if (client is not null)
         {
             await client.DisposeAsync();
@@ -865,6 +871,19 @@ public sealed partial class MainWindow : Window
         {
             StatusText.Text = reason;
         }
+    }
+
+    /// Everything that follows the radio goes back to "no radio".
+    private void ShowSessionEnded()
+    {
+        _scope.SetActive(false);
+        _mainMeter.Reset();
+        _subMeter.Reset();
+        UpdateStatusStrip();
+        PushRigStateToWebSdr();
+        PushRigStateToLocalSdr();
+        PushRigStateToCw();
+        PushRigStateToWavelog();
     }
 
     /// The lamps under the scope: all unlit while disconnected.
@@ -883,6 +902,9 @@ public sealed partial class MainWindow : Window
                 break;
             case RigChange.Link:
                 ShowLinkState();
+                break;
+            case RigChange.AudioSwap:
+                ShowAudioSwap();
                 break;
             case RigChange.MainFrequency:
                 FrequencyAText.Text = FormatHz(_lastState.FrequencyHz);
@@ -959,6 +981,10 @@ public sealed partial class MainWindow : Window
     /// The status line while the rigctld link is down and being reopened.
     private void ShowLinkState()
     {
+        if (_session.Hub is not null)
+        {
+            return;   // ShowHubConnection
+        }
         var lost = _session.LinkLost;
         if (lost)
         {
@@ -1099,15 +1125,8 @@ public sealed partial class MainWindow : Window
     private void AudioSwapToggle_Click(object sender, RoutedEventArgs e)
     {
         AppLog.Write("audio-routing: speaker override clicked");
-        _swapTracker.Toggle();
-        AudioSwapToggle.IsChecked = _swapTracker.Swapped;
-    }
-
-    private void UpdateAudioSwapTooltip()
-    {
-        ToolTipService.SetToolTip(AudioSwapToggle, _swapTracker.Swapped
-            ? Loc.S("mainWindow.audioChannelsAreSwapped")
-            : Loc.S("mainWindow.swapWhichAudioChannel"));
+        _session.ToggleAudioSwap();
+        ShowAudioSwap();
     }
 
     // V/M memory mode (parity plan step 5)
@@ -1121,7 +1140,9 @@ public sealed partial class MainWindow : Window
         // ClearMemoryState runs on every connect and disconnect, after
         // _client is set or cleared, so this also keeps the window's
         // connected state current.
-        _memoryListWindow?.SetConnected(IsConnected);
+        // A hub sends the list it has with its first state: until then it may not be
+        // asked to read a new one.
+        _memoryListWindow?.SetConnected(IsConnected, _session.Hub is null || _session.HubMemoryList is not null);
         _memoryListWindow?.SetCurrentChannels(
             _lastState.VfoMemoryRaw == 11 ? _lastState.MemoryChannel : null,
             _lastState.SubVfoMemoryRaw == 11 ? _lastState.SubMemoryChannel : null);
@@ -1204,7 +1225,7 @@ public sealed partial class MainWindow : Window
     {
         if (_memoryListWindow is null)
         {
-            _memoryListWindow = new MemoryListWindow(_memoryListStore, () => _client, _session.RecallMemoryChannelAsync,
+            _memoryListWindow = new MemoryListWindow(_memoryListStore, ReadMemoryList, _session.RecallMemoryChannelAsync,
                 _session.StartMemoryScanAsync, _session.SkipMemoryScanChannelAsync, _session.StopMemoryScanFromButtonAsync);
             _memoryListWindow.Closed += (_, _) => _memoryListWindow = null;
             UpdateScanDisplay();
@@ -1212,9 +1233,21 @@ public sealed partial class MainWindow : Window
         _memoryListWindow.Activate();
     }
 
+    private void ReadMemoryList()
+    {
+        if (_session.Hub is not null)
+        {
+            _session.RefreshHubMemoryList();
+        }
+        else
+        {
+            _memoryListStore.Refresh(() => _client);
+        }
+    }
+
     private async void ModeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_suppressSelectionEvents || _client is null)
+        if (_suppressSelectionEvents || !IsConnected)
         {
             return;
         }
@@ -1233,7 +1266,7 @@ public sealed partial class MainWindow : Window
     /// equivalent) — out of v1 scope, add if it turns out to matter.
     private async void BandComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_suppressSelectionEvents || _client is null)
+        if (_suppressSelectionEvents || !IsConnected)
         {
             return;
         }
@@ -1308,6 +1341,16 @@ public sealed partial class MainWindow : Window
     /// lock button), which moves the switch too.
     private async Task SetTransmitEnabledAsync(bool enabled)
     {
+        if (_session.Hub is not null)
+        {
+            // The hub's own, for everyone on it. Also reached when its change moves the switch.
+            if (enabled != _session.TransmitEnabled)
+            {
+                _session.SetHubTransmitEnabled(enabled);
+                ShowTransmitEnabled();   // as it is, if it couldn't be sent
+            }
+            return;
+        }
         // Also reached when the constructor loads the saved value, and when
         // the hub's change moves the switch below.
         if (enabled == AppSettings.TransmitEnabled)
@@ -1347,6 +1390,10 @@ public sealed partial class MainWindow : Window
         ToolTipService.SetToolTip(PttButton, reason ?? Loc.S("mainWindow.holdToTransmit"));
         UpdateSplitControls();
         UpdateTuneButton();
+        if (_hubConnection is not null)   // not yet while the window is built
+        {
+            ShowTransmitEnabled();
+        }
         _menuGrid.RefreshLabels();
         PushRigStateToIntegrated();
     }
@@ -1563,7 +1610,7 @@ public sealed partial class MainWindow : Window
     {
         if (!_aprsWindows.TryGetValue(kind, out var window))
         {
-            window = new AprsListWindow(kind, _aprsStore, _aprsMessaging, _aprsTransmitter);
+            window = new AprsListWindow(kind, _aprsStore, _aprsMessaging, _aprsTransmitter) { ThroughHub = _session.Hub is not null };
             window.Closed += (_, _) => _aprsWindows.Remove(kind);
             _aprsWindows[kind] = window;
         }
@@ -1576,7 +1623,7 @@ public sealed partial class MainWindow : Window
     {
         if (_aprsMapWindow is null)
         {
-            _aprsMapWindow = new AprsMapWindow(_aprsStore);
+            _aprsMapWindow = new AprsMapWindow(_aprsStore) { ThroughHub = _session.Hub is not null };
             _aprsMapWindow.Closed += (_, _) => _aprsMapWindow = null;
         }
         _aprsMapWindow.Activate();
@@ -1726,7 +1773,11 @@ public sealed partial class MainWindow : Window
         {
             await _session.SetMainFrequencyAsync(frequency);
         }
-        if (mode is { } newMode && _client is { } client)
+        if (mode is { } hubMode && _session.Hub is not null)
+        {
+            await _session.SetMainModeAsync(hubMode);
+        }
+        else if (mode is { } newMode && _client is { } client)
         {
             try
             {
@@ -1808,10 +1859,12 @@ public sealed partial class MainWindow : Window
 
         // The source's channels are physical L/R; after a Main/Sub swap they
         // go to the opposite roles (see AudioChannelSwapTracker).
+        // A hub has done that already.
+        var swaps = _connectedMode != ConnectionMode.Hub;
         IAudioSource? routedSource = null;
         void Route(float[] left, float[] right)
         {
-            var swapped = _audioChannelsSwapped;
+            var swapped = swaps && _audioChannelsSwapped;
             var main = swapped ? right : left;
             var sub = swapped ? left : right;
             // The iPad's Desktop hub, before this app's own mute/volume/
@@ -1839,6 +1892,10 @@ public sealed partial class MainWindow : Window
         if (_connectedMode == ConnectionMode.Remote)
         {
             source = new RemoteAudioStreamClient(_connectedHost, Route);
+        }
+        else if (_session.Hub is { } hub)
+        {
+            source = new HubAudioSource(hub, Route);
         }
         else
         {
@@ -1919,7 +1976,7 @@ public sealed partial class MainWindow : Window
                 : Loc.S("mainWindow.theOutputChosenIn");
             return;
         }
-        _playbackError = _playback.Start(source.SampleRate, outputId);
+        _playbackError = _playback.Start(source.SampleRate, outputId, source.HoldSeconds);
     }
 
     /// Starts playback once the feedback guard's reason has gone away. The
@@ -2013,6 +2070,8 @@ public sealed partial class MainWindow : Window
         {
             AudioLinkPhase.Streaming when _connectedMode == ConnectionMode.Local => (Loc.F("mainWindow.capturingX", status.Detail), Colors.Green),
             AudioLinkPhase.DeviceUnavailable => (Loc.F("mainWindow.audioInputUnavailableRetrying", status.Detail), Colors.Firebrick),
+            AudioLinkPhase.Connecting when source is HubAudioSource => (Loc.S("mainWindow.starting"), Colors.Orange),
+            AudioLinkPhase.WaitingForStream when source is HubAudioSource => (Loc.S("hubClient.noAudio"), Colors.Orange),
             AudioLinkPhase.Connecting => (Loc.S("mainWindow.connectingTo8532"), Colors.Orange),
             AudioLinkPhase.Unreachable => (Loc.F("mainWindow.cantReachThePis", status.Detail), Colors.Firebrick),
             AudioLinkPhase.WaitingForStream => (Loc.S("mainWindow.connectedNoAudioAnother"), Colors.Orange),
@@ -2034,9 +2093,10 @@ public sealed partial class MainWindow : Window
         var streaming = status.Phase == AudioLinkPhase.Streaming;
         // Raw per-channel levels — the quickest check that Main (L) and Sub
         // (R) really are separate, like the Mac's "stereo check" log line.
-        var (mainRms, subRms) = _audioChannelsSwapped ? (status.RightRms, status.LeftRms) : (status.LeftRms, status.RightRms);
+        var swapped = _audioChannelsSwapped && source is not HubAudioSource;
+        var (mainRms, subRms) = swapped ? (status.RightRms, status.LeftRms) : (status.LeftRms, status.RightRms);
         AudioLevelsText.Text = streaming
-            ? $"RMS  Main {mainRms:F3}   Sub {subRms:F3}{(_audioChannelsSwapped ? "   (L/R swapped)" : "")}"
+            ? $"RMS  Main {mainRms:F3}   Sub {subRms:F3}{(swapped ? "   (L/R swapped)" : "")}"
             : "";
         var open = new SolidColorBrush(Colors.LimeGreen);
         MainSquelchLed.Fill = streaming && _mainPlayer.IsSquelchOpen ? open : gray;

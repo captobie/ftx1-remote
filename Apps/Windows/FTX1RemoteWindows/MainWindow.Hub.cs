@@ -45,14 +45,17 @@ public sealed partial class MainWindow
         return new HubServer();
     }
 
+    /// Not while the connection is another hub: a hub has one radio of its own.
+    private static bool HubWanted => AppSettings.HubEnabled && AppSettings.ConnectionMode != ConnectionMode.Hub;
+
     /// Matches the hub to the saved setting.
     private async Task ApplyHubSettingAsync()
     {
-        if (AppSettings.HubEnabled && !_hub.Server.IsListening)
+        if (HubWanted && !_hub.Server.IsListening)
         {
             await _hub.StartAsync();
         }
-        else if (!AppSettings.HubEnabled && _hub.Server.IsListening)
+        else if (!HubWanted && _hub.Server.IsListening)
         {
             await _hub.StopAsync("hub turned off");
         }
@@ -64,8 +67,8 @@ public sealed partial class MainWindow
     internal bool HubAudioRunning => _audioSource is not null;
 
     /// Where a transmission's audio goes, opened on its first frame: the Pi
-    /// in Remote mode, the Transmit audio output in Local mode (never the
-    /// default output). Null (logged) when there's nowhere to send it.
+    /// in Remote mode, the hub in Hub mode, the Transmit audio output in Local mode
+    /// (never the default output). Null (logged) when there's nowhere to send it.
     private ITxAudioSink? OpenHubTxSink()
     {
         var (sink, error) = OpenTxSink();
@@ -78,6 +81,10 @@ public sealed partial class MainWindow
 
     private (ITxAudioSink? Sink, string? Error) OpenTxSink()
     {
+        if (_session.Hub is not null)
+        {
+            return (_session.OpenHubAudio(), null);
+        }
         if (_connectedMode == ConnectionMode.Remote)
         {
             var remote = new RemoteTxAudioClient(_connectedHost);

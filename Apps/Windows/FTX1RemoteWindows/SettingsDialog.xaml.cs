@@ -77,14 +77,16 @@ public sealed partial class SettingsDialog : Window
         ConnectedNote.Visibility = connected ? Visibility.Visible : Visibility.Collapsed;
         foreach (var control in new Control[]
                  {
-                     ConnectionModeComboBox, PiHostBox, RigctldChoiceComboBox,
+                     ConnectionModeComboBox, PiHostBox, HubHostBox, RigctldChoiceComboBox,
                      ModelNumberBox, ComPortComboBox, BaudRateComboBox,
                  })
         {
             control.IsEnabled = !connected;
         }
-        ConnectionModeComboBox.SelectedIndex = AppSettings.ConnectionMode == ConnectionMode.Local ? 1 : 0;
+        ConnectionModeComboBox.SelectedIndex = (int)AppSettings.ConnectionMode;
         PiHostBox.Text = AppSettings.PiHost;
+        // Often the same computer.
+        HubHostBox.Text = AppSettings.HubHost.Length > 0 ? AppSettings.HubHost : AppSettings.PiHost;
         GridSquareBox.Text = AppSettings.GridSquare;
         CallsignBox.Text = AppSettings.Callsign;
         FillRigctldChoices(AppSettings.RigctldChoice);
@@ -450,6 +452,10 @@ public sealed partial class SettingsDialog : Window
         {
             AppSettings.ConnectionMode = SelectedMode;
             AppSettings.PiHost = PiHostBox.Text.Trim();
+            if (SelectedMode == ConnectionMode.Hub)
+            {
+                AppSettings.HubHost = HubHostBox.Text.Trim();
+            }
             AppSettings.RigctldChoice = SelectedRigctldChoice;
             if (!double.IsNaN(ModelNumberBox.Value))
             {
@@ -1162,7 +1168,8 @@ public sealed partial class SettingsDialog : Window
     // rigctld tab.
 
     private ConnectionMode SelectedMode =>
-        ConnectionModeComboBox.SelectedItem is ComboBoxItem { Tag: "Local" } ? ConnectionMode.Local : ConnectionMode.Remote;
+        ConnectionModeComboBox.SelectedItem is ComboBoxItem { Tag: string tag } && Enum.TryParse<ConnectionMode>(tag, out var mode)
+            ? mode : ConnectionMode.Remote;
 
     private void ConnectionModeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -1174,7 +1181,10 @@ public sealed partial class SettingsDialog : Window
     {
         var local = SelectedMode == ConnectionMode.Local;
         LocalSettingsPanel.Visibility = local ? Visibility.Visible : Visibility.Collapsed;
-        RemoteSettingsPanel.Visibility = local ? Visibility.Collapsed : Visibility.Visible;
+        var hub = SelectedMode == ConnectionMode.Hub;
+        RemoteSettingsPanel.Visibility = local || hub ? Visibility.Collapsed : Visibility.Visible;
+        HubSettingsPanel.Visibility = hub ? Visibility.Visible : Visibility.Collapsed;
+        VersionPanel.Visibility = hub ? Visibility.Collapsed : Visibility.Visible;
         InstalledVersionLabel.Visibility = local ? Visibility.Visible : Visibility.Collapsed;
         InstalledVersionPanel.Visibility = local ? Visibility.Visible : Visibility.Collapsed;
         RunningVersionLabel.Text = local ? Loc.S("settings.running") : Loc.S("settings.runningOnPi");
@@ -1340,6 +1350,10 @@ public sealed partial class SettingsDialog : Window
         if (_hub is { IsListening: true })
         {
             lines.Add(new(HubLineKind.Status, server, Loc.F("settings.listeningOnPortX", HubServer.Port), StatusTone.Success));
+        }
+        else if (AppSettings.ConnectionMode == ConnectionMode.Hub)
+        {
+            lines.Add(new(HubLineKind.Status, server, Loc.S("settings.mobile.offInHubMode")));
         }
         else if (!AppSettings.HubEnabled)
         {
@@ -1600,6 +1614,10 @@ public sealed partial class SettingsDialog : Window
         var cts = new CancellationTokenSource();
         _versionLookup = cts;
         var token = cts.Token;
+        if (SelectedMode == ConnectionMode.Hub)
+        {
+            return;   // the hub has the rigctld
+        }
 
         var local = SelectedMode == ConnectionMode.Local;
         var choice = SelectedRigctldChoice;

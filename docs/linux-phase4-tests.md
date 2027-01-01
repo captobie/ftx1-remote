@@ -117,6 +117,26 @@ is the hub's: an iPad's lock follows it. Switch it off when done.
 22. MENU pages, Filter, TUNE (dummy load), Deep Settings, Profiles, WPSD, the scope and a
     short recording; in the CW window decoding, sending a line and Log QSO; RTTY/PSK and FreeDV, receiving and sending; APRS lists, a beacon and a message; Wavelog; FT8 and FT4 with PSK Reporter. Local mode if the radio is ever on the PC again.
 
+## Windows app through the hub
+
+Settings → Connection → **Hub**, `raspberrypi`. Nothing before 22e transmits.
+
+22a. Connect: frequency, both receivers' sound, volume and squelch, the scope. Tune, change band and
+    mode, swap, V/M, a MENU button, a filter control.
+22b. Mem List shows the hub's channels; FM page → a Deep Settings page reads its values.
+22c. CW, FT8 and RTTY/PSK decode; the SDR window follows the radio and tunes it; Integrated View.
+22d. Restart the hub (`sudo systemctl restart ftx1-hub`): the app says so and comes back by itself,
+    with sound. Settings → Connection → Remote works as before.
+
+Dummy load, low power:
+
+22e. Enable Transmit here switches the iPad's lock too, and the other way round.
+22f. PTT with the PC's microphone: voice comes through, letting go unkeys.
+22g. TUNE: the carrier stays until pressed again or 20 s.
+22h. CW: a line, and a long one stopped with Esc. CW Key: arm, send, disarm.
+22i. RTTY/PSK and FreeDV: an over each, ending by itself after RX.
+22j. Close the app during a CW line or an RTTY over: the radio unkeys at once.
+
 ## Another evening: the radio's USB on a Linux computer without the hub
 
 23. Settings → Connection → **Local (USB)**, Connect: frequency, both receivers' sound.

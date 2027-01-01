@@ -1569,6 +1569,9 @@
   <data name="mainWindow.disconnected" xml:space="preserve">
     <value>Disconnesso</value>
   </data>
+  <data name="mainWindow.disconnectedHubX" xml:space="preserve">
+    <value>Disconnesso · Hub, {0}</value>
+  </data>
   <data name="mainWindow.disconnectedLocalXX" xml:space="preserve">
     <value>Disconnesso · Locale, {0} @ {1}</value>
   </data>
@@ -1647,6 +1650,9 @@
   <data name="mainWindow.noCOMPortSet" xml:space="preserve">
     <value>nessuna porta COM impostata</value>
   </data>
+  <data name="mainWindow.noHubSet" xml:space="preserve">
+    <value>nessun hub impostato</value>
+  </data>
   <data name="mainWindow.noPiHostSet" xml:space="preserve">
     <value>nessun host del Pi impostato</value>
   </data>
@@ -1654,7 +1660,7 @@
     <value>Spento</value>
   </data>
   <data name="mainWindow.on" xml:space="preserve">
-    <value>Inizio</value>
+    <value>Acceso</value>
   </data>
   <data name="mainWindow.oscilloscope" xml:space="preserve">
     <value>Oscilloscopio</value>
@@ -1736,6 +1742,9 @@
   </data>
   <data name="mainWindow.setTheCOMPort" xml:space="preserve">
     <value>Impostare prima la porta COM in Impostazioni.</value>
+  </data>
+  <data name="mainWindow.setTheHub" xml:space="preserve">
+    <value>Impostare prima il computer dell'hub in Impostazioni.</value>
   </data>
   <data name="mainWindow.setThePisTailscale" xml:space="preserve">
     <value>Impostare prima il nome Tailscale del Pi in Impostazioni.</value>
@@ -2550,6 +2559,15 @@
   <data name="settings.hRDsSQLiteLogHrdsql" xml:space="preserve">
     <value>Il log SQLite di HRD (.hrdsql), sola lettura: per i già collegati e per confermare che un QSO registrato è arrivato</value>
   </data>
+  <data name="settings.hubModeHelp" xml:space="preserve">
+    <value>Nome o indirizzo Tailscale del computer che ha l'apparato ed esegue ftx1-hub, questa app o quella per Mac (porta 8765). L'audio vi passa nei due sensi, e il suo «Consenti trasmissione» vale per tutti quelli collegati. Le liste APRS sono quelle dell'hub, l'APRS non si può trasmettere e i profili non funzionano attraverso di esso.</value>
+  </data>
+  <data name="settings.hubOnAnother" xml:space="preserve">
+    <value>Hub (su un altro computer)</value>
+  </data>
+  <data name="settings.hubsComputer" xml:space="preserve">
+    <value>Computer dell'hub</value>
+  </data>
   <data name="settings.import" xml:space="preserve">
     <value>Importa…</value>
   </data>
@@ -2753,6 +2771,9 @@
   </data>
   <data name="settings.mobile.noLocalNetwork" xml:space="preserve">
     <value>Non connesso a Wi-Fi o Ethernet</value>
+  </data>
+  <data name="settings.mobile.offInHubMode" xml:space="preserve">
+    <value>Disattivato finché la connessione è Hub: questa app usa allora a sua volta un hub</value>
   </data>
   <data name="settings.mobile.onTheSameNetwork" xml:space="preserve">
     <value>Sulla stessa rete</value>

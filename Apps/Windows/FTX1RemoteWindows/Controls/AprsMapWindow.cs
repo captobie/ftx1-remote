@@ -58,6 +58,22 @@ public sealed class AprsMapWindow : Window
     private bool _fitPending = true;
     private AprsSource? _filter;
 
+    private bool _throughHub;
+
+    /// The stations are a hub's.
+    public bool ThroughHub
+    {
+        get => _throughHub;
+        set
+        {
+            if (value != _throughHub)
+            {
+                _throughHub = value;
+                Push();
+            }
+        }
+    }
+
     public AprsMapWindow(AprsStore store)
     {
         _store = store;
@@ -187,7 +203,9 @@ public sealed class AprsMapWindow : Window
         {
             ShowMessage(
                 all.Count == 0 ? Loc.S("aprsMapWindow.noPositionsHeard") : Loc.S("aprsMapWindow.nothingFromThisReceiver"),
-                !AppSettings.AprsEnabled
+                _throughHub && all.Count == 0
+                    ? Loc.S("hubClient.aprsFromHub")
+                    : !_throughHub && !AppSettings.AprsEnabled
                     ? Loc.S("common.aPRSDecodingIsOff")
                     : all.Count > 0
                         ? Loc.S("aprsMapWindow.noPositionReportsFrom")

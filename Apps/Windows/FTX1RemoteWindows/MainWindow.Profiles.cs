@@ -32,6 +32,10 @@ public sealed partial class MainWindow
         {
             return Loc.S("profiles.connectFirst");
         }
+        if (_session.Hub is not null)
+        {
+            return Loc.S("hubClient.noProfiles");
+        }
         if (_pttHeld || _lastState.Ptt || _lastState.MoxEnabled == true || _tuning || _digiSender.IsTransmitting
             || _aprsTransmitter.IsTransmitting || _freeDvSender.IsActive || _hub.IsKeyed)
         {

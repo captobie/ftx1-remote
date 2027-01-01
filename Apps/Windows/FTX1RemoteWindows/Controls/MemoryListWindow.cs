@@ -27,7 +27,7 @@ namespace FTX1RemoteWindows.Controls;
 public sealed class MemoryListWindow : Window
 {
     private readonly MemoryListStore _store;
-    private readonly Func<RigctldClient?> _clientProvider;
+    private readonly Action _read;
     private readonly Func<int, bool, Task> _recall;
     private readonly Func<bool, bool, Task> _startScan;
     private readonly Func<Task> _skipScan;
@@ -52,6 +52,8 @@ public sealed class MemoryListWindow : Window
     /// Each shown row's MAIN/SUB buttons, for the highlight and enabling.
     private readonly Dictionary<int, (Button Main, Button Sub)> _rowButtons = [];
     private bool _connected;
+    /// The one read by itself has been considered for this connection.
+    private bool _asked;
     private int? _mainChannel;
     private int? _subChannel;
     private bool _rebuildScheduled;
@@ -61,14 +63,14 @@ public sealed class MemoryListWindow : Window
     private static readonly GridLength[] Columns =
         [new(40), new(130), new(124), new(100), new(80), new(40), new(1, GridUnitType.Star)];
 
-    /// <param name="clientProvider">MainWindow's current client (null while disconnected).</param>
+    /// <param name="read">Reads the channels again, here or at the hub.</param>
     /// <param name="recall">Recalls (channel, sub) — MainWindow.RecallMemoryChannelAsync.</param>
     /// <param name="startScan">Starts the memory scan (sub, up) — MainWindow.StartMemoryScanAsync.</param>
-    public MemoryListWindow(MemoryListStore store, Func<RigctldClient?> clientProvider, Func<int, bool, Task> recall,
+    public MemoryListWindow(MemoryListStore store, Action read, Func<int, bool, Task> recall,
         Func<bool, bool, Task> startScan, Func<Task> skipScan, Func<Task> stopScan)
     {
         _store = store;
-        _clientProvider = clientProvider;
+        _read = read;
         _recall = recall;
         _startScan = startScan;
         _skipScan = skipScan;
@@ -115,7 +117,7 @@ public sealed class MemoryListWindow : Window
             }
             else
             {
-                _store.Refresh(_clientProvider);
+                _read();
             }
         };
         Grid.SetColumn(_refreshButton, 3);
@@ -164,22 +166,27 @@ public sealed class MemoryListWindow : Window
     /// From MainWindow's memory display update (every poll, so unchanged
     /// calls return at once). The cache is all the window
     /// needs once a list has been read; only a first-ever open reads the
-    /// rig without being asked.
-    public void SetConnected(bool connected)
+    /// rig without being asked, once <paramref name="listKnown"/>.
+    public void SetConnected(bool connected, bool listKnown)
     {
+        if (connected && listKnown && !_asked)
+        {
+            _asked = true;
+            if (_store.LastScanned is null && !_store.IsScanning && _store.ScanningChannel is null)
+            {
+                _read();
+            }
+        }
         if (connected == _connected)
         {
             return;
         }
+        _asked &= connected;
         _connected = connected;
         foreach (var (main, sub) in _rowButtons.Values)
         {
             main.IsEnabled = connected;
             sub.IsEnabled = connected;
-        }
-        if (connected && _store.LastScanned is null && !_store.IsScanning)
-        {
-            _store.Refresh(_clientProvider);
         }
         UpdateScanControls();
         UpdateStatus();
@@ -341,7 +348,8 @@ public sealed class MemoryListWindow : Window
     private void UpdateStatus()
     {
         _refreshButton.Content = _store.IsScanning ? Loc.S("common.stop") : Loc.S("common.refresh");
-        _refreshButton.IsEnabled = _store.IsScanning || _connected;
+        // A hub's reading can't be stopped from here.
+        _refreshButton.IsEnabled = _store.IsScanning || (_connected && _store.ScanningChannel is null);
         _statusText.Text = _store.ScanningChannel is { } channel
             ? Loc.F("memoryListWindow.readingChannelX", channel)
             : ScanStatusText() is { } scanText

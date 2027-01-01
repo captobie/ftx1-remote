@@ -42,6 +42,24 @@ public sealed class AprsListWindow : Window
     private static readonly GridLength[] MessageColumns =
         [new(110), new(110), new(56), new(1, GridUnitType.Star), new(150), new(90)];
 
+    private bool _throughHub;
+    private Button? _newMessage;
+
+    /// The list is a hub's: nothing is decoded or sent here.
+    public bool ThroughHub
+    {
+        get => _throughHub;
+        set
+        {
+            if (value != _throughHub)
+            {
+                _throughHub = value;
+                Rebuild();
+                UpdateTransmitBar();
+            }
+        }
+    }
+
     private readonly AprsMessaging _messaging;
     private readonly AprsTransmitter _transmitter;
     private readonly Button _beaconButton = new() { Content = Loc.S("aprsTransmit.beaconNow") };
@@ -103,7 +121,7 @@ public sealed class AprsListWindow : Window
         toolbar.Children.Add(_countText);
         if (kind == AprsListKind.Messages)
         {
-            var newMessage = new Button { Content = Loc.S("aprsMessageList.newMessage") };
+            var newMessage = _newMessage = new Button { Content = Loc.S("aprsMessageList.newMessage") };
             ToolTipService.SetToolTip(newMessage, Loc.S("aprsMessageList.newMessageHelp"));
             newMessage.Click += async (_, _) => await ComposeAsync("");
             Grid.SetColumn(newMessage, 2);
@@ -211,7 +229,7 @@ public sealed class AprsListWindow : Window
                 {
                     ((TextBlock)row.Children[4]).Foreground = DeliveryBrush(own.State);
                 }
-                row.ContextFlyout = MessageMenu(m);
+                row.ContextFlyout = _throughHub ? null : MessageMenu(m);
                 Decorate(row, timeColumn: 5, m.ReceivedAt);
                 _list.Items.Add(row);
             }
@@ -224,7 +242,9 @@ public sealed class AprsListWindow : Window
             ? Loc.P(isStations ? "aprsListWindow.stationCount" : "aprsListWindow.messageCount", total)
             : Loc.P(isStations ? "aprsListWindow.stationsShown" : "aprsListWindow.messagesShown", total, shown);
         _emptyPanel.Visibility = shown == 0 ? Visibility.Visible : Visibility.Collapsed;
-        _emptyHint.Text = !AppSettings.AprsEnabled
+        _emptyHint.Text = _throughHub && total == 0
+            ? Loc.S("hubClient.aprsFromHub")
+            : !_throughHub && !AppSettings.AprsEnabled
             ? Loc.S("common.aPRSDecodingIsOff")
             : total > 0
                 ? Loc.S("aprsListWindow.nothingFromThisReceiver")
@@ -266,10 +286,14 @@ public sealed class AprsListWindow : Window
 
     private void UpdateTransmitBar()
     {
-        var on = AprsTransmitSettings.Enabled;
+        var on = AprsTransmitSettings.Enabled && !_throughHub;
+        if (_newMessage is not null)
+        {
+            _newMessage.IsEnabled = !_throughHub;
+        }
         _beaconButton.IsEnabled = on;
         _sendingText.Visibility = _transmitter.IsTransmitting ? Visibility.Visible : Visibility.Collapsed;
-        var status = on ? _messaging.BeaconStatus : Loc.S("aprsTransmit.offHint");
+        var status = _throughHub ? Loc.S("hubClient.aprsReceiveOnly") : on ? _messaging.BeaconStatus : Loc.S("aprsTransmit.offHint");
         _statusText.Text = status ?? "";
         ToolTipService.SetToolTip(_statusText, status);
         _nextBeaconText.Text = on && _messaging.NextBeaconAt is { } next

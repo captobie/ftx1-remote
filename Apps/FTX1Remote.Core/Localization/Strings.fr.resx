@@ -1569,6 +1569,9 @@
   <data name="mainWindow.disconnected" xml:space="preserve">
     <value>Déconnecté</value>
   </data>
+  <data name="mainWindow.disconnectedHubX" xml:space="preserve">
+    <value>Déconnecté · Hub, {0}</value>
+  </data>
   <data name="mainWindow.disconnectedLocalXX" xml:space="preserve">
     <value>Déconnecté · Local, {0} @ {1}</value>
   </data>
@@ -1647,6 +1650,9 @@
   <data name="mainWindow.noCOMPortSet" xml:space="preserve">
     <value>aucun port COM défini</value>
   </data>
+  <data name="mainWindow.noHubSet" xml:space="preserve">
+    <value>aucun hub défini</value>
+  </data>
   <data name="mainWindow.noPiHostSet" xml:space="preserve">
     <value>aucun hôte Pi défini</value>
   </data>
@@ -1654,7 +1660,7 @@
     <value>Désactivé</value>
   </data>
   <data name="mainWindow.on" xml:space="preserve">
-    <value>Début</value>
+    <value>Activé</value>
   </data>
   <data name="mainWindow.oscilloscope" xml:space="preserve">
     <value>Oscilloscope</value>
@@ -1736,6 +1742,9 @@
   </data>
   <data name="mainWindow.setTheCOMPort" xml:space="preserve">
     <value>Définir d'abord le port COM dans Paramètres.</value>
+  </data>
+  <data name="mainWindow.setTheHub" xml:space="preserve">
+    <value>Définir d'abord l'ordinateur du hub dans Paramètres.</value>
   </data>
   <data name="mainWindow.setThePisTailscale" xml:space="preserve">
     <value>Définir d'abord le nom Tailscale du Pi dans Paramètres.</value>
@@ -2550,6 +2559,15 @@
   <data name="settings.hRDsSQLiteLogHrdsql" xml:space="preserve">
     <value>Le journal SQLite de HRD (.hrdsql), en lecture seule : pour les déjà contactés et pour confirmer qu'un QSO enregistré est arrivé</value>
   </data>
+  <data name="settings.hubModeHelp" xml:space="preserve">
+    <value>Nom ou adresse Tailscale de l'ordinateur qui a le poste et exécute ftx1-hub, cette app ou l'app Mac (port 8765). Le son y passe dans les deux sens, et son « Autoriser l'émission » vaut pour tous ceux qui y sont connectés. Les listes APRS sont celles du hub, l'APRS ne peut pas être émis et les profils ne fonctionnent pas à travers lui.</value>
+  </data>
+  <data name="settings.hubOnAnother" xml:space="preserve">
+    <value>Hub (sur un autre ordinateur)</value>
+  </data>
+  <data name="settings.hubsComputer" xml:space="preserve">
+    <value>Ordinateur du hub</value>
+  </data>
   <data name="settings.import" xml:space="preserve">
     <value>Importer…</value>
   </data>
@@ -2753,6 +2771,9 @@
   </data>
   <data name="settings.mobile.noLocalNetwork" xml:space="preserve">
     <value>Non connecté au Wi-Fi ni à Ethernet</value>
+  </data>
+  <data name="settings.mobile.offInHubMode" xml:space="preserve">
+    <value>Désactivé tant que la connexion est Hub : cette app utilise alors elle-même un hub</value>
   </data>
   <data name="settings.mobile.onTheSameNetwork" xml:space="preserve">
     <value>Sur le même réseau</value>

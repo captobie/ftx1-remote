@@ -1569,6 +1569,9 @@
   <data name="mainWindow.disconnected" xml:space="preserve">
     <value>Getrennt</value>
   </data>
+  <data name="mainWindow.disconnectedHubX" xml:space="preserve">
+    <value>Getrennt · Hub, {0}</value>
+  </data>
   <data name="mainWindow.disconnectedLocalXX" xml:space="preserve">
     <value>Getrennt · Lokal, {0} @ {1}</value>
   </data>
@@ -1647,6 +1650,9 @@
   <data name="mainWindow.noCOMPortSet" xml:space="preserve">
     <value>kein COM-Port festgelegt</value>
   </data>
+  <data name="mainWindow.noHubSet" xml:space="preserve">
+    <value>kein Hub festgelegt</value>
+  </data>
   <data name="mainWindow.noPiHostSet" xml:space="preserve">
     <value>kein Pi-Host festgelegt</value>
   </data>
@@ -1654,7 +1660,7 @@
     <value>Aus</value>
   </data>
   <data name="mainWindow.on" xml:space="preserve">
-    <value>Beginn</value>
+    <value>Ein</value>
   </data>
   <data name="mainWindow.oscilloscope" xml:space="preserve">
     <value>Oszilloskop</value>
@@ -1736,6 +1742,9 @@
   </data>
   <data name="mainWindow.setTheCOMPort" xml:space="preserve">
     <value>Zuerst den COM-Port in den Einstellungen festlegen.</value>
+  </data>
+  <data name="mainWindow.setTheHub" xml:space="preserve">
+    <value>Zuerst den Rechner des Hubs in den Einstellungen festlegen.</value>
   </data>
   <data name="mainWindow.setThePisTailscale" xml:space="preserve">
     <value>Zuerst den Tailscale-Namen des Pi in den Einstellungen festlegen.</value>
@@ -2550,6 +2559,15 @@
   <data name="settings.hRDsSQLiteLogHrdsql" xml:space="preserve">
     <value>Das SQLite-Log von HRD (.hrdsql), nur lesend – für schon gearbeitete Stationen und um zu bestätigen, dass ein geloggtes QSO angekommen ist</value>
   </data>
+  <data name="settings.hubModeHelp" xml:space="preserve">
+    <value>Name oder Tailscale-Adresse des Rechners, an dem das Gerät hängt und auf dem ftx1-hub, diese App oder die Mac-App läuft (Port 8765). Der Ton läuft in beide Richtungen darüber, und sein Senden erlauben gilt für alle, die mit ihm verbunden sind. Die APRS-Listen sind die des Hubs, APRS kann nicht gesendet werden, und Profile funktionieren darüber nicht.</value>
+  </data>
+  <data name="settings.hubOnAnother" xml:space="preserve">
+    <value>Hub (auf einem anderen Rechner)</value>
+  </data>
+  <data name="settings.hubsComputer" xml:space="preserve">
+    <value>Rechner des Hubs</value>
+  </data>
   <data name="settings.import" xml:space="preserve">
     <value>Importieren…</value>
   </data>
@@ -2753,6 +2771,9 @@
   </data>
   <data name="settings.mobile.noLocalNetwork" xml:space="preserve">
     <value>Nicht mit WLAN oder Ethernet verbunden</value>
+  </data>
+  <data name="settings.mobile.offInHubMode" xml:space="preserve">
+    <value>Aus, solange die Verbindung Hub ist: Diese App nutzt dann selbst einen Hub</value>
   </data>
   <data name="settings.mobile.onTheSameNetwork" xml:space="preserve">
     <value>Im selben Netzwerk</value>

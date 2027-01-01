@@ -212,6 +212,26 @@ restarted, the app kept writing to the dead socket until Disconnect/Connect.
 2 s) until Disconnect is pressed; the window shows "Connection lost —
 reconnecting…" meanwhile (`RigctldReconnectTests`).
 
+## Hub mode
+
+Settings → Connection → Hub (2027-01-01; worked through UI Automation against the real hub on a
+fake radio, not yet on the real one): the app is a client of another hub (`ftx1-hub`, this app on
+another PC, the Mac app; port 8765), as the iPad is. Core's `RigConnection` keeps the link and
+`RigSession` sends the hub's commands (`docs/linux-port.md`, "Hub step 4");
+`MainWindow.HubClient.cs` shows the state. In this mode `_client` is null and `_session.Hub`
+isn't, so **anything new must work through `_session`** or say it doesn't (APRS transmit and
+Profiles don't). `IsConnected` is true in all three modes. This app's own hub for the iPad is off
+meanwhile.
+
+`WindowsHubModeRun` (test project, Windows only) runs the built app:
+
+```powershell
+$env:FTX1_HUB_MODE_APP = "<path>\FTX1RemoteWindows.exe"; $env:FTX1_UI_PICTURES = "<folder>"
+dotnet test --filter WindowsHubModeRun
+```
+
+Debug builds: `FTX1REMOTE_HUB_CLIENT_PORT` connects to another port.
+
 ## Local mode
 
 `Services/RigctldProcessController.cs` (in Core, shared with the Linux app) is a port of the Mac's

@@ -1,6 +1,7 @@
 using FTX1RemoteWindows.Controls;
 using FTX1RemoteWindows.Models;
 using FTX1RemoteWindows.Services;
+using FTX1RemoteWindows.Services.Hub;
 using FTX1RemoteWindows.Settings;
 using Microsoft.UI.Xaml;
 
@@ -85,11 +86,12 @@ public sealed partial class MainWindow : IIntegratedRigHost
     RigState IIntegratedRigHost.State => _lastState;
     bool IIntegratedRigHost.IsConnected => IsConnected;
     RigctldClient? IIntegratedRigHost.Client => _client;
+    Action<RigCommand, Action>? IIntegratedRigHost.HubSend => _menu.HubSend;
     MenuGrid IIntegratedRigHost.MainGrid => _menuGrid;
     MeterReadings IIntegratedRigHost.MeterReadings => _session.MeterReadings;
     bool IIntegratedRigHost.SplitOn => _splitOn == true;
     bool IIntegratedRigHost.TransmitsOnSub => _splitOn != true && _txSideSub == true;
-    bool IIntegratedRigHost.TransmitEnabled => AppSettings.TransmitEnabled;
+    bool IIntegratedRigHost.TransmitEnabled => _session.TransmitEnabled;
     bool IIntegratedRigHost.IsTuning => _tuning;
     int IIntegratedRigHost.TuneSecondsLeft => _session.TuneSecondsLeft;
     bool IIntegratedRigHost.IsTransmittingFromThisPc =>

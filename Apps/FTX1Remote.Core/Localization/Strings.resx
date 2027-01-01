@@ -1569,6 +1569,9 @@
   <data name="mainWindow.disconnected" xml:space="preserve">
     <value>Disconnected</value>
   </data>
+  <data name="mainWindow.disconnectedHubX" xml:space="preserve">
+    <value>Disconnected · Hub, {0}</value>
+  </data>
   <data name="mainWindow.disconnectedLocalXX" xml:space="preserve">
     <value>Disconnected · Local, {0} @ {1}</value>
   </data>
@@ -1646,6 +1649,9 @@
   </data>
   <data name="mainWindow.noCOMPortSet" xml:space="preserve">
     <value>no COM port set</value>
+  </data>
+  <data name="mainWindow.noHubSet" xml:space="preserve">
+    <value>no hub set</value>
   </data>
   <data name="mainWindow.noPiHostSet" xml:space="preserve">
     <value>no Pi host set</value>
@@ -1736,6 +1742,9 @@
   </data>
   <data name="mainWindow.setTheCOMPort" xml:space="preserve">
     <value>Set the COM port in Settings first.</value>
+  </data>
+  <data name="mainWindow.setTheHub" xml:space="preserve">
+    <value>Set the hub's computer in Settings first.</value>
   </data>
   <data name="mainWindow.setThePisTailscale" xml:space="preserve">
     <value>Set the Pi's Tailscale hostname in Settings first.</value>
@@ -2550,6 +2559,15 @@
   <data name="settings.hRDsSQLiteLogHrdsql" xml:space="preserve">
     <value>HRD's SQLite log (.hrdsql), read only — for worked-before and to confirm a logged QSO arrived</value>
   </data>
+  <data name="settings.hubModeHelp" xml:space="preserve">
+    <value>The name or Tailscale address of the computer that has the radio and runs ftx1-hub, this app or the Mac app (port 8765). Sound goes both ways through it, and its Enable Transmit applies to everyone connected to it. APRS lists are the hub's, APRS can't be sent, and Profiles don't work through it.</value>
+  </data>
+  <data name="settings.hubOnAnother" xml:space="preserve">
+    <value>Hub (on another computer)</value>
+  </data>
+  <data name="settings.hubsComputer" xml:space="preserve">
+    <value>Hub's computer</value>
+  </data>
   <data name="settings.import" xml:space="preserve">
     <value>Import…</value>
   </data>
@@ -2753,6 +2771,9 @@
   </data>
   <data name="settings.mobile.noLocalNetwork" xml:space="preserve">
     <value>Not connected to Wi-Fi or Ethernet</value>
+  </data>
+  <data name="settings.mobile.offInHubMode" xml:space="preserve">
+    <value>Off while the connection is Hub: this app then uses a hub itself</value>
   </data>
   <data name="settings.mobile.onTheSameNetwork" xml:space="preserve">
     <value>On the same network</value>

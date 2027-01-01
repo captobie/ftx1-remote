@@ -101,14 +101,14 @@ public sealed class AudioPlayback : IDisposable
     /// source will push (<see cref="IAudioSource.SampleRate"/>);
     /// <paramref name="outputDeviceId"/> comes from <see cref="ResolveOutputId"/>.
     /// Playback stays on that device even if Windows' default changes later.
-    public string? Start(int sampleRate, string? outputDeviceId)
+    public string? Start(int sampleRate, string? outputDeviceId, double holdSeconds = ChannelPlayer.DefaultHoldSeconds)
     {
         if (_output is not null)
         {
             return null;
         }
-        Main.Configure(sampleRate);
-        Sub.Configure(sampleRate);
+        Main.Configure(sampleRate, holdSeconds);
+        Sub.Configure(sampleRate, holdSeconds);
         try
         {
             if (outputDeviceId is null)

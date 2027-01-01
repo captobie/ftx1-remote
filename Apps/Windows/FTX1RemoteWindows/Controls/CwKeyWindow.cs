@@ -314,7 +314,8 @@ public sealed class CwKeyWindow : Window
         Show(_keyingPortRow, !remote);
         _piAddress.Text = _key.PiKeyerAddress;
         Show(_invertedWarning, Settings.InvertedPolarity);
-        _portFooter.Text = Loc.F(remote ? "straightKey.remoteModeThePis" : "straightKey.theRigsSecondUsb",
+        ((TextBlock)((Panel)_piRow).Children[0]).Text = _key.IsThroughHub ? "Hub" : Loc.S("straightKey.piKeyer");
+        _portFooter.Text = Loc.F(_key.IsThroughHub ? "straightKey.hubModeTheHub" : remote ? "straightKey.remoteModeThePis" : "straightKey.theRigsSecondUsb",
             Settings.KeyingLine.WireName());
 
         Show(_heartbeatRow, remote);

@@ -25,7 +25,7 @@ session can pick up the work. Update this file as phases finish.
 | 3 | Linux desktop v1 (Avalonia 12) | design approved 2026-12-29; all six steps built 2026-12-30; PTT, TUNE and CW Key tried on the radio by the user 2027-01-01 (tests 14–21) |
 | 4 | Rig-control parity | design approved 2026-12-30; all seven steps built the same day, not yet tried on the radio |
 | 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | design approved 2026-12-30; all 6 steps built by 2026-12-31, not yet tried on the radio |
-| 5b | Hub mode for the Linux and Windows apps | steps 1 to 3 built by 2027-01-01 and tried on the radio by the user (tests 13g–13p); step 4, the Windows app, not started |
+| 5b | Hub mode for the Linux and Windows apps | steps 1 to 3 built by 2027-01-01 and tried on the radio by the user (tests 13g–21); step 4, the Windows app, built 2027-01-01, only a stand-in radio keyed so far |
 | 6 | SDR | |
 | 7 | Release: `.deb` for x64 and arm64, bundled rigctld 4.7 or later, updates, docs | |
 
@@ -1171,7 +1171,7 @@ last step.
   hub, or a Mac's, everything else works.
 - The iPad and Mac apps ignore both additions (read in their code, not tried).
 
-### Hub step 3: transmit in the Linux app (built 2027-01-01, version 0.17.0; only the stand-in radio keyed so far)
+### Hub step 3: transmit in the Linux app (built 2027-01-01, version 0.17.0; tested by the user the same day, tests 13i–21)
 
 - **Enable Transmit** is the hub's own, the same one the iPad's lock switches, so it applies to
   everyone on the hub (the button's hint says so). This app's own is separate, still off at
@@ -1197,6 +1197,31 @@ last step.
   Pi. In Remote mode `ftx1-txaudio` would have unkeyed by itself. The session now remembers that
   it may have the radio keyed until an unkey is answered (`_mayBeKeyed`), and closing waits for it.
 - **The hub is unchanged** (0.5.0).
+
+### Hub step 4: the Windows app (built 2027-01-01; only the stand-in radio keyed so far)
+
+- **Settings → Connection → Hub**, with the hub's computer in its own setting. `RigConnection`
+  keeps the link, as in the Linux app, and `MainWindow.HubClient.cs` is what the window shows of
+  it. Remote and Local still connect as they did: the recordings match.
+- **The same through the hub as in the Linux app**: controls, MENU grid, filters, memory list,
+  Deep Settings, both receivers' sound, PTT, TUNE, CW, RTTY/PSK, FreeDV, FT8/FT4, CW Key, APRS
+  lists. Also its SDR window and Integrated View, which follow and tune the radio through the
+  session.
+- **Not through the hub**: sending APRS, and Profiles; both say so.
+- **This app isn't a hub for the iPad** while it is a client itself (Settings → Mobile says so);
+  the iPad connects to the same hub instead.
+- **Enable Transmit** shows and switches the hub's; this app's own is kept and comes back after
+  Disconnect.
+- **Closing** waits up to 1.5 s for the unkey to go out.
+- **Checked** by working the real window against the real hub on the stand-in radio
+  (`WindowsHubModeRun`, UI Automation): no hub, connecting, the lock both ways, TUNE for longer
+  than the hub's silence limit, the hub gone and back, the radio silent and back, closing while
+  keyed, opening every window, RTTY with its sound, Disconnect. Settings seen in all five
+  languages.
+- **Not checked there**: PTT with a microphone, CW and FreeDV sending, a CW key, tuning from the
+  SDR windows, how it sounds.
+- **Fixed on the way**: the Audio and Enable Transmit switches said "start time" instead of "on"
+  in German, Spanish, French and Italian.
 
 ## Mac app as a hub client (started 2026-12-29)
 
