@@ -26,7 +26,7 @@ session can pick up the work. Update this file as phases finish.
 | 4 | Rig-control parity | design approved 2026-12-30; all seven steps built the same day, not yet tried on the radio |
 | 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | design approved 2026-12-30; all 6 steps built by 2026-12-31, not yet tried on the radio |
 | 5b | Hub mode for the Linux and Windows apps | steps 1 to 3 built by 2027-01-01 and tried on the radio by the user (tests 13g–21); step 4, the Windows app, built 2027-01-01, only a stand-in radio keyed so far |
-| 6 | SDR | design written 2027-01-01, waiting for the user's approval |
+| 6 | SDR | design approved 2027-01-01 |
 | 7 | Release: `.deb` for x64 and arm64, bundled rigctld 4.7 or later, updates, docs | |
 
 ### Phase 1 progress
@@ -1223,7 +1223,7 @@ last step.
 - **Fixed on the way**: the Audio and Enable Transmit switches said "start time" instead of "on"
   in German, Spanish, French and Italian.
 
-## Phase 6 design: the SDR windows (written 2027-01-01; waiting for the user's approval)
+## Phase 6 design: the SDR windows (approved by the user 2027-01-01)
 
 The Windows app's SDR window and Integrated View in the Linux app: the user's KiwiSDR and
 RTL-SDR, public KiwiSDRs, and WebSDR and OpenWebRX pages, following and tuning the radio in
