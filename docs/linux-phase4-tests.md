@@ -5,6 +5,9 @@ On `raspberrypi`'s desktop, with version 0.10.2
 `127.0.0.1`. If something fails, note the number and what you saw; the log is in
 `~/.local/share/ftx1-remote`.
 
+**Passed so far** (reported by the user): 13g and 13h; 13i to 21 on a Linux laptop with version
+0.17.0, 2027-01-01.
+
 ## Receiving: nothing here transmits
 
 1. **MENU**: change a value on each of the three pages. The radio follows, and a change made
