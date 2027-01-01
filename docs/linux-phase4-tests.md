@@ -124,11 +124,22 @@ Nothing here transmits except 21r. Close the Kiwi in the other apps first, or it
 21q. Leave it playing for half an hour: no gaps, and no growing delay against the radio.
 21r. Dummy load: PTT. The SDR is silent and its waterfall stands still until just after.
 
+From 0.19.0 on, also without transmitting:
+
+21s. The band bar over the waterfall, and DX Labels: click one, right-click one. Spots (needs your
+    callsign in Settings → Station): click one.
+21t. Receiver: AGC off and Manual gain, a noise blanker, a noise filter; each can be heard.
+21u. Record for a minute with the SDR muted, then play it from Recordings.
+21v. Settings → SDR: `raspberrypi` as the rtl_tcp address, and the correction you use on the Mac.
+    Pick RTL-SDR: a 2 m repeater in FM, a broadcast station in WFM, the FM squelch. No other app may
+    have the dongle. Back to the KiwiSDR without pressing Connect.
+21w. With the SDR muted, decode it (source **SDR**) in CW, FT8, RTTY/PSK or FreeDV.
+
 ## Windows app: a short look, as code was moved
 
 22. MENU pages, Filter, TUNE (dummy load), Deep Settings, Profiles, WPSD, the scope and a
     short recording; in the CW window decoding, sending a line and Log QSO; RTTY/PSK and FreeDV, receiving and sending; APRS lists, a beacon and a message; Wavelog; FT8 and FT4 with PSK Reporter. The SDR window with the Kiwi
-    (and the RTL-SDR, and Integrated View): sound, tuning both ways. Local mode if the radio is ever on the PC again.
+    (and the RTL-SDR, and Integrated View): sound, tuning both ways, the band bar, DX labels and spots. Local mode if the radio is ever on the PC again.
 
 ## Windows app through the hub
 

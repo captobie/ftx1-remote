@@ -42,7 +42,7 @@ public sealed class FreeDvWindowTests : IDisposable
     }
 
     /// The clip's audio at 8 kHz, from one second to another.
-    private static float[] OffAir(double from, double to)
+    internal static float[] OffAir(double from, double to)
     {
         using var file = new WaveFileReader(Clip);
         var samples = new float[(int)(to * 8000)];

@@ -4,10 +4,11 @@ using FTX1Remote.Desktop.Audio;
 using FTX1RemoteWindows;
 using FTX1RemoteWindows.Models;
 using FTX1RemoteWindows.Services;
+using FTX1RemoteWindows.Services.DxCluster;
 
 namespace FTX1Remote.Desktop;
 
-public enum SettingsChange { Connection, Output, SquelchTail, License, Polling, Theme, Hotspot, Station, Aprs, Sdr }
+public enum SettingsChange { Connection, Output, SquelchTail, License, Polling, Theme, Hotspot, Station, Aprs, Sdr, DxCluster }
 
 /// What isn't needed while operating. Everything applies at once and is saved.
 public sealed class SettingsWindow : Window
@@ -43,6 +44,11 @@ public sealed class SettingsWindow : Window
     internal TextBox KiwiHost { get; } = new() { PlaceholderText = "kiwisdr.local:8073" };
     internal TextBox KiwiPassword { get; } = new() { PasswordChar = '•', RevealPassword = false };
     internal TextBlock KiwiError { get; } = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.OrangeRed, IsVisible = false };
+    internal TextBox RtlHost { get; } = new() { PlaceholderText = "raspberrypi:1234" };
+    internal TextBlock RtlError { get; } = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.OrangeRed, IsVisible = false };
+    internal NumericUpDown RtlPpm { get; } = FormPanel.Number(LocalSdrModel.RtlPpmRange.Min, LocalSdrModel.RtlPpmRange.Max, 1);
+    internal TextBox DxCluster { get; } = new() { PlaceholderText = DxSpotStore.DefaultHost };
+    internal TextBlock DxClusterError { get; } = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.OrangeRed, IsVisible = false };
     internal NumericUpDown PollInterval { get; } = FormPanel.Number(DesktopSettings.MinPollMs, DesktopSettings.MaxPollMs, 100);
     internal NumericUpDown SlowPollEvery { get; } = FormPanel.Number(1, DesktopSettings.MaxSlowPollEvery, 1);
 
@@ -90,8 +96,11 @@ public sealed class SettingsWindow : Window
         PauseWaterfall.IsChecked = settings.PausesWaterfallOnTransmit;
         PauseWaterfall.IsCheckedChanged += (_, _) =>
         {
-            settings.PausesWaterfallOnTransmit = PauseWaterfall.IsChecked == true;
-            settings.Save();
+            if (settings.PausesWaterfallOnTransmit != (PauseWaterfall.IsChecked == true))
+            {
+                settings.PausesWaterfallOnTransmit = PauseWaterfall.IsChecked == true;
+                Apply(SettingsChange.Sdr);
+            }
         };
         form.Header("settings.homeFreq");
         foreach (var band in HomeBand.All)
@@ -113,7 +122,15 @@ public sealed class SettingsWindow : Window
         form.Row("settings.myKiwiSDRPassword", KiwiPassword);
         form.Children.Add(KiwiError);
         form.Note("desktopSettings.kiwiHelp");
+        form.Row("settings.devices.rtlAddress", RtlHost);
+        form.Children.Add(RtlError);
+        form.Row("settings.devices.rtlPPM", RtlPpm);
+        form.Note("desktopSettings.rtlHelp");
+        form.Row("settings.dxCluster", DxCluster);
+        form.Children.Add(DxClusterError);
+        form.Note("settings.dxClusterHelp");
         InitKiwi();
+        InitRtlAndCluster();
         form.Header("settings.polling");
         form.Row("settings.vFOMetersIntervalMs", PollInterval);
         form.Row("settings.menuSettingsReadEvery", SlowPollEvery);
@@ -305,6 +322,49 @@ public sealed class SettingsWindow : Window
 
         void ShowKiwiError(string? text) => (KiwiError.Text, KiwiError.IsVisible) = (text, text is not null);
     }
+
+    private void InitRtlAndCluster()
+    {
+        var sdr = _settings.Sdr;
+        RtlHost.Text = sdr.RtlHost;
+        WhenDone(RtlHost, () =>
+        {
+            var host = (RtlHost.Text ?? "").Trim();
+            var usable = host.Length == 0 || LocalSdrModel.IsValidHost(LocalSdrModel.IsRtlHost(host) ? host : RtlTcpProtocol.Scheme + host);
+            (RtlError.Text, RtlError.IsVisible) = (usable ? "" : Loc.F("settings.xIsntAHostName", host), !usable);
+            if (usable && host != sdr.RtlHost)
+            {
+                sdr.RtlHost = host;
+                Apply(SettingsChange.Sdr);
+            }
+            RtlHost.Text = sdr.RtlHost;
+        });
+        RtlPpm.Value = sdr.RtlPpm;
+        RtlPpm.ValueChanged += (_, e) =>
+        {
+            if (e.NewValue is { } ppm && ppm != sdr.RtlPpm)
+            {
+                sdr.RtlPpm = (int)ppm;
+                Apply(SettingsChange.Sdr);
+            }
+        };
+        DxCluster.Text = sdr.DxClusterHost;
+        WhenDone(DxCluster, () =>
+        {
+            var host = (DxCluster.Text ?? "").Trim();
+            var usable = host.Length == 0 || DxSpotStore.ParseHost(host) is not null;
+            (DxClusterError.Text, DxClusterError.IsVisible) = (usable ? "" : Loc.F("localSdr.spots.badHost", host), !usable);
+            if (usable && host != sdr.DxClusterHost)
+            {
+                sdr.DxClusterHost = host;
+                Apply(SettingsChange.DxCluster);
+            }
+            DxCluster.Text = sdr.DxClusterHost;
+        });
+    }
+
+    /// It was changed in the SDR window.
+    public void ShowPause() => PauseWaterfall.IsChecked = _settings.PausesWaterfallOnTransmit;
 
     private void PasswordField(TextBox box, PrivateFile file, Action<string?> showError, SettingsChange change)
     {

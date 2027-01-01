@@ -18,7 +18,7 @@ public partial class MainWindow
     {
         if (_recordings is null)
         {
-            _recordings = new RecordingsWindow(_audio, () => _recorder.CurrentPath);
+            _recordings = new RecordingsWindow(_audio, path => path == _recorder.CurrentPath || path == _sdr.RecordingPath);
             _recordings.Closed += (_, _) => _recordings = null;
             _recordings.Show(this);
         }

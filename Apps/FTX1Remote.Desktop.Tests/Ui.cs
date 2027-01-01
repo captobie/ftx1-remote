@@ -26,11 +26,14 @@ internal static class Ui
         return 0;
     }, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(60));
 
-    public static async Task UntilAsync(Func<bool> done, string what)
+    public static Task UntilAsync(Func<bool> done, string what) => UntilAsync(done, () => what);
+
+    /// <paramref name="what"/> is read when the time is over.
+    public static async Task UntilAsync(Func<bool> done, Func<string> what)
     {
         for (var i = 0; !done(); i++)
         {
-            Assert.True(i < 750, "waited 15 s for " + what);
+            Assert.True(i < 750, i < 750 ? null : "waited 15 s for " + what());
             await Task.Delay(20);
         }
     }

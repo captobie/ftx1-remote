@@ -1315,6 +1315,35 @@ receivers have few places, so nothing automated connects to one.
   filling the screen, once .NET has finished compiling; over 100% for the first seconds after
   connecting. Measured without the radio connected.
 
+### Step 2: RTL-SDR, band bar, labels, spots, Record, decoders (built 2027-01-01, version 0.19.0; not yet tried with a real SDR)
+
+- **RTL-SDR**: Settings → SDR takes an `rtl_tcp` address and its frequency correction. With a
+  Kiwi set up too, the SDR window has a picker; changing it while connected moves over at once.
+  WFM only there.
+- **Band bar**: what it shows is worked out in Core now (`KiwiBandBarLayout`) and drawn by each
+  app; Windows' `KiwiBandBar` draws from it too.
+- **DX Labels and Spots** (`Controls/SdrStrips.cs`): a click tunes, a right click shows what is
+  known. The labels are the Kiwi's own; the spots come from the DX cluster in Settings → SDR,
+  logged in to with the station's callsign only while Spots is on. Spots is off in each new
+  window.
+- **Receiver** (`SdrReceiverPanel`): AGC, noise blanker and filter of a Kiwi; gain, correction
+  and FM squelch of an RTL-SDR.
+- **Record** writes what the SDR sends, before volume and Mute, into the same Recordings.
+- **Decoders**: CW, RTTY/PSK, FT8/FT4 and FreeDV have a third source, SDR, and say why nothing
+  comes. They hear it muted, and without the radio. Only the user's own Kiwi's stations go to
+  PSK Reporter and FreeDV Reporter: a public one isn't at this station. The user's own RTL-SDR
+  counts as public there, as in the Windows app.
+- **Pause waterfall on TX** is one setting, shown in the SDR window and in Settings.
+- **Small windows**: the picture keeps at least 100 points; what doesn't fit below it scrolls.
+- **Tests**: `StandInRtl` (one FM station) and `StandInCluster` (a DX cluster node) beside
+  `StandInKiwi`, all in the test's own process; `KiwiBandBarLayoutTests` for both apps.
+- **Results**: Linux app 219 passed and 1 skipped on WSL, 220 on the Pi; shared tests 1,090 on
+  WSL, Windows and the Pi; on Windows also the recordings and the Hub mode run with the real
+  app. Windows' SDR window was compiled but not opened, though its band bar's code changed.
+- **On the Pi 4**, the whole app with stand-in SDRs: filling the screen, 28% of a core with
+  the Kiwi and 43% with the RTL-SDR (41% at 1000×740), once .NET has finished compiling; about
+  120% in the first seconds. Measured without the radio connected and with no sound output.
+
 ## Mac app as a hub client (started 2026-12-29)
 
 User request: the Mac app can connect to a hub. Settings → rigctld →

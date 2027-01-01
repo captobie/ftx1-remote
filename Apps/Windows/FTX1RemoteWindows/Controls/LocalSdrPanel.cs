@@ -328,32 +328,8 @@ public sealed class LocalSdrPanel : UserControl
     {
         var problem = _spots.Status is DxSpotStore.State.NeedsCallsign or DxSpotStore.State.BadHost or DxSpotStore.State.Failed;
         _spotsText.Foreground = new SolidColorBrush(problem ? Colors.Orange : Colors.Gray);
-        _spotsText.Text = SpotsStatusText(_spots);
+        _spotsText.Text = SdrTexts.Spots(_spots);
     }
-
-    internal static string SpotsStatusText(DxSpotStore spots)
-    {
-        var host = spots.HostShown;
-        return spots.Status switch
-        {
-            DxSpotStore.State.Off => "",
-            DxSpotStore.State.NeedsCallsign => Loc.S("localSdr.spots.needsCallsign"),
-            DxSpotStore.State.BadHost => Loc.F("localSdr.spots.badHost", host),
-            DxSpotStore.State.Connecting or DxSpotStore.State.LoggingIn => Loc.F("localSdr.spots.connecting", host),
-            DxSpotStore.State.Connected => Loc.F("localSdr.spots.connected", host, spots.Spots.Count),
-            _ => spots.Retrying ? Loc.F("localSdr.spots.retrying", Reason(spots, host)) : Reason(spots, host),
-        };
-    }
-
-    private static string Reason(DxSpotStore spots, string host) => spots.Problem switch
-    {
-        DxClusterProblem.HostNotFound => Loc.F("localSdr.spots.problem.hostNotFound", host),
-        DxClusterProblem.Refused => Loc.F("localSdr.spots.problem.refused", host),
-        DxClusterProblem.TimedOut => Loc.F("localSdr.spots.problem.timedOut", host),
-        DxClusterProblem.PasswordRequired => Loc.F("localSdr.spots.problem.password", host),
-        DxClusterProblem.Other when spots.ProblemDetail.Length > 0 => spots.ProblemDetail,
-        _ => Loc.F("localSdr.spots.problem.closed", host),
-    };
 
     private FrameworkElement BuildRigLinkRow()
     {

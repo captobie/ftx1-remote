@@ -19,7 +19,7 @@ namespace FTX1Remote.Desktop;
 public sealed class RecordingsWindow : Window
 {
     private readonly RigAudio _audio;
-    private readonly Func<string?> _recordingPath;
+    private readonly Func<string, bool> _isBeingRecorded;
     private readonly FileSystemWatcher? _watcher;
     private readonly DispatcherTimer _reloadTimer = new() { Interval = TimeSpan.FromMilliseconds(300) };
     private readonly HashSet<string> _checked = [];
@@ -40,10 +40,10 @@ public sealed class RecordingsWindow : Window
     internal Func<Task<string?>> PickFolder { get; set; }
     internal IReadOnlyList<Recording> Shown => _recordings;
 
-    /// <paramref name="recordingPath"/>: the file being recorded, if any.
-    public RecordingsWindow(RigAudio audio, Func<string?> recordingPath)
+    /// <paramref name="isBeingRecorded"/>: of a file, which then can't be played or deleted.
+    public RecordingsWindow(RigAudio audio, Func<string, bool> isBeingRecorded)
     {
-        (_audio, _recordingPath) = (audio, recordingPath);
+        (_audio, _isBeingRecorded) = (audio, isBeingRecorded);
         Title = Loc.S("common.recordings");
         (Width, Height, MinWidth, MinHeight) = (760, 480, 560, 300);
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -128,7 +128,7 @@ public sealed class RecordingsWindow : Window
         _empty.IsVisible = _recordings.Count == 0;
         Count.IsVisible = _recordings.Count > 0;
         Count.Text = Loc.P("recordingsWindow.recordingCount", _recordings.Count);
-        DeleteAll.IsEnabled = _recordings.Any(r => r.Path != _recordingPath());
+        DeleteAll.IsEnabled = _recordings.Any(r => !_isBeingRecorded(r.Path));
         ShowChecked();
     }
 
@@ -141,7 +141,7 @@ public sealed class RecordingsWindow : Window
 
     private Grid Row(Recording recording)
     {
-        var isRecording = recording.Path == _recordingPath();
+        var isRecording = _isBeingRecorded(recording.Path);
         var isPlaying = recording.Path == _audio.PlayingPath;
 
         var check = new CheckBox { IsChecked = _checked.Contains(recording.Path), IsEnabled = !isRecording, MinWidth = 0 };
@@ -221,7 +221,7 @@ public sealed class RecordingsWindow : Window
 
     private void Delete(IEnumerable<Recording> recordings)
     {
-        foreach (var recording in recordings.Where(r => r.Path != _recordingPath()).ToList())
+        foreach (var recording in recordings.Where(r => !_isBeingRecorded(r.Path)).ToList())
         {
             if (recording.Path == _audio.PlayingPath)
             {
@@ -245,7 +245,7 @@ public sealed class RecordingsWindow : Window
     private async Task DeleteAllAsync()
     {
         // Only those the question counted: one recorded meanwhile stays.
-        var all = _recordings.Where(r => r.Path != _recordingPath()).ToList();
+        var all = _recordings.Where(r => !_isBeingRecorded(r.Path)).ToList();
         if (all.Count > 0 && await AskAsync(new AskWindow(Loc.S("recordingsWindow.deleteAll"),
             AskWindow.Paragraph(Loc.F("recordingsWindow.deleteAllXRecordings", all.Count)), Loc.S("recordingsWindow.deleteAll"), risky: true)))
         {

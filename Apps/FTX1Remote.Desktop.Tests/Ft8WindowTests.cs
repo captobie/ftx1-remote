@@ -184,7 +184,7 @@ public sealed class Ft8WindowTests : IDisposable
         }
     }, connect: false, prepare: settings => (settings.Callsign, settings.GridSquare) = ("TE5T", "FN31"));
 
-    private static float[] Recording()
+    internal static float[] Recording(int rate = 44_100)
     {
         using var reader = new WaveFileReader(Path.Combine(AppContext.BaseDirectory, "ft4_synthetic.wav"));
         var samples = new List<float>();
@@ -192,6 +192,6 @@ public sealed class Ft8WindowTests : IDisposable
         {
             samples.Add(frame[0]);
         }
-        return new DigiResampler(44_100).Convert([.. samples], reader.WaveFormat.SampleRate);
+        return new DigiResampler(rate).Convert([.. samples], reader.WaveFormat.SampleRate);
     }
 }

@@ -55,6 +55,7 @@ public partial class MainWindow
                 break;
             case SettingsChange.License:
                 ApplyLicense();
+                _sdrWindow?.Refresh();
                 break;
             case SettingsChange.Polling:
                 _session.ApplyPollInterval();
@@ -64,6 +65,7 @@ public partial class MainWindow
                 break;
             case SettingsChange.Station:
                 _freeDvReporter.StationChanged();
+                _sdrWindow?.ClusterChanged();
                 _settingsWindow?.AprsForm.ShowSentAs();
                 AprsChanged();
                 break;
@@ -71,7 +73,10 @@ public partial class MainWindow
                 AprsChanged();
                 break;
             case SettingsChange.Sdr:
-                _sdrWindow?.Refresh();
+                SdrChanged();
+                break;
+            case SettingsChange.DxCluster:
+                _sdrWindow?.ClusterChanged();
                 break;
             case SettingsChange.Theme:
                 ApplyTheme();

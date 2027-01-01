@@ -37,6 +37,7 @@ public sealed class CwWindow : Window
 
     internal ToggleButton Main { get; } = new() { Content = "MAIN" };
     internal ToggleButton Sub { get; } = new() { Content = "SUB" };
+    internal ToggleButton Sdr { get; } = new() { Content = "SDR" };
     internal ToggleButton Neural { get; } = new() { Content = Loc.S("cwWindow.neural") };
     internal ToggleButton Classic { get; } = new() { Content = Loc.S("cwWindow.classic") };
     internal Button Open { get; } = new() { Content = Loc.S("cwWindow.openAudioFile") };
@@ -133,7 +134,7 @@ public sealed class CwWindow : Window
 
     private WrapPanel Header()
     {
-        foreach (var (button, channel) in new[] { (Main, CwAudioChannel.Main), (Sub, CwAudioChannel.Sub) })
+        foreach (var (button, channel) in new[] { (Main, CwAudioChannel.Main), (Sub, CwAudioChannel.Sub), (Sdr, CwAudioChannel.WebSdr) })
         {
             button.Click += (_, _) =>
             {
@@ -158,7 +159,7 @@ public sealed class CwWindow : Window
         Open.Click += async (_, _) => await OpenFileAsync();
         Copy.Click += async (_, _) => await CopyAsync();
         Clear.Click += (_, _) => _receiver.ClearText();
-        return new WrapPanel { ItemSpacing = 16, LineSpacing = 6, Children = { Group(4, Main, Sub), Group(4, Neural, Classic), Group(6, Open, Copy, Clear), Group(4, ShowsSend, ShowsLog) } };
+        return new WrapPanel { ItemSpacing = 16, LineSpacing = 6, Children = { Group(4, Main, Sub, Sdr), Group(4, Neural, Classic), Group(6, Open, Copy, Clear), Group(4, ShowsSend, ShowsLog) } };
     }
 
     private Grid Status()
@@ -232,6 +233,7 @@ public sealed class CwWindow : Window
             var neural = _receiver.EffectiveDecoder == CwDecoderKind.Neural;
             Main.IsChecked = _receiver.Channel == CwAudioChannel.Main;
             Sub.IsChecked = _receiver.Channel == CwAudioChannel.Sub;
+            Sdr.IsChecked = _receiver.Channel == CwAudioChannel.WebSdr;
             Neural.IsChecked = neural;
             Classic.IsChecked = !neural;
             Neural.IsEnabled = _receiver.NeuralUnavailableReason is null;
@@ -257,6 +259,7 @@ public sealed class CwWindow : Window
 
             var note = _receiver.IsDecodingFile ? Loc.S("cwWindow.decodingFile")
                 : _receiver.IsPausedForTransmit ? Loc.S("cwWindow.pausedWhileTransmitting")
+                : _receiver.Channel == CwAudioChannel.WebSdr && SdrTexts.SourceProblem(_receiver.LocalSdr) is { } problem ? problem
                 : _receiver.SourceModeIfNotCw is { } mode ? Loc.F("cwWindow.xIsInX", _receiver.Channel.Title(), mode.DisplayName())
                 : null;
             if (note is not null)

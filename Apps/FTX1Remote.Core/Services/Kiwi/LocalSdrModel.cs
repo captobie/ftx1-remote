@@ -1097,6 +1097,9 @@ public sealed class LocalSdrModel
         Changed?.Invoke();
     }
 
+    /// The file being written, if any.
+    public string? RecordingPath => _recorder?.Path;
+
     private KiwiRecordingSplit.Tuning SplitTuning => new(FrequencyHz, Mode);
 
     private void BeginFile()
@@ -1110,6 +1113,7 @@ public sealed class LocalSdrModel
         {
             path = Recordings.NewRecordingPath($"{label} {n}", date);
         }
+        Directory.CreateDirectory(Recordings.Directory);
         _recorder = new SdrAudioFileWriter(path, "kiwisdr-recording");
         SegmentStartedAt = date;
         AppLog.Write($"kiwisdr: recording to {Path.GetFileName(path)}");

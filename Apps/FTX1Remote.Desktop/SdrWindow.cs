@@ -6,15 +6,17 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 using FTX1Remote.Desktop.Audio;
 using FTX1Remote.Desktop.Controls;
 using FTX1RemoteWindows;
 using FTX1RemoteWindows.Models;
 using FTX1RemoteWindows.Services;
+using FTX1RemoteWindows.Services.DxCluster;
 
 namespace FTX1Remote.Desktop;
 
-/// The operator's own KiwiSDR: waterfall, sound, tuning and the link to the radio, over
+/// The operator's own KiwiSDR or RTL-SDR: waterfall, sound, tuning and the link to the radio, over
 /// Core's LocalSdrModel. Nothing connects by itself; closing the window disconnects.
 public sealed class SdrWindow : Window
 {
@@ -22,6 +24,7 @@ public sealed class SdrWindow : Window
     private static readonly FontFamily Mono = new("DejaVu Sans Mono, Liberation Mono, monospace");
 
     private readonly LocalSdrModel _model;
+    private readonly DesktopSettings _app;
     private readonly LocalSdrData _settings;
     private readonly RigAudio _audio;
     /// Set while code, not the user, moves a control.
@@ -30,14 +33,17 @@ public sealed class SdrWindow : Window
     internal Button Connect { get; } = new() { MinWidth = 110, HorizontalContentAlignment = HorizontalAlignment.Center };
     internal TextBlock Status { get; } = new() { TextWrapping = TextWrapping.Wrap, MaxLines = 2, VerticalAlignment = VerticalAlignment.Center };
     internal Button OpenSettings { get; } = new() { Content = Loc.S("integrated.openSettings") };
-    internal KiwiWaterfall Waterfall { get; }
+    /// Which of the two, when the operator has both.
+    internal ComboBox Receiver { get; } = new() { ItemsSource = new[] { "KiwiSDR", "RTL-SDR" }, VerticalAlignment = VerticalAlignment.Center };
+    internal SdrView View { get; }
+    internal KiwiWaterfall Waterfall => View.Waterfall;
     internal Button ZoomOut { get; } = Small("−", Loc.S("localSdr.zoomOut"));
     internal Button ZoomIn { get; } = Small("+", Loc.S("localSdr.zoomIn"));
     internal TextBlock Span { get; } = Reading();
     internal TextBlock Passband { get; } = Reading();
     internal Button ResetPassband { get; } = new() { Content = Loc.S("localSdr.passband.reset") };
     internal ToggleButton Mute { get; } = new() { Content = Loc.S("localSdr.mute") };
-    internal Slider Volume { get; } = new() { Maximum = 1, SmallChange = 0.01, LargeChange = 0.05, Width = 130, VerticalAlignment = VerticalAlignment.Center };
+    internal Slider Volume { get; } = new() { Maximum = 1, SmallChange = 0.01, LargeChange = 0.05, Width = 130, Margin = new(0, -7), VerticalAlignment = VerticalAlignment.Center };
     internal SMeter Meter { get; } = new("SDR") { Width = 170, VerticalAlignment = VerticalAlignment.Center };
     internal TextBlock SUnits { get; } = new() { FontFamily = Mono, FontSize = 18, FontWeight = FontWeight.Bold };
     internal TextBlock Dbm { get; } = new() { FontFamily = Mono };
@@ -51,22 +57,42 @@ public sealed class SdrWindow : Window
     internal CheckBox MuteOnTransmit { get; } = Box("localSdr.muteOnTx", "localSdr.muteOnTxHelp");
     internal ComboBox FollowSide { get; } = new() { ItemsSource = new[] { Loc.S("localSdr.followSide.auto"), "MAIN", "SUB" }, VerticalAlignment = VerticalAlignment.Center };
     internal TextBlock FollowedSide { get; } = new() { VerticalAlignment = VerticalAlignment.Center };
+    internal CheckBox PauseWaterfall { get; } = Box("localSdr.pauseWaterfallOnTx", "localSdr.pauseWaterfallOnTxHelp");
+    internal Button ReceiverButton { get; } = new() { Content = Loc.S("localSdr.receiver") };
+    internal SdrReceiverPanel ReceiverPanel { get; }
+    internal Button Record { get; } = new() { MinWidth = 90, HorizontalContentAlignment = HorizontalAlignment.Center };
+    internal Button ShowRecordings { get; } = new() { Content = Loc.S("common.recordings") };
+    internal CheckBox DxLabels { get; } = Box("localSdr.dxLabels.toggle", "localSdr.dxLabels.toggleHelp");
+    internal CheckBox ShowsSpots { get; } = Box("localSdr.spots.toggle", "localSdr.spots.toggleHelp");
+    internal TextBlock SpotsText { get; } = new() { FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+    internal DxSpotStore Spots { get; }
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    private int _ticks;
+    private readonly Grid _root;
+    private readonly ScrollViewer _lower;
     internal TextBlock Note { get; } = new() { TextWrapping = TextWrapping.Wrap, FontSize = 12 };
 
     public event Action? SettingsRequested;
+    public event Action? RecordingsRequested;
+    /// Pause waterfall on TX, which is in the settings too.
+    public event Action? PauseChanged;
 
-    public SdrWindow(LocalSdrModel model, LocalSdrData settings, RigAudio audio)
+    public SdrWindow(LocalSdrModel model, DesktopSettings settings, RigAudio audio)
     {
-        (_model, _settings, _audio) = (model, settings, audio);
+        (_model, _app, _settings, _audio) = (model, settings, settings.Sdr, audio);
         Title = "SDR";
-        (Width, Height, MinWidth, MinHeight) = (1000, 680, 720, 420);
+        (Width, Height, MinWidth, MinHeight) = (1000, 740, 720, 420);
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         FormPanel.FitScreen(this);
-        Waterfall = new KiwiWaterfall(model, Placeholder) { MinHeight = 100 };
+        Spots = new DxSpotStore(() => _settings.DxClusterHost, () => _app.Callsign, work => Dispatcher.UIThread.Post(work), log: AppLog.Write);
+        View = new SdrView(model, Spots, Placeholder, () => KiwiBandBarLayout.ShowsTechnician(_app.License));
+        Waterfall.MinHeight = MinWaterfall;
+        ReceiverPanel = new SdrReceiverPanel(model);
 
-        var top = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), ColumnSpacing = 10 };
-        Add(top, 1, Status);
-        Add(top, 2, OpenSettings);
+        var top = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*,Auto"), ColumnSpacing = 10 };
+        Add(top, 1, Receiver);
+        Add(top, 2, Status);
+        Add(top, 3, OpenSettings);
         top.Children.Add(Connect);
 
         var view = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 10 };
@@ -93,7 +119,7 @@ public sealed class SdrWindow : Window
             });
         }
         var modes = new WrapPanel { ItemSpacing = 4, LineSpacing = 4 };
-        foreach (var mode in KiwiSdrModeExtensions.Modes(wideFm: false))
+        foreach (var mode in KiwiSdrModeExtensions.Modes(wideFm: true))
         {
             var button = Modes[mode] = new ToggleButton { Content = mode.Label(), MinWidth = 56, HorizontalContentAlignment = HorizontalAlignment.Center };
             button.Click += (_, _) =>
@@ -111,13 +137,25 @@ public sealed class SdrWindow : Window
 
         ToolTip.SetTip(FollowSide, Loc.S("localSdr.followSideHelp"));
         AutomationProperties.SetName(FollowSide, Loc.S("localSdr.followSide"));
-        var root = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto,Auto,Auto,Auto"), RowSpacing = 8, Margin = new Thickness(12) };
-        foreach (var (row, control) in new Control[] { top, Waterfall, view, radio, Line(FollowRig, FollowSide, FollowedSide, FollowWidth, TuneRig, MuteOnTransmit), Note }.Index())
+        var lower = new StackPanel
+        {
+            Spacing = 8,
+            Children =
+            {
+                view, radio, Line(ReceiverButton, Record, ShowRecordings, DxLabels, ShowsSpots, SpotsText),
+                Line(FollowRig, FollowSide, FollowedSide, FollowWidth, TuneRig, MuteOnTransmit, PauseWaterfall),
+            },
+        };
+        // In a low window the waterfall keeps some height and the rest scrolls.
+        _lower = new ScrollViewer { Content = lower, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, AllowAutoHide = false };
+        _root = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto,Auto"), RowSpacing = 8, Margin = new Thickness(12) };
+        foreach (var (row, control) in new Control[] { top, View, _lower, Note }.Index())
         {
             Grid.SetRow(control, row);
-            root.Children.Add(control);
+            _root.Children.Add(control);
         }
-        Content = root;
+        Content = _root;
+        _root.LayoutUpdated += (_, _) => ArrangeLower();
         Wire();
         Refresh();
         ShowMeter();
@@ -125,16 +163,66 @@ public sealed class SdrWindow : Window
         _model.Changed += Refresh;
         _model.MeterChanged += ShowMeter;
         _audio.Changed += ShowNote;
+        Spots.Changed += ShowSpots;
+        _timer.Tick += (_, _) => Tick();
+        _timer.Start();
         Closed += (_, _) =>
         {
             _model.Changed -= Refresh;
             _model.MeterChanged -= ShowMeter;
             _audio.Changed -= ShowNote;
+            _timer.Stop();
+            Spots.Dispose();
         };
     }
 
+    private const double MinWaterfall = 100;
+
+    private void ArrangeLower()
+    {
+        var others = _root.Children.Where(c => c != _lower && c != View && c.IsVisible).Sum(c => c.DesiredSize.Height + _root.RowSpacing);
+        var room = Math.Max(60, ClientSize.Height - others - _root.RowSpacing - _root.Margin.Top * 2 - View.StripsHeight - MinWaterfall);
+        if (Math.Abs(_lower.MaxHeight - room) > 1)
+        {
+            _lower.MaxHeight = room;
+        }
+    }
+
+    private bool UsesRtl => _settings.HasOwnRtl && (!_settings.HasOwnKiwi || _app.SdrIsRtl);
+    private string HostPort => UsesRtl ? _settings.SavedRtlHostPort : _settings.SavedHostPort;
+
     private void Wire()
     {
+        AutomationProperties.SetName(Receiver, "SDR");
+        Receiver.SelectionChanged += (_, _) => ByHand(() =>
+        {
+            _app.SdrIsRtl = Receiver.SelectedIndex == 1;
+            _app.Save();
+            if (_model.IsConnected || _model.IsLoadingPassword)
+            {
+                _model.Connect(HostPort);
+            }
+            Refresh();
+        });
+        ReceiverButton.Flyout = new Flyout
+        {
+            Placement = PlacementMode.Top,
+            Content = new ScrollViewer { MaxHeight = 380, Content = ReceiverPanel, Padding = new Thickness(0, 0, 14, 0) },
+        };
+        Record.Click += (_, _) => _model.ToggleRecording();
+        ShowRecordings.Click += (_, _) => RecordingsRequested?.Invoke();
+        DxLabels.IsCheckedChanged += (_, _) => ByHand(() =>
+        {
+            _model.DxLabels.SetEnabled(DxLabels.IsChecked == true);
+            View.Refresh();
+        });
+        ShowsSpots.IsCheckedChanged += (_, _) => Spots.SetEnabled(ShowsSpots.IsChecked == true);
+        PauseWaterfall.IsCheckedChanged += (_, _) => ByHand(() =>
+        {
+            _app.PausesWaterfallOnTransmit = PauseWaterfall.IsChecked == true;
+            _app.Save();
+            PauseChanged?.Invoke();
+        });
         Connect.Click += (_, _) =>
         {
             if (_model.IsConnected || _model.IsLoadingPassword)
@@ -143,7 +231,7 @@ public sealed class SdrWindow : Window
             }
             else
             {
-                _model.Connect();
+                _model.Connect(HostPort);
             }
         };
         OpenSettings.Click += (_, _) => SettingsRequested?.Invoke();
@@ -204,7 +292,9 @@ public sealed class SdrWindow : Window
         var active = _model.IsConnected || _model.IsLoadingPassword;
         Connect.Content = Loc.S(active ? "common.disconnect" : "common.connect");
         Connect.Classes.Set("accent", !active);
-        Connect.IsEnabled = active || _settings.SavedHostPort.Length > 0;
+        Connect.IsEnabled = active || HostPort.Length > 0;
+        Receiver.IsVisible = _settings.HasOwnKiwi && _settings.HasOwnRtl;
+        Receiver.SelectedIndex = UsesRtl ? 1 : 0;
         Status.Text = StatusText();
         Status.ClearValue(TextBlock.ForegroundProperty);
         if (_model.State == LocalSdrModel.ConnectionState.Failed)
@@ -227,6 +317,7 @@ public sealed class SdrWindow : Window
         foreach (var (mode, button) in Modes)
         {
             button.IsChecked = mode == _model.Mode;
+            button.IsVisible = _model.AvailableModes.Contains(mode);
         }
 
         FollowRig.IsChecked = _model.FollowRig;
@@ -236,9 +327,66 @@ public sealed class SdrWindow : Window
         MuteOnTransmit.IsChecked = _model.MuteOnTransmit;
         FollowSide.SelectedIndex = (int)_model.FollowSide;
         FollowedSide.Text = _model is { FollowSide: SdrFollowSide.Auto, IsConnected: true, FollowedSide: { } side } ? "→ " + SideName(side) : "";
+        PauseWaterfall.IsChecked = _app.PausesWaterfallOnTransmit;
+        DxLabels.IsChecked = _model.DxLabels.Enabled;
+        DxLabels.IsEnabled = !UsesRtl;
+        ReceiverPanel.Refresh(UsesRtl);
         _updating = false;
+        ShowRecord();
         ShowNote();
+        View.Refresh();
         Waterfall.InvalidateVisual();
+    }
+
+    private void Tick()
+    {
+        ShowRecord();
+        if (!Spots.Enabled)
+        {
+            return;
+        }
+        Spots.Tick();
+        // They fade.
+        if (++_ticks % 60 == 0)
+        {
+            View.RefreshSpots();
+        }
+    }
+
+    private void ShowRecord()
+    {
+        var ready = _model.State == LocalSdrModel.ConnectionState.Connected;
+        Record.IsEnabled = ready || _model.IsRecording;
+        if (_model.IsRecording)
+        {
+            var elapsed = _model.SegmentStartedAt is { } started ? DateTime.Now - started : TimeSpan.Zero;
+            Record.Content = $"{Loc.S("common.stop")} {(int)elapsed.TotalMinutes}:{elapsed.Seconds:00}";
+            Record.Foreground = Brushes.OrangeRed;
+        }
+        else
+        {
+            Record.Content = Loc.S("localSdr.record");
+            Record.ClearValue(ForegroundProperty);
+        }
+        ToolTip.SetTip(Record, Loc.S(_model.IsRecording ? "localSdr.stopRecordingHelp" : ready ? "localSdr.recordHelp" : "localSdr.recordNeedsConnection"));
+    }
+
+    private void ShowSpots()
+    {
+        SpotsText.Text = SdrTexts.Spots(Spots);
+        ToolTip.SetTip(SpotsText, SpotsText.Text);
+        SpotsText.Foreground = Spots.Status is DxSpotStore.State.NeedsCallsign or DxSpotStore.State.BadHost or DxSpotStore.State.Failed
+            ? Brushes.OrangeRed : Brushes.Gray;
+    }
+
+    /// The cluster's address or the callsign changed.
+    internal void ClusterChanged()
+    {
+        if (Spots.Enabled)
+        {
+            Spots.SetEnabled(false);
+            Spots.SetEnabled(true);
+        }
     }
 
     private static string SideName(FilterSide side) => side == FilterSide.Main ? "MAIN" : "SUB";
@@ -249,7 +397,7 @@ public sealed class SdrWindow : Window
         LocalSdrModel.ConnectionState.Connected => Loc.F("localSdr.status.connected", _model.ConnectedHostPort,
             _model.SampleRate.ToString("F1", CultureInfo.InvariantCulture)),
         LocalSdrModel.ConnectionState.Failed => Message(_model.Error),
-        _ => _settings.SavedHostPort.Length == 0 ? Loc.S("desktopSdr.noHost")
+        _ => HostPort.Length == 0 ? Loc.S("desktopSdr.noHost")
             : _model.IsLoadingPassword ? Loc.S("localSdr.status.readingPassword")
             : Loc.S("localSdr.status.disconnected"),
     };
@@ -275,8 +423,9 @@ public sealed class SdrWindow : Window
         var connected = _model.State == LocalSdrModel.ConnectionState.Connected;
         var problem = _model.RigLinkNote
             ?? (connected && _audio.OutputProblem is { } output ? NoOutput(output) : null);
-        Note.Text = problem ?? (connected && !_model.IsMuted && _audio.IsRunning
-            ? Loc.F("desktopSdr.radioQuiet", SideName(_model.FollowedSide ?? FilterSide.Main)) : "");
+        var quiet = connected && !_model.IsMuted && _audio.IsRunning
+            ? Loc.F("desktopSdr.radioQuiet", SideName(_model.FollowedSide ?? FilterSide.Main)) : null;
+        Note.Text = problem ?? string.Join(" · ", new[] { _model.RecordingNote, quiet }.OfType<string>());
         Note.Foreground = problem is null ? Brushes.Gray : Brushes.OrangeRed;
     }
 

@@ -3,12 +3,14 @@ using FTX1RemoteWindows.Services;
 
 namespace FTX1Remote.Desktop;
 
-/// The SDR window: the operator's own KiwiSDR, following the radio and tuning it. It is
+/// The SDR window: the operator's own KiwiSDR or RTL-SDR, following the radio and tuning it. It is
 /// reached from this computer, also when the radio is a hub's.
 public partial class MainWindow
 {
     private LocalSdrModel _sdr = null!;
     private SdrWindow? _sdrWindow;
+    /// What it receives, for the windows of the Modes menu.
+    private readonly LocalSdrAudioSource _sdrSource = new();
 
     internal LocalSdrModel Sdr => _sdr;
     internal SdrWindow? SdrWindow => _sdrWindow;
@@ -22,7 +24,7 @@ public partial class MainWindow
             Tune = (side, hz, mode) => _ = TuneFromSdrAsync(side, hz, mode),
             SetAudioActive = (active, side) => _audio.SetSdrHeard(active, side == FilterSide.Sub),
             RigFilter = side => _session.IsConnected ? KiwiPassband.FromRigFilter(_session.State, side) : null,
-            Source = new LocalSdrAudioSource(),
+            Source = _sdrSource,
         }, new LocalSdrOptions
         {
             Settings = _settings.Sdr,
@@ -34,11 +36,26 @@ public partial class MainWindow
             PausesWaterfallOnTransmit = () => _settings.PausesWaterfallOnTransmit,
         });
         _session.Changed += _ => _sdr.OnRigState();
+        string? recording = null;
+        _sdr.Changed += () =>
+        {
+            if (recording != _sdr.RecordingPath)
+            {
+                recording = _sdr.RecordingPath;
+                _recordings?.Reload();   // one being written can't be played or deleted
+            }
+            if (_freeDv.Channel == CwAudioChannel.WebSdr)
+            {
+                ReportFrequency();
+            }
+        };
         SdrButton.Click += (_, _) =>
         {
             if (_sdrWindow is null)
             {
-                _sdrWindow = new SdrWindow(_sdr, _settings.Sdr, _audio);
+                _sdrWindow = new SdrWindow(_sdr, _settings, _audio);
+                _sdrWindow.RecordingsRequested += ShowRecordings;
+                _sdrWindow.PauseChanged += () => _settingsWindow?.ShowPause();
                 _sdrWindow.SettingsRequested += () =>
                 {
                     ShowSettings();
@@ -53,6 +70,13 @@ public partial class MainWindow
             }
             _sdrWindow.Activate();
         };
+    }
+
+    /// The SDR's settings changed in the settings window.
+    private void SdrChanged()
+    {
+        _sdr.ReloadSettings();
+        _sdrWindow?.Refresh();
     }
 
     private RigSnapshot SdrSnapshot()

@@ -28,6 +28,7 @@ public sealed class FreeDvWindowLink
     public required Func<Task<string?>> ModSourceWarningAsync { get; init; }
     public required Func<RigMode?> TransmitMode { get; init; }
     public required Action ShowRecordings { get; init; }
+    public required LocalSdrAudioSource LocalSdr { get; init; }
     /// Returns why it didn't.
     public required Func<long, string?> TuneMain { get; init; }
 }
@@ -58,6 +59,7 @@ public sealed class FreeDvWindow : Window
 
     internal ToggleButton Main { get; } = new() { Content = "MAIN" };
     internal ToggleButton Sub { get; } = new() { Content = "SUB" };
+    internal ToggleButton Sdr { get; } = new() { Content = "SDR" };
     internal ToggleButton Mute { get; } = new() { Content = Loc.S("mainWindow.mute") };
     internal Slider Volume { get; } = new() { Maximum = 1, SmallChange = 0.01, LargeChange = 0.1, Width = 110, VerticalAlignment = VerticalAlignment.Center };
     internal Button Open { get; } = new() { Content = Loc.S("cwWindow.openAudioFile") };
@@ -200,7 +202,7 @@ public sealed class FreeDvWindow : Window
 
     private WrapPanel Header()
     {
-        foreach (var (button, channel) in new[] { (Main, CwAudioChannel.Main), (Sub, CwAudioChannel.Sub) })
+        foreach (var (button, channel) in new[] { (Main, CwAudioChannel.Main), (Sub, CwAudioChannel.Sub), (Sdr, CwAudioChannel.WebSdr) })
         {
             button.Click += (_, _) =>
             {
@@ -210,6 +212,7 @@ public sealed class FreeDvWindow : Window
             };
         }
         ToolTip.SetTip(Main, Loc.S("cwWindow.decodeTheRigsMAIN"));
+        ToolTip.SetTip(Sdr, Loc.S("cwWindow.connectTheWebSDRWindow"));
         ToolTip.SetShowOnDisabled(Sub, true);
         Mute.IsCheckedChanged += (_, _) => Take(() => _receiver.IsMuted = Mute.IsChecked == true);
         Volume.ValueChanged += (_, e) => Take(() => _receiver.Volume = e.NewValue);
@@ -219,7 +222,7 @@ public sealed class FreeDvWindow : Window
         Open.Click += async (_, _) => await OpenFileAsync();
         ToolTip.SetTip(Clear, Loc.S("freeDvWindow.clearTheList"));
         Clear.Click += (_, _) => _receiver.ClearHeard();
-        return new WrapPanel { ItemSpacing = 16, LineSpacing = 6, Children = { Group(4, Main, Sub), Group(8, Mute, Volume), Group(6, Open, Clear) } };
+        return new WrapPanel { ItemSpacing = 16, LineSpacing = 6, Children = { Group(4, Main, Sub, Sdr), Group(8, Mute, Volume), Group(6, Open, Clear) } };
     }
 
     private WrapPanel TransmitRow()
@@ -381,6 +384,7 @@ public sealed class FreeDvWindow : Window
         {
             Main.IsChecked = _receiver.Channel == CwAudioChannel.Main;
             Sub.IsChecked = _receiver.Channel == CwAudioChannel.Sub;
+            Sdr.IsChecked = _receiver.Channel == CwAudioChannel.WebSdr;
             Mute.IsChecked = _receiver.IsMuted;
             ToolTip.SetTip(Mute, Loc.S(_receiver.IsMuted ? "freeDvWindow.unmuteHelp" : "freeDvWindow.muteHelp"));
             Volume.Value = _receiver.Volume;
@@ -516,7 +520,11 @@ public sealed class FreeDvWindow : Window
         {
             yield return Loc.F("freeDvWindow.noSpeechOutput", output);
         }
-        if (_receiver.IsReceivingVoice)
+        if (_receiver.Channel == CwAudioChannel.WebSdr)
+        {
+            yield return SdrTexts.SourceProblem(_link.LocalSdr) ?? Loc.S("freeDvWindow.kiwiStillPlays");
+        }
+        else if (_receiver.IsReceivingVoice)
         {
             yield return Loc.F("freeDvWindow.rigAudioMuted", side);
         }

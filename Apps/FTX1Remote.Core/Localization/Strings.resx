@@ -888,6 +888,9 @@
   <data name="desktopSettings.light" xml:space="preserve">
     <value>Light</value>
   </data>
+  <data name="desktopSettings.rtlHelp" xml:space="preserve">
+    <value>An RTL-SDR dongle served by rtl_tcp (port 1234 unless given). rtl_tcp serves one program at a time, so stop anything else that uses the dongle. With a KiwiSDR too, the SDR window asks which.</value>
+  </data>
   <data name="desktopSettings.squelchTailHelp" xml:space="preserve">
     <value>How long the squelch stays open after a signal ends.</value>
   </data>
@@ -940,10 +943,10 @@
     <value>Wrong password: the KiwiSDR refused it. Check it in Settings → SDR.</value>
   </data>
   <data name="desktopSdr.help" xml:space="preserve">
-    <value>Listen on your own KiwiSDR, which can follow the rig and tune it</value>
+    <value>Listen on your own KiwiSDR or RTL-SDR, which can follow the rig and tune it</value>
   </data>
   <data name="desktopSdr.noHost" xml:space="preserve">
-    <value>Set your KiwiSDR's address in Settings → SDR.</value>
+    <value>Set the address of your KiwiSDR or RTL-SDR in Settings → SDR.</value>
   </data>
   <data name="desktopSdr.radioQuiet" xml:space="preserve">
     <value>The rig's {0} is silent while the SDR plays.</value>

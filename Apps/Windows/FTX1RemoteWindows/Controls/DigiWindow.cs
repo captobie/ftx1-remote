@@ -607,7 +607,7 @@ public sealed class DigiWindow : Window
         }
         else if (_receiver.Channel == CwAudioChannel.WebSdr)
         {
-            note = _receiver.LocalSdr?.IsActive == true ? CwWindow.KiwiNote(_receiver.LocalSdr) : WebSdrNote();
+            note = _receiver.LocalSdr?.IsActive == true ? SdrTexts.SourceProblem(_receiver.LocalSdr) : WebSdrNote();
         }
         else
         {

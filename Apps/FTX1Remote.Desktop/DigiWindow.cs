@@ -42,6 +42,7 @@ public sealed class DigiWindow : Window
     internal Dictionary<DigiMode, ToggleButton> Modes { get; } = Enum.GetValues<DigiMode>().ToDictionary(m => m, m => new ToggleButton { Content = m.Title() });
     internal ToggleButton Main { get; } = new() { Content = "MAIN" };
     internal ToggleButton Sub { get; } = new() { Content = "SUB" };
+    internal ToggleButton Sdr { get; } = new() { Content = "SDR" };
     internal Button Open { get; } = new() { Content = Loc.S("cwWindow.openAudioFile") };
     internal Button Copy { get; } = new() { Content = Loc.S("cwWindow.copy") };
     internal Button Clear { get; } = new() { Content = Loc.S("common.clear") };
@@ -142,6 +143,8 @@ public sealed class DigiWindow : Window
         }
         Main.Click += (_, _) => Choose(() => _receiver.Channel = CwAudioChannel.Main);
         Sub.Click += (_, _) => Choose(() => _receiver.Channel = CwAudioChannel.Sub);
+        Sdr.Click += (_, _) => Choose(() => _receiver.Channel = CwAudioChannel.WebSdr);
+        ToolTip.SetTip(Sdr, Loc.S("cwWindow.connectTheWebSDRWindow"));
         ToolTip.SetTip(Main, Loc.S("cwWindow.decodeTheRigsMAIN"));
         ToolTip.SetShowOnDisabled(Sub, true);
         ToolTip.SetTip(Open, Loc.S("digiWindow.decodeARecording"));
@@ -153,7 +156,7 @@ public sealed class DigiWindow : Window
         return new WrapPanel
         {
             ItemSpacing = 16, LineSpacing = 6,
-            Children = { Group(4, [.. Modes.Values]), Group(4, Main, Sub), Group(6, Open, Copy, Clear), Group(4, ShowsSend, ShowsLog) },
+            Children = { Group(4, [.. Modes.Values]), Group(4, Main, Sub, Sdr), Group(6, Open, Copy, Clear), Group(4, ShowsSend, ShowsLog) },
         };
 
         void Choose(Action choice)
@@ -230,6 +233,7 @@ public sealed class DigiWindow : Window
             }
             Main.IsChecked = _receiver.Channel == CwAudioChannel.Main;
             Sub.IsChecked = _receiver.Channel == CwAudioChannel.Sub;
+            Sdr.IsChecked = _receiver.Channel == CwAudioChannel.WebSdr;
             foreach (var control in _rttyOnly)
             {
                 control.IsVisible = !_receiver.Mode.IsPsk();
@@ -244,7 +248,8 @@ public sealed class DigiWindow : Window
             Copy.IsEnabled = Clear.IsEnabled = _receiver.HasText;
             Note.Text = _receiver.IsDecodingFile ? Loc.S("cwWindow.decodingFile")
                 : _receiver.IsPausedForTransmit ? Loc.S("cwWindow.pausedWhileTransmitting")
-                : _error ?? (_receiver.UnsuitableSourceMode is { } source ? Loc.F("digiWindow.sourceIsIn", _receiver.Channel.Title(), source.DisplayName()) : "");
+                : _error ?? (_receiver.Channel == CwAudioChannel.WebSdr && SdrTexts.SourceProblem(_receiver.LocalSdr) is { } problem ? problem
+                    : _receiver.UnsuitableSourceMode is { } source ? Loc.F("digiWindow.sourceIsIn", _receiver.Channel.Title(), source.DisplayName()) : "");
         }
         finally
         {

@@ -23,7 +23,8 @@ public partial class MainWindow
     private void InitFreeDv(IMicrophone microphone)
     {
         Action<Action> post = work => Avalonia.Threading.Dispatcher.UIThread.Post(work);
-        _freeDv = new FreeDvReceiver(post, _settings.FreeDv, _settings.Save, () => _audio.Speech, _ => null,
+        _freeDv = new FreeDvReceiver(post, _settings.FreeDv, _settings.Save, () => _audio.Speech,
+            channel => channel == CwAudioChannel.WebSdr ? _sdrSource.FrequencyHz : null,
             label =>
             {
                 Directory.CreateDirectory(Recordings.Directory);
@@ -49,11 +50,32 @@ public partial class MainWindow
         };
         // The radio's own sound of it is only a hiss.
         _freeDv.VoiceChanged += () => _audio.Replaced = _freeDv.IsReceivingVoice ? _freeDv.Channel : null;
-        _freeDv.ChannelChanged += ReportFrequency;
-        _freeDv.HeardLive += station => _freeDvReporter.ReportHeard(station.Callsign, station.SnrDb);
+        _sdrSource.AddConsumer("freedv", () => _freeDv.IsRunning && _freeDv.Channel == CwAudioChannel.WebSdr,
+            (samples, rate) => _freeDv.Ingest(samples, rate, CwAudioChannel.WebSdr));
+        _sdrSource.Changed += () =>
+        {
+            _freeDv.SetKiwiMode(_sdrSource.Mode);
+            if (_freeDv.Channel == CwAudioChannel.WebSdr && !_sdrSource.IsActive)
+            {
+                _freeDv.AudioStopped();
+            }
+        };
+        _freeDv.ChannelChanged += () =>
+        {
+            _sdrSource.Update();
+            ReportFrequency();
+        };
+        // A public SDR isn't at this station.
+        _freeDv.HeardLive += station =>
+        {
+            if (station.Channel != CwAudioChannel.WebSdr || _sdrSource.IsOwnKiwi)
+            {
+                _freeDvReporter.ReportHeard(station.Callsign, station.SnrDb);
+            }
+        };
     }
 
-    private void ReportFrequency() => _freeDvReporter.SetFrequency(_freeDvLink.FrequencyHz(_freeDv.Channel));
+    private void ReportFrequency() => _freeDvReporter.SetFrequency((_freeDv.Channel == CwAudioChannel.WebSdr ? _sdrSource.FrequencyHz : null) ?? _freeDvLink.FrequencyHz(_freeDv.Channel));
 
     private void ShowFreeDv()
     {
@@ -67,6 +89,7 @@ public partial class MainWindow
                 ModSourceWarningAsync = _freeDvLink.ModSourceWarningAsync,
                 TransmitMode = () => _freeDvLink.TransmitMode,
                 ShowRecordings = ShowRecordings,
+                LocalSdr = _sdrSource,
                 TuneMain = _session.TuneToFreeDv,
             });
             _freeDvWindow.Closed += (_, _) =>
@@ -74,9 +97,11 @@ public partial class MainWindow
                 _freeDvWindow = null;
                 _freeDvSender.Finish();   // closing is RX: the callsign still goes out
                 _freeDv.Stop();
+                _sdrSource.Update();
                 _freeDvReporter.SetActive(false);
             };
             _freeDv.Start();
+            _sdrSource.Update();
             _freeDvReporter.SetActive(true);
             _freeDvWindow.Show(this);
         }

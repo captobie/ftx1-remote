@@ -38,6 +38,7 @@ public partial class MainWindow
     private void InitModes()
     {
         _cw = new CwReceiver(new CwReceiverOptions { Settings = _settings.Cw, SaveSettings = _settings.Save });
+        _cw.AttachLocalSdr(_sdrSource);
         _cwSender = new CwSender(new CwRigLink
         {
             Client = () => _session.CwKeyer,
@@ -90,6 +91,7 @@ public partial class MainWindow
     private void InitDigi()
     {
         _digi = new DigiReceiver(new DigiReceiverOptions { Settings = _settings.Digi, SaveSettings = _settings.Save });
+        _digi.AttachLocalSdr(_sdrSource);
         _digiLink = new DigiRigLink(_session, () => (OpenTransmitAudio(), null)) { OthersTransmit = () => _cwSender.IsKeying || _freeDvSender.IsActive || _aprsTransmitter.IsTransmitting || _voice.IsActive };
         _digiSender = new DigiSender(_digiLink, _digi, () => _settings.Callsign, () => _settings.GridSquare, _settings.Digi.TxLevelDb, AppLog.Write);
         _digiSender.Echo += _digi.AppendTransmitted;
@@ -126,9 +128,24 @@ public partial class MainWindow
         _pskReporter = new PskReporterUploader(_pskReporterOptions);
         (_ft8, _ft4) = (Receiver(Ft8Mode.Ft8), Receiver(Ft8Mode.Ft4));
 
-        Ft8Receiver Receiver(Ft8Mode mode) => new(
-            new Ft8Store(mode, _settings.Ft8, _settings.Save, CwAudioChannel.Main, CwAudioChannel.Sub), _pskReporter,
-            channel => channel == CwAudioChannel.Sub ? _session.State.SecondaryFrequencyHz ?? 0 : _session.State.FrequencyHz);
+        Ft8Receiver Receiver(Ft8Mode mode)
+        {
+            var store = new Ft8Store(mode, _settings.Ft8, _settings.Save, CwAudioChannel.Main, CwAudioChannel.Sub, CwAudioChannel.WebSdr);
+            var receiver = new Ft8Receiver(store, _pskReporter, channel => channel switch
+            {
+                CwAudioChannel.Sub => _session.State.SecondaryFrequencyHz ?? 0,
+                CwAudioChannel.WebSdr => _sdrSource.FrequencyHz ?? 0,
+                _ => _session.State.FrequencyHz,
+            })
+            {
+                // A public SDR isn't at this station.
+                IsOurs = spot => spot.Channel != CwAudioChannel.WebSdr || _sdrSource.IsOwnKiwi,
+            };
+            store.ChannelChanged += _ => _sdrSource.Update();
+            _sdrSource.AddConsumer(mode.Name().ToLowerInvariant(), () => store.IsRunning && store.Channel == CwAudioChannel.WebSdr,
+                (samples, rate) => receiver.Coordinator.Ingest(samples, rate, CwAudioChannel.WebSdr));
+            return receiver;
+        }
     }
 
     internal MenuFlyout ModesMenu()
@@ -174,13 +191,15 @@ public partial class MainWindow
         var mode = receiver.Store.Mode;
         if (!_ft8Windows.TryGetValue(mode, out var window))
         {
-            window = _ft8Windows[mode] = new Ft8Window(receiver.Store, _pskReporter, () => _settings.Callsign, Rig);
+            window = _ft8Windows[mode] = new Ft8Window(receiver.Store, _pskReporter, () => _settings.Callsign, Rig, _sdrSource);
             window.Closed += (_, _) =>
             {
                 _ft8Windows.Remove(mode);
                 receiver.Stop();
+                _sdrSource.Update();
             };
             receiver.Start();
+            _sdrSource.Update();
             window.Show(this);
         }
         window.Activate();

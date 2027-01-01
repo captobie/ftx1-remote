@@ -591,7 +591,7 @@ public sealed class KiwiWaterfallView : UserControl
                 continue;
             }
             var spot = tag.Spot;
-            var detail = Detail(spot, now);
+            var detail = SdrTexts.Detail(spot, now);
             var border = new Border
             {
                 Width = box.Width,
@@ -642,26 +642,6 @@ public sealed class KiwiWaterfallView : UserControl
     }
 
     private void TuneTo(DxSpot spot) => _model.TuneToSpot((int)spot.TuneFrequencyHz, spot.KiwiMode);
-
-    /// "JA1XYZ 14025.0 kHz · de W3LPL 12:34Z (6 min) · CW 599 · ×2".
-    internal static string Detail(DxSpot spot, DateTime nowUtc)
-    {
-        var minutes = Math.Max((int)(nowUtc - spot.ReceivedAtUtc).TotalMinutes, 0);
-        var parts = new List<string>
-        {
-            $"{spot.DxCall} {(spot.FrequencyHz / 1000.0).ToString("F1", CultureInfo.InvariantCulture)} kHz",
-            $"de {spot.Spotter} {spot.TimeUtc.ToString("HH:mm", CultureInfo.InvariantCulture)}Z ({Loc.F("localSdr.spots.age", minutes)})",
-        };
-        if (spot.Comment.Length > 0)
-        {
-            parts.Add(spot.Comment);
-        }
-        if (spot.Count > 1)
-        {
-            parts.Add($"×{spot.Count}");
-        }
-        return string.Join(" · ", parts);
-    }
 
     private string PlaceholderText() => _model.Waterfall switch
     {

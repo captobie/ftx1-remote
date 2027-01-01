@@ -571,7 +571,7 @@ public sealed class CwWindow : Window
         }
         else if (_receiver.Channel == CwAudioChannel.WebSdr)
         {
-            note = KiwiNote(_receiver.LocalSdr);
+            note = SdrTexts.SourceProblem(_receiver.LocalSdr);
         }
         else
         {
@@ -582,14 +582,6 @@ public sealed class CwWindow : Window
     }
 
     internal static string ChannelLabel(CwAudioChannel channel) => channel.Title();
-
-    /// Why the SDR window's native Kiwi session isn't decoding, when it isn't.
-    internal static string? KiwiNote(LocalSdrAudioSource? source) => source?.Status switch
-    {
-        LocalSdrAudioSource.SourceStatus.Receiving => null,
-        LocalSdrAudioSource.SourceStatus.Silent => Loc.S("cwWindow.myKiwiSDRSilent"),
-        _ => Loc.S("cwWindow.myKiwiSDRNotConnected"),
-    };
 
     /// Why the WebSDR source isn't decoding, when it isn't. Windows can't
     /// capture a muted WebSDR (see WebSdrAudioTap), so a muted window is

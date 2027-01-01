@@ -888,6 +888,9 @@
   <data name="desktopSettings.light" xml:space="preserve">
     <value>Clair</value>
   </data>
+  <data name="desktopSettings.rtlHelp" xml:space="preserve">
+    <value>Un dongle RTL-SDR servi par rtl_tcp (port 1234 sauf indication). rtl_tcp ne sert qu'un programme à la fois : arrêter tout autre programme qui utilise le dongle. Avec un KiwiSDR en plus, la fenêtre SDR permet de choisir entre les deux.</value>
+  </data>
   <data name="desktopSettings.squelchTailHelp" xml:space="preserve">
     <value>Durée pendant laquelle le squelch reste ouvert après la fin d'un signal.</value>
   </data>
@@ -940,10 +943,10 @@
     <value>Mot de passe incorrect : le KiwiSDR l'a refusé. Le vérifier dans Paramètres → SDR.</value>
   </data>
   <data name="desktopSdr.help" xml:space="preserve">
-    <value>Écouter sur son propre KiwiSDR, qui peut suivre le poste et l'accorder</value>
+    <value>Écouter sur son propre KiwiSDR ou RTL-SDR, qui peut suivre le poste et l'accorder</value>
   </data>
   <data name="desktopSdr.noHost" xml:space="preserve">
-    <value>Définir l'adresse de son KiwiSDR dans Paramètres → SDR.</value>
+    <value>Définir l'adresse de son KiwiSDR ou RTL-SDR dans Paramètres → SDR.</value>
   </data>
   <data name="desktopSdr.radioQuiet" xml:space="preserve">
     <value>{0} du poste est muet tant que le SDR est audible.</value>

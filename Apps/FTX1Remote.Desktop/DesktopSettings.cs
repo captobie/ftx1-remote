@@ -102,6 +102,8 @@ public sealed class DesktopSettings
 
     /// The SDR window's, and the operator's own receivers.
     public LocalSdrData Sdr { get; set; } = new();
+    /// With both a KiwiSDR and an RTL-SDR, the SDR window uses the latter.
+    public bool SdrIsRtl { get; set; }
     [JsonIgnore]
     public PrivateFile KiwiPassword => new(Path.Combine(Path.GetDirectoryName(_path) ?? "", "kiwi-password"));
 

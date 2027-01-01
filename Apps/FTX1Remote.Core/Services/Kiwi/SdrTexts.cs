@@ -1,4 +1,5 @@
 using System.Globalization;
+using FTX1RemoteWindows.Services.DxCluster;
 
 namespace FTX1RemoteWindows.Services;
 
@@ -61,4 +62,57 @@ public static class SdrTexts
         }
         return 10 * power;
     }
+
+    /// How the DX cluster is doing; "" while it is off.
+    public static string Spots(DxSpotStore spots)
+    {
+        var host = spots.HostShown;
+        return spots.Status switch
+        {
+            DxSpotStore.State.Off => "",
+            DxSpotStore.State.NeedsCallsign => Loc.S("localSdr.spots.needsCallsign"),
+            DxSpotStore.State.BadHost => Loc.F("localSdr.spots.badHost", host),
+            DxSpotStore.State.Connecting or DxSpotStore.State.LoggingIn => Loc.F("localSdr.spots.connecting", host),
+            DxSpotStore.State.Connected => Loc.F("localSdr.spots.connected", host, spots.Spots.Count),
+            _ => spots.Retrying ? Loc.F("localSdr.spots.retrying", Reason(spots, host)) : Reason(spots, host),
+        };
+    }
+
+    private static string Reason(DxSpotStore spots, string host) => spots.Problem switch
+    {
+        DxClusterProblem.HostNotFound => Loc.F("localSdr.spots.problem.hostNotFound", host),
+        DxClusterProblem.Refused => Loc.F("localSdr.spots.problem.refused", host),
+        DxClusterProblem.TimedOut => Loc.F("localSdr.spots.problem.timedOut", host),
+        DxClusterProblem.PasswordRequired => Loc.F("localSdr.spots.problem.password", host),
+        DxClusterProblem.Other when spots.ProblemDetail.Length > 0 => spots.ProblemDetail,
+        _ => Loc.F("localSdr.spots.problem.closed", host),
+    };
+
+    /// "JA1XYZ 14025.0 kHz · de W3LPL 12:34Z (6 min) · CW 599 · ×2".
+    public static string Detail(DxSpot spot, DateTime nowUtc)
+    {
+        var minutes = Math.Max((int)(nowUtc - spot.ReceivedAtUtc).TotalMinutes, 0);
+        var parts = new List<string>
+        {
+            $"{spot.DxCall} {(spot.FrequencyHz / 1000.0).ToString("F1", CultureInfo.InvariantCulture)} kHz",
+            $"de {spot.Spotter} {spot.TimeUtc.ToString("HH:mm", CultureInfo.InvariantCulture)}Z ({Loc.F("localSdr.spots.age", minutes)})",
+        };
+        if (spot.Comment.Length > 0)
+        {
+            parts.Add(spot.Comment);
+        }
+        if (spot.Count > 1)
+        {
+            parts.Add($"×{spot.Count}");
+        }
+        return string.Join(" · ", parts);
+    }
+
+    /// Why the SDR gives a decoder nothing; null while it does.
+    public static string? SourceProblem(LocalSdrAudioSource? source) => source?.Status switch
+    {
+        LocalSdrAudioSource.SourceStatus.Receiving => null,
+        LocalSdrAudioSource.SourceStatus.Silent => Loc.S("cwWindow.myKiwiSDRSilent"),
+        _ => Loc.S("cwWindow.myKiwiSDRNotConnected"),
+    };
 }

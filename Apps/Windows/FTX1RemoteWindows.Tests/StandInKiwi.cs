@@ -25,8 +25,12 @@ internal sealed class StandInKiwi : IAsyncDisposable
 
     /// Of the tone, 0…1.
     public volatile float Level = 0.3f;
+    /// Sent once in place of the tone, at Rate, then a little noise.
+    public volatile float[]? Signal = null;
+    /// Its station labels, as its "mkr" list goes on after the head.
+    public volatile string Labels = "";
     public string Password = "";
-    public volatile bool Full;
+    public volatile bool Full = false;
     /// Where the rows have their carrier.
     public volatile int CarrierHz = 14_075_000;
     /// As the meter counts: dBm + 127, in tenths.
@@ -89,6 +93,7 @@ internal sealed class StandInKiwi : IAsyncDisposable
         var commands = sound ? _sound : _view;
         var buffer = new byte[4096];
         var (zoom, start) = (0, 0);
+        using var turn = new SemaphoreSlim(1);
         try
         {
             while (await socket.ReceiveAsync(buffer, stop) is { MessageType: not WebSocketMessageType.Close } received)
@@ -124,6 +129,10 @@ internal sealed class StandInKiwi : IAsyncDisposable
                     var values = command.Split(' ').Skip(1).Select(pair => int.Parse(pair.Split('=')[1], CultureInfo.InvariantCulture)).ToArray();
                     (zoom, start) = (values[0], values[1]);
                 }
+                else if (command.StartsWith("SET MARKER", StringComparison.Ordinal))
+                {
+                    await SayAsync("""mkr=[{"t":4}""" + Labels + "]");
+                }
             }
         }
         finally
@@ -140,20 +149,46 @@ internal sealed class StandInKiwi : IAsyncDisposable
         await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, CancellationToken.None);
 
         Task SayAsync(string text) => SendAsync(Encoding.UTF8.GetBytes("MSG " + text));
-        Task SendAsync(byte[] frame) => socket.SendAsync(frame, WebSocketMessageType.Binary, true, ended.Token);
+        async Task SendAsync(byte[] frame)
+        {
+            // One at a time: the labels are asked for while rows go out.
+            await turn.WaitAsync(ended.Token);
+            try
+            {
+                await socket.SendAsync(frame, WebSocketMessageType.Binary, true, ended.Token);
+            }
+            finally
+            {
+                turn.Release();
+            }
+        }
 
         async Task SendSoundAsync()
         {
             var clock = System.Diagnostics.Stopwatch.StartNew();
+            var noise = new Random(1);
+            float[]? playing = null;
+            var at = 0;
             for (uint number = 0; ; number++)
             {
+                if (Signal is { } signal && signal != playing)
+                {
+                    (playing, at) = (signal, 0);
+                }
                 var frame = new byte[10 + 512 * 2];
                 "SND"u8.CopyTo(frame);
                 BitConverter.TryWriteBytes(frame.AsSpan(4), number);
                 (frame[8], frame[9]) = ((byte)(Smeter >> 8), (byte)Smeter);
                 for (var i = 0; i < 512; i++)
                 {
-                    var sample = (short)(Level * 32767 * Math.Sin(2 * Math.PI * 1000 * (number * 512.0 + i) / Rate));
+                    var wave = playing is null ? Level * Math.Sin(2 * Math.PI * 1000 * (number * 512.0 + i) / Rate)
+                        : at < playing.Length ? playing[at++] : 0;
+                    if (wave == 0)
+                    {
+                        // No receiver is ever quite silent, and a CW decoder takes its floor from that.
+                        wave = 0.04 * noise.NextDouble() - 0.02;
+                    }
+                    var sample = (short)(wave * 32767);
                     (frame[10 + 2 * i], frame[11 + 2 * i]) = ((byte)(sample >> 8), (byte)sample);
                 }
                 await SendAsync(frame);

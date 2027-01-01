@@ -36,6 +36,7 @@ public sealed class Ft8Window : Window
     private readonly PskReporterUploader _uploader;
     private readonly Func<string> _callsign;
     private readonly Func<Ft8RigInfo> _rig;
+    private readonly LocalSdrAudioSource _source;
     private readonly DispatcherTimer _tickTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     /// Set while code, not the user, moves a control.
     private bool _updating;
@@ -45,6 +46,7 @@ public sealed class Ft8Window : Window
     internal TextBlock Next { get; } = new() { Opacity = 0.7 };
     internal ToggleButton Main { get; } = new() { Content = "MAIN" };
     internal ToggleButton Sub { get; } = new() { Content = "SUB" };
+    internal ToggleButton Sdr { get; } = new() { Content = "SDR" };
     internal TextBlock Note { get; } = new() { Foreground = Brushes.OrangeRed, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
     internal CheckBox Upload { get; } = new() { Content = Loc.S("ft8List.uploadToPskReporter"), MinWidth = 0 };
     internal TextBlock UploadStatus { get; } = new() { VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
@@ -53,9 +55,9 @@ public sealed class Ft8Window : Window
     private readonly ScrollViewer _scroller;
     private readonly StackPanel _empty = new() { Spacing = 6, MaxWidth = 460, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
 
-    public Ft8Window(Ft8Store store, PskReporterUploader uploader, Func<string> callsign, Func<Ft8RigInfo> rig)
+    public Ft8Window(Ft8Store store, PskReporterUploader uploader, Func<string> callsign, Func<Ft8RigInfo> rig, LocalSdrAudioSource source)
     {
-        (_store, _uploader, _callsign, _rig) = (store, uploader, callsign, rig);
+        (_store, _uploader, _callsign, _rig, _source) = (store, uploader, callsign, rig, source);
         var mode = store.Mode.Name();
         Title = mode;
         (Width, Height, MinWidth, MinHeight) = (900, 560, 780, 320);
@@ -65,6 +67,7 @@ public sealed class Ft8Window : Window
         foreach (var (button, channel, help) in new[]
         {
             (Main, CwAudioChannel.Main, "cwWindow.decodeTheRigsMAIN"), (Sub, CwAudioChannel.Sub, "cwWindow.decodeTheRigsSUB"),
+            (Sdr, CwAudioChannel.WebSdr, "cwWindow.connectTheWebSDRWindow"),
         })
         {
             ToolTip.SetTip(button, Loc.S(help));
@@ -107,7 +110,7 @@ public sealed class Ft8Window : Window
         foreach (var (row, control) in new Control[]
         {
             Line("Auto,*,Auto", Status, _lastCycle, Next),
-            Line("Auto,*", new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { Main, Sub } }, Note),
+            Line("Auto,*", new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { Main, Sub, Sdr } }, Note),
             Line("Auto,*,Auto", Upload, UploadStatus, Map),
             header,
             new Panel { Children = { _scroller, _empty } },
@@ -187,7 +190,7 @@ public sealed class Ft8Window : Window
     {
         (Status.Text, Status.Foreground) = _store.CycleStatus switch
         {
-            Ft8CycleStatus.Accumulating when _rig().HasAudio => (Loc.S("ft8List.receiving"), Blue),
+            Ft8CycleStatus.Accumulating when (_store.Channel == CwAudioChannel.WebSdr ? _source.IsActive : _rig().HasAudio) => (Loc.S("ft8List.receiving"), Blue),
             Ft8CycleStatus.Decoding => (Loc.S("ft8List.decoding"), Orange),
             _ => (Loc.S("ft8List.idle"), Brushes.Gray),
         };
@@ -201,11 +204,18 @@ public sealed class Ft8Window : Window
     {
         var rig = _rig();
         var sub = _store.Channel == CwAudioChannel.Sub;
+        var sdr = _store.Channel == CwAudioChannel.WebSdr;
         var noSub = !_store.IsSubAudioAvailable ? Loc.S("cwWindow.noSUBAudioThe")
             : rig.SingleReceive == true ? Loc.S("cwWindow.sUBIsOffThe") : null;
-        (Main.IsChecked, Sub.IsChecked) = (!sub, sub);
+        (Main.IsChecked, Sub.IsChecked, Sdr.IsChecked) = (!sub && !sdr, sub, sdr);
         Sub.IsEnabled = noSub is null || sub;
         ToolTip.SetTip(Sub, noSub ?? Loc.S("cwWindow.decodeTheRigsSUB"));
+        if (sdr)
+        {
+            Note.Text = SdrTexts.SourceProblem(_source)
+                ?? (_source.Mode is { } other and not RigMode.Usb ? Loc.F("ft8List.kiwiNeedsUSB", other.DisplayName(), _store.Mode.Name()) : "");
+            return;
+        }
         Note.Text = !rig.HasAudio ? Loc.S("desktopFt8.noAudio")
             : sub && noSub is not null ? noSub
             : (sub ? rig.SubMode : rig.MainMode) is { } mode and not (RigMode.Usb or RigMode.DataUsb)

@@ -25,6 +25,7 @@ public sealed class KiwiWaterfall : Control
     private static readonly IBrush Tab = new SolidColorBrush(Color.FromArgb(230, 255, 214, 10));
     private static readonly Pen Edge = new(new SolidColorBrush(Color.FromArgb(140, 255, 214, 10)));
     private static readonly Pen Dial = new(new SolidColorBrush(Color.FromRgb(255, 214, 10)), 1.5);
+    private static readonly Pen Mark = new(new SolidColorBrush(Color.FromArgb(75, 0, 200, 230)), dashStyle: new DashStyle([3, 4], 0));
     private static readonly IBrush Soft = new SolidColorBrush(Color.FromArgb(180, 255, 255, 255));
     private static readonly Cursor Cross = new(StandardCursorType.Cross), Sides = new(StandardCursorType.SizeWestEast),
         Hand = new(StandardCursorType.Hand), Move = new(StandardCursorType.SizeAll);
@@ -70,7 +71,23 @@ public sealed class KiwiWaterfall : Control
         InvalidateVisual();
     }
 
-    private LocalSdrModel.WaterfallView? Frame => _model.PicturePosition is { } picture
+    private IReadOnlyList<double> _marks = [];
+    /// Frequencies to draw a dashed line down the picture at: the DX spots'.
+    internal IReadOnlyList<double> Marks
+    {
+        get => _marks;
+        set
+        {
+            if (value.Count > 0 || _marks.Count > 0)
+            {
+                InvalidateVisual();
+            }
+            _marks = value;
+        }
+    }
+
+    /// The view that is drawn: the one asked for, once there are rows at its zoom.
+    internal LocalSdrModel.WaterfallView? Frame => _model.PicturePosition is { } picture
         ? _model.View is { } view && view.Zoom == picture.Zoom ? view : picture
         : null;
 
@@ -103,6 +120,11 @@ public sealed class KiwiWaterfall : Control
             var geometry = _model.Geometry;
             var moved = (double)(position.Start - frame.Start) / geometry.UnitsPerBin(frame.Zoom) / geometry.FftSize;
             context.DrawImage(_bitmap!, new Rect(0, 0, rows.Width, rows.Height), picture.Translate(new Vector(moved * picture.Width, 0)));
+            foreach (var hz in Marks)
+            {
+                var x = XOf(hz, frame);
+                context.DrawLine(Mark, new Point(x, 0), new Point(x, picture.Height));
+            }
             var (low, high) = (XOf(_model.PassbandHz.Low, frame), XOf(_model.PassbandHz.High, frame));
             context.FillRectangle(Band, new Rect(low, 0, Math.Max(high - low, 2), picture.Height));
             foreach (var x in new[] { low, high })
