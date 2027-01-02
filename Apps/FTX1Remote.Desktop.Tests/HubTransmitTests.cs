@@ -111,6 +111,31 @@ public sealed partial class HubModeTests
     });
 
     [Fact]
+    public async Task TheIntegratedViewWorksThroughTheHub()
+    {
+        await using var kiwi = await FTX1RemoteWindows.Tests.StandInKiwi.StartAsync();
+        _kiwi = kiwi.Host;
+        await TransmittingAsync(async (window, _) =>
+        {
+            window.Click(window.Find<Button>("IntegratedButton"));
+            var view = window.Integrated!;
+            Assert.True(view.Enable.IsChecked);
+            view.Click(view.Connect);
+            await Ui.UntilAsync(() => view.Panel.Waterfall.HasPicture && view.Model.Sdr.FrequencyHz == 14_047_500, "the SDR; " + view.Status.Text);
+            view.Model.Sdr.SetFrequency(14_050_000);
+            await Ui.UntilAsync(() => _radio.Since(0).Contains("F Main 14050000"), "the hub's radio");
+            view.Ptt.Focus();
+            view.KeyPress(Avalonia.Input.Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
+            await Ui.UntilAsync(() => Keyed() is [Key] && _heard.Loud > 2000 && view.PttText.Text == "TRANSMITTING", "the voice");
+            view.KeyRelease(Avalonia.Input.Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
+            await Ui.UntilAsync(() => Keyed() is [Key, Unkey], "the unkey");
+            view.Click(view.Enable);
+            await Ui.UntilAsync(() => view.Blocked.IsVisible && window.Find<ToggleButton>("TransmitButton").IsChecked == false, "the hub's lock");
+        });
+        Assert.Equal(0, kiwi.Open);
+    }
+
+    [Fact]
     public Task TuneAndMoxThenDisconnect() => TransmittingAsync(async (window, _) =>
     {
         (window.Width, window.Height) = (1500, 1000);

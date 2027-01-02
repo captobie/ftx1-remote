@@ -846,6 +846,15 @@
   <data name="desktopHub.transmitShared" xml:space="preserve">
     <value>The hub's "{0}": it applies to everyone connected to it.</value>
   </data>
+  <data name="desktopIntegrated.freeDetail" xml:space="preserve">
+    <value>Shift-click or drag the TX marker to move TX</value>
+  </data>
+  <data name="desktopIntegrated.freeHelp" xml:space="preserve">
+    <value>Free: tuning moves receive only. Shift-click or drag the TX marker (or turn the rig's dial) to move transmit.</value>
+  </data>
+  <data name="desktopIntegrated.offsetHelp" xml:space="preserve">
+    <value>Offset: the rig transmits this far from the receive frequency, and both move together. Shift-click or drag the TX marker to change the offset.</value>
+  </data>
   <data name="desktopLog.imported" xml:space="preserve">
     <value>{0} added, {1} already there</value>
   </data>

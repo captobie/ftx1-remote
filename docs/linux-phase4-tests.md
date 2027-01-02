@@ -153,11 +153,26 @@ From 0.21.0 on, also without transmitting:
 21ad. On `raspberrypi` itself: a web page is refused at first, as the system's default output there is
     the radio's USB audio. Choose Headphones or HDMI with a click on the desktop's loudspeaker; then it plays there.
 
+From 0.22.0 on, **Integrated** (the button is there once Settings → SDR has a KiwiSDR or RTL-SDR).
+Without transmitting:
+
+21ae. Connect: the SDR plays, MAIN is silent, and tuning either moves the other. Band and Mode on the right.
+21af. **Offset**, **Free**: drag the red TX line, and Shift-click. TX = RX.
+21ag. With both SDRs set up: Auto changes to the RTL-SDR when the radio goes to 2 m, and back.
+21ah. Connect the SDR window too: this one's session ends and says so.
+
+Dummy load, low power:
+
+21ai. Enable Transmit, PTT with the mouse, then with the space bar: voice comes through, letting go unkeys.
+21aj. Hold the space bar and click the main window: it unkeys.
+21ak. TUNE, and its second press. MIC GAIN and RF POWER here change the radio's.
+21al. Offset +1 kHz: the radio transmits 1 kHz above what you hear.
+
 ## Windows app: a short look, as code was moved
 
 22. MENU pages, Filter, TUNE (dummy load), Deep Settings, Profiles, WPSD, the scope and a
     short recording; in the CW window decoding, sending a line and Log QSO; RTTY/PSK and FreeDV, receiving and sending; APRS lists, a beacon and a message; Wavelog; FT8 and FT4 with PSK Reporter. The SDR window with the Kiwi
-    (and the RTL-SDR, and Integrated View): sound, tuning both ways, the band bar, DX labels and spots, Stations (list, map and websdr.org) and Favorites, and a web page of each kind: tuning both ways, Mute, a short Record. Local mode if the radio is ever on the PC again.
+    (and the RTL-SDR, and Integrated View): sound, tuning both ways, the band bar, DX labels and spots, Stations (list, map and websdr.org) and Favorites, and a web page of each kind: tuning both ways, Mute, a short Record. Integrated View also in the dummy load: PTT, the space bar, Offset and Free. Local mode if the radio is ever on the PC again.
 
 ## Windows app through the hub
 

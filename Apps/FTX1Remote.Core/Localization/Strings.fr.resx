@@ -846,6 +846,15 @@
   <data name="desktopHub.transmitShared" xml:space="preserve">
     <value>« {0} » du hub : s'applique à tous ceux qui y sont connectés.</value>
   </data>
+  <data name="desktopIntegrated.freeDetail" xml:space="preserve">
+    <value>Maj-clic ou faire glisser le repère TX pour déplacer TX</value>
+  </data>
+  <data name="desktopIntegrated.freeHelp" xml:space="preserve">
+    <value>Libre : accorder ne déplace que la réception. Maj-clic ou faire glisser le repère TX (ou tourner le bouton du poste) pour déplacer l’émission.</value>
+  </data>
+  <data name="desktopIntegrated.offsetHelp" xml:space="preserve">
+    <value>Décalage : le poste émet à cette distance de la fréquence de réception, et les deux bougent ensemble. Maj-clic ou faire glisser le repère TX pour changer le décalage.</value>
+  </data>
   <data name="desktopLog.imported" xml:space="preserve">
     <value>{0} ajoutés, {1} déjà présents</value>
   </data>

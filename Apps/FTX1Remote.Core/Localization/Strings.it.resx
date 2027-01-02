@@ -846,6 +846,15 @@
   <data name="desktopHub.transmitShared" xml:space="preserve">
     <value>"{0}" dell'hub: vale per tutti quelli collegati.</value>
   </data>
+  <data name="desktopIntegrated.freeDetail" xml:space="preserve">
+    <value>Maiusc-clic o trascinare il marcatore TX per spostare TX</value>
+  </data>
+  <data name="desktopIntegrated.freeHelp" xml:space="preserve">
+    <value>Libero: sintonizzare muove solo la ricezione. Maiusc-clic o trascinare il marcatore TX (o girare la manopola dell’apparato) per spostare la trasmissione.</value>
+  </data>
+  <data name="desktopIntegrated.offsetHelp" xml:space="preserve">
+    <value>Offset: l’apparato trasmette a questa distanza dalla frequenza di ricezione, ed entrambe si muovono insieme. Maiusc-clic o trascinare il marcatore TX per cambiare l’offset.</value>
+  </data>
   <data name="desktopLog.imported" xml:space="preserve">
     <value>{0} aggiunti, {1} già presenti</value>
   </data>

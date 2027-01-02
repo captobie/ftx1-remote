@@ -846,6 +846,15 @@
   <data name="desktopHub.transmitShared" xml:space="preserve">
     <value>"{0}" des Hubs: gilt für alle, die mit ihm verbunden sind.</value>
   </data>
+  <data name="desktopIntegrated.freeDetail" xml:space="preserve">
+    <value>Umschalt-Klick oder TX-Markierung ziehen, um TX zu verschieben</value>
+  </data>
+  <data name="desktopIntegrated.freeHelp" xml:space="preserve">
+    <value>Frei: Abstimmen bewegt nur den Empfang. Umschalt-Klick oder TX-Markierung ziehen (oder den Knopf des Geräts drehen), um die Sendefrequenz zu verschieben.</value>
+  </data>
+  <data name="desktopIntegrated.offsetHelp" xml:space="preserve">
+    <value>Versatz: Das Gerät sendet um diesen Abstand von der Empfangsfrequenz, und beide bewegen sich gemeinsam. Umschalt-Klick oder TX-Markierung ziehen, um den Versatz zu ändern.</value>
+  </data>
   <data name="desktopLog.imported" xml:space="preserve">
     <value>{0} hinzugefügt, {1} schon vorhanden</value>
   </data>

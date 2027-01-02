@@ -27,12 +27,16 @@ public abstract class SdrPicture : Control
     private static readonly Cursor Cross = new(StandardCursorType.Cross), Sides = new(StandardCursorType.SizeWestEast),
         Hand = new(StandardCursorType.Hand), Move = new(StandardCursorType.SizeAll);
 
-    private enum Grip { Pan, Low, High, Middle }
+    private static readonly IBrush Red = new SolidColorBrush(Color.FromRgb(255, 69, 58));
+    private static readonly Pen Transmits = new(Red, 2), WouldTransmit = new(Red, 1.5, new DashStyle([4, 3], 0));
+
+    private enum Grip { Pan, Low, High, Middle, Transmit }
 
     private readonly Func<string> _placeholder;
     private Grip _grip;
     private double? _pressedAt;
     private bool _dragging;
+    private FormattedText? _transmitText;
     /// Where the view or the dial was when it was taken hold of.
     private int _origin;
     private double _wheel;
@@ -87,6 +91,26 @@ public abstract class SdrPicture : Control
         }
     }
 
+    private (long Hz, bool Keyed)? _transmit;
+    /// The Integrated View's transmit frequency, and whether the radio is keyed: a red line,
+    /// dashed while receiving.
+    internal (long Hz, bool Keyed)? Transmit
+    {
+        get => _transmit;
+        set
+        {
+            if (value != _transmit)
+            {
+                _transmit = value;
+                InvalidateVisual();
+            }
+        }
+    }
+
+    /// Set = the line can be dragged, and a click with Shift or Alt puts it there. (Many
+    /// desktops keep Alt and the mouse to themselves, to move windows.)
+    internal Action<long>? TransmitMoved { get; set; }
+
     /// The view that is drawn: the one asked for, once there are rows at its zoom.
     internal static LocalSdrModel.WaterfallView? FrameOf(LocalSdrModel model) => model.PicturePosition is { } picture
         ? model.View is { } view && view.Zoom == picture.Zoom ? view : picture
@@ -138,6 +162,21 @@ public abstract class SdrPicture : Control
         }
         var dial = XOf(Model.FrequencyHz, frame);
         context.DrawLine(Dial, new Point(dial, 0), new Point(dial, Bounds.Height));
+        if (Transmit is { } transmit)
+        {
+            var x = XOf(transmit.Hz, frame);
+            DrawTransmit(context, transmit.Keyed, new Point(x, Bounds.Height), new Point(x, 0));
+        }
+    }
+
+    /// From the front to the back, where its name is.
+    protected void DrawTransmit(DrawingContext context, bool keyed, Point front, Point back)
+    {
+        context.DrawLine(keyed ? Transmits : WouldTransmit, front, back);
+        var text = _transmitText ??= new("TX", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Typeface.Default, 10, Brushes.White);
+        var tab = new Rect(back.X - text.Width / 2 - 3, back.Y, text.Width + 6, text.Height + 2);
+        context.DrawRectangle(Red, null, new RoundedRect(tab, 2));
+        context.DrawText(text, new Point(tab.X + 3, tab.Y + 1));
     }
 
     /// A point's place across the picture; the 3D view's rows get narrower to the back.
@@ -151,6 +190,10 @@ public abstract class SdrPicture : Control
         {
             return Grip.Pan;
         }
+        if (TransmitMoved is not null && Transmit is { } transmit && Math.Abs(XOf(transmit.Hz, frame) - x) <= 5)
+        {
+            return Grip.Transmit;
+        }
         var (low, high) = (XOf(Model.PassbandHz.Low, frame), XOf(Model.PassbandHz.High, frame));
         const double outward = 5;
         var inward = Math.Min(5, (high - low) / 3);
@@ -162,7 +205,7 @@ public abstract class SdrPicture : Control
 
     private void ShowCursor(Grip grip) => Cursor = grip switch
     {
-        Grip.Low or Grip.High => Sides,
+        Grip.Low or Grip.High or Grip.Transmit => Sides,
         Grip.Middle => _dragging ? Move : Hand,
         _ => _dragging ? Move : Cross,
     };
@@ -173,10 +216,15 @@ public abstract class SdrPicture : Control
         var point = e.GetCurrentPoint(this);
         if (point.Properties.IsLeftButtonPressed && HasPicture)
         {
+            e.Handled = true;
+            if (TransmitMoved is { } move && (e.KeyModifiers & (KeyModifiers.Shift | KeyModifiers.Alt)) != 0)
+            {
+                move(OnGrid(HzAt(FrontX(point.Position), Frame!.Value)));
+                return;
+            }
             _pressedAt = FrontX(point.Position);
             _grip = GripAt(FrontX(point.Position));
             _origin = _grip == Grip.Pan ? Model.View?.Start ?? 0 : Model.FrequencyHz;
-            e.Handled = true;
         }
     }
 
@@ -208,6 +256,9 @@ public abstract class SdrPicture : Control
             case Grip.Middle:
                 Model.TuneToWaterfallHz(_origin + across * Model.Geometry.SpanHz(frame.Zoom));
                 break;
+            case Grip.Transmit:
+                TransmitMoved?.Invoke(OnGrid(HzAt(x, frame)));
+                break;
             default:
                 Model.DragPassbandEdge(_grip == Grip.Low ? KiwiPassband.Edge.Low : KiwiPassband.Edge.High, HzAt(x, frame));
                 break;
@@ -220,7 +271,8 @@ public abstract class SdrPicture : Control
         var clicked = _pressedAt is not null && !_dragging;
         LetGo();
         var x = FrontX(e.GetPosition(this));
-        if (clicked && Frame is { } frame)
+        // Clicked, the TX line stays where it is.
+        if (clicked && _grip != Grip.Transmit && Frame is { } frame)
         {
             Model.TuneToWaterfallHz(HzAt(x, frame));
         }
@@ -232,6 +284,9 @@ public abstract class SdrPicture : Control
         base.OnPointerCaptureLost(e);
         LetGo();
     }
+
+    /// The TX line moves in steps of 10 Hz.
+    private static long OnGrid(double hz) => (long)Math.Round(hz / 10) * 10;
 
     private void LetGo() => (_pressedAt, _dragging) = (null, false);
 

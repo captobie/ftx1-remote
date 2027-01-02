@@ -17,7 +17,8 @@ public partial class MainWindow
 
     private VoicePtt _voice = null!;
     private IMicrophoneList? _microphones;
-    private bool _pttPressed;
+    /// The window whose PTT is held.
+    private Window? _pttFrom;
     /// This app's own Enable Transmit; the button shows the hub's while there is one.
     private bool _transmitEnabled;
     private bool _showingTransmitEnabled;
@@ -61,25 +62,18 @@ public partial class MainWindow
 
         PttButton.PointerPressed += async (_, e) =>
         {
-            if (_pttPressed || !_session.IsConnected || !e.GetCurrentPoint(PttButton).Properties.IsLeftButtonPressed)
+            if (_pttFrom is not null || !_session.IsConnected || !e.GetCurrentPoint(PttButton).Properties.IsLeftButtonPressed)
             {
                 return;
             }
             e.Handled = true;
-            if (IsSending)
-            {
-                Say(Loc.S("digiLink.alreadyTransmitting"));
-                return;
-            }
             // The release comes here even if it happens outside the window.
             e.Pointer.Capture(PttButton);
-            _pttPressed = true;
-            Say("");
-            await _voice.PressAsync();
+            await PressPttAsync(this);
         };
-        PttButton.PointerReleased += (_, _) => ReleasePtt();
-        PttButton.PointerCaptureLost += (_, _) => ReleasePtt();
-        Deactivated += (_, _) => ReleasePtt();
+        PttButton.PointerReleased += (_, _) => ReleasePtt(this);
+        PttButton.PointerCaptureLost += (_, _) => ReleasePtt(this);
+        Deactivated += (_, _) => ReleasePtt(this);
 
         ShowTransmit();
     }
@@ -91,50 +85,82 @@ public partial class MainWindow
     /// the hub.
     private ITxAudioLink OpenTransmitAudio() => _isLocal ? _local.TransmitAudio.Open() : _isHub ? _session.OpenHubAudio() : _openRemoteAudio();
 
-    private async void ReleasePtt()
+    private async Task PressPttAsync(Window from)
     {
-        if (_pttPressed)
+        if (_pttFrom is not null || !_session.IsConnected)
         {
-            _pttPressed = false;
+            return;
+        }
+        if (IsSending)
+        {
+            Say(Loc.S("digiLink.alreadyTransmitting"));
+            return;
+        }
+        _pttFrom = from;
+        Say("");
+        await _voice.PressAsync();
+    }
+
+    /// Of that window's own press only: the other one may just have been clicked.
+    private async void ReleasePtt(Window? from)
+    {
+        if (_pttFrom is not null && _pttFrom == from)
+        {
+            _pttFrom = null;
             await _voice.ReleaseAsync();
         }
     }
 
-    /// Red while the radio transmits, whoever keyed it; dimmed while PTT would be
-    /// refused, with the reason. It can still be pressed then: letting go unkeys a
-    /// transmission started elsewhere (not with a hub).
     private void ShowTransmit()
     {
-        var keyed = _session.IsConnected && (_session.PttHeld || _session.State.Ptt);
-        var reason = _session.IsConnected ? _session.TransmitBlockReason(TransmitAction.PttOn) : Loc.S("common.notConnected");
-        PttButton.Opacity = reason is null || keyed ? 1 : 0.4;
-        PttButton.Background = keyed ? Brushes.Red : PttIdle;
-        PttText.Text = keyed ? "TRANSMITTING" : "PTT";
-        if (keyed)
-        {
-            PttText.Foreground = Brushes.White;
-        }
-        else
-        {
-            PttText.ClearValue(TextBlock.ForegroundProperty);
-        }
-        var hubs = _session.Hub is not null;
+        // It can be pressed while refused: letting go unkeys a transmission started
+        // elsewhere (not with a hub).
+        ShowPtt(PttButton, PttText, _session.IsConnected && (_session.PttHeld || _session.State.Ptt),
+            _session.IsConnected ? _session.TransmitBlockReason(TransmitAction.PttOn) : Loc.S("common.notConnected"), Loc.S("mainWindow.holdToTransmit"));
         _showingTransmitEnabled = true;
         TransmitButton.IsChecked = _session.TransmitEnabled;
         _showingTransmitEnabled = false;
-        ToolTip.SetTip(TransmitButton, hubs ? Loc.F("desktopHub.transmitShared", Loc.S("mainWindow.enableTransmit")) : Loc.S("mainWindow.whenOffPTTAnd"));
+        ToolTip.SetTip(TransmitButton, EnableTransmitHelp(_session));
         ShowTune();
         _menu?.Refresh();   // MOX and ANT TUNE go by the same gate
-        ToolTip.SetTip(PttButton, reason ?? Loc.S("mainWindow.holdToTransmit"));
     }
 
+    /// Also when another window of this app starts or stops sending.
     private void ShowTune()
     {
-        var reason = _session.TuneBlockReason();
-        TuneButton.Content = _session.IsTuning ? $"TUNE {_session.TuneSecondsLeft}" : "TUNE";
-        TuneButton.Classes.Set("tuning", _session.IsTuning);
-        TuneButton.IsEnabled = _session.IsTuning || reason is null;
-        ToolTip.SetTip(TuneButton, _session.IsTuning ? Loc.S("tune.helpStop")
-            : reason ?? _session.TuneMessage ?? Loc.F("tune.help", RigSession.TuneTimeoutSeconds));
+        ShowTune(TuneButton, _session);
+        _integrated?.ShowTransmit();
+    }
+
+    /// Red while the radio transmits, whoever keyed it; dimmed while PTT would be
+    /// refused, with the reason.
+    internal static void ShowPtt(Border button, TextBlock text, bool keyed, string? reason, string help)
+    {
+        button.Opacity = reason is null || keyed ? 1 : 0.4;
+        button.Background = keyed ? Brushes.Red : PttIdle;
+        text.Text = keyed ? "TRANSMITTING" : "PTT";
+        if (keyed)
+        {
+            text.Foreground = Brushes.White;
+        }
+        else
+        {
+            text.ClearValue(TextBlock.ForegroundProperty);
+        }
+        ToolTip.SetTip(button, reason ?? help);
+    }
+
+    /// The button shows the hub's while there is one.
+    internal static string EnableTransmitHelp(RigSession session) => session.Hub is not null
+        ? Loc.F("desktopHub.transmitShared", Loc.S("mainWindow.enableTransmit")) : Loc.S("mainWindow.whenOffPTTAnd");
+
+    internal static void ShowTune(Button button, RigSession session)
+    {
+        var reason = session.TuneBlockReason();
+        button.Content = session.IsTuning ? $"TUNE {session.TuneSecondsLeft}" : "TUNE";
+        button.Classes.Set("tuning", session.IsTuning);
+        button.IsEnabled = session.IsTuning || reason is null;
+        ToolTip.SetTip(button, session.IsTuning ? Loc.S("tune.helpStop")
+            : reason ?? session.TuneMessage ?? Loc.F("tune.help", RigSession.TuneTimeoutSeconds));
     }
 }

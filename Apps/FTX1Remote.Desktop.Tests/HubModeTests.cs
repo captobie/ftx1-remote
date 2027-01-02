@@ -24,6 +24,7 @@ public sealed partial class HubModeTests : IDisposable
     private readonly FakeAudioStream _sound = new();
     private readonly FakeOutput _speakers = new();
     private readonly int _port;
+    private string _kiwi = "";
 
     public HubModeTests()
     {
@@ -50,6 +51,7 @@ public sealed partial class HubModeTests : IDisposable
         var settings = DesktopSettings.Load(Path.Combine(_folder, "settings.json"));
         settings.Host = "127.0.0.1";
         settings.Connection = RadioConnection.Hub;
+        settings.Sdr.Host = _kiwi;
         return settings;
     }
 

@@ -99,9 +99,21 @@ public sealed class SdrView : Grid
     /// The dial, the passband or the view moved.
     public void Redraw()
     {
-        Panadapter.Redraw();
-        Scope.Redraw();
-        Waterfall.Redraw();
+        foreach (var picture in All)
+        {
+            picture.Redraw();
+        }
+    }
+
+    private SdrPicture[] All => [Panadapter, Scope, Waterfall];
+
+    /// The Integrated View's TX line; <paramref name="moved"/> null = it can't be moved.
+    public void ShowTransmit((long Hz, bool Keyed)? transmit, Action<long>? moved)
+    {
+        foreach (var picture in All)
+        {
+            (picture.Transmit, picture.TransmitMoved) = (transmit, moved);
+        }
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)

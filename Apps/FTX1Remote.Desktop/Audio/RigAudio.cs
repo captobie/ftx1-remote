@@ -42,8 +42,8 @@ public sealed class RigAudio : IDisposable
     private readonly SdrInput _sdr;
     private bool _silenced;
     private CwAudioChannel? _replaced;
-    private bool _sdrForMain;
-    private bool _sdrForSub;
+    /// The SDRs that are heard instead of a side, by what plays them.
+    private readonly HashSet<(string By, bool Sub)> _sdrHeard = [];
 
     public RigAudio(DesktopSettings settings, AudioChannelSwapTracker swap, IAudioOutput output, int port)
     {
@@ -107,22 +107,18 @@ public sealed class RigAudio : IDisposable
 
     private void ApplySilence()
     {
-        Main.IsSilenced = _silenced || _sdrForMain || _replaced == CwAudioChannel.Main;
-        Sub.IsSilenced = _silenced || _sdrForSub || _replaced == CwAudioChannel.Sub;
+        Main.IsSilenced = _silenced || _sdrHeard.Any(h => !h.Sub) || _replaced == CwAudioChannel.Main;
+        Sub.IsSilenced = _silenced || _sdrHeard.Any(h => h.Sub) || _replaced == CwAudioChannel.Sub;
     }
 
     // The SDR, over the radio's audio or alone
 
     /// The side that is quiet because the SDR, which follows it, is heard instead.
-    public void SetSdrHeard(bool heard, bool sub)
+    public void SetSdrHeard(string by, bool heard, bool sub)
     {
-        if (sub)
+        if (!(heard ? _sdrHeard.Add((by, sub)) : _sdrHeard.Remove((by, sub))))
         {
-            _sdrForSub = heard;
-        }
-        else
-        {
-            _sdrForMain = heard;
+            return;
         }
         ApplySilence();
         Changed?.Invoke();

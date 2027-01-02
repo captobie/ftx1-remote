@@ -12,7 +12,8 @@ using FTX1RemoteWindows.Services;
 
 namespace FTX1Remote.Desktop.Controls;
 
-/// The radio's MENU pages. Draws Core's MenuCells, as the Windows app does.
+/// The radio's MENU pages, or the Integrated View's settings for the mode it transmits in.
+/// Draws Core's MenuCells, as the Windows app does.
 public sealed class MenuGridView : UserControl
 {
     private static readonly (MenuPage Page, string Name)[] Pages = [(MenuPage.Ssb, "SSB"), (MenuPage.Cw, "CW"), (MenuPage.Fm, "FM/C4FM")];
@@ -31,26 +32,49 @@ public sealed class MenuGridView : UserControl
     private readonly List<Action> _refreshers = [];
     private readonly List<TextBlock> _values = [];
 
-    public MenuGridView(RigMenuControls controls, MenuHost host)
+    private readonly Func<(RigMode? Mode, bool IsC4fm)>? _transmits;
+    private readonly int _columns = MenuCells.Columns;
+
+    /// <paramref name="transmits"/>: the mode transmitted in, for the transmit settings alone.
+    public MenuGridView(RigMenuControls controls, MenuHost host, Func<(RigMode? Mode, bool IsC4fm)>? transmits = null)
     {
         _controls = controls;
+        if (transmits is not null)
+        {
+            _transmits = transmits;
+            _columns = 3;
+            _controls.TransmitMode = transmits();
+        }
         _cells = new MenuCells(controls, host);
         _cells.PageRequested += page => _pages.SelectedIndex = Array.FindIndex(Pages, p => p.Page == page);
-        for (var column = 0; column < MenuCells.Columns; column++)
+        for (var column = 0; column < _columns; column++)
         {
             _grid.ColumnDefinitions.Add(new ColumnDefinition(1, GridUnitType.Star));
         }
-        for (var row = 0; row < MenuCells.Rows; row++)
+        for (var row = 0; row < (transmits is null ? MenuCells.Rows : 5); row++)
         {
             _grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
         }
         _pages.SelectionChanged += (_, _) => ShowPage(Pages[Math.Max(0, _pages.SelectedIndex)].Page);
-        Content = new StackPanel { Spacing = 8, Children = { _pages, _grid } };
-        controls.Changed += Refresh;
-        controls.ClientChanged += Refresh;
+        Content = transmits is null ? new StackPanel { Spacing = 8, Children = { _pages, _grid } } : _grid;
         ActualThemeVariantChanged += (_, _) => Colour();
         AttachedToVisualTree += (_, _) => Colour();
         Build();
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _controls.Changed += Refresh;
+        _controls.ClientChanged += Refresh;
+        Refresh();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _controls.Changed -= Refresh;
+        _controls.ClientChanged -= Refresh;
     }
 
     internal IReadOnlyList<(MenuCell Cell, Button Button)> Buttons => _buttons;
@@ -77,7 +101,7 @@ public sealed class MenuGridView : UserControl
         _refreshers.Clear();
         _values.Clear();
         _buttons.Clear();
-        foreach (var cell in _cells.Page(_controls.Page))
+        foreach (var cell in _cells.Page(_transmits is null ? _controls.Page : MenuPage.Transmit))
         {
             Add(cell);
         }
@@ -87,6 +111,12 @@ public sealed class MenuGridView : UserControl
 
     public void Refresh()
     {
+        if (_transmits?.Invoke() is { } mode && mode != _controls.TransmitMode)
+        {
+            _controls.TransmitMode = mode;
+            Build();   // comes back here
+            return;
+        }
         _grid.IsEnabled = _controls.IsUsable;
         foreach (var refresh in _refreshers)
         {
@@ -120,8 +150,8 @@ public sealed class MenuGridView : UserControl
             Padding = new Thickness(2, 7),
         };
         ToolTip.SetShowOnDisabled(button, true);
-        Grid.SetRow(button, (cell.Index - 1) / MenuCells.Columns);
-        Grid.SetColumn(button, (cell.Index - 1) % MenuCells.Columns);
+        Grid.SetRow(button, (cell.Index - 1) / _columns);
+        Grid.SetColumn(button, (cell.Index - 1) % _columns);
         _grid.Children.Add(button);
         _buttons.Add((cell, button));
         _refreshers.Add(() =>

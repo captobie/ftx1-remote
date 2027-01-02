@@ -2812,7 +2812,9 @@ operator's own SDR receives, the rig transmits. The window is titled
 "Integrated View (Experimental)". The **Integrated** button shows only while
 Settings → Devices has the KiwiSDR on with a valid address, or an RTL-SDR
 (`MainWindow.Integrated.cs`, `UpdateIntegratedButton`, re-checked on Save;
-an open window closes when neither is left). `Controls/IntegratedWindow.cs`:
+an open window closes when neither is left). What it does is Core's
+`IntegratedModel` since 2027-01-01 (shared with the Linux app; compiled and unit-tested,
+not yet opened here since). `Controls/IntegratedWindow.cs`:
 
 - Its own `LocalSdrModel(lockedRigLink: true)` (Follow and Tune rig on and not
   saved, MAIN only; mutes MAIN while audible through `_integratedHoldsMain`).
@@ -2824,7 +2826,7 @@ an open window closes when neither is left). `Controls/IntegratedWindow.cs`:
   in the middle with the link strip and the rig's filter block under it
   (a second `FilterPanel` on the shared state, kept on MAIN through the main
   window's), and the Transmit column on the right.
-- **Link modes** (`AppSettings.Integrated.LinkMode`/`OffsetHz`): Locked,
+- **Link modes** (`IntegratedData`: `AppSettings.Integrated.LinkMode`/`OffsetHz`): Locked,
   Offset (`LocalSdrModel.SetRigOffset`, ±100 kHz, field + ±1 kHz) and Free
   (TX moved by Alt-click or dragging the TX marker, or TX = RX, at most every
   100 ms; refused disconnected, keyed or with the transmitting side in Memory

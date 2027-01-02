@@ -55,7 +55,8 @@ public sealed partial class MainWindow : IIntegratedRigHost
                 Source = rig.Source,
                 RigFilter = rig.RigFilter,
             };
-            _integratedWindow = new IntegratedWindow(this, new LocalSdrModel(link, MakeLocalSdrOptions(), lockedRigLink: true));
+            _integratedWindow = new IntegratedWindow(this, new IntegratedModel(_session,
+                new LocalSdrModel(link, MakeLocalSdrOptions(), lockedRigLink: true), AppSettings.LocalSdr, AppSettings.Integrated, AppSettings.SaveIntegrated));
             _integratedWindow.Closed += (_, _) =>
             {
                 _integratedWindow = null;
@@ -108,28 +109,6 @@ public sealed partial class MainWindow : IIntegratedRigHost
     Task IIntegratedRigHost.ToggleTuneAsync() => _session.ToggleTuneAsync();
 
     Task IIntegratedRigHost.SetBandAsync(Band band) => _session.SetBandAsync(band);
-
-    Task IIntegratedRigHost.SetMainModeAsync(RigMode mode) => _session.SetMainModeAsync(mode);
-
-    async Task IIntegratedRigHost.SetTransmitFrequencyAsync(long hz)
-    {
-        if (_splitOn == true || _txSideSub == true)
-        {
-            await _session.SetSubFrequencyAsync(hz);
-        }
-        else
-        {
-            await _session.SetMainFrequencyAsync(hz);
-        }
-    }
-
-    void IIntegratedRigHost.KeepFilterOnMain()
-    {
-        if (_lastState.FilterSide != FilterSide.Main)
-        {
-            _filter.SelectSide(FilterSide.Main);
-        }
-    }
 
     /// The Integrated View's PTT (button or space bar): the main PTT
     /// button's press, through the same gate and scan stop.

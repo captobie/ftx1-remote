@@ -53,7 +53,7 @@ public sealed class TransmitTests : IDisposable
         }
     }
 
-    private sealed class FakeTxAudio : IDisposable
+    internal sealed class FakeTxAudio : IDisposable
     {
         private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
         public volatile bool HearsVoice;

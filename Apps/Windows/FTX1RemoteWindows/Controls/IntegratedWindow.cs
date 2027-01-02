@@ -39,21 +39,14 @@ public interface IIntegratedRigHost
     Task SetTransmitEnabledAsync(bool enabled);
     Task ToggleTuneAsync();
     Task SetBandAsync(Band band);
-    Task SetMainModeAsync(RigMode mode);
-    /// The transmitting VFO: MAIN, or SUB/split's TX VFO.
-    Task SetTransmitFrequencyAsync(long hz);
-    void KeepFilterOnMain();
     Task PressPttAsync();
     Task ReleasePttAsync();
 }
 
-/// How the Integrated View's receive (Kiwi) and transmit (rig) frequencies
-/// move — the Mac's IntegratedLinkMode. Saved as AppSettings.Integrated.LinkMode.
-public enum IntegratedLinkMode { Locked, Offset, Free }
-
 /// The Integrated View — the Mac's Tools → Integrated View (IntegratedView.swift):
 /// one transceiver made of two radios, the operator's own SDR (Settings →
-/// Devices) receiving and the FTX-1 transmitting. The receiver is the KiwiSDR
+/// Devices) receiving and the FTX-1 transmitting. What it does is Core's
+/// IntegratedModel, shared with the Linux app. The receiver is the KiwiSDR
 /// or the RTL-SDR (SdrReceiverChoice: by default the Kiwi up to 30 MHz, the
 /// RTL-SDR above, by the rig's MAIN frequency); one LocalSdrModel drives
 /// either, and after Connect a band change moves the session to the other.
@@ -74,10 +67,9 @@ public enum IntegratedLinkMode { Locked, Offset, Free }
 /// on Connect; closing the window disconnects.
 public sealed class IntegratedWindow : Window
 {
-    public const int MaxOffsetHz = 100_000;
-
     private readonly IIntegratedRigHost _host;
-    public LocalSdrModel Model { get; }
+    private readonly IntegratedModel _integrated;
+    public LocalSdrModel Model => _integrated.Sdr;
     private readonly LocalSdrPanel _panel;
     private readonly FilterPanel _filter;
     private readonly MenuGrid _transmitGrid;
@@ -92,19 +84,6 @@ public sealed class IntegratedWindow : Window
     private readonly SelectorBar _receiverBar = new() { VerticalAlignment = VerticalAlignment.Center };
     private readonly Button _connectButton = new();
     private readonly TextBlock _kiwiStatusText = new() { FontSize = 12, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-    private string? _takeoverNote;
-
-    // Receiver
-    private SdrReceiverChoice _receiverChoice;
-    /// The rig's MAIN frequency is above the KiwiSDR's range; null until read.
-    private bool? _rigAboveKiwi;
-    /// Connect was pressed (and not Disconnect since): a band change may move
-    /// the session to the other receiver.
-    private bool _sessionWanted;
-    /// The address last connected to.
-    private string _targetHost = "";
-    private string _scheduledHost = "";
-    private readonly DispatcherQueueTimer _switchTimer;
 
     // Link strip
     private readonly TextBlock _txText = new() { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right, TextAlignment = TextAlignment.Right };
@@ -135,8 +114,6 @@ public sealed class IntegratedWindow : Window
     private readonly TextBlock _txModeText = new() { FontFamily = new FontFamily("Consolas"), FontSize = 12, Foreground = new SolidColorBrush(Colors.Gray) };
     private readonly TextBlock _statusText = new() { FontSize = 12, Foreground = new SolidColorBrush(Colors.Gray), TextWrapping = TextWrapping.Wrap };
 
-    private IntegratedLinkMode _linkMode;
-    private int _offsetHz;
     private bool _suppress;
     private bool _powerDragging;
     private bool _pttPointerDown;
@@ -144,27 +121,17 @@ public sealed class IntegratedWindow : Window
     private RigctldClient? _client;
     private Action<RigCommand, Action>? _hubSend;
     private readonly DispatcherQueueTimer _readTimer;
-    private readonly DispatcherQueueTimer _txThrottle;
-    private long? _queuedTx;
-    private long _lastTxSendMs;
 
-    public IntegratedWindow(IIntegratedRigHost host, LocalSdrModel model)
+    public IntegratedWindow(IIntegratedRigHost host, IntegratedModel integrated)
     {
         _host = host;
-        Model = model;
+        _integrated = integrated;
         Title = Loc.S("integrated.title");
         var scale = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;
         AppWindow.Resize(new Windows.Graphics.SizeInt32((int)(1420 * scale), (int)(960 * scale)));
 
-        _receiverChoice = SdrReceiverChoiceExtensions.FromRawValue(AppSettings.Integrated.Receiver);
-        // Settled for a second, so a memory scan hopping between bands doesn't
-        // reconnect at each hop.
-        _switchTimer = DispatcherQueue.CreateTimer();
-        _switchTimer.Interval = TimeSpan.FromSeconds(1);
-        _switchTimer.IsRepeating = false;
-        _switchTimer.Tick += (_, _) => SwitchReceiver();
-        _panel = new LocalSdrPanel(model, () => Loc.F("integrated.receiverAt", ReceiverName, ReceiverHost),
-                                   () => ReceiverName);
+        _panel = new LocalSdrPanel(Model, () => Loc.F("integrated.receiverAt", _integrated.ReceiverName, _integrated.ReceiverHost),
+                                   () => _integrated.ReceiverName);
         _filter = new FilterPanel(new RigFilterControls(host.State) { IsTransmitting = () => host.IsTransmittingFromThisPc });
         _filter.Controls.StatusMessage += message => _statusText.Text = message;
         _transmitGrid = MenuGrid.TransmitSettings(new RigMenuControls(host.State), () => (host.Transmitter.Mode, host.Transmitter.IsC4fm));
@@ -172,10 +139,6 @@ public sealed class IntegratedWindow : Window
         _transmitGrid.Controls.BeforeTransmitAsync = host.MainGrid.Controls.BeforeTransmitAsync;
         _transmitGrid.Controls.StatusMessage += message => _statusText.Text = message;
         _transmitGrid.ValueColor = host.MainGrid.ValueColor;
-
-        var saved = AppSettings.Integrated;
-        _linkMode = saved.LinkMode switch { "offset" => IntegratedLinkMode.Offset, "free" => IntegratedLinkMode.Free, _ => IntegratedLinkMode.Locked };
-        _offsetHz = Math.Clamp(saved.OffsetHz, -MaxOffsetHz, MaxOffsetHz);
 
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         _root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -201,11 +164,6 @@ public sealed class IntegratedWindow : Window
             }
         };
         _readTimer.Start();
-        _txThrottle = DispatcherQueue.CreateTimer();
-        _txThrottle.Interval = TimeSpan.FromMilliseconds(100);
-        _txThrottle.IsRepeating = false;
-        _txThrottle.Tick += (_, _) => SendQueuedTx();
-
         // Space bar = PTT (handled events too, so a focused button doesn't eat it).
         _root.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(OnKeyDown), true);
         _root.AddHandler(UIElement.KeyUpEvent, new KeyEventHandler(OnKeyUp), true);
@@ -221,22 +179,14 @@ public sealed class IntegratedWindow : Window
         {
             ReleasePtt();
             _readTimer.Stop();
-            _txThrottle.Stop();
-            _switchTimer.Stop();
-            _sessionWanted = false;
-            Model.Changed -= OnModelChanged;
-            Model.TakenOver -= OnTakenOver;
+            _integrated.Changed -= OnModelChanged;
             _panel.Shutdown();
-            Model.Disconnect();
+            _integrated.Close();
         };
 
-        Model.Changed += OnModelChanged;
-        Model.TakenOver += OnTakenOver;
+        _integrated.Changed += OnModelChanged;
         ApplyTheme();
-        ApplyLink();
-        host.KeepFilterOnMain();
         OnRigState();
-        UpdateReceiver();
         OnModelChanged();
     }
 
@@ -274,7 +224,7 @@ public sealed class IntegratedWindow : Window
         {
             var item = new SelectorBarItem { Text = title, Tag = choice };
             _receiverBar.Items.Add(item);
-            if (choice == _receiverChoice)
+            if (choice == _integrated.Choice)
             {
                 _receiverBar.SelectedItem = item;
             }
@@ -283,27 +233,22 @@ public sealed class IntegratedWindow : Window
         ToolTipService.SetToolTip(_receiverBar, Loc.S("integrated.receiverHelp"));
         _receiverBar.SelectionChanged += (_, _) =>
         {
-            if (_receiverBar.SelectedItem is { Tag: SdrReceiverChoice choice } && choice != _receiverChoice)
+            if (_receiverBar.SelectedItem is { Tag: SdrReceiverChoice choice })
             {
-                _receiverChoice = choice;
-                AppSettings.Integrated.Receiver = choice.RawValue();
-                AppSettings.SaveIntegrated();
-                UpdateReceiver();
+                _integrated.Choice = choice;
             }
         };
         bar.Children.Add(_receiverBar);
         ToolTipService.SetToolTip(_connectButton, Loc.S("integrated.connectHelp"));
         _connectButton.Click += (_, _) =>
         {
-            if (Model.IsConnected || Model.IsLoadingPassword)
+            if (_integrated.IsLive)
             {
-                Disconnect();
+                _integrated.Disconnect();
             }
             else
             {
-                _takeoverNote = null;
-                _sessionWanted = true;
-                StartSession(ReceiverHost);
+                _integrated.Connect();
             }
         };
         bar.Children.Add(_connectButton);
@@ -373,7 +318,7 @@ public sealed class IntegratedWindow : Window
         {
             var item = new SelectorBarItem { Text = Loc.S(key), Tag = mode };
             _linkBar.Items.Add(item);
-            if (mode == _linkMode)
+            if (mode == _integrated.LinkMode)
             {
                 _linkBar.SelectedItem = item;
             }
@@ -381,12 +326,9 @@ public sealed class IntegratedWindow : Window
         AutomationProperties.SetName(_linkBar, Loc.S("integrated.link"));
         _linkBar.SelectionChanged += (_, _) =>
         {
-            if (!_suppress && _linkBar.SelectedItem is { Tag: IntegratedLinkMode mode } && mode != _linkMode)
+            if (!_suppress && _linkBar.SelectedItem is { Tag: IntegratedLinkMode mode })
             {
-                _linkMode = mode;
-                AppSettings.Integrated.LinkMode = mode.ToString().ToLowerInvariant();
-                AppSettings.SaveIntegrated();
-                ApplyLink();
+                _integrated.LinkMode = mode;
             }
         };
         _linkBar.VerticalAlignment = VerticalAlignment.Center;
@@ -396,26 +338,22 @@ public sealed class IntegratedWindow : Window
         var plus = new Button { Content = new FontIcon { Glyph = "", FontSize = 12 }, VerticalAlignment = VerticalAlignment.Center };
         AutomationProperties.SetName(minus, "−1 kHz");
         AutomationProperties.SetName(plus, "+1 kHz");
-        minus.Click += (_, _) => SetOffset(_offsetHz - 1_000);
-        plus.Click += (_, _) => SetOffset(_offsetHz + 1_000);
+        minus.Click += (_, _) => _integrated.SetOffset(_integrated.OffsetHz - 1_000);
+        plus.Click += (_, _) => _integrated.SetOffset(_integrated.OffsetHz + 1_000);
         ToolTipService.SetToolTip(_offsetBox, Loc.S("integrated.offsetFieldHelp"));
         AutomationProperties.SetName(_offsetBox, Loc.S("integrated.offsetKHz"));
         _offsetBox.GotFocus += (_, _) => _offsetFocused = true;
         _offsetBox.LostFocus += (_, _) =>
         {
             _offsetFocused = false;
-            _offsetBox.Text = OffsetText(_offsetHz);
+            _offsetBox.Text = _integrated.OffsetText;
         };
         _offsetBox.KeyDown += (_, e) =>
         {
             if (e.Key == Windows.System.VirtualKey.Enter)
             {
-                var text = _offsetBox.Text.Trim().Replace(',', '.');
-                if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var kHz))
-                {
-                    SetOffset((int)Math.Round(kHz * 1000));
-                }
-                _offsetBox.Text = OffsetText(_offsetHz);
+                _integrated.SetOffset(_offsetBox.Text);
+                _offsetBox.Text = _integrated.OffsetText;
                 e.Handled = true;
             }
         };
@@ -426,11 +364,11 @@ public sealed class IntegratedWindow : Window
         strip.Children.Add(_offsetControls);
 
         ToolTipService.SetToolTip(_txToRxButton, Loc.S("integrated.txToRxHelp"));
-        _txToRxButton.Click += (_, _) => MoveTransmit(Model.FrequencyHz);
+        _txToRxButton.Click += (_, _) => _integrated.TransmitOnReceive();
         strip.Children.Add(_txToRxButton);
         _linkNoteText.MaxWidth = 420;
         strip.Children.Add(_linkNoteText);
-        _offsetBox.Text = OffsetText(_offsetHz);
+        _offsetBox.Text = _integrated.OffsetText;
         return strip;
     }
 
@@ -464,12 +402,7 @@ public sealed class IntegratedWindow : Window
         {
             if (!_suppress && _modeBox.SelectedItem is ComboBoxItem { Tag: RigMode mode })
             {
-                _ = _host.SetMainModeAsync(mode);
-                // Linked, the Kiwi follows the rig; Free, it's told too.
-                if (_linkMode == IntegratedLinkMode.Free && KiwiSdrModeExtensions.FromRigMode(mode) is { } kiwiMode)
-                {
-                    Model.SelectMode(kiwiMode);
-                }
+                _integrated.SelectMode(mode);
             }
         };
         column.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { _bandBox, _modeBox } });
@@ -570,122 +503,31 @@ public sealed class IntegratedWindow : Window
         return new ScrollViewer { Content = column };
     }
 
-    // MARK: Receiver
-
-    /// The receiver to use now.
-    private SdrReceiver Receiver => _receiverChoice.Receiver(
-        _rigAboveKiwi is { } above ? (above ? SdrReceiverChoiceExtensions.KiwiTopHz + 1 : 1) : 0,
-        AppSettings.LocalSdr.HasOwnKiwi, AppSettings.LocalSdr.HasOwnRtl,
-        _targetHost.Length == 0 ? null : LocalSdrModel.IsRtlHost(_targetHost) ? SdrReceiver.RtlSdr : SdrReceiver.KiwiSdr)
-        ?? SdrReceiver.KiwiSdr;
-
-    private string ReceiverName => Receiver == SdrReceiver.RtlSdr ? "RTL-SDR" : "KiwiSDR";
-
-    private string ReceiverHost =>
-        Receiver == SdrReceiver.RtlSdr ? AppSettings.LocalSdr.SavedRtlHostPort : AppSettings.LocalSdr.SavedHostPort;
-
-    /// After a change of choice, band or Settings: the lights, the picker, the
-    /// names, and (settled for a second) the session.
+    /// The lights, the picker and the names.
     private void UpdateReceiver()
     {
-        var hasKiwi = AppSettings.LocalSdr.HasOwnKiwi;
-        var hasRtl = AppSettings.LocalSdr.HasOwnRtl;
-        _kiwiPill!.Visibility = hasKiwi ? Visibility.Visible : Visibility.Collapsed;
-        _rtlPill!.Visibility = hasRtl ? Visibility.Visible : Visibility.Collapsed;
-        _receiverBar.Visibility = hasKiwi && hasRtl ? Visibility.Visible : Visibility.Collapsed;
-        _panel.RefreshNames();
-        _kiwiStatusText.Text = KiwiStatus();
-        if (ReceiverHost != _scheduledHost)
-        {
-            _scheduledHost = ReceiverHost;
-            _switchTimer.Stop();
-            _switchTimer.Start();
-        }
-    }
-
-    /// A band change (or another receiver picked) while a session is wanted.
-    private void SwitchReceiver()
-    {
-        if (!_sessionWanted || ReceiverHost == _targetHost)
-        {
-            return;
-        }
-        // The SDR window connected meanwhile: it keeps the receiver.
-        if (Model.AnotherSessionIsActive)
-        {
-            _sessionWanted = false;
-            return;
-        }
-        StartSession(ReceiverHost);
-    }
-
-    private void StartSession(string hostPort)
-    {
-        // Connect ignores a call while a password read is under way.
-        if (Model.IsLoadingPassword)
-        {
-            Model.Disconnect();
-        }
-        _targetHost = hostPort;
-        _scheduledHost = hostPort;
-        Model.Connect(hostPort);
-        // Linked, the new session follows the rig; Free, start it there too.
-        if (_linkMode == IntegratedLinkMode.Free && _host.IsConnected && _host.State.FrequencyHz > 0)
-        {
-            Model.SetFrequency((int)Math.Min(_host.State.FrequencyHz, int.MaxValue));
-        }
+        _kiwiPill!.Visibility = _integrated.HasKiwi ? Visibility.Visible : Visibility.Collapsed;
+        _rtlPill!.Visibility = _integrated.HasRtl ? Visibility.Visible : Visibility.Collapsed;
+        _receiverBar.Visibility = _integrated.HasKiwi && _integrated.HasRtl ? Visibility.Visible : Visibility.Collapsed;
         _panel.RefreshNames();
     }
 
-    private void Disconnect()
-    {
-        _sessionWanted = false;
-        Model.Disconnect();
-    }
-
-    /// Settings saved: a session to an address that's gone or changed ends.
-    public void OnSettingsChanged()
-    {
-        if ((Model.IsConnected || Model.IsLoadingPassword)
-            && !(AppSettings.LocalSdr.HasOwnKiwi && _targetHost == AppSettings.LocalSdr.SavedHostPort)
-            && !(AppSettings.LocalSdr.HasOwnRtl && _targetHost == AppSettings.LocalSdr.SavedRtlHostPort))
-        {
-            Disconnect();
-        }
-        UpdateReceiver();
-    }
+    /// Settings saved.
+    public void OnSettingsChanged() => _integrated.OnSettingsChanged();
 
     // MARK: Link
 
-    /// Puts the Kiwi model's rig link and the marker's handler in step with
-    /// the link mode. The link is turned off first and Follow back on, so TX
-    /// stays where it is and RX moves to it (− the offset).
-    private void ApplyLink()
+    private void UpdateLink()
     {
-        Model.TuneRig = false;
-        Model.FollowRig = false;
-        switch (_linkMode)
+        var mode = _integrated.LinkMode;
+        _panel.Waterfall.TransmitMoved = _integrated.TransmitMoved;
+        _offsetControls.Visibility = mode == IntegratedLinkMode.Offset ? Visibility.Visible : Visibility.Collapsed;
+        _txToRxButton.Visibility = mode == IntegratedLinkMode.Free ? Visibility.Visible : Visibility.Collapsed;
+        if (!_offsetFocused)
         {
-            case IntegratedLinkMode.Locked:
-                Model.SetRigOffset(0);
-                Model.FollowRig = true;
-                Model.TuneRig = true;
-                _panel.Waterfall.TransmitMoved = null;
-                break;
-            case IntegratedLinkMode.Offset:
-                Model.SetRigOffset(_offsetHz);
-                Model.FollowRig = true;
-                Model.TuneRig = true;
-                _panel.Waterfall.TransmitMoved = tx => SetOffset((int)(tx - Model.FrequencyHz));
-                break;
-            case IntegratedLinkMode.Free:
-                Model.SetRigOffset(0);
-                _panel.Waterfall.TransmitMoved = MoveTransmit;
-                break;
+            _offsetBox.Text = _integrated.OffsetText;
         }
-        _offsetControls.Visibility = _linkMode == IntegratedLinkMode.Offset ? Visibility.Visible : Visibility.Collapsed;
-        _txToRxButton.Visibility = _linkMode == IntegratedLinkMode.Free ? Visibility.Visible : Visibility.Collapsed;
-        ToolTipService.SetToolTip(_linkBar, Loc.S(_linkMode switch
+        ToolTipService.SetToolTip(_linkBar, Loc.S(mode switch
         {
             IntegratedLinkMode.Locked => "integrated.linkedHelp",
             IntegratedLinkMode.Offset => "integrated.offsetHelp",
@@ -694,111 +536,16 @@ public sealed class IntegratedWindow : Window
         UpdateLinkNote();
     }
 
-    private void SetOffset(int hz)
-    {
-        hz = Math.Clamp(hz, -MaxOffsetHz, MaxOffsetHz);
-        if (hz == _offsetHz)
-        {
-            return;
-        }
-        _offsetHz = hz;
-        AppSettings.Integrated.OffsetHz = hz;
-        AppSettings.SaveIntegrated();
-        if (!_offsetFocused)
-        {
-            _offsetBox.Text = OffsetText(hz);
-        }
-        if (_linkMode == IntegratedLinkMode.Offset)
-        {
-            Model.SetRigOffset(hz);
-        }
-    }
-
-    /// Signed kHz, "." always (frequencies don't follow the locale).
-    private static string OffsetText(int hz) => (hz < 0 ? "-" : "+") + SdrTexts.KHz(Math.Abs(hz));
-
-    /// Why TX can't be moved now (Free), null if it can.
-    private string? TransmitRefusal()
-    {
-        var state = _host.State;
-        if (!_host.IsConnected)
-        {
-            return Loc.S("integrated.txRefused.disconnected");
-        }
-        if (state.Ptt)
-        {
-            return Loc.S("integrated.txRefused.transmitting");
-        }
-        if (_host.TransmitsOnSub ? state.SubVfoMemoryRaw == 11 : !_host.SplitOn && state.VfoMemoryRaw == 11)
-        {
-            return Loc.S("integrated.txRefused.memory");
-        }
-        return null;
-    }
-
-    /// Free mode: the transmitting VFO to hz, at most every 100 ms (the last
-    /// always goes out).
-    private void MoveTransmit(long hz)
-    {
-        if (hz <= 0)
-        {
-            return;
-        }
-        _queuedTx = hz;
-        var elapsed = Environment.TickCount64 - _lastTxSendMs;
-        if (elapsed >= 100)
-        {
-            _txThrottle.Stop();
-            SendQueuedTx();
-        }
-        else if (!_txThrottle.IsRunning)
-        {
-            _txThrottle.Interval = TimeSpan.FromMilliseconds(100 - elapsed);
-            _txThrottle.Start();
-        }
-    }
-
-    private void SendQueuedTx()
-    {
-        if (_queuedTx is not { } hz)
-        {
-            return;
-        }
-        _queuedTx = null;
-        if (TransmitRefusal() is not null)
-        {
-            UpdateLinkNote();
-            return;
-        }
-        _lastTxSendMs = Environment.TickCount64;
-        _ = _host.SetTransmitFrequencyAsync(hz);
-    }
-
     private void UpdateLinkNote()
     {
-        string text;
-        var warn = false;
-        if (_linkMode != IntegratedLinkMode.Free && Model.RigLinkNote is { } note)
+        var problem = _integrated.LinkProblem;
+        _linkNoteText.Text = problem ?? _integrated.LinkMode switch
         {
-            text = note;
-            warn = true;
-        }
-        else if (_linkMode != IntegratedLinkMode.Free && (_host.TransmitsOnSub || _host.SplitOn))
-        {
-            text = Loc.S("integrated.link.mainOnly");
-            warn = true;
-        }
-        else
-        {
-            text = _linkMode switch
-            {
-                IntegratedLinkMode.Locked => Loc.S("integrated.link.lockedDetail"),
-                IntegratedLinkMode.Offset => Loc.S("integrated.link.offsetDetail"),
-                _ => TransmitRefusal() ?? Loc.S("integrated.link.freeDetail"),
-            };
-        }
-        _linkNoteText.Text = text;
-        _linkNoteText.Foreground = new SolidColorBrush(warn ? Colors.Orange : Colors.Gray);
+            IntegratedLinkMode.Locked => Loc.S("integrated.link.lockedDetail"),
+            IntegratedLinkMode.Offset => Loc.S("integrated.link.offsetDetail"),
+            _ => _integrated.TransmitRefusal() ?? Loc.S("integrated.link.freeDetail"),
+        };
+        _linkNoteText.Foreground = new SolidColorBrush(problem is not null ? Colors.Orange : Colors.Gray);
     }
 
     // MARK: PTT
@@ -864,30 +611,23 @@ public sealed class IntegratedWindow : Window
 
     // MARK: Refresh
 
-    private void OnTakenOver()
-    {
-        _sessionWanted = false;
-        _takeoverNote = Loc.S("integrated.takenOver");
-        OnModelChanged();
-    }
-
     private void OnModelChanged()
     {
         var connected = Model.State == LocalSdrModel.ConnectionState.Connected;
         // One session at a time, so at most one of these is lit.
         _kiwiDot.Fill = new SolidColorBrush(connected && !Model.IsRtl ? Colors.LimeGreen : Colors.Red);
         _rtlDot.Fill = new SolidColorBrush(connected && Model.IsRtl ? Colors.LimeGreen : Colors.Red);
-        var busy = Model.IsConnected || Model.IsLoadingPassword;
-        _connectButton.Content = Loc.S(busy ? "common.disconnect" : "common.connect");
+        _connectButton.Content = Loc.S(_integrated.IsLive ? "common.disconnect" : "common.connect");
         _kiwiStatusText.Text = KiwiStatus();
-        UpdateLinkNote();
+        UpdateReceiver();
+        UpdateLink();
     }
 
     private string KiwiStatus()
     {
-        if (_takeoverNote is { } note && !Model.IsConnected)
+        if (_integrated.WasTakenOver && !Model.IsConnected)
         {
-            return note;
+            return Loc.S("integrated.takenOver");
         }
         if (Model.RecordingNote is { } recording)
         {
@@ -897,7 +637,7 @@ public sealed class IntegratedWindow : Window
         {
             LocalSdrModel.ConnectionState.Disconnected => Model.IsLoadingPassword
                 ? Loc.S("localSdr.status.readingPassword")
-                : Loc.F("integrated.receiverAt", ReceiverName, ReceiverHost),
+                : Loc.F("integrated.receiverAt", _integrated.ReceiverName, _integrated.ReceiverHost),
             LocalSdrModel.ConnectionState.Connecting => Loc.F("localSdr.status.connecting", Model.ConnectedHostPort),
             LocalSdrModel.ConnectionState.Connected => Loc.F("localSdr.status.connected", Model.ConnectedHostPort,
                 Model.SampleRate.ToString("F1", CultureInfo.InvariantCulture)),
@@ -930,18 +670,13 @@ public sealed class IntegratedWindow : Window
         {
             _transmitGrid.RefreshLabels();   // nothing is read there: the hub's state just comes
         }
-        if (connected && state.FrequencyHz > 0 && state.FrequencyHz > SdrReceiverChoiceExtensions.KiwiTopHz != _rigAboveKiwi)
-        {
-            _rigAboveKiwi = state.FrequencyHz > SdrReceiverChoiceExtensions.KiwiTopHz;
-            UpdateReceiver();
-        }
-        _host.KeepFilterOnMain();
+        _integrated.OnRigState();
         _filter.RefreshUI();
         _transmitGrid.RefreshTransmitMode();
         _rigDot.Fill = new SolidColorBrush(connected ? Colors.LimeGreen : Colors.Red);
 
         var tx = _host.Transmitter;
-        var txHz = connected && tx.FrequencyHz > 0 ? tx.FrequencyHz : (long?)null;
+        var txHz = _integrated.TransmitHz;
         _txText.Text = txHz is { } hz ? LocalSdrPanel.DottedHz((int)hz) : "--.---.---";
         _panel.Waterfall.SetTransmitMarker(txHz, state.Ptt);
         UpdateTxBorder();

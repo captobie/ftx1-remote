@@ -34,6 +34,9 @@ public sealed class RigMenuControls(RigState state)
     /// The page the slow tier reads.
     public MenuPage Page { get; set; } = MenuPage.Ssb;
 
+    /// The Integrated View shows the transmit settings beside that page: they are read too.
+    public bool ReadsTransmitSettings { get; set; }
+
     /// The mode the Transmit page was built for (C4FM flagged apart, since
     /// RigMode has none); it decides which settings that page reads.
     public (RigMode? Mode, bool IsC4fm) TransmitMode { get; set; }
@@ -382,7 +385,17 @@ public sealed class RigMenuControls(RigState state)
     }
 
     /// The CW page first: a hub's client that just connected may want to send.
-    private MenuPage[] PagesToRead() => ReadsEveryPage() ? [MenuPage.Cw, MenuPage.Fm, MenuPage.Ssb] : [Page];
+    private MenuPage[] PagesToRead() => ReadsEveryPage() ? [MenuPage.Cw, MenuPage.Fm, MenuPage.Ssb]
+        : ReadsTransmitSettings ? [.. new[] { Page, MenuPage.Ssb }.Concat(ModePage() is { } page ? [page] : []).Distinct()]
+        : [Page];
+
+    /// The page with the transmitting mode's own settings, besides the SSB page.
+    private MenuPage? ModePage() => TransmitMode switch
+    {
+        (_, true) or (RigMode.Fm or RigMode.DataFm, _) => MenuPage.Fm,
+        (RigMode.Cw, _) => MenuPage.Cw,
+        _ => null,
+    };
 
     /// The CW window's send pane: break-in and keyer speed, through the same
     /// path as the CW page's BK-IN and CW SPEED buttons (so a slow-tier read
@@ -483,11 +496,14 @@ public sealed class RigMenuControls(RigState state)
     /// plus the CW or FM page for those modes' items.
     private async Task<Action> ReadTransmitPagesAsync(RigctldClient client)
     {
-        var (mode, isC4fm) = TransmitMode;
+        var modePage = ModePage();
         var ssb = await ReadSsbPageAsync(client);
-        var extra = isC4fm || mode is RigMode.Fm or RigMode.DataFm ? await ReadFmPageAsync(client)
-            : mode == RigMode.Cw ? await ReadCwPageAsync(client)
-            : null;
+        var extra = modePage switch
+        {
+            MenuPage.Fm => await ReadFmPageAsync(client),
+            MenuPage.Cw => await ReadCwPageAsync(client),
+            _ => null,
+        };
         return () =>
         {
             ssb();

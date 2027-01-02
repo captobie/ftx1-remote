@@ -23,15 +23,7 @@ public partial class MainWindow
 
     private void InitMenu()
     {
-        _menu = new MenuGridView(_session.Menu, new MenuHost
-        {
-            TuneHome = async band => await _session.SetMainFrequencyAsync(_settings.HomeFrequencyHz(band)),
-            ShowDeepSettings = ShowDeepSettings,
-            ShowRecordings = ShowRecordings,
-            ShowAprsList = ShowAprsList,
-            ToggleRecording = ToggleRecording,
-            Recording = () => (_recorder.IsRecording, _audio.IsRunning),
-        });
+        _menu = new MenuGridView(_session.Menu, MakeMenuHost());
         MenuSection.Children.Add(_menu);
         StatusHost.Children.Add(_status);
         _filter = new FilterView(_session.Filter);
@@ -47,6 +39,16 @@ public partial class MainWindow
         _session.Menu.StatusMessage += Say;
         _session.Menu.Changed += ShowStatus;
     }
+
+    private MenuHost MakeMenuHost() => new()
+    {
+        TuneHome = async band => await _session.SetMainFrequencyAsync(_settings.HomeFrequencyHz(band)),
+        ShowDeepSettings = ShowDeepSettings,
+        ShowRecordings = ShowRecordings,
+        ShowAprsList = ShowAprsList,
+        ToggleRecording = ToggleRecording,
+        Recording = () => (_recorder.IsRecording, _audio.IsRunning),
+    };
 
     private void Section(ToggleButton button, Panel section, bool open, Action<bool> remember)
     {

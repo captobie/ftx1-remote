@@ -95,6 +95,7 @@ public partial class MainWindow
     {
         MessageText.Text = message;
         MessageText.IsVisible = message.Length > 0;
+        _integrated?.Say(message);
     }
 
     private void OnRigChanged(RigChange change)

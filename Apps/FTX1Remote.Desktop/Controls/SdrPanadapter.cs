@@ -132,5 +132,10 @@ public sealed class SdrPanadapter : SdrPicture
         context.DrawLine(Edge, At(low, 0), At(low, 1));
         context.DrawLine(Edge, At(high, 0), At(high, 1));
         context.DrawLine(Dial, At(dial, 0), At(dial, 1));
+        if (Transmit is { } transmit)
+        {
+            var across = Across(transmit.Hz, frame);
+            DrawTransmit(context, transmit.Keyed, At(across, 0), At(across, 1));
+        }
     }
 }

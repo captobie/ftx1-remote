@@ -26,7 +26,7 @@ session can pick up the work. Update this file as phases finish.
 | 4 | Rig-control parity | design approved 2026-12-30; all seven steps built the same day, not yet tried on the radio |
 | 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | design approved 2026-12-30; all 6 steps built by 2026-12-31, not yet tried on the radio |
 | 5b | Hub mode for the Linux and Windows apps | steps 1 to 3 built by 2027-01-01 and tried on the radio by the user (tests 13g–21); step 4, the Windows app, built 2027-01-01, only a stand-in radio keyed so far |
-| 6 | SDR | design approved 2027-01-01; steps 1 to 4 built the same day, not yet tried with a real SDR by the user |
+| 6 | SDR | design approved 2027-01-01; all five steps built the same day, not yet tried with a real SDR by the user |
 | 7 | Release: `.deb` for x64 and arm64, bundled rigctld 4.7 or later, updates, docs | |
 
 ### Phase 1 progress
@@ -1418,6 +1418,36 @@ receivers have few places, so nothing automated connects to one.
 - **On the Pi 4**, a local page with silent sound in the app's window: about 175 MB more memory and,
   after a minute, about 9% of a core for app and page together. A real receiver's page draws a
   waterfall and will take more; not measured. No WebKit process is left after closing.
+
+### Step 5: Integrated View (built 2027-01-01, version 0.22.0; only the stand-in radio keyed so far)
+
+- **Shared**: what the view does moved from the Windows window to Core's `IntegratedModel`:
+  which receiver is used and when a band change moves to the other, Locked/Offset/Free, the offset,
+  moving TX in Free, and why it is refused. Both apps' windows only show it and pass on clicks.
+- **The window** (`IntegratedWindow`): the SDR window's native view, taken out of it as
+  `SdrPanel`, with the link and MAIN's filter under it; on the right the transmit meter, band, mode,
+  TUNE, RF POWER and the radio's settings for the mode it transmits in, which scroll, and Enable
+  Transmit and PTT, which don't. It has no MAIN/SUB choice: the link moves MAIN.
+- **The TX line** is on the waterfall, the scope and the 3D view, dashed while receiving. In Offset
+  and Free it can be dragged, and Shift-click puts TX there. Alt-click, as on Windows, works too, but
+  many Linux desktops keep it for moving windows.
+- **PTT** is the main window's, with its microphone, gate and unkeying. New is that it knows which
+  window pressed: one window losing the keyboard doesn't end the other's press. The space bar is
+  PTT except in a text field. From here nothing is keyed over a transmission already running at the
+  radio, as the release would end that one too.
+- **One native session at a time** with the SDR window. Each of the two and the web page now
+  holds the radio's sound silent for itself, so closing one doesn't bring it back under another.
+- **Tests**: `IntegratedModelTests` (both apps) and the window's `IntegratedTests`, with the stand-in
+  Kiwi, RTL-SDR and radio: link modes, dragging, PTT by mouse and space bar with each way of losing
+  it, the lock, closing while keyed, taking turns, the band change, five languages at the smallest size.
+- **Results**: Linux app 244 passed and 1 skipped on WSL; shared tests 1,109 on WSL, Windows
+  and the Pi; the Hub mode run with the real Windows app 7 of 7. The recordings check failed on its
+  first run, its message lost, and passed on the next three. The Pi's full run passed 238 of 243; the five were one
+  test's language cases, which clicked before the window was drawn again. That and a second test
+  that was too heavy for the Pi were corrected and then passed there. Windows' Integrated View was
+  compiled but not opened.
+- **On the Pi 4**, release build, maximized with 3D + flat and no radio connected: about 34% of a core,
+  the same as the SDR window. With a radio connected it will take somewhat more; not measured.
 
 ## Mac app as a hub client (started 2026-12-29)
 

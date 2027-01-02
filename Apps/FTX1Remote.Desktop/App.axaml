@@ -6,5 +6,10 @@
   <!-- Default = the desktop's own dark or light. -->
   <Application.Styles>
     <FluentTheme />
+    <!-- TUNE while it transmits; also under the pointer. -->
+    <Style Selector="Button.tuning /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Red" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
   </Application.Styles>
 </Application>

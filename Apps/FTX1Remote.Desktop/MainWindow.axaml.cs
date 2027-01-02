@@ -50,6 +50,7 @@ public partial class MainWindow : Window
         InitProfiles(dataFolder ?? DesktopFolders.Data);
         InitHotspot();
         InitSdr();
+        InitIntegrated();
         InitSettings();
         InitCwKey(key ?? CwKeyParts.Real());
         _connection = new RigConnection(_session, retry);

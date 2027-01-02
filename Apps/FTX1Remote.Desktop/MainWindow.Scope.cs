@@ -60,18 +60,27 @@ public partial class MainWindow
         ShowScope();
     }
 
+    /// A filter display is on screen: this window's, or the Integrated View's.
+    private bool ShowsSpectrum => _settings.ShowsFilter || _integrated is not null;
+
+    private void ShowSpectrum(float[] spectrum)
+    {
+        _filter.ShowSpectrum(spectrum);
+        _integrated?.Filter.ShowSpectrum(spectrum);
+    }
+
     /// A section opened or closed, or the audio ended.
     private void ShowScope()
     {
-        _scopeProcessor.DisplayEnabled = _settings.ShowsScope || _settings.ShowsFilter;
+        _scopeProcessor.DisplayEnabled = _settings.ShowsScope || ShowsSpectrum;
         if (!_settings.ShowsScope || !_audio.IsRunning)
         {
             _scope.Display.Clear();
         }
-        if (!_settings.ShowsFilter || !_audio.IsRunning)
+        if (!ShowsSpectrum || !_audio.IsRunning)
         {
             _scopeProcessor.SubSpectrumEnabled = false;
-            _filter.ShowSpectrum([]);
+            ShowSpectrum([]);
         }
     }
 
@@ -90,14 +99,14 @@ public partial class MainWindow
             }
         }
         var sub = _session.State.FilterSide == FilterSide.Sub;
-        _scopeProcessor.SubSpectrumEnabled = sub && _settings.ShowsFilter;
+        _scopeProcessor.SubSpectrumEnabled = sub && ShowsSpectrum;
         if (!sub)
         {
             _subSpectrum = null;
         }
-        if (_settings.ShowsFilter && _audio.IsRunning && latest is not null)
+        if (ShowsSpectrum && _audio.IsRunning && latest is not null)
         {
-            _filter.ShowSpectrum(sub ? _subSpectrum ?? [] : latest.Spectrum);
+            ShowSpectrum(sub ? _subSpectrum ?? [] : latest.Spectrum);
         }
     }
 }

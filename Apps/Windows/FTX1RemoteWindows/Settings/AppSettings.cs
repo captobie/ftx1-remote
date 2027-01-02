@@ -166,17 +166,6 @@ public static class AppSettings
         public AprsTransmitData AprsTx { get; set; } = new();
     }
 
-    /// The Integrated View (the Mac's integrated.* keys).
-    public sealed class IntegratedData
-    {
-        /// IntegratedLinkMode raw value: locked, offset, free.
-        public string LinkMode { get; set; } = "locked";
-        public int OffsetHz { get; set; } = 1_000;
-        /// Which SDR receives (SdrReceiverChoice raw value: auto, kiwiSDR,
-        /// rtlSDR; integrated.receiver).
-        public string Receiver { get; set; } = "auto";
-    }
-
     /// The main window's restored (not maximized) position and size in
     /// physical pixels, plus whether it was maximized when last closed.
     public sealed record WindowBounds(int X, int Y, int Width, int Height, bool Maximized);

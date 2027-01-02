@@ -4,13 +4,6 @@
         x:Class="FTX1Remote.Desktop.MainWindow"
         Title="FTX1 Remote" Icon="avares://ftx1-remote/Assets/icon.png"
         MinWidth="700" MinHeight="400">
-  <Window.Styles>
-    <!-- Also under the pointer. -->
-    <Style Selector="Button.tuning /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="Red" />
-      <Setter Property="Foreground" Value="White" />
-    </Style>
-  </Window.Styles>
   <Grid RowDefinitions="Auto,*,Auto,Auto" Margin="12" RowSpacing="12">
     <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="10">
       <TextBlock x:Name="HostLabel" Text="{l:Str Key=connection.host}" VerticalAlignment="Center" />
@@ -81,12 +74,15 @@
         <TextBlock x:Name="PowerText" Width="48" VerticalAlignment="Center" />
         <!-- Wide enough for the countdown. -->
         <Button x:Name="TuneButton" Content="TUNE" MinWidth="82" HorizontalContentAlignment="Center" ToolTip.ShowOnDisabled="True" />
-        <!-- Wrap to the next line together. -->
+        <!-- Each group wraps to the next line together. -->
         <StackPanel Orientation="Horizontal" Spacing="6">
           <Button x:Name="ModesButton" Content="{l:Str Key=desktopModes.modes}" ToolTip.Tip="{l:Str Key=desktopModes.help}" />
           <Button x:Name="SdrButton" Content="SDR" ToolTip.Tip="{l:Str Key=desktopSdr.help}" />
+          <Button x:Name="IntegratedButton" Content="{l:Str Key=integrated.button}" ToolTip.Tip="{l:Str Key=integrated.buttonHelp}" />
           <Button x:Name="CwKeyButton" Content="CW Key" ToolTip.Tip="{l:Str Key=cwKeyWindow.help}" />
           <Button x:Name="WpsdButton" Content="WPSD" ToolTip.Tip="{l:Str Key=wpsd.buttonHelp}" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="6">
           <Button x:Name="ProfilesButton" Content="{l:Str Key=profiles.title}" ToolTip.Tip="{l:Str Key=profiles.buttonHelp}" />
           <Button x:Name="MemoryListButton" Content="{l:Str Key=mainWindow.memList}" ToolTip.Tip="{l:Str Key=mainWindow.listTheRigsMemory}" />
           <Button x:Name="ScanButton" ToolTip.Tip="{l:Str Key=mainWindow.scanMAINsOrSUBs}" ToolTip.ShowOnDisabled="True" />

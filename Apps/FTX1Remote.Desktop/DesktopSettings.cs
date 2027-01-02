@@ -38,6 +38,9 @@ public sealed class DesktopSettings
     /// The step of the frequency entry's arrows.
     public int FrequencyStepHz { get; set; } = 1_000;
     /// What each meter shows while its side transmits.
+    /// The Integrated View, and its transmit meter.
+    public IntegratedData Integrated { get; set; } = new();
+    public MeterSelection IntegratedMeter { get; set; } = MeterSelection.Po;
     public MeterSelection MainMeter { get; set; } = MeterSelection.Po;
     public MeterSelection SubMeter { get; set; } = MeterSelection.Po;
     /// The radio's left and right audio against MAIN and SUB: it can't be read
@@ -203,6 +206,7 @@ public sealed class DesktopSettings
         settings.FreeDv ??= new();
         settings.Aprs ??= new();
         settings.Sdr ??= new();
+        settings.Integrated ??= new();
         settings.Sdr.Mend();
         settings.Aprs.Mend();
         settings.FreeDv.ReporterMessage ??= "";

@@ -846,6 +846,15 @@
   <data name="desktopHub.transmitShared" xml:space="preserve">
     <value>"{0}" del hub: se aplica a todos los conectados a él.</value>
   </data>
+  <data name="desktopIntegrated.freeDetail" xml:space="preserve">
+    <value>Mayús-clic o arrastrar el marcador TX para mover TX</value>
+  </data>
+  <data name="desktopIntegrated.freeHelp" xml:space="preserve">
+    <value>Libre: sintonizar mueve solo la recepción. Mayús-clic o arrastrar el marcador TX (o girar el dial del equipo) para mover la transmisión.</value>
+  </data>
+  <data name="desktopIntegrated.offsetHelp" xml:space="preserve">
+    <value>Desplazamiento: el equipo transmite a esta distancia de la frecuencia de recepción, y ambas se mueven juntas. Mayús-clic o arrastrar el marcador TX para cambiar el desplazamiento.</value>
+  </data>
   <data name="desktopLog.imported" xml:space="preserve">
     <value>{0} añadidos, {1} ya estaban</value>
   </data>

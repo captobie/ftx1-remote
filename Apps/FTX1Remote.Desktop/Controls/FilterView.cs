@@ -39,7 +39,8 @@ public sealed class FilterView : UserControl
     private readonly Button _clear = new() { Content = Loc.S("filterPanel.clarifierClear") };
     private readonly List<Button> _nudges = [];
 
-    public FilterView(RigFilterControls controls)
+    /// <paramref name="mainOnly"/>: something else keeps it on MAIN, so there is nothing to pick.
+    public FilterView(RigFilterControls controls, bool mainOnly = false)
     {
         _controls = controls;
         _state = controls.State;
@@ -101,7 +102,7 @@ public sealed class FilterView : UserControl
         ToolTip.SetShowOnDisabled(_sub, true);
         ToolTip.SetTip(_display, Loc.S("filterPanel.filterFunctionDisplayPassband"));
         AutomationProperties.SetName(_display, Loc.S("filterPanel.filterFunctionDisplay"));
-        var sides = new StackPanel { Spacing = 4, Width = 62, VerticalAlignment = VerticalAlignment.Center, Children = { _main, _sub } };
+        var sides = new StackPanel { Spacing = 4, Width = 62, IsVisible = !mainOnly, VerticalAlignment = VerticalAlignment.Center, Children = { _main, _sub } };
 
         _offset = new CommitSlider(-Clarifier.SliderMaxHz, Clarifier.SliderMaxHz, Clarifier.StepHz, 170, Loc.S("filterPanel.clarifierOffset"),
             () => Offset, hz => _offsetText.Text = Clarifier.Label(Clarifier.Clamped(hz)), SetOffset);
@@ -124,9 +125,22 @@ public sealed class FilterView : UserControl
                     Group(Nudge(-100), Nudge(-10), _offset.Slider, Nudge(10), Nudge(100), _offsetText, _clear)),
             },
         };
-        controls.Changed += Refresh;
-        controls.ClientChanged += Refresh;
         Refresh();
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _controls.Changed += Refresh;
+        _controls.ClientChanged += Refresh;
+        Refresh();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _controls.Changed -= Refresh;
+        _controls.ClientChanged -= Refresh;
     }
 
     private int? Offset => _state.ClarifierFor(Clarifier.Side)?.OffsetHz;

@@ -62,6 +62,9 @@ Connect.
   They play on the system's default output, and not at all while that is the radio's USB audio.
   The KiwiSDR list comes from rx.linkfanel.net and the
   WebSDRs' from websdr.org, each only when you open it. A KiwiSDR sees your callsign, if set.
+- **Integrated** (there once Settings → SDR has a receiver of yours) receives on the SDR and
+  transmits on the radio. Shift-click the waterfall or drag the red TX line to transmit beside
+  what you hear. The space bar is PTT while that window has the keyboard.
 - **Log QSO** adds to `~/.local/share/ftx1-remote/log.adi`, and to Wavelog if it is set up in
   Settings → Logbook.
 - Enable Transmit is off at every start.

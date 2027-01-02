@@ -94,6 +94,11 @@ public sealed class WebSdrFollowModel
         _settings = settings;
         _favorites = favorites;
         Native = native;
+        // The Integrated View connected: one native session at a time.
+        if (native is not null)
+        {
+            native.TakenOver += () => _ = IsNativeSession ? Disconnect() : Task.CompletedTask;
+        }
         Bridge = new SdrPageBridge { StartsSound = startsSound };
         _favorites.Changed += Notify;
         Bridge.UnexpectedSave += KiwiEndedRecording;

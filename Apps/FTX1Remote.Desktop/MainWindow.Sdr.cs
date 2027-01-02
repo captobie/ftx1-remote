@@ -44,49 +44,20 @@ public partial class MainWindow
             _settings.SdrPicked = picked;
             _settings.Save();
         });
-        _sdr = new LocalSdrModel(new LocalSdrRigLink
-        {
-            Current = SdrSnapshot,
-            Connected = () => _session.IsConnected,
-            Tune = (side, hz, mode) => _ = TuneFromSdrAsync(side, hz, mode),
-            SetAudioActive = (active, side) => _audio.SetSdrHeard(active, side == FilterSide.Sub),
-            RigFilter = side => _session.IsConnected ? KiwiPassband.FromRigFilter(_session.State, side) : null,
-            Source = _sdrSource,
-        }, new LocalSdrOptions
-        {
-            Settings = _settings.Sdr,
-            // A turn of the wheel or a pull at a slider asks for many.
-            Save = SaveSoon,
-            StartPlayer = _audio.StartSdr,
-            ReadPassword = _settings.KiwiPassword.Read,
-            Callsign = () => _settings.Callsign,
-            PausesWaterfallOnTransmit = () => _settings.PausesWaterfallOnTransmit,
-        });
+        _sdr = MakeSdr("sdr");
         _sdrStation = new WebSdrFollowModel(new WebSdrRigLink
         {
             Current = SdrSnapshot,
             Tune = (hz, mode) => _ = TuneFromSdrAsync(FilterSide.Main, hz, mode),
-            SetAudioActive = active => _audio.SetSdrHeard(active, sub: false),
+            SetAudioActive = active => _audio.SetSdrHeard("sdr page", active, sub: false),
         }, new SdrPageSettings(_settings), _sdrFavorites, _sdr, startsSound: true);
         _session.Changed += _ =>
         {
             _sdr.OnRigState();
+            _integrated?.Model.Sdr.OnRigState();
             if (_sdrWindow is not null)
             {
                 _sdrStation.OnRigState(SdrSnapshot());
-            }
-        };
-        string? recording = null;
-        _sdr.Changed += () =>
-        {
-            if (recording != _sdr.RecordingPath)
-            {
-                recording = _sdr.RecordingPath;
-                _recordings?.Reload();   // one being written can't be played or deleted
-            }
-            if (_freeDv.Channel == CwAudioChannel.WebSdr)
-            {
-                ReportFrequency();
             }
         };
         SdrButton.Click += (_, _) =>
@@ -97,13 +68,9 @@ public partial class MainWindow
                 _sdrStation.OnRigState(SdrSnapshot());
                 _sdrWindow = new SdrWindow(_sdr, _sdrStation, SdrPages, _settings, _audio, _sdrFavorites, KiwiDirectory, () => MapTiles,
                     () => _session.IsConnected && _session.State.FrequencyHz is > 0 and var hz ? hz : null);
-                _sdrWindow.RecordingsRequested += ShowRecordings;
-                _sdrWindow.PauseChanged += () => _settingsWindow?.ShowPause();
-                _sdrWindow.SettingsRequested += () =>
-                {
-                    ShowSettings();
-                    _settingsWindow!.ShowSdr();
-                };
+                _sdrWindow.Panel.RecordingsRequested += ShowRecordings;
+                _sdrWindow.Panel.PauseChanged += PauseChanged;
+                _sdrWindow.SettingsRequested += ShowSdrSettings;
                 _sdrWindow.Closed += (_, _) =>
                 {
                     _sdrWindow = null;
@@ -121,6 +88,64 @@ public partial class MainWindow
     {
         _sdr.ReloadSettings();
         _sdrWindow?.Refresh();
+        IntegratedSettingsChanged();
+    }
+
+    private void ClusterChanged()
+    {
+        _sdrWindow?.ClusterChanged();
+        _integrated?.Panel.ClusterChanged();
+    }
+
+    /// Pause waterfall on TX: every window with a waterfall has it.
+    private void PauseChanged()
+    {
+        _settingsWindow?.ShowPause();
+        _sdrWindow?.Panel.Refresh();
+        _integrated?.Panel.Refresh();
+    }
+
+    private void ShowSdrSettings()
+    {
+        ShowSettings();
+        _settingsWindow!.ShowSdr();
+    }
+
+    /// One window's receiver. Connecting one ends the other's session.
+    private LocalSdrModel MakeSdr(string name, bool lockedRigLink = false)
+    {
+        var sdr = new LocalSdrModel(new LocalSdrRigLink
+        {
+            Current = SdrSnapshot,
+            Connected = () => _session.IsConnected,
+            Tune = (side, hz, mode) => _ = TuneFromSdrAsync(side, hz, mode),
+            SetAudioActive = (active, side) => _audio.SetSdrHeard(name, active, side == FilterSide.Sub),
+            RigFilter = side => _session.IsConnected ? KiwiPassband.FromRigFilter(_session.State, side) : null,
+            Source = _sdrSource,
+        }, new LocalSdrOptions
+        {
+            Settings = _settings.Sdr,
+            // A turn of the wheel or a pull at a slider asks for many.
+            Save = SaveSoon,
+            StartPlayer = _audio.StartSdr,
+            ReadPassword = _settings.KiwiPassword.Read,
+            Callsign = () => _settings.Callsign,
+            PausesWaterfallOnTransmit = () => _settings.PausesWaterfallOnTransmit,
+        }, lockedRigLink);
+        string? recording = null;
+        sdr.Changed += () =>
+        {
+            if (recording != sdr.RecordingPath)
+            {
+                recording = sdr.RecordingPath;
+                _recordings?.Reload();   // one being written can't be played or deleted
+            }
+            if (_freeDv.Channel == CwAudioChannel.WebSdr)
+            {
+                ReportFrequency();
+            }
+        };
+        return sdr;
     }
 
     private RigSnapshot SdrSnapshot()
@@ -148,5 +173,9 @@ public partial class MainWindow
         }
     }
 
-    private void StopSdr() => _sdrWindow?.Close();
+    private void StopSdr()
+    {
+        _sdrWindow?.Close();
+        _integrated?.Close();
+    }
 }

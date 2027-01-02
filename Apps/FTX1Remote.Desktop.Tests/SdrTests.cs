@@ -80,7 +80,7 @@ public sealed class SdrTests : IDisposable
     {
         var sdr = Open(window);
         sdr.Click(sdr.Connect);
-        await Ui.UntilAsync(() => sdr.Waterfall.HasPicture && window.Sdr.RangeDbm is not null, "the waterfall; " + sdr.Status.Text);
+        await Ui.UntilAsync(() => sdr.Panel.Waterfall.HasPicture && window.Sdr.RangeDbm is not null, "the waterfall; " + sdr.Status.Text);
         await Task.Delay(100);   // its first view
         return sdr;
     }
@@ -93,7 +93,7 @@ public sealed class SdrTests : IDisposable
         $"SET mod={mode} low_cut={low} high_cut={high} freq={(hz / 1000.0).ToString("F3", CultureInfo.InvariantCulture)}";
 
     /// Of a mouse on the waterfall, at a frequency.
-    private static Point At(SdrWindow sdr, double hz) => sdr.Waterfall.TranslatePoint(new Point(sdr.Waterfall.XOf(hz)!.Value, 60), sdr)!.Value;
+    private static Point At(SdrWindow sdr, double hz) => sdr.Panel.Waterfall.TranslatePoint(new Point(sdr.Panel.Waterfall.XOf(hz)!.Value, 60), sdr)!.Value;
 
     private static void Drag(SdrWindow sdr, Point from, double across)
     {
@@ -121,26 +121,26 @@ public sealed class SdrTests : IDisposable
         Assert.Equal(Tune(hz), kiwi.Tuned);   // where the radio is, from the start
         Assert.Contains("SET ident_user=TE5T", kiwi.Sound);
         await Ui.UntilAsync(() => _output.Level is > 0.2f and < 0.4f, "the SDR alone");
-        Assert.Equal(Loc.F("desktopSdr.radioQuiet", "MAIN"), sdr.Note.Text);
+        Assert.Equal(Loc.F("desktopSdr.radioQuiet", "MAIN"), sdr.Panel.Note.Text);
         Assert.False(window.Audio.Sub.IsSilenced);
-        await Ui.UntilAsync(() => sdr.SUnits.Text == "S9+6" && sdr.Dbm.Text == "-67 dBm", "the meter");
-        await Ui.UntilAsync(() => sdr.Waterfall.HasPicture && window.Sdr.RangeDbm is not null, "the waterfall");
+        await Ui.UntilAsync(() => sdr.Panel.SUnits.Text == "S9+6" && sdr.Panel.Dbm.Text == "-67 dBm", "the meter");
+        await Ui.UntilAsync(() => sdr.Panel.Waterfall.HasPicture && window.Sdr.RangeDbm is not null, "the waterfall");
         kiwi.CarrierHz = hz + 1_000;
         await Task.Delay(900);
         sdr.Picture("sdr");
 
         // Its Mute brings the radio back; the radio's own Mute button never moved.
-        sdr.Click(sdr.Mute);
+        sdr.Click(sdr.Panel.Mute);
         await Ui.UntilAsync(() => _output.Level > 0.7, "the radio again");
-        Assert.Equal("", sdr.Note.Text);
+        Assert.Equal("", sdr.Panel.Note.Text);
         Assert.False(DesktopSettings.Load(SettingsPath).MainAudio.Muted);
-        sdr.Click(sdr.Mute);
+        sdr.Click(sdr.Panel.Mute);
         await Ui.UntilAsync(() => _output.Level is > 0.2f and < 0.4f, "the SDR again");
 
         // It follows SUB once told to.
-        sdr.FollowSide.SelectedIndex = (int)SdrFollowSide.Sub;
+        sdr.Panel.FollowSide.SelectedIndex = (int)SdrFollowSide.Sub;
         await Ui.UntilAsync(() => window.Audio.Sub.IsSilenced && !window.Audio.Main.IsSilenced, "SUB");
-        sdr.FollowSide.SelectedIndex = (int)SdrFollowSide.Main;
+        sdr.Panel.FollowSide.SelectedIndex = (int)SdrFollowSide.Main;
         await Ui.UntilAsync(() => window.Audio.Main.IsSilenced && !window.Audio.Sub.IsSilenced, "MAIN");
 
         // While the radio transmits neither is heard, and the picture stands still.
@@ -163,35 +163,35 @@ public sealed class SdrTests : IDisposable
     {
         var sdr = await OpenConnectedAsync(window);
         rig.Rig.FrontPanel("main cw");
-        await Ui.UntilAsync(() => kiwi.Tuned!.StartsWith("SET mod=cw") && sdr.Modes[KiwiSdrMode.Cw].IsChecked == true, "CW");
+        await Ui.UntilAsync(() => kiwi.Tuned!.StartsWith("SET mod=cw") && sdr.Panel.Modes[KiwiSdrMode.Cw].IsChecked == true, "CW");
         await window.Session.SetMainFrequencyAsync(7_030_000);
-        await Ui.UntilAsync(() => sdr.Frequency.Text == "7.030.000" && sdr.KHz.Text == "7030", "the frequency");
+        await Ui.UntilAsync(() => sdr.Panel.Frequency.Text == "7.030.000" && sdr.Panel.KHz.Text == "7030", "the frequency");
 
         // And the other way round.
-        sdr.Click(sdr.Modes[KiwiSdrMode.Lsb]);
-        sdr.KHz.Focus();
-        sdr.KHz.Text = "7100,5";
+        sdr.Click(sdr.Panel.Modes[KiwiSdrMode.Lsb]);
+        sdr.Panel.KHz.Focus();
+        sdr.Panel.KHz.Text = "7100,5";
         sdr.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
         await Ui.UntilAsync(() => window.Session.State is { FrequencyHz: 7_100_500, Mode: RigMode.Lsb }, "the radio");
         await Ui.UntilAsync(() => kiwi.Tuned == Tune(7_100_500, "lsb", -2700, -300), "the Kiwi; " + kiwi.Tuned);
-        Assert.True(sdr.Modes[KiwiSdrMode.Lsb].IsChecked == true && sdr.Modes[KiwiSdrMode.Cw].IsChecked == false);
+        Assert.True(sdr.Panel.Modes[KiwiSdrMode.Lsb].IsChecked == true && sdr.Panel.Modes[KiwiSdrMode.Cw].IsChecked == false);
 
         // A radio on a memory channel takes no frequency: said, and the SDR goes alone.
         rig.Rig.FrontPanel("main memory");
         await Ui.UntilAsync(() => window.Session.State.InMemoryMode, "the channel");
         await Task.Delay(600);
         var on = window.Session.State.FrequencyHz;
-        sdr.KHz.Focus();
-        sdr.KHz.Text = "9500";
+        sdr.Panel.KHz.Focus();
+        sdr.Panel.KHz.Text = "9500";
         sdr.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
-        await Ui.UntilAsync(() => sdr.Note.Text!.Contains(Loc.S("localSdr.rigLink.refused.memory")), "why not");
+        await Ui.UntilAsync(() => sdr.Panel.Note.Text!.Contains(Loc.S("localSdr.rigLink.refused.memory")), "why not");
         await Ui.UntilAsync(() => kiwi.Tuned!.Contains("freq=9500.000"), "the Kiwi");
         Assert.Equal(on, window.Session.State.FrequencyHz);
 
         // Neither, with both switched off.
-        (sdr.FollowRig.IsChecked, sdr.TuneRig.IsChecked) = (false, false);
-        Assert.False(sdr.FollowWidth.IsEnabled);
-        sdr.Click(sdr.Modes[KiwiSdrMode.Am]);
+        (sdr.Panel.FollowRig.IsChecked, sdr.Panel.TuneRig.IsChecked) = (false, false);
+        Assert.False(sdr.Panel.FollowWidth.IsEnabled);
+        sdr.Click(sdr.Panel.Modes[KiwiSdrMode.Am]);
         await Task.Delay(600);
         Assert.Equal((9_500_000, KiwiSdrMode.Am), (window.Sdr.FrequencyHz, window.Sdr.Mode));
         await Ui.UntilAsync(() => DesktopSettings.Load(SettingsPath).Sdr is { FollowRig: false, TuneRig: false, Mode: "am", FrequencyHz: 9_500_000 }, "the settings");
@@ -218,9 +218,9 @@ public sealed class SdrTests : IDisposable
 
         // A drag moves the view and nothing else, and the rows follow.
         var start = model.View!.Value.Start;
-        var spot = sdr.Waterfall.XOf(14_060_000)!.Value;
+        var spot = sdr.Panel.Waterfall.XOf(14_060_000)!.Value;
         Drag(sdr, At(sdr, 14_060_000), 120);
-        Assert.InRange(sdr.Waterfall.XOf(14_060_000)!.Value, spot + 118, spot + 122);
+        Assert.InRange(sdr.Panel.Waterfall.XOf(14_060_000)!.Value, spot + 118, spot + 122);
         Assert.True(model.View!.Value.Start < start && model.FrequencyHz == before);
         sdr.Picture("sdr-panned");
         await Ui.UntilAsync(() => model.PicturePosition!.Value.Start == model.View!.Value.Start, "the rows");
@@ -228,22 +228,22 @@ public sealed class SdrTests : IDisposable
         // Zoomed in, the passband can be taken hold of.
         while (model.Geometry.SpanHz(model.View!.Value.Zoom) > 30_000)
         {
-            sdr.Click(sdr.ZoomIn);
+            sdr.Click(sdr.Panel.ZoomIn);
         }
         await Ui.UntilAsync(() => model.PicturePosition!.Value.Zoom == model.View!.Value.Zoom, "the zoom");
         await Task.Delay(50);
         var (low, high) = model.PassbandHz;
-        Drag(sdr, At(sdr, high), sdr.Waterfall.XOf(high + 1_000)!.Value - sdr.Waterfall.XOf(high)!.Value);
+        Drag(sdr, At(sdr, high), sdr.Panel.Waterfall.XOf(high + 1_000)!.Value - sdr.Panel.Waterfall.XOf(high)!.Value);
         Assert.InRange(model.Passband.High, 3_650, 3_750);
         Assert.Equal(300, model.Passband.Low);
-        Assert.True(sdr.ResetPassband.IsEnabled);
+        Assert.True(sdr.Panel.ResetPassband.IsEnabled);
         await Ui.UntilAsync(() => kiwi.Tuned!.Contains($"high_cut={model.Passband.High} "), "the Kiwi's passband");
-        Drag(sdr, At(sdr, (low + high) / 2), sdr.Waterfall.XOf(14_002_000)!.Value - sdr.Waterfall.XOf(14_000_000)!.Value);
+        Drag(sdr, At(sdr, (low + high) / 2), sdr.Panel.Waterfall.XOf(14_002_000)!.Value - sdr.Panel.Waterfall.XOf(14_000_000)!.Value);
         Assert.InRange(model.FrequencyHz, before + 1_900, before + 2_100);
         sdr.Picture("sdr-passband");
-        sdr.Click(sdr.ResetPassband);
+        sdr.Click(sdr.Panel.ResetPassband);
         Assert.Equal(2_700, model.Passband.High);
-        Assert.False(sdr.ResetPassband.IsEnabled);
+        Assert.False(sdr.Panel.ResetPassband.IsEnabled);
     }, prepare: (settings, _) => settings.Sdr.FrequencyHz = 14_074_000, radio: false);
 
     [Fact]
@@ -252,7 +252,7 @@ public sealed class SdrTests : IDisposable
         Assert.False(_output.IsRunning);
         var sdr = await OpenConnectedAsync(window);
         await Ui.UntilAsync(() => _output.Level is > 0.2f and < 0.4f, "the SDR's sound");
-        Assert.Equal("", sdr.Note.Text);
+        Assert.Equal("", sdr.Panel.Note.Text);
 
         // The radio's sound comes and goes under it.
         window.Click(window.Find<Button>("ConnectButton"));
@@ -266,10 +266,10 @@ public sealed class SdrTests : IDisposable
         // A loudspeaker unplugged is said and looked for.
         _output.Refuses = "No such device";
         _output.Unplug();
-        await Ui.UntilAsync(() => sdr.Note.Text!.Contains("No such device"), "why it is quiet");
+        await Ui.UntilAsync(() => sdr.Panel.Note.Text!.Contains("No such device"), "why it is quiet");
         sdr.Picture("sdr-no-output");
         _output.Refuses = null;
-        await Ui.UntilAsync(() => _output.Level > 0.2 && sdr.Note.Text == "", "the sound again");
+        await Ui.UntilAsync(() => _output.Level > 0.2 && sdr.Panel.Note.Text == "", "the sound again");
 
         // The Kiwi goes: said, and no new try by itself.
         kiwi.Drop();
@@ -277,7 +277,7 @@ public sealed class SdrTests : IDisposable
         Assert.NotEqual("", sdr.Status.Text);
         Assert.Equal(Loc.S("common.connect"), sdr.Connect.Content);
         Assert.False(_output.IsRunning);
-        Assert.Equal("S–", sdr.SUnits.Text);
+        Assert.Equal("S–", sdr.Panel.SUnits.Text);
         await Task.Delay(300);
         Assert.Equal(1, kiwi.SoundStreams);
         sdr.Click(sdr.Connect);
@@ -330,10 +330,10 @@ public sealed class SdrTests : IDisposable
         Assert.True(DesktopSettings.Load(SettingsPath).Sdr is { RtlHost: "raspberrypi", RtlPpm: -12, DxClusterHost: "node:7300" });
         settings.Picture("sdr-settings-set");
         // One switch in two places.
-        sdr.PauseWaterfall.IsChecked = false;
+        sdr.Panel.PauseWaterfall.IsChecked = false;
         Assert.False(settings.PauseWaterfall.IsChecked);
         settings.PauseWaterfall.IsChecked = true;
-        Assert.True(sdr.PauseWaterfall.IsChecked);
+        Assert.True(sdr.Panel.PauseWaterfall.IsChecked);
 
         sdr.Click(sdr.Connect);
         await Ui.UntilAsync(() => sdr.Status.Text == Loc.S("desktopSdr.badPassword"), "the refusal; " + sdr.Status.Text);
@@ -371,11 +371,11 @@ public sealed class SdrTests : IDisposable
         // Their mode and type are in "fl": USB and AM.
         kiwi.Labels = """,{"g":1,"f":14100.000,"lo":0,"hi":0,"o":0,"fl":65202,"i":"FAX%20NZL","n":"ZKLF"},{"g":2,"f":14040.000,"lo":0,"hi":0,"o":0,"fl":65104,"i":"TIME","n":""}""";
         var sdr = await OpenConnectedAsync(window);
-        var view = sdr.View;
+        var view = sdr.Panel.View;
         Assert.Contains("20m", TextOf(view.BandBar));
         while (window.Sdr.Geometry.SpanHz(window.Sdr.View!.Value.Zoom) > 300_000)
         {
-            sdr.Click(sdr.ZoomIn);
+            sdr.Click(sdr.Panel.ZoomIn);
         }
         await Ui.UntilAsync(() => TextOf(view.BandBar).Contains("FT8"), "the plan; " + TextOf(view.BandBar));
         await Ui.UntilAsync(() => view.Labels.Tags.Count == 2, "the labels");
@@ -387,16 +387,16 @@ public sealed class SdrTests : IDisposable
         ClickTag(sdr, view.Labels, "TIME");
         Assert.Equal((14_040_000, KiwiSdrMode.Am), (window.Sdr.FrequencyHz, window.Sdr.Mode));
 
-        var height = sdr.Waterfall.Bounds.Height;
-        sdr.Click(sdr.DxLabels);
+        var height = sdr.Panel.Waterfall.Bounds.Height;
+        sdr.Click(sdr.Panel.DxLabels);
         sdr.UpdateLayout();
-        Assert.True(!view.Labels.IsVisible && sdr.Waterfall.Bounds.Height > height);
+        Assert.True(!view.Labels.IsVisible && sdr.Panel.Waterfall.Bounds.Height > height);
         await Ui.UntilAsync(() => !DesktopSettings.Load(SettingsPath).Sdr.DxLabels, "the settings");
         var asked = kiwi.View.Count(c => c.StartsWith("SET MARKER"));
-        sdr.Click(sdr.ZoomOut);
+        sdr.Click(sdr.Panel.ZoomOut);
         await Task.Delay(600);
         Assert.Equal(asked, kiwi.View.Count(c => c.StartsWith("SET MARKER")));
-        sdr.Click(sdr.DxLabels);
+        sdr.Click(sdr.Panel.DxLabels);
         await Ui.UntilAsync(() => view.Labels.IsVisible && view.Labels.Tags.Count == 2, "the labels again");
     }, prepare: (settings, _) => settings.Sdr.FrequencyHz = 14_074_000, radio: false);
 
@@ -408,33 +408,33 @@ public sealed class SdrTests : IDisposable
         {
             using var node = cluster;
             var sdr = await OpenConnectedAsync(window);
-            Assert.False(sdr.ShowsSpots.IsChecked);
-            sdr.Click(sdr.ShowsSpots);
-            Assert.Equal(Loc.S("localSdr.spots.needsCallsign"), sdr.SpotsText.Text);
+            Assert.False(sdr.Panel.ShowsSpots.IsChecked);
+            sdr.Click(sdr.Panel.ShowsSpots);
+            Assert.Equal(Loc.S("localSdr.spots.needsCallsign"), sdr.Panel.SpotsText.Text);
             Assert.Equal(0, cluster.Clients);
             var settings = window.OpenSettings();
             settings.Callsign.Text = "te5t";
             settings.Close();
             await Ui.UntilAsync(() => cluster.Logins.Count == 1, "the login");
             Assert.Equal("TE5T", cluster.Logins[0]);
-            await Ui.UntilAsync(() => sdr.SpotsText.Text!.Contains(Loc.S("localSdr.spots.waiting")) || sdr.Spots.Status == DxSpotStore.State.Connected, "the node");
+            await Ui.UntilAsync(() => sdr.Panel.SpotsText.Text!.Contains(Loc.S("localSdr.spots.waiting")) || sdr.Panel.Spots.Status == DxSpotStore.State.Connected, "the node");
             cluster.Spot(14_025, "JA1XYZ", "CW 599");
             cluster.Spot(14_077, "VK2ABC", "FT8");
             cluster.Spot(7_025, "ZL2AB", "CW");
-            await Ui.UntilAsync(() => sdr.View.Spots.Tags.Count == 2, "the spots; " + sdr.SpotsText.Text);
+            await Ui.UntilAsync(() => sdr.Panel.View.Spots.Tags.Count == 2, "the spots; " + sdr.Panel.SpotsText.Text);
             await Task.Delay(100);
             sdr.Picture("sdr-spots");
-            Assert.Equal(2, sdr.Waterfall.Marks.Count);
-            ClickTag(sdr, sdr.View.Spots, "JA1XYZ");
+            Assert.Equal(2, sdr.Panel.Waterfall.Marks.Count);
+            ClickTag(sdr, sdr.Panel.View.Spots, "JA1XYZ");
             Assert.Equal((14_025_000, KiwiSdrMode.Cw), (window.Sdr.FrequencyHz, window.Sdr.Mode));
             // The dial of the digital mode.
-            ClickTag(sdr, sdr.View.Spots, "VK2ABC");
+            ClickTag(sdr, sdr.Panel.View.Spots, "VK2ABC");
             Assert.Equal((14_074_000, KiwiSdrMode.Usb), (window.Sdr.FrequencyHz, window.Sdr.Mode));
 
-            sdr.Click(sdr.ShowsSpots);
-            await Ui.UntilAsync(() => cluster.Clients == 0 && !sdr.View.Spots.IsVisible && sdr.SpotsText.Text == "", "its end");
-            Assert.Empty(sdr.Waterfall.Marks);
-            sdr.Click(sdr.ShowsSpots);
+            sdr.Click(sdr.Panel.ShowsSpots);
+            await Ui.UntilAsync(() => cluster.Clients == 0 && !sdr.Panel.View.Spots.IsVisible && sdr.Panel.SpotsText.Text == "", "its end");
+            Assert.Empty(sdr.Panel.Waterfall.Marks);
+            sdr.Click(sdr.Panel.ShowsSpots);
             await Ui.UntilAsync(() => cluster.Logins.Count == 2, "the next login");
             sdr.Close();
             await Ui.UntilAsync(() => cluster.Clients == 0, "its end with the window");
@@ -445,11 +445,11 @@ public sealed class SdrTests : IDisposable
     public Task TheReceiverIsSetAndRecorded() => RunAsync(async (window, kiwi, _) =>
     {
         var sdr = Open(window);
-        Assert.False(sdr.Record.IsEnabled);
+        Assert.False(sdr.Panel.Record.IsEnabled);
         sdr.Click(sdr.Connect);
-        await Ui.UntilAsync(() => sdr.Record.IsEnabled, "the Kiwi");
-        sdr.Click(sdr.ReceiverButton);
-        var panel = sdr.ReceiverPanel;
+        await Ui.UntilAsync(() => sdr.Panel.Record.IsEnabled, "the Kiwi");
+        sdr.Click(sdr.Panel.ReceiverButton);
+        var panel = sdr.Panel.ReceiverPanel;
         await Ui.UntilAsync(() => panel.IsEffectivelyVisible && panel.Bounds.Height > 100, "the panel");
         sdr.Picture("sdr-receiver");
         Assert.True(panel.Kiwi.IsVisible && !panel.Rtl.IsVisible && !panel.Gain.IsEffectivelyVisible);
@@ -464,22 +464,22 @@ public sealed class SdrTests : IDisposable
         await Ui.UntilAsync(() => kiwi.Sound.Contains("SET nb type=0 param=0 pval=1.5") && kiwi.Sound.Contains("SET nr algo=2"), "the filters");
         await Task.Delay(300);
         sdr.Picture("sdr-receiver-set");
-        sdr.ReceiverButton.Flyout!.Hide();
+        sdr.Panel.ReceiverButton.Flyout!.Hide();
         await Ui.UntilAsync(() => DesktopSettings.Load(SettingsPath).Sdr.Receiver is { Agc: false, ManualGain: 70, WildThreshold: 1.5, NoiseFilter: KiwiNoiseFilter.Lms }, "the settings");
 
-        sdr.Click(sdr.Mute);   // it records all the same
-        sdr.Click(sdr.Record);
-        await Ui.UntilAsync(() => ((string)sdr.Record.Content!).EndsWith("0:01"), "the clock");
+        sdr.Click(sdr.Panel.Mute);   // it records all the same
+        sdr.Click(sdr.Panel.Record);
+        await Ui.UntilAsync(() => ((string)sdr.Panel.Record.Content!).EndsWith("0:01"), "the clock");
         sdr.Picture("sdr-recording");
-        sdr.Click(sdr.ShowRecordings);
+        sdr.Click(sdr.Panel.ShowRecordings);
         var recordings = window.RecordingsWindow!;
         await Ui.UntilAsync(() => recordings.Shown.Count == 1, "the recording");
         Assert.False(recordings.DeleteAll.IsEnabled);
-        sdr.Click(sdr.Record);
-        Assert.Equal(Loc.S("localSdr.record"), sdr.Record.Content);
+        sdr.Click(sdr.Panel.Record);
+        Assert.Equal(Loc.S("localSdr.record"), sdr.Panel.Record.Content);
         var path = Directory.GetFiles(Path.Combine(_folder, "recordings")).Single();
         Assert.Contains("KiwiSDR", path);
-        Assert.Contains(Path.GetFileNameWithoutExtension(path), sdr.Note.Text);
+        Assert.Contains(Path.GetFileNameWithoutExtension(path), sdr.Panel.Note.Text);
         using (var reader = new NAudio.Wave.WaveFileReader(path))
         {
             Assert.InRange(reader.TotalTime.TotalSeconds, 0.7, 3);
@@ -502,7 +502,7 @@ public sealed class SdrTests : IDisposable
             using var _ = rtl;
             var sdr = Open(window);
             Assert.Equal(kiwi.Host, sdr.Host.Text);
-            Assert.False(sdr.Modes[KiwiSdrMode.Wfm].IsVisible);
+            Assert.False(sdr.Panel.Modes[KiwiSdrMode.Wfm].IsVisible);
             await window.Session.SetMainFrequencyAsync(145_000_000);
             await window.Session.SetMainModeAsync(RigMode.Fm);
             await Ui.UntilAsync(() => window.Session.State is { FrequencyHz: 145_000_000, Mode: RigMode.Fm }, "2 m");
@@ -511,15 +511,15 @@ public sealed class SdrTests : IDisposable
             await Task.Delay(100);
             Assert.Equal(0, rtl.Clients);   // not by itself
             sdr.Click(sdr.Connect);
-            await Ui.UntilAsync(() => sdr.Waterfall.HasPicture && window.Sdr.RangeDbm is not null, "its picture; " + sdr.Status.Text);
+            await Ui.UntilAsync(() => sdr.Panel.Waterfall.HasPicture && window.Sdr.RangeDbm is not null, "its picture; " + sdr.Status.Text);
             Assert.Equal((145_000_000, KiwiSdrMode.Fm), (window.Sdr.FrequencyHz, window.Sdr.Mode));
             await Ui.UntilAsync(() => _output.Level is > 0.1f and < 0.85f && window.Audio.Main.IsSilenced, "its sound");
             await Task.Delay(700);
             sdr.Picture("sdr-rtl");
-            Assert.True(sdr.Modes[KiwiSdrMode.Wfm].IsVisible && !sdr.DxLabels.IsEnabled && !sdr.View.Labels.IsVisible);
+            Assert.True(sdr.Panel.Modes[KiwiSdrMode.Wfm].IsVisible && !sdr.Panel.DxLabels.IsEnabled && !sdr.Panel.View.Labels.IsVisible);
 
-            sdr.Click(sdr.ReceiverButton);
-            var panel = sdr.ReceiverPanel;
+            sdr.Click(sdr.Panel.ReceiverButton);
+            var panel = sdr.Panel.ReceiverPanel;
             await Ui.UntilAsync(() => panel.Rtl.IsEffectivelyVisible && !panel.Kiwi.IsVisible, "the panel");
             Assert.Equal(297, rtl.Last((byte)RtlTcpProtocol.Command.Gain));
             panel.RtlGain.Value = panel.RtlGain.Maximum;
@@ -535,7 +535,7 @@ public sealed class SdrTests : IDisposable
             Assert.True(_output.Level > 0.1);
             rtl.Level = 0;
             await Ui.UntilAsync(() => _output.Level < 0.02, "silence");
-            sdr.ReceiverButton.Flyout!.Hide();
+            sdr.Panel.ReceiverButton.Flyout!.Hide();
             await Ui.UntilAsync(() => DesktopSettings.Load(SettingsPath) is { SdrIsRtl: true, Sdr: { RtlPpm: 68, RtlGainTenthsDb: -1, RtlFmSquelch: 0.5 } }, "the settings");
 
             // To the Kiwi without another press.
@@ -543,7 +543,7 @@ public sealed class SdrTests : IDisposable
             await Ui.UntilAsync(() => window.Session.State.FrequencyHz == 14_074_000, "20 m");
             Choose(sdr, "MyKiwiSDR");
             await Ui.UntilAsync(() => rtl.Clients == 0 && kiwi.Tuned is not null && window.Sdr.State == LocalSdrModel.ConnectionState.Connected, "the Kiwi; " + sdr.Status.Text);
-            Assert.True(!sdr.Modes[KiwiSdrMode.Wfm].IsVisible && sdr.DxLabels.IsEnabled && window.Sdr.FrequencyHz == 14_074_000);
+            Assert.True(!sdr.Panel.Modes[KiwiSdrMode.Wfm].IsVisible && sdr.Panel.DxLabels.IsEnabled && window.Sdr.FrequencyHz == 14_074_000);
         }, prepare: (settings, _) => (settings.Sdr.RtlHost, settings.SubAudio.Muted) = (rtl.Host, true));
     }
 
@@ -561,9 +561,9 @@ public sealed class SdrTests : IDisposable
         cw.Click(cw.Classic);
         Assert.Equal(Loc.S("cwWindow.myKiwiSDRNotConnected"), cw.Note.Text);
         var sdr = await OpenConnectedAsync(window);
-        sdr.Click(sdr.Mute);
+        sdr.Click(sdr.Panel.Mute);
         Assert.Equal(Loc.F("cwWindow.xIsInX", "SDR", "USB"), cw.Note.Text);
-        sdr.Click(sdr.Modes[KiwiSdrMode.Cw]);
+        sdr.Click(sdr.Panel.Modes[KiwiSdrMode.Cw]);
         await Ui.UntilAsync(() => cw.Note.Text == "", "CW; " + cw.Note.Text);
         window.Cw.ClearText();
         kiwi.Signal = CwSignal.Make("CQ TEST", 11_999);
@@ -574,7 +574,7 @@ public sealed class SdrTests : IDisposable
         Press(Mode(window, "RTTY/PSK"));
         var digi = window.DigiWindow!;
         digi.Click(digi.Sdr);
-        sdr.Click(sdr.Modes[KiwiSdrMode.Usb]);
+        sdr.Click(sdr.Panel.Modes[KiwiSdrMode.Usb]);
         kiwi.Signal = DigiSignal.Make(DigiMode.Rtty, "CQ DE W1AW W1AW K", 2210).At(11_999);
         await Ui.UntilAsync(() => string.Concat(window.Digi.Runs.Select(r => r.Text)).Contains("DE W1AW W1AW K"), "RTTY");
         digi.Close();
@@ -632,7 +632,7 @@ public sealed class SdrTests : IDisposable
     public Task ThePicturesShareTheRoom() => RunAsync(async (window, kiwi, rig) =>
     {
         var sdr = await OpenConnectedAsync(window);
-        var (view, model) = (sdr.View, window.Sdr);
+        var (view, model) = (sdr.Panel.View, window.Sdr);
         kiwi.CarrierHz = 14_100_000;
         Point On(SdrPicture picture, double x, double y) => picture.TranslatePoint(new Point(x, y), sdr)!.Value;
         void ClickAt(Point at)
@@ -643,7 +643,7 @@ public sealed class SdrTests : IDisposable
         }
 
         // 3D over the waterfall at first, as on Windows.
-        Assert.True(view.Panadapter.IsVisible && view.Waterfall.IsVisible && view.Divider.IsVisible && !view.Scope.IsVisible && sdr.Display.Shape.IsEnabled);
+        Assert.True(view.Panadapter.IsVisible && view.Waterfall.IsVisible && view.Divider.IsVisible && !view.Scope.IsVisible && sdr.Panel.Display.Shape.IsEnabled);
         var drawn = view.Panadapter.Drawn;
         await Task.Delay(1_200);
         Assert.InRange(view.Panadapter.Drawn, drawn + 1, drawn + 40);
@@ -670,21 +670,21 @@ public sealed class SdrTests : IDisposable
         Assert.InRange(DesktopSettings.Load(SettingsPath).Sdr.PanadapterFraction, 0.5, 0.75);
 
         // Its shape.
-        sdr.Click(sdr.Display.Shape);
-        await Ui.UntilAsync(() => sdr.Display.Reset.IsEffectivelyVisible, "the shape");
-        sdr.Display.Knobs["depth"].Value = 120;
-        sdr.Display.Knobs["tilt"].Value = 0.6;
+        sdr.Click(sdr.Panel.Display.Shape);
+        await Ui.UntilAsync(() => sdr.Panel.Display.Reset.IsEffectivelyVisible, "the shape");
+        sdr.Panel.Display.Knobs["depth"].Value = 120;
+        sdr.Panel.Display.Knobs["tilt"].Value = 0.6;
         Assert.Equal((120, 0.6), (panadapter.Shape.Depth, Math.Round(panadapter.Shape.Rise, 2)));
         await Task.Delay(600);
         sdr.Picture("sdr-3d-shape");
-        sdr.Click(sdr.Display.Reset);
+        sdr.Click(sdr.Panel.Display.Reset);
         Assert.Equal(new KiwiPanadapterProjection(), panadapter.Shape);
-        sdr.Display.Shape.Flyout!.Hide();
+        sdr.Panel.Display.Shape.Flyout!.Hide();
 
         // The scope over the waterfall, then each alone: the same mouse.
-        sdr.Display.Mode.SelectedIndex = 2;
+        sdr.Panel.Display.Mode.SelectedIndex = 2;
         await Task.Delay(400);
-        Assert.True(view.Scope.IsVisible && view.Waterfall.IsVisible && !view.Panadapter.IsVisible && !sdr.Display.Shape.IsEnabled);
+        Assert.True(view.Scope.IsVisible && view.Waterfall.IsVisible && !view.Panadapter.IsVisible && !sdr.Panel.Display.Shape.IsEnabled);
         sdr.Picture("sdr-scope");
         ClickAt(On(view.Scope, view.Scope.XOf(14_090_000)!.Value, 20));
         Assert.InRange(model.FrequencyHz, 14_089_500, 14_090_500);
@@ -699,7 +699,7 @@ public sealed class SdrTests : IDisposable
         rig.Rig.FrontPanel("unkey");
         foreach (var (index, alone) in new (int, SdrPicture)[] { (1, view.Scope), (3, panadapter), (0, view.Waterfall) })
         {
-            sdr.Display.Mode.SelectedIndex = index;
+            sdr.Panel.Display.Mode.SelectedIndex = index;
             await Task.Delay(300);
             Assert.Equal(alone, view.Pictures.Children.OfType<SdrPicture>().Single(p => p.IsVisible));
             Assert.False(view.Divider.IsVisible);
@@ -776,7 +776,7 @@ public sealed class SdrTests : IDisposable
             await Task.Delay(200);
             Assert.Equal(0, other.SoundStreams);
             sdr.Click(sdr.Connect);
-            await Ui.UntilAsync(() => sdr.Waterfall.HasPicture && sdr.Status.Text!.Contains("Kiwi near"), "the other; " + sdr.Status.Text);
+            await Ui.UntilAsync(() => sdr.Panel.Waterfall.HasPicture && sdr.Status.Text!.Contains("Kiwi near"), "the other; " + sdr.Status.Text);
             Assert.DoesNotContain(other.Sound, command => command.Contains("secret"));   // that is the own one's
             Assert.False(window.Sdr.IsLoadingPassword);
             await Task.Delay(300);
@@ -862,7 +862,7 @@ public sealed class SdrTests : IDisposable
         Assert.False(sdr.ViewChoice.SelectedIndex != 0 || !sdr.ViewChoice.IsVisible);
         Type(sdr, "http://websdr.example:8901/");
         await Ui.UntilAsync(() => kiwi.Open == 0, "the own one's end");
-        Assert.True(sdr.PageMute.IsEffectivelyVisible && sdr.PageHint.IsEffectivelyVisible && !sdr.View.IsVisible && !sdr.Record.IsEffectivelyVisible && sdr.Page is null);
+        Assert.True(sdr.PageMute.IsEffectivelyVisible && sdr.PageHint.IsEffectivelyVisible && !sdr.Panel.IsVisible && !sdr.Panel.Record.IsEffectivelyVisible && sdr.Page is null);
         await Task.Delay(300);
         sdr.Picture("sdr-page-idle");
         sdr.Click(sdr.Connect);
@@ -873,7 +873,7 @@ public sealed class SdrTests : IDisposable
         Assert.False(sdr.ViewChoice.IsVisible);
         Assert.True(sdr.Page!.View.IsEffectivelyVisible);
         await Ui.UntilAsync(() => _output.Level < 0.01f, "MAIN's silence");
-        Assert.Equal(Loc.F("desktopSdr.radioQuiet", "MAIN"), sdr.Note.Text);
+        Assert.Equal(Loc.F("desktopSdr.radioQuiet", "MAIN"), sdr.PageNote.Text);
         await Task.Delay(300);
         sdr.Picture("sdr-page");
 
@@ -895,9 +895,9 @@ public sealed class SdrTests : IDisposable
         Assert.Null(_pages.Made[0].Url);
         Assert.True(!view.IsVisible && view.Parent is not null);
         Choose(sdr, "MyKiwiSDR");
-        Assert.True(sdr.View.IsVisible && !sdr.PageMute.IsEffectivelyVisible);
+        Assert.True(sdr.Panel.IsVisible && !sdr.PageMute.IsEffectivelyVisible);
         sdr.Click(sdr.Connect);
-        await Ui.UntilAsync(() => sdr.Waterfall.HasPicture, "the Kiwi; " + sdr.Status.Text);
+        await Ui.UntilAsync(() => sdr.Panel.Waterfall.HasPicture, "the Kiwi; " + sdr.Status.Text);
 
         // Its page instead, without letting go by hand, and back.
         _pages.Sites[$"http://{kiwi.Host}/"] = new StandInPage(SdrPlatform.KiwiSdr) { FrequencyHz = 7_100_000, Mode = "usb" };
@@ -917,7 +917,7 @@ public sealed class SdrTests : IDisposable
         sdr.Click(sdr.Connect);
         // A Kiwi: this app's view after all.
         await Ui.UntilAsync(() => window.Sdr.State == LocalSdrModel.ConnectionState.Connected, "the Kiwi; " + sdr.Status.Text);
-        Assert.True(_pages.Made[0].Url is null && sdr.View.IsVisible && sdr.ViewChoice.IsVisible);
+        Assert.True(_pages.Made[0].Url is null && sdr.Panel.IsVisible && sdr.ViewChoice.IsVisible);
         // Typed and Connect pressed at once, also with no address before it.
         Type(sdr, "");
         Assert.False(sdr.Connect.IsEnabled);
@@ -1088,11 +1088,11 @@ public sealed class SdrTests : IDisposable
                 (sdr.Width, sdr.Height) = (sdr.MinWidth, sdr.MinHeight);
                 await Task.Delay(600);
                 sdr.Picture("sdr-small-" + language);
-                Assert.True(sdr.View.Pictures.Bounds.Height >= 100, $"the pictures are {sdr.View.Pictures.Bounds.Height} high");
+                Assert.True(sdr.Panel.View.Pictures.Bounds.Height >= 100, $"the pictures are {sdr.Panel.View.Pictures.Bounds.Height} high");
                 // What doesn't fit below it can be scrolled to.
-                sdr.PauseWaterfall.BringIntoView();
+                sdr.Panel.PauseWaterfall.BringIntoView();
                 sdr.UpdateLayout();
-                Assert.True(sdr.PauseWaterfall.TranslatePoint(new(0, sdr.PauseWaterfall.Bounds.Height), sdr)!.Value.Y <= sdr.Height);
+                Assert.True(sdr.Panel.PauseWaterfall.TranslatePoint(new(0, sdr.Panel.PauseWaterfall.Bounds.Height), sdr)!.Value.Y <= sdr.Height);
                 Fits();
                 // And the web page's side of the window.
                 _pages.Sites[$"http://{kiwi.Host}/"] = new StandInPage(SdrPlatform.KiwiSdr);
