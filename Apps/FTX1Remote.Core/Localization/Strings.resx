@@ -882,9 +882,6 @@
   <data name="desktopModes.modes" xml:space="preserve">
     <value>Modes</value>
   </data>
-  <data name="desktopSettings.dark" xml:space="preserve">
-    <value>Dark</value>
-  </data>
   <data name="desktopSettings.hotspotAdminHelp" xml:space="preserve">
     <value>The dashboard's admin login, used by the WPSD Control Panel to link reflectors and restart or reboot the hotspot. The password is kept unencrypted in a file only your account can read, and goes to the hotspot unencrypted, as it does from a browser.</value>
   </data>
@@ -893,9 +890,6 @@
   </data>
   <data name="desktopSettings.licenseHelp" xml:space="preserve">
     <value>PTT and the CW key are refused outside these privileges. Off checks the amateur bands only.</value>
-  </data>
-  <data name="desktopSettings.light" xml:space="preserve">
-    <value>Light</value>
   </data>
   <data name="desktopSettings.rtlHelp" xml:space="preserve">
     <value>An RTL-SDR dongle served by rtl_tcp (port 1234 unless given). rtl_tcp serves one program at a time, so stop anything else that uses the dongle. With a KiwiSDR too, the SDR window asks which.</value>

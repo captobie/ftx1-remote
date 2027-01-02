@@ -209,7 +209,7 @@ public sealed class TransmitTests : IDisposable
         await window.Session.SetMainFrequencyAsync(14_160_000);
         await window.Session.SetMainModeAsync(FTX1RemoteWindows.Models.RigMode.Usb);
         await Ui.UntilAsync(() => window.Session.State is { FrequencyHz: 14_160_000, Mode: FTX1RemoteWindows.Models.RigMode.Usb } && Ptt(window).Opacity == 1, "the frequency");
-        var box = window.OpenSettings().LicenseBox;
+        var box = window.OpenSettings().License.Choice;
         box.SelectedItem = Loc.S("privilegePresets.uSGeneral");
         Assert.Equal(0.4, Ptt(window).Opacity);
         Assert.Equal("us.general", DesktopSettings.Load(Path.Combine(_folder, "settings.json")).License);

@@ -221,7 +221,7 @@ public sealed class PrivilegeProfile
         try
         {
             var profile = JsonSerializer.Deserialize<PrivilegeProfile>(json);
-            return profile is { Segments: not null } && profile.Segments.All(s => s.Emissions is not null) ? profile : null;
+            return profile is { Segments: not null } && profile.Segments.All(s => s?.Emissions is not null) ? profile : null;
         }
         catch (JsonException)
         {

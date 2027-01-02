@@ -174,6 +174,16 @@ Dummy load, low power:
     short recording; in the CW window decoding, sending a line and Log QSO; RTTY/PSK and FreeDV, receiving and sending; APRS lists, a beacon and a message; Wavelog; FT8 and FT4 with PSK Reporter. The SDR window with the Kiwi
     (and the RTL-SDR, and Integrated View): sound, tuning both ways, the band bar, DX labels and spots, Stations (list, map and websdr.org) and Favorites, and a web page of each kind: tuning both ways, Mute, a short Record. Integrated View also in the dummy load: PTT, the space bar, Offset and Free. Local mode if the radio is ever on the PC again.
 
+## Looks and license (app 0.23.0)
+
+21am. Settings → Appearance: each theme, with the SDR window or a mode window open beside it. The
+    7-segment digits, and the wheel over them. The digital S-meter while receiving.
+21an. Dummy load: the digital S-meter while transmitting (PO and SWR), and TX/PTT still red.
+21ao. Settings → License → a US class → Copy to Custom…: take the current band's row out, and PTT is
+    refused with the reason; put it back with Add Segment. Export, and import the file on the
+    Windows PC or the Mac.
+21ap. Windows: Settings → Appearance and License look as before (their code moved).
+
 ## Windows app through the hub
 
 Settings → Connection → **Hub**, `raspberrypi`. Nothing before 22e transmits.

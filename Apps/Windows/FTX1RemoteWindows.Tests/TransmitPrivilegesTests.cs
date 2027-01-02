@@ -289,4 +289,32 @@ public class TransmitPrivilegesTests
         Assert.Equal("1.800.500", TransmitGate.FormatMHz(1_800_500));
         Assert.Equal("446.000.000", TransmitGate.FormatMHz(446_000_000));
     }
+
+    [Theory]
+    [InlineData("14.074", 14_074_000L)]
+    [InlineData(" 7 ", 7_000_000L)]
+    [InlineData("0.4725", 472_500L)]
+    [InlineData("", null)]
+    [InlineData("14.0.7", null)]
+    [InlineData("-3", null)]
+    [InlineData("NaN", null)]
+    [InlineData("1e300", null)]
+    [InlineData(null, null)]
+    public void ReadsTypedFrequencies(string? text, long? hz) => Assert.Equal(hz, PrivilegeText.ParseMhz(text));
+
+    [Fact]
+    public void SaysWhatIsWrongWithARow()
+    {
+        var segment = new PrivilegeSegment(14_000_000, 14_070_000, [TransmitEmission.Cw]);
+        Assert.Null(PrivilegeText.Note(segment, "14", "14.07"));
+        Assert.True(PrivilegeText.Note(segment, "14", "x")!.Value.IsProblem);
+        segment.UpperHz = 13_000_000;
+        Assert.True(PrivilegeText.Note(segment, "14", "13")!.Value.IsProblem);
+        var usb = new PrivilegeSegment(1, 2, [TransmitEmission.Phone, TransmitEmission.Data], ["C4FM", "USB"]);
+        Assert.Equal((Loc.F("settings.license.onlyX", "USB, C4FM"), false), PrivilegeText.Note(usb, "1", "2"));
+        Assert.Equal("USB, C4FM", PrivilegeText.Modes(usb));
+    }
+
+    [Fact]
+    public void AFileWithAnEmptySegmentIsRefused() => Assert.Null(PrivilegeProfile.FromJson("{\"name\":\"x\",\"segments\":[null]}"));
 }

@@ -1535,6 +1535,33 @@ install themselves, APRS transmit and Profiles through a hub.
 - Tests: Linux app 244 on WSL; shared 1,109 on WSL and on Windows, whose app builds; on the Pi the
   FT8 and FreeDV ones, as only those libraries changed.
 
+### Step 2: looks (built 2027-01-02, app 0.23.0; not yet on the radio)
+
+Settings → Appearance and Settings → License now offer what the Windows app has. All of it applies
+at once, in every open window.
+
+- **Themes** (`Appearance/Looks.cs`): Core's `ThemePresets` become a resource dictionary in the
+  application under FluentTheme's own names (buttons, sliders, `SystemRegionBrush` for the window's
+  background), plus `Vfo…` ones for the boxes. Auto, Default Light and Default Dark look as before.
+  TX/RX tags, PTT, the meters, the status lamps and warnings aren't themed. Not themed either: the
+  grey secondary text.
+- **VFO digits**: Inter (as before), Monospace or 7-segment (DSEG7 Classic, in the package with its
+  license), or the theme's; and the eight colors. Each digit keeps its place, so the wheel works
+  the same in all three. The SDR window and Integrated View use them too.
+- **S-meter**: lighted, unlighted or digital (`Controls/DigitalMeter.cs`), equally large.
+- **License → Custom** (`LicenseForm.cs`): the table, a preset copied into it, JSON import and export
+  in the format the Mac and Windows use. A preset's table is shown as well. An entry that isn't a
+  frequency is refused and the last good one stays in force; an empty table blocks every transmission.
+- **Settings file**: the theme is `ThemeName`. An older version's `Theme` is read once and no longer
+  written: an older app would refuse a theme's name there, and with it the whole file.
+- **Core** got what Windows had for itself: `Models/Appearance.cs` (the colors, the meter styles)
+  and `Models/PrivilegeText.cs` (the table's text and its checks); Windows uses them.
+- Not taken over: Windows' "Button value color" for the MENU grid, which the design didn't ask for.
+- **Tests**: Linux app 254 on WSL and on the Pi (`LooksTests` is new), shared 1,121 on WSL, Windows and
+  the Pi. On the Pi one Integrated View test failed once by reading a frequency between two reads of
+  one poll; the test now waits, and passed six times there. Clean installs on Ubuntu 22.04 and Debian
+  12, x64. The Windows app builds; its Settings weren't opened.
+
 ## Mac app as a hub client (started 2026-12-29)
 
 User request: the Mac app can connect to a hub. Settings → rigctld →

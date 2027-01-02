@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using FTX1Remote.Desktop.Appearance;
 using FTX1RemoteWindows.Models;
 using FTX1RemoteWindows.Services;
 using FTX1RemoteWindows.Services.CwKey;
@@ -14,6 +15,7 @@ public sealed class ChannelAudio
     public bool Muted { get; set; }
 }
 
+/// Versions before 0.23.
 public enum DesktopTheme { System, Light, Dark }
 
 /// Where the radio's USB is: on another computer, or on this one.
@@ -58,10 +60,21 @@ public sealed class DesktopSettings
     /// A PrivilegeChoice: "us.general", "itu.region1"…, or "off" for just the
     /// amateur bands. Enable Transmit isn't saved: it is off at every start.
     public string License { get; set; } = PrivilegeChoice.Off;
+    /// The operator's own table, for "custom".
+    public PrivilegeProfile CustomLicense { get; set; } = new("Custom", []);
 
     /// How long the squelch stays open after a signal ends.
     public double SquelchTailSeconds { get; set; } = SquelchGate.DefaultHangSeconds;
-    public DesktopTheme Theme { get; set; }
+    /// Read once, from an older version's file. An older version would refuse a theme's name
+    /// here, and with it the whole file.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DesktopTheme? Theme { get; set; }
+    /// One of ThemePresets.Names.
+    public string ThemeName { get; set; } = ThemePresets.Auto;
+    /// Null: the theme's.
+    public DigitFont? DigitFont { get; set; }
+    public ButtonValueColor? DigitColor { get; set; }
+    public SMeterStyle MeterStyle { get; set; }
     /// The Windows app's ranges and defaults.
     internal const int MinPollMs = 100, MaxPollMs = 5_000, MaxSlowPollEvery = 60;
     public int PollIntervalMs { get; set; } = 500;
@@ -193,6 +206,15 @@ public sealed class DesktopSettings
         {
             settings.BaudRate = DefaultBaudRate;
         }
+        if (settings.Theme is { } old)
+        {
+            (settings.ThemeName, settings.Theme) = (ThemePresets.FromLegacy((int)old), null);
+        }
+        settings.ThemeName ??= ThemePresets.Auto;
+        settings.License = PrivilegeChoice.Normalize(settings.License);
+        settings.CustomLicense ??= new("Custom", []);
+        settings.CustomLicense.Name ??= "Custom";
+        settings.CustomLicense.Segments = [.. (settings.CustomLicense.Segments ?? []).Where(segment => segment is { Emissions: not null })];
         settings.HomeFrequencies ??= new();
         settings.HotspotHost ??= "";
         settings.HotspotUser ??= "";

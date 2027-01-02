@@ -57,7 +57,7 @@ public sealed class SettingsWindowTests : IDisposable
             settings.Picture("settings-dark");
             window.Picture("main-dark");
             var saved = DesktopSettings.Load(SettingsPath);
-            Assert.Equal((0.7, 900, 4, DesktopTheme.Dark), (saved.SquelchTailSeconds, saved.PollIntervalMs, saved.SlowPollEvery, saved.Theme));
+            Assert.Equal((0.7, 900, 4, "Default Dark"), (saved.SquelchTailSeconds, saved.PollIntervalMs, saved.SlowPollEvery, saved.ThemeName));
             return Task.CompletedTask;
         });
         await RunAsync(window =>

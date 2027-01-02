@@ -1,6 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Styling;
+using FTX1Remote.Desktop.Appearance;
 using FTX1RemoteWindows.Models;
 
 namespace FTX1Remote.Desktop;
@@ -32,7 +32,8 @@ public partial class MainWindow
     {
         if (_settingsWindow is null)
         {
-            _settingsWindow = new SettingsWindow(_settings, _audio.OutputDevices, () => _microphones?.Devices() ?? [], SettingChanged, _logbook, ClearAprsHistoryAsync);
+            _settingsWindow = new SettingsWindow(_settings, _audio.OutputDevices, () => _microphones?.Devices() ?? [], SettingChanged, _logbook, ClearAprsHistoryAsync,
+                () => _session.IsConnected ? _session.Transmitter.FrequencyHz : null);
             _settingsWindow.Closed += (_, _) => _settingsWindow = null;
             _settingsWindow.Show(this);
         }
@@ -85,14 +86,10 @@ public partial class MainWindow
         }
     }
 
-    private void ApplyLicense() => _session.Privileges = PrivilegeChoice.Profile(_settings.License, new PrivilegeProfile("", []));
+    /// A copy: the table may be edited while it is being asked.
+    private void ApplyLicense() => _session.Privileges = PrivilegeChoice.Profile(_settings.License, _settings.CustomLicense.Copy());
 
-    private void ApplyTheme() => Application.Current!.RequestedThemeVariant = _settings.Theme switch
-    {
-        DesktopTheme.Light => ThemeVariant.Light,
-        DesktopTheme.Dark => ThemeVariant.Dark,
-        _ => ThemeVariant.Default,
-    };
+    private void ApplyTheme() => Looks.Apply(_settings);
 
     private void Arrange(double width)
     {

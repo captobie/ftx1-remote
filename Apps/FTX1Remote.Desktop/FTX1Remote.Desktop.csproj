@@ -10,7 +10,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>ftx1-remote</AssemblyName>
     <RootNamespace>FTX1Remote.Desktop</RootNamespace>
-    <Version>0.22.1</Version>
+    <Version>0.23.0</Version>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -31,6 +31,8 @@
 
   <ItemGroup>
     <AvaloniaResource Include="..\Mac\FTX1RemoteMac\Assets.xcassets\AppIcon.appiconset\icon_256x256.png" Link="Assets\icon.png" />
+    <!-- The 7-segment digits: DSEG7 Classic, SIL OFL. -->
+    <AvaloniaResource Include="..\Windows\FTX1RemoteWindows\Assets\Fonts\DSEG7Classic-Regular.ttf" Link="Assets\Fonts\DSEG7Classic-Regular.ttf" />
   </ItemGroup>
 
   <!-- Local mode's rigctld (Scripts/build-rigctld-linux.sh), a program of its own: GPL.

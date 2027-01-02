@@ -13,41 +13,48 @@
       <Setter Property="Padding" Value="4,1" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
+    <!-- "shown": connected, and the radio shows this receiver. -->
+    <Style Selector="Border#Frame">
+      <Setter Property="BorderBrush" Value="{DynamicResource VfoBorderInactive}" />
+    </Style>
+    <Style Selector="Border#Frame.shown">
+      <Setter Property="BorderBrush" Value="{DynamicResource VfoBorder}" />
+    </Style>
   </UserControl.Styles>
-  <!-- Black in both themes, like the radio's display. -->
-  <Border x:Name="Frame" Background="Black" BorderThickness="1.5" CornerRadius="8" Padding="14,10">
+  <!-- Dark in every theme, like the radio's display. -->
+  <Border x:Name="Frame" Background="{DynamicResource VfoBackground}" BorderThickness="1.5" CornerRadius="8" Padding="14,10">
     <StackPanel Spacing="4">
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Height="24">
         <StackPanel Orientation="Horizontal" Spacing="10" ClipToBounds="True">
-          <TextBlock x:Name="SideText" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center" />
+          <TextBlock x:Name="SideText" FontWeight="SemiBold" Foreground="{DynamicResource VfoLabel}" VerticalAlignment="Center" />
           <Border x:Name="TxRxTag" Classes="tag"><TextBlock x:Name="TxRxText" Classes="tag" /></Border>
           <Border x:Name="HighSwrTag" Classes="tag" Background="Red"><TextBlock Classes="tag" Text="HI-SWR" /></Border>
-          <TextBlock x:Name="MemoryText" FontWeight="SemiBold" Foreground="DarkOrange" VerticalAlignment="Center" />
+          <TextBlock x:Name="MemoryText" FontWeight="SemiBold" Foreground="{DynamicResource VfoMemory}" VerticalAlignment="Center" />
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-          <TextBlock x:Name="SquelchText" Classes="tag" Foreground="LimeGreen" />
-          <Button x:Name="ModeButton" Background="Transparent" BorderBrush="Gray" BorderThickness="1"
+          <TextBlock x:Name="SquelchText" Classes="tag" Foreground="{DynamicResource VfoMode}" />
+          <Button x:Name="ModeButton" Background="Transparent" BorderBrush="{DynamicResource VfoModeBorder}" BorderThickness="1"
                   CornerRadius="3" Padding="5,1" VerticalAlignment="Center">
             <StackPanel Orientation="Horizontal" Spacing="4">
-              <TextBlock x:Name="ModeText" Classes="tag" Foreground="LimeGreen" MinWidth="14" />
-              <Path x:Name="ModeChevron" Data="M 0,0 L 4,4 L 8,0" Stroke="LimeGreen" StrokeThickness="1.2" VerticalAlignment="Center" />
+              <TextBlock x:Name="ModeText" Classes="tag" Foreground="{DynamicResource VfoMode}" MinWidth="14" />
+              <Path x:Name="ModeChevron" Data="M 0,0 L 4,4 L 8,0" Stroke="{DynamicResource VfoMode}" StrokeThickness="1.2" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
         </StackPanel>
       </Grid>
       <!-- Its height is kept when empty, so nothing jumps. -->
       <DockPanel Height="15">
-        <TextBlock x:Name="ScanText" FontSize="12" Foreground="LightGray" Margin="0,0,10,0" />
-        <TextBlock x:Name="RxClarifierText" FontSize="12" Foreground="LightGray" Margin="0,0,10,0" />
+        <TextBlock x:Name="ScanText" FontSize="12" Foreground="{DynamicResource VfoSecondary}" Margin="0,0,10,0" />
+        <TextBlock x:Name="RxClarifierText" FontSize="12" Foreground="{DynamicResource VfoSecondary}" Margin="0,0,10,0" />
         <TextBlock x:Name="TxClarifierText" FontSize="12" FontWeight="SemiBold" Foreground="DarkOrange" Margin="0,0,10,0" />
-        <TextBlock x:Name="ReflectorText" FontSize="12" Foreground="LightGray" TextTrimming="CharacterEllipsis" />
+        <TextBlock x:Name="ReflectorText" FontSize="12" Foreground="{DynamicResource VfoSecondary}" TextTrimming="CharacterEllipsis" />
       </DockPanel>
       <!-- The caller shrinks rather than move the frequency: its width is a little
            under what is left, as a scaled one asks for half a pixel too much. -->
       <DockPanel>
         <Panel DockPanel.Dock="Right" x:Name="FrequencyHost" />
         <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" MaxHeight="34" MaxWidth="70">
-          <TextBlock x:Name="CallerText" FontSize="24" FontWeight="SemiBold" Foreground="White" />
+          <TextBlock x:Name="CallerText" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource VfoCallsign}" />
         </Viewbox>
       </DockPanel>
     </StackPanel>

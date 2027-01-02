@@ -95,8 +95,7 @@ public sealed class SdrPanel : Grid
             Children = { new TextBlock { Text = "VOL", FontSize = 12, VerticalAlignment = VerticalAlignment.Center }, Volume, Mute },
         });
 
-        // Light digits on black, as in the main window's boxes.
-        var digits = new Border { Background = Brushes.Black, CornerRadius = new CornerRadius(4), Padding = new Thickness(8, 0), Child = Frequency };
+        var digits = Appearance.Looks.Display(Frequency);
         var tuning = Line(digits, KHz);
         foreach (var step in Steps)
         {

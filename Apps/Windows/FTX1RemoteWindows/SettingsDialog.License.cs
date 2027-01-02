@@ -1,4 +1,3 @@
-using System.Globalization;
 using FTX1RemoteWindows.Models;
 using FTX1RemoteWindows.Settings;
 using Microsoft.UI.Text;
@@ -90,7 +89,7 @@ public sealed partial class SettingsDialog
         var row = 1;
         foreach (var segment in preset.Segments)
         {
-            AddRow(table, row++, Cell(Mhz(segment.LowerHz)), Cell(Mhz(segment.UpperHz)), Cell(ModesLabel(segment)));
+            AddRow(table, row++, Cell(Mhz(segment.LowerHz)), Cell(Mhz(segment.UpperHz)), Cell(PrivilegeText.Modes(segment)));
         }
     }
 
@@ -201,26 +200,10 @@ public sealed partial class SettingsDialog
 
     private static void UpdateRowNote(PrivilegeSegment segment, TextBox from, TextBox to, TextBlock note)
     {
-        if (ParseMhz(from.Text) is null || ParseMhz(to.Text) is null)
-        {
-            note.Text = Loc.S("settings.license.notAFrequencyIn");
-            note.Foreground = new SolidColorBrush(Microsoft.UI.Colors.Firebrick);
-        }
-        else if (segment.LowerHz > segment.UpperHz)
-        {
-            note.Text = Loc.S("settings.license.fromIsAboveTo");
-            note.Foreground = new SolidColorBrush(Microsoft.UI.Colors.Firebrick);
-        }
-        else if (segment.OnlyModes is { } only)
-        {
-            note.Text = Loc.F("settings.license.onlyX", ModeList(only));
-            note.Foreground = new SolidColorBrush(Microsoft.UI.Colors.Gray);
-            ToolTipService.SetToolTip(note, Loc.S("settings.license.fromThePresetThis"));
-        }
-        else
-        {
-            note.Text = "";
-        }
+        var said = PrivilegeText.Note(segment, from.Text, to.Text);
+        note.Text = said?.Text ?? "";
+        note.Foreground = new SolidColorBrush(said?.IsProblem == true ? Microsoft.UI.Colors.Firebrick : Microsoft.UI.Colors.Gray);
+        ToolTipService.SetToolTip(note, said is { IsProblem: false } ? Loc.S("settings.license.fromThePresetThis") : null);
     }
 
     /// Takes the typed name and every valid frequency into the draft.
@@ -363,28 +346,7 @@ public sealed partial class SettingsDialog
         }
     }
 
-    private static string Mhz(long hz) => (hz / 1_000_000.0).ToString("0.000######", CultureInfo.InvariantCulture);
+    private static string Mhz(long hz) => PrivilegeText.Mhz(hz);
 
-    private static long? ParseMhz(string text)
-    {
-        text = text.Trim();
-        if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var mhz)
-            && !double.TryParse(text, NumberStyles.Float, Loc.OsCulture, out mhz))
-        {
-            return null;
-        }
-        return mhz >= 0 ? (long)Math.Round(mhz * 1_000_000) : null;
-    }
-
-    private static string ModesLabel(PrivilegeSegment segment) => segment.OnlyModes is { } only
-        ? ModeList(only)
-        : string.Join(", ", TransmitEmissionExtensions.All.Where(segment.Emissions.Contains).Select(e => e.DisplayName()));
-
-    /// Swift raw values in the Mac's RigMode order, shown by display name.
-    private static string ModeList(IEnumerable<string> modes)
-    {
-        string[] order = ["USB", "LSB", "CW", "FM", "AM", "RTTY", "PKTUSB", "FM-D", "C4FM"];
-        return string.Join(", ", modes.OrderBy(m => Array.IndexOf(order, m) is var i and >= 0 ? i : order.Length)
-            .Select(m => m == "C4FM" ? "C4FM" : RigModeExtensions.FromRawValue(m)?.DisplayName() ?? m));
-    }
+    private static long? ParseMhz(string text) => PrivilegeText.ParseMhz(text);
 }

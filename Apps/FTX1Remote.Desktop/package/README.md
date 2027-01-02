@@ -67,6 +67,8 @@ Connect.
   what you hear. The space bar is PTT while that window has the keyboard.
 - **Log QSO** adds to `~/.local/share/ftx1-remote/log.adi`, and to Wavelog if it is set up in
   Settings → Logbook.
+- **Settings → License** limits transmitting to your license: a US class, an ITU region, or your own
+  table. Settings → Appearance has themes, digits and S-meters to choose from.
 - Enable Transmit is off at every start.
 
 Settings are in `~/.config/ftx1-remote`, the log in `~/.local/share/ftx1-remote`. Neither

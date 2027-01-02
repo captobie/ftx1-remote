@@ -16,7 +16,6 @@ public partial class VfoBoxView : UserControl
     private const int MinChannel = 1, MaxChannel = 999;
     private static readonly (string Label, int Hz)[] Steps =
         [("10 Hz", 10), ("100 Hz", 100), ("1 kHz", 1_000), ("10 kHz", 10_000)];
-    private static readonly IBrush Green = new SolidColorBrush(Color.FromArgb(0xB3, 0, 255, 0));
 
     private readonly RigSession _session;
     private readonly DesktopSettings _settings;
@@ -72,7 +71,7 @@ public partial class VfoBoxView : UserControl
             VfoBox.CanTune(_session, _sub));
         // The last values stay while the link or the radio is gone, dimmed.
         Frame.Opacity = connected && !_session.LinkLost && !_session.RigSilent ? 1 : 0.45;
-        Frame.BorderBrush = connected && !box.Hidden ? Green : Brushes.Gray;
+        Frame.Classes.Set("shown", connected && !box.Hidden);
     }
 
     private static void Show(TextBlock text, string? value)

@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Input;
 using Avalonia.Media;
+using FTX1Remote.Desktop.Appearance;
 using FTX1RemoteWindows.Models;
 
 namespace FTX1Remote.Desktop.Controls;
@@ -16,7 +17,12 @@ public sealed class FrequencyDisplay : Control
 {
     /// Room for 470.000.000.
     private const int Cells = 11;
-    private const double DigitWidth = 0.64, DotWidth = 0.32;
+    private static readonly FontFamily SevenSegments = new("avares://ftx1-remote/Assets/Fonts#DSEG7 Classic"),
+        Monospace = new("DejaVu Sans Mono, Liberation Mono, monospace");
+    /// Of a cell, for the size; together as wide in either font.
+    private static double DigitWidth => IsSevenSegment ? 0.68 : 0.64;
+    private static double DotWidth => IsSevenSegment ? 0.14 : 0.32;
+    private static bool IsSevenSegment => Looks.Current.Font == DigitFont.SevenSegment;
 
     private readonly double _size;
     private long? _hz;
@@ -29,6 +35,7 @@ public sealed class FrequencyDisplay : Control
         _size = size;
         Focusable = true;
         Show(null, false);
+        ResourcesChanged += (_, _) => InvalidateVisual();   // another theme
     }
 
     /// A step in Hz, up or down.
@@ -78,9 +85,18 @@ public sealed class FrequencyDisplay : Control
     {
         // Something to hit between the digits.
         context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
-        var face = new Typeface(TextElement.GetFontFamily(this), FontStyle.Normal, FontWeight.Medium);
-        var brush = _hz is null ? Brushes.Gray : Brushes.White;
-        var text = Text;
+        var (vfo, font, _) = Looks.Current;
+        var lcd = font == DigitFont.SevenSegment;
+        var face = font switch
+        {
+            DigitFont.SevenSegment => new Typeface(SevenSegments),
+            DigitFont.Monospace => new Typeface(Monospace),
+            _ => new Typeface(TextElement.GetFontFamily(this), FontStyle.Normal, FontWeight.Medium),
+        };
+        var size = lcd ? 0.8 * _size : _size;
+        var brush = _hz is null ? Brushes.Gray : Looks.Brush(vfo.Digits);
+        var unlit = lcd && vfo.UnlitSegments is { } color ? Looks.Brush(color) : null;
+        var text = lcd && _hz is null ? SevenSegmentText.Placeholder : Text;
         var right = Bounds.Width;
         for (var cell = 0; cell < Cells; cell++)
         {
@@ -91,10 +107,18 @@ public sealed class FrequencyDisplay : Control
             {
                 context.DrawRectangle(new SolidColorBrush(Colors.White, 0.18), null, new Rect(left, 0, width, Bounds.Height), 4, 4);
             }
+            if (unlit is not null && !dot)
+            {
+                Draw('8', unlit);
+            }
             if (cell < text.Length)
             {
-                var glyph = new FormattedText(text[text.Length - 1 - cell].ToString(), CultureInfo.InvariantCulture,
-                    FlowDirection.LeftToRight, face, _size, brush);
+                Draw(text[text.Length - 1 - cell], brush);
+            }
+
+            void Draw(char character, IBrush ink)
+            {
+                var glyph = new FormattedText(character.ToString(), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, face, size, ink);
                 context.DrawText(glyph, new Point(left + (width - glyph.Width) / 2, (Bounds.Height - glyph.Height) / 2));
             }
             right = left;

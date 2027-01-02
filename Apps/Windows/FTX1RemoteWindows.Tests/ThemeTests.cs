@@ -113,4 +113,18 @@ public class ThemeTests
         Assert.Equal(lit, SevenSegmentText.Lit(text));
         Assert.Equal(unlit, SevenSegmentText.Unlit(SevenSegmentText.Lit(text)));
     }
+
+    [Fact]
+    public void TheDigitColorReplacesTheThemesAndKeepsItsFaintness()
+    {
+        var vfo = ThemePresets.GlossyBlack.Vfo;
+        Assert.Same(vfo, vfo.WithDigits(null));
+        var red = vfo.WithDigits(ButtonValueColor.Red);
+        Assert.Equal(("#FFFF0000", "#1AFF0000", vfo.Label), (red.Digits, red.UnlitSegments, red.Label));
+        Assert.Null(new VfoTheme().WithDigits(ButtonValueColor.Red).UnlitSegments);
+        foreach (var color in Enum.GetValues<ButtonValueColor>())
+        {
+            Assert.Equal(color.Hex(), ThemeColor.Parse(color.Hex()).ToString());
+        }
+    }
 }

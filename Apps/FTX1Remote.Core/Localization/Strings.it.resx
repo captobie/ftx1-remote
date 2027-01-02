@@ -882,9 +882,6 @@
   <data name="desktopModes.modes" xml:space="preserve">
     <value>Modi</value>
   </data>
-  <data name="desktopSettings.dark" xml:space="preserve">
-    <value>Scuro</value>
-  </data>
   <data name="desktopSettings.hotspotAdminHelp" xml:space="preserve">
     <value>L'accesso di amministratore della dashboard, usato dal Pannello di controllo WPSD per collegare i reflector e riavviare l'hotspot o i suoi servizi. La password è conservata non cifrata in un file leggibile solo dal proprio account e viene inviata all'hotspot non cifrata, come da un browser.</value>
   </data>
@@ -893,9 +890,6 @@
   </data>
   <data name="desktopSettings.licenseHelp" xml:space="preserve">
     <value>PTT e tasto CW vengono rifiutati fuori da questi privilegi. Disattivato controlla solo le bande radioamatoriali.</value>
-  </data>
-  <data name="desktopSettings.light" xml:space="preserve">
-    <value>Chiaro</value>
   </data>
   <data name="desktopSettings.rtlHelp" xml:space="preserve">
     <value>Un dongle RTL-SDR servito da rtl_tcp (porta 1234 se non indicata). rtl_tcp serve un programma alla volta: fermare qualsiasi altro che usa il dongle. Se c'è anche un KiwiSDR, nella finestra SDR si sceglie tra i due.</value>

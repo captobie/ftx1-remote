@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Media;
+using FTX1Remote.Desktop.Appearance;
 using FTX1Remote.Desktop.Audio;
 using FTX1RemoteWindows;
 using FTX1RemoteWindows.Models;
@@ -26,8 +27,11 @@ public sealed class SettingsWindow : Window
     internal ComboBox OutputBox { get; } = FormPanel.Names();
     internal ComboBox MicrophoneBox { get; } = FormPanel.Names();
     internal Slider SquelchTail { get; } = new() { Minimum = 0.3, Maximum = 5, SmallChange = 0.1, LargeChange = 0.5, TickFrequency = 0.1, IsSnapToTickEnabled = true };
-    internal ComboBox LicenseBox { get; } = new();
-    internal ComboBox ThemeBox { get; } = new() { ItemsSource = new[] { Loc.S("themePresets.auto"), Loc.S("desktopSettings.light"), Loc.S("desktopSettings.dark") } };
+    internal LicenseForm License { get; }
+    internal ComboBox ThemeBox { get; } = new();
+    internal ComboBox DigitFontBox { get; } = new();
+    internal ComboBox DigitColorBox { get; } = new();
+    internal ComboBox MeterStyleBox { get; } = new();
     internal CheckBox PauseWaterfall { get; } = new() { Content = new TextBlock { Text = Loc.S("localSdr.pauseWaterfallOnTx"), TextWrapping = TextWrapping.Wrap } };
     internal TextBox Callsign { get; } = new() { PlaceholderText = Loc.S("settings.eGW1AW"), MaxLength = 12 };
     internal TextBox GridSquare { get; } = new() { PlaceholderText = Loc.S("settings.eGFN31pr"), MaxLength = 8 };
@@ -53,7 +57,7 @@ public sealed class SettingsWindow : Window
     internal NumericUpDown SlowPollEvery { get; } = FormPanel.Number(1, DesktopSettings.MaxSlowPollEvery, 1);
 
     public SettingsWindow(DesktopSettings settings, Func<IReadOnlyList<AudioDevice>> outputs, Func<IReadOnlyList<AudioDevice>> microphones,
-        Action<SettingsChange> changed, Logbook logbook, Func<Task> clearAprsHistory)
+        Action<SettingsChange> changed, Logbook logbook, Func<Task> clearAprsHistory, Func<long?> transmitterHz)
     {
         _settings = settings;
         _changed = changed;
@@ -88,10 +92,12 @@ public sealed class SettingsWindow : Window
         _aprsHeader = form.HeaderText("APRS");
         form.Children.Add(AprsForm = new AprsForm(settings, () => changed(SettingsChange.Aprs), clearAprsHistory, WhenDone));
         form.Header("settings.license");
-        form.Row("settings.license", LicenseBox);
-        form.Note("desktopSettings.licenseHelp");
+        form.Children.Add(License = new LicenseForm(settings, () => changed(SettingsChange.License), WhenDone, transmitterHz));
         form.Header("settings.appearance");
         form.Row("settings.theme", ThemeBox);
+        form.Row("settings.vFODigits", DigitFontBox);
+        form.Row("settings.vFODigitColor", DigitColorBox);
+        form.Row("settings.sMeter", MeterStyleBox);
         form.Children.Add(PauseWaterfall);
         PauseWaterfall.IsChecked = settings.PausesWaterfallOnTransmit;
         PauseWaterfall.IsCheckedChanged += (_, _) =>
@@ -159,25 +165,26 @@ public sealed class SettingsWindow : Window
         };
         void ShowTail() => tail.Text = $"{settings.SquelchTailSeconds:0.0} s";
 
-        var choices = new List<(string Id, string Name)> { (PrivilegeChoice.Off, Loc.S("settings.license.offAmateurBandsOnly")) };
-        choices.AddRange(PrivilegePresets.All.OrderByDescending(p => p.IsUS).Select(p => (p.RawValue, p.DisplayName)));
-        LicenseBox.ItemsSource = choices.Select(choice => choice.Name).ToArray();
-        LicenseBox.SelectedIndex = Math.Max(0, choices.FindIndex(choice => choice.Id == settings.License));
-        LicenseBox.SelectionChanged += (_, _) =>
-        {
-            settings.License = choices[Math.Max(0, LicenseBox.SelectedIndex)].Id;
-            Apply(SettingsChange.License);
-        };
-
-        ThemeBox.SelectedIndex = (int)settings.Theme;
-        ThemeBox.SelectionChanged += (_, _) =>
-        {
-            settings.Theme = (DesktopTheme)Math.Max(0, ThemeBox.SelectedIndex);
-            Apply(SettingsChange.Theme);
-        };
+        Names(ThemeBox, ThemePresets.Names, ThemePresets.DisplayName, settings.ThemeName, name => settings.ThemeName = name);
+        Names(DigitFontBox, [null, .. Enum.GetValues<DigitFont>()], font => font?.DisplayName() ?? Loc.S("settings.themeDefault"),
+            settings.DigitFont, font => settings.DigitFont = font);
+        Names(DigitColorBox, [null, .. Enum.GetValues<ButtonValueColor>()], color => color?.DisplayName() ?? Loc.S("settings.themeDefault"),
+            settings.DigitColor, color => settings.DigitColor = color);
+        Names(MeterStyleBox, Enum.GetValues<SMeterStyle>(), style => style.DisplayName(), settings.MeterStyle, style => settings.MeterStyle = style);
 
         OnNumber(PollInterval, settings.PollIntervalMs, value => settings.PollIntervalMs = value);
         OnNumber(SlowPollEvery, settings.SlowPollEvery, value => settings.SlowPollEvery = value);
+    }
+
+    private void Names<T>(ComboBox box, IReadOnlyList<T> choices, Func<T, string> name, T chosen, Action<T> choose)
+    {
+        box.ItemsSource = choices.Select(name).ToArray();
+        box.SelectedIndex = Math.Max(0, choices.ToList().IndexOf(chosen));
+        box.SelectionChanged += (_, _) =>
+        {
+            choose(choices[Math.Max(0, box.SelectedIndex)]);
+            Apply(SettingsChange.Theme);
+        };
     }
 
     private void InitConnection(Control[] local)

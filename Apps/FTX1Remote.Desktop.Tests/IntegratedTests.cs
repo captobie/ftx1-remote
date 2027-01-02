@@ -232,7 +232,8 @@ public sealed class IntegratedTests : IDisposable
 
         // A memory channel isn't tuned away from.
         rig.Rig.FrontPanel("main memory");
-        await Ui.UntilAsync(() => window.Session.State.InMemoryMode, "the channel");
+        // Its frequency may be read a moment after the mode.
+        await Ui.UntilAsync(() => window.Session.State.InMemoryMode && window.Session.State.FrequencyHz != receive, "the channel");
         var on = window.Session.State.FrequencyHz;
         ClickAt(view, 14_262_000, RawInputModifiers.Shift);
         Assert.Equal(Loc.S("integrated.txRefused.memory"), view.LinkNote.Text);

@@ -38,3 +38,6 @@ SkiaSharp and HarfBuzzSharp, Copyright (c) Microsoft Corporation and Xamarin, In
 
 The Inter font, Copyright (c) 2016 The Inter Project Authors
   (https://github.com/rsms/inter). SIL Open Font License 1.1: see OFL-Inter.txt.
+
+The DSEG7 Classic font, for the 7-segment digits, Copyright (c) 2017 keshikan
+  (https://www.keshikan.net). SIL Open Font License 1.1: see OFL-DSEG.txt.

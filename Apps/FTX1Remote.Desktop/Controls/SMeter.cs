@@ -9,16 +9,17 @@ using Avalonia.Controls.Shapes;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Transformation;
+using FTX1Remote.Desktop.Appearance;
 using FTX1RemoteWindows;
 using FTX1RemoteWindows.Models;
 
 namespace FTX1Remote.Desktop.Controls;
 
-/// The analog meter of the Windows app's Controls/SMeter.cs (from the Mac's
-/// SMeterView.swift), lighted face: the S scale over a second scale for the
+/// The meter of the Windows app's Controls/SMeter.cs (from the Mac's
+/// SMeterView.swift). Analog, lighted or not: the S scale over a second scale for the
 /// chosen transmit meter, and one needle. Signal strength while receiving, the
 /// chosen meter while this side transmits. A click opens the METER picker; the
-/// choice is this app's own, nothing is sent to the radio.
+/// choice is this app's own, nothing is sent to the radio. Or DigitalMeter.
 public sealed class SMeter : UserControl
 {
     private const double DesignWidth = 280, DesignHeight = 120;
@@ -29,6 +30,9 @@ public sealed class SMeter : UserControl
 
     private readonly Face _face;
     private readonly Canvas _needle;
+    private readonly Panel _analog;
+    private readonly DigitalMeter _digital;
+    private readonly Viewbox _shown = new();
     private readonly Action<MeterSelection>? _selected;
     private MeterSelection? _selection;
     private double _fraction = -1;
@@ -53,21 +57,32 @@ public sealed class SMeter : UserControl
 
         _face = new Face { Width = DesignWidth, Height = DesignHeight, Selection = selection };
         _needle = BuildNeedle();
+        _analog = new Panel { Width = DesignWidth, Height = DesignHeight, ClipToBounds = true, Children = { _face, _needle } };
+        _digital = new DigitalMeter(receiveOnly: selection is null);
         Content = new Border
         {
             CornerRadius = new CornerRadius(8),
             BorderThickness = new Thickness(1.5),
             BorderBrush = new SolidColorBrush(Color.FromArgb(153, 128, 128, 128)),
             ClipToBounds = true,
-            Child = new Viewbox
-            {
-                Child = new Panel { Width = DesignWidth, Height = DesignHeight, ClipToBounds = true, Children = { _face, _needle } },
-            },
+            Child = _shown,
         };
+        ApplyStyle();
+        ResourcesChanged += (_, _) => ApplyStyle();
         MoveNeedle();
     }
 
     internal double Fraction => _fraction;
+    /// Null while the analog one is shown.
+    internal DigitalMeter? Digital => _shown.Child as DigitalMeter;
+
+    private void ApplyStyle()
+    {
+        var style = Looks.Current.Meter;
+        _shown.Child = style == SMeterStyle.Digital ? _digital : _analog;
+        _face.Unlighted = style == SMeterStyle.Unlighted;
+        _face.InvalidateVisual();
+    }
 
     /// One poll's readings. No reading rests the needle.
     public void Update(double? strengthDb, MeterReadings readings, bool transmits)
@@ -78,6 +93,7 @@ public sealed class SMeter : UserControl
 
     private void MoveNeedle()
     {
+        _digital.Show(_strengthDb, _readings, _transmits, _selection);
         var fraction = _transmits && _selection is { } selection ? selection.Fraction(_readings) : SMeterScale.FractionForStrengthDb(_strengthDb);
         // Less than a hair's width: not worth 20 redraws.
         if (Math.Abs(fraction - _fraction) < 0.004)
@@ -187,11 +203,18 @@ public sealed class SMeter : UserControl
             },
         };
 
+        private static readonly IBrush Paper = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+            GradientStops = { new GradientStop(Color.FromRgb(219, 217, 209), 0), new GradientStop(Color.FromRgb(199, 196, 189), 1) },
+        };
+
         public MeterSelection? Selection;
+        public bool Unlighted;
 
         public override void Render(DrawingContext context)
         {
-            context.DrawRectangle(Backlight, new Pen(Rim, 3), new Rect(1.5, 1.5, DesignWidth - 3, DesignHeight - 3), 8, 8);
+            context.DrawRectangle(Unlighted ? Paper : Backlight, new Pen(Rim, 3), new Rect(1.5, 1.5, DesignWidth - 3, DesignHeight - 3), 8, 8);
 
             Text(context, "S", 13, FontWeight.Bold, Ink, new Point(6, PointAt(0, 2).Y), leading: true, FontStyle.Italic);
             for (var i = 0; i < SMeterScale.STicks.Length; i++)

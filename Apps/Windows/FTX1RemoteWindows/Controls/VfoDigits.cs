@@ -65,16 +65,7 @@ public sealed class VfoDigits
     /// VFO boxes and the MyKiwiSDR window's frequency box.
     public static (VfoTheme Vfo, VfoDigitFont Font) Effective()
     {
-        var vfo = ThemeEngine.Current.Vfo;
-        if (AppSettings.VfoDigitColor is { } digitColor)
-        {
-            var hex = digitColor.Hex();
-            vfo = vfo with
-            {
-                Digits = hex,
-                UnlitSegments = vfo.UnlitSegments is { } unlit ? $"#{ThemeColor.Parse(unlit).A:X2}{hex[3..]}" : null,
-            };
-        }
+        var vfo = ThemeEngine.Current.Vfo.WithDigits(AppSettings.VfoDigitColor);
         return (vfo, AppSettings.VfoDigitFont ?? vfo.DigitFont);
     }
 

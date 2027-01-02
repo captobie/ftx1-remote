@@ -57,6 +57,7 @@ for size in 16 32 128 256 512; do
 done
 
 install -m 644 "$PKG/README.md" "$PKG/OFL-Inter.txt" "$ROOT/LICENSE" "$DOC/"
+install -m 644 "$ROOT/Apps/Windows/FTX1RemoteWindows/Assets/Fonts/DSEG-LICENSE.txt" "$DOC/OFL-DSEG.txt"
 install -m 644 "$ROOT/Vendor/hamlib/COPYING" "$ROOT/Vendor/hamlib/COPYING.LIB" "$ROOT/Vendor/hamlib/LICENSE" "$DOC/hamlib/"
 sed "s/@HAMLIB@/$(pin HAMLIB_VERSION)/g; s/@SHA256@/$(pin DEFAULT_SHA256)/" "$PKG/copyright" > "$DOC/copyright"
 SDK="$(dirname "$(readlink -f "$DOTNET")")"

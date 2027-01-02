@@ -114,11 +114,7 @@ public sealed class IntegratedWindow : Window
             };
             links.Children.Add(button);
         }
-        var digits = new Border
-        {
-            Background = Brushes.Black, CornerRadius = new CornerRadius(4), Padding = new Thickness(8, 0),
-            Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { _transmitsName, Transmits } },
-        };
+        var digits = Appearance.Looks.Display(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { _transmitsName, Transmits } });
         Panel = new SdrPanel(model.Sdr, settings, audio, Describe, () => Model.Receiver == SdrReceiver.RtlSdr,
             first: SdrPanel.Line(digits, links, _offset, TransmitHere, LinkNote),
             last: new StackPanel { Spacing = 6, Children = { Heading("integrated.filter"), Filter } });
