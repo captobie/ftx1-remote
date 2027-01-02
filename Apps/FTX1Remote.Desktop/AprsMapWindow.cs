@@ -45,34 +45,19 @@ public sealed class AprsMapWindow : Window
         AutomationProperties.SetName(Map, Title);
         ToolTip.SetTip(FitAll, Loc.S("aprsMapWindow.zoomToShowEvery"));
 
-        Card = Plate(CardText, HorizontalAlignment.Right, VerticalAlignment.Top);
+        Card = MapParts.Plate(CardText, HorizontalAlignment.Right, VerticalAlignment.Top);
         Card.MaxWidth = 280;
         _empty.Children.AddRange([_emptyTitle, EmptyHint]);
-        _emptyCard = Plate(_empty, HorizontalAlignment.Center, VerticalAlignment.Center);
+        _emptyCard = MapParts.Plate(_empty, HorizontalAlignment.Center, VerticalAlignment.Center);
         _emptyCard.MaxWidth = 420;
         _emptyCard.IsHitTestVisible = false;
-        var zoom = new StackPanel
-        {
-            Spacing = 4, Margin = new Thickness(8), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
-            Children = { ZoomButton("+", 1, "desktopAprs.zoomIn"), ZoomButton("−", -1, "desktopAprs.zoomOut") },
-        };
-        // OpenStreetMap's licence asks for this in sight.
-        var credit = new HyperlinkButton
-        {
-            Content = "© OpenStreetMap contributors", NavigateUri = new Uri("https://www.openstreetmap.org/copyright"), FontSize = 11, Padding = new Thickness(4, 1),
-        };
-        var creditPlate = new Border
-        {
-            Background = new SolidColorBrush(Colors.White, 0.85), Child = credit, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
-        };
-
         var toolbar = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), ColumnSpacing = 12, Children = { Source, Count, FitAll } };
         Grid.SetColumn(Count, 1);
         Grid.SetColumn(FitAll, 2);
         var root = new Grid
         {
             RowDefinitions = new RowDefinitions("Auto,Auto,*"), RowSpacing = 8, Margin = new Thickness(12),
-            Children = { toolbar, Problem, new Panel { ClipToBounds = true, Children = { Map, zoom, creditPlate, _emptyCard, Card } } },
+            Children = { toolbar, Problem, new Panel { ClipToBounds = true, Children = { Map, MapParts.ZoomButtons(Map), MapParts.Credit(), _emptyCard, Card } } },
         };
         Grid.SetRow(Problem, 1);
         Grid.SetRow(root.Children[2], 2);
@@ -138,29 +123,4 @@ public sealed class AprsMapWindow : Window
     }
 
     private void ShowProblem() => Problem.IsVisible = Map.HasNoTiles;
-
-    private Button ZoomButton(string sign, int step, string key)
-    {
-        var button = new Button
-        {
-            Content = sign, Width = 36, Height = 36, FontSize = 18, Padding = default, Foreground = Brushes.Black, Background = new SolidColorBrush(Colors.White, 0.9),
-            HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center,
-        };
-        ToolTip.SetTip(button, Loc.S(key));
-        AutomationProperties.SetName(button, Loc.S(key));
-        button.Click += (_, _) => Map.ZoomBy(step);
-        return button;
-    }
-
-    /// Black on white in every theme: the map is light too.
-    private static Border Plate(Control content, HorizontalAlignment across, VerticalAlignment down)
-    {
-        var plate = new Border
-        {
-            Background = new SolidColorBrush(Colors.White, 0.94), BorderBrush = Brushes.Gray, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6),
-            Padding = new Thickness(12, 8), Margin = new Thickness(8), Child = content, HorizontalAlignment = across, VerticalAlignment = down,
-        };
-        Avalonia.Controls.Documents.TextElement.SetForeground(plate, Brushes.Black);
-        return plate;
-    }
 }

@@ -82,8 +82,9 @@ public sealed class WebSdrFollowModel
         _tuneRig = AppSettings.WebSdrTuneRig;
         _isMuted = AppSettings.WebSdrMuted;
         _muteOnTransmit = AppSettings.WebSdrMuteOnTransmit;
-        _favorites = [.. AppSettings.WebSdrFavorites];
-        _pickedStation = AppSettings.WebSdrPickedStation;
+        _favorites = new SdrFavorites(AppSettings.WebSdrFavorites, AppSettings.WebSdrPickedStation,
+                                      saved => AppSettings.WebSdrFavorites = saved, picked => AppSettings.WebSdrPickedStation = picked);
+        _favorites.Changed += Notify;
         Bridge.UnexpectedSave += KiwiEndedRecording;
         Evaluate();
     }
@@ -123,24 +124,12 @@ public sealed class WebSdrFollowModel
         }
     }
 
-    private WebSdrFavorite? _pickedStation;
-    /// The station last picked from the directory or Favorites. Its ranges
-    /// drive the retune range check while its host is the current one (else
-    /// KiwiSDR's 0–30 MHz), and its name/location/ranges are what a star
-    /// press saves for that host.
-    private WebSdrFavorite? PickedStation
-    {
-        get => _pickedStation;
-        set
-        {
-            _pickedStation = value;
-            AppSettings.WebSdrPickedStation = value;
-        }
-    }
+    private readonly SdrFavorites _favorites;
 
-    /// PickedStation, while its host is still the current one.
-    private WebSdrFavorite? CurrentStation =>
-        _pickedStation is { } picked && picked.Id == WebSdrFavorite.Key(_hostPort) ? picked : null;
+    /// The station last picked from the directory or Favorites, while its
+    /// host is still the current one. Its ranges drive the retune range check
+    /// (else KiwiSDR's 0–30 MHz).
+    private WebSdrFavorite? CurrentStation => _favorites.PickedFor(_hostPort);
 
     /// The current host's platform. A host with no known platform (typed by
     /// hand, not yet loaded) is treated as a Kiwi; PageDidLoad records what
@@ -153,16 +142,8 @@ public sealed class WebSdrFollowModel
     private IReadOnlyList<FrequencyRange>? ActiveBands =>
         CurrentStation?.BandRanges ?? (CurrentPlatform == SdrPlatform.KiwiSdr ? KiwiSdrUrlBuilder.DefaultBands : null);
 
-    private List<WebSdrFavorite> _favorites;
     /// Saved stations, in the user's order.
-    public IReadOnlyList<WebSdrFavorite> Favorites => _favorites;
-
-    private void SaveFavorites(List<WebSdrFavorite> favorites)
-    {
-        _favorites = favorites;
-        AppSettings.WebSdrFavorites = [.. favorites];
-        Notify();
-    }
+    public IReadOnlyList<WebSdrFavorite> Favorites => _favorites.Saved;
 
     /// The rig frequency the window is following (after the debounce), for
     /// the directory's "covers rig frequency" filter. null before the first
@@ -353,76 +334,24 @@ public sealed class WebSdrFollowModel
         KiwiSdrUrlBuilder.BaseUrl(hostPort) is not null || LocalSdrModel.IsRtlHost(hostPort);
 
     /// What's known about the current host: the pick, else a favorite.
-    private WebSdrFavorite? KnownStation
-    {
-        get
-        {
-            var key = WebSdrFavorite.Key(_hostPort);
-            return CurrentStation ?? _favorites.FirstOrDefault(f => f.Id == key);
-        }
-    }
+    private WebSdrFavorite? KnownStation => _favorites.Known(_hostPort);
 
     /// The current station's name (the directory's, a favorite's or the page
     /// title), else its host. The operator's own Kiwi is "MyKiwiSDR".
-    public string StationName =>
-        OwnKiwi is { } kiwi && LocalSdrModel.IsSameHost(_hostPort, kiwi.HostPort) ? OwnKiwiName
-        : OwnRtl is { } rtl && LocalSdrModel.IsSameHost(_hostPort, rtl.HostPort) ? OwnRtlName
-        : KnownStation?.Name ?? _hostPort;
+    public string StationName => OwnStation?.Name ?? KnownStation?.Name ?? _hostPort;
 
-    /// Product names, the same in every language.
-    public const string OwnKiwiName = "MyKiwiSDR";
-    public const string OwnRtlName = "RTL-SDR";
+    /// The operator's own Kiwi and RTL-SDR (Settings → Devices), pinned in
+    /// the Favorites menu.
+    private IReadOnlyList<WebSdrFavorite> OwnStations => Native is null ? [] : SdrFavorites.Own(AppSettings.LocalSdr);
 
-    /// Settings → Devices' RTL-SDR as a favorite, pinned after the own Kiwi;
-    /// null without one.
-    public WebSdrFavorite? OwnRtl
-    {
-        get
-        {
-            if (Native is null)
-            {
-                return null;
-            }
-            var host = AppSettings.LocalSdr.SavedRtlHostPort;
-            return host.Length > 0 && LocalSdrModel.IsValidHost(host) ? WebSdrFavorite.Create(host, OwnRtlName) : null;
-        }
-    }
+    private WebSdrFavorite? OwnStation => OwnStations.FirstOrDefault(own => LocalSdrModel.IsSameHost(_hostPort, own.HostPort));
 
-    /// The operator's own Kiwi (Settings → Devices, while its "pin" switch is
-    /// on) as a favorite, pinned first in the Favorites menu; null without
-    /// one. Not stored, so it can't be removed or renamed.
-    public WebSdrFavorite? OwnKiwi
-    {
-        get
-        {
-            if (Native is null || !AppSettings.LocalSdr.IsEnabled)
-            {
-                return null;
-            }
-            var host = AppSettings.LocalSdr.SavedHostPort;
-            return LocalSdrModel.IsValidHost(host)
-                ? WebSdrFavorite.Create(host, OwnKiwiName, platform: SdrPlatform.KiwiSdr)
-                : null;
-        }
-    }
-
-    /// The Favorites menu: the own Kiwi first, then the saved ones (a saved
-    /// copy of the own Kiwi's address left out).
-    public IReadOnlyList<WebSdrFavorite> MenuFavorites
-    {
-        get
-        {
-            WebSdrFavorite[] pinned = new[] { OwnKiwi, OwnRtl }.OfType<WebSdrFavorite>().ToArray();
-            return pinned.Length == 0
-                ? _favorites
-                : [.. pinned, .. _favorites.Where(f => !pinned.Any(p => LocalSdrModel.IsSameHost(f.HostPort, p.HostPort)))];
-        }
-    }
+    /// The Favorites menu: the own ones first, then the saved ones.
+    public IReadOnlyList<WebSdrFavorite> MenuFavorites => _favorites.Menu(OwnStations);
 
     /// The current host is the pinned own Kiwi or RTL-SDR (its star can't be
     /// toggled).
-    public bool IsOwnKiwi => new[] { OwnKiwi, OwnRtl }.OfType<WebSdrFavorite>()
-        .Any(own => LocalSdrModel.IsSameHost(_hostPort, own.HostPort));
+    public bool IsOwnKiwi => OwnStation is not null;
 
     private void StartNativeSession()
     {
@@ -580,7 +509,7 @@ public sealed class WebSdrFollowModel
         {
             Disconnect();
         }
-        PickedStation = favorite;
+        _favorites.Picked = favorite;
         HostPort = favorite.HostPort;
         Evaluate();
         Notify();
@@ -592,10 +521,7 @@ public sealed class WebSdrFollowModel
     /// than starting over from the bare host.
     public void SelectWebSdr(string hostPort)
     {
-        var key = WebSdrFavorite.Key(hostPort);
-        var station = _favorites.FirstOrDefault(f => f.Id == key)
-            ?? (_pickedStation?.Id == key ? _pickedStation : null)
-            ?? WebSdrFavorite.Create(hostPort, hostPort);
+        var station = _favorites.Known(hostPort) ?? WebSdrFavorite.Create(hostPort, hostPort);
         Select(station with { Platform = SdrPlatform.WebSdr });
     }
 
@@ -624,151 +550,27 @@ public sealed class WebSdrFollowModel
             }
             return learned;
         }
-        var updated = Learned(CurrentStation ?? WebSdrFavorite.Create(host, host));
-        if (updated != _pickedStation)
-        {
-            PickedStation = updated;
-        }
-        var index = _favorites.FindIndex(f => f.Id == updated.Id);
-        if (index >= 0)
-        {
-            var favorite = Learned(_favorites[index]);
-            if (favorite != _favorites[index])
-            {
-                var list = new List<WebSdrFavorite>(_favorites) { [index] = favorite };
-                SaveFavorites(list);
-            }
-        }
+        _favorites.Learn(host, Learned);
     }
 
     // Favorites
 
-    public bool IsFavorite(string hostPort)
-    {
-        var key = WebSdrFavorite.Key(hostPort);
-        return _favorites.Any(f => f.Id == key);
-    }
+    public bool IsFavorite(string hostPort) => _favorites.Contains(hostPort);
 
-    /// The star next to the host field: saves the current host — with the
-    /// picked station's name/location/ranges if that's where it came from,
-    /// else the directory's entry for a typed host that happens to be listed
-    /// (`directoryStations` is empty until the Stations window has loaded
-    /// once; FillInFavorites catches up then) — or removes it if it's
-    /// already a favorite.
-    public void ToggleFavoriteForCurrentHost(IReadOnlyList<KiwiSdrStation> directoryStations)
-    {
-        var host = _hostPort.Trim();
-        if (host.Length == 0)
-        {
-            return;
-        }
-        if (IsFavorite(host))
-        {
-            RemoveFavorite(host);
-            return;
-        }
-        var key = WebSdrFavorite.Key(host);
-        var listed = directoryStations.FirstOrDefault(s => WebSdrFavorite.Key(s.HostPort) == key);
-        var favorite = listed is not null
-            ? WebSdrFavorite.FromStation(listed)
-            : CurrentStation ?? WebSdrFavorite.Create(host, host);
-        SaveFavorites([.. _favorites, favorite]);
-    }
+    /// The star next to the host field.
+    public void ToggleFavoriteForCurrentHost(IReadOnlyList<KiwiSdrStation> directoryStations) => _favorites.Toggle(_hostPort, directoryStations);
 
-    /// Gives favorites saved from a typed host (named after the host, no
-    /// location/ranges) the directory's details once it's loaded. A name the
-    /// user has changed is kept.
-    public void FillInFavorites(IReadOnlyList<KiwiSdrStation> stations)
-    {
-        var byKey = new Dictionary<string, KiwiSdrStation>();
-        foreach (var station in stations)
-        {
-            byKey.TryAdd(WebSdrFavorite.Key(station.HostPort), station);
-        }
-        var defaultBands = FrequencyRange.Encode(KiwiSdrUrlBuilder.DefaultBands);
-        var updated = _favorites.Select(f =>
-        {
-            if (!byKey.TryGetValue(f.Id, out var station))
-            {
-                return f;
-            }
-            var filled = f;
-            if (filled.Name == filled.HostPort)
-            {
-                filled = filled with { Name = station.Name };
-            }
-            if (filled.Location.Length == 0)
-            {
-                filled = filled with { Location = station.Location };
-            }
-            if (filled.Bands is null || filled.Bands == defaultBands)
-            {
-                filled = filled with { Bands = FrequencyRange.Encode(station.Bands) };
-            }
-            if (filled.Platform is null)
-            {
-                filled = filled with { Platform = SdrPlatform.KiwiSdr };
-            }
-            return filled;
-        }).ToList();
-        if (!updated.SequenceEqual(_favorites))
-        {
-            SaveFavorites(updated);
-        }
-    }
+    public void FillInFavorites(IReadOnlyList<KiwiSdrStation> stations) => _favorites.FillIn(stations);
 
     /// The Stations window's star column.
-    public void ToggleFavorite(KiwiSdrStation station)
-    {
-        if (IsFavorite(station.HostPort))
-        {
-            RemoveFavorite(station.HostPort);
-        }
-        else
-        {
-            SaveFavorites([.. _favorites, WebSdrFavorite.FromStation(station)]);
-        }
-    }
+    public void ToggleFavorite(KiwiSdrStation station) => _favorites.Toggle(station);
 
-    public void RemoveFavorite(string hostPort)
-    {
-        var key = WebSdrFavorite.Key(hostPort);
-        SaveFavorites(_favorites.Where(f => f.Id != key).ToList());
-    }
+    public void RemoveFavorite(string hostPort) => _favorites.Remove(hostPort);
 
-    /// Manage Favorites' drag reorder: the favorites' ids in their new order.
-    public void ReorderFavorites(IReadOnlyList<string> ids)
-    {
-        var byId = _favorites.ToDictionary(f => f.Id);
-        var reordered = ids.Where(byId.ContainsKey).Select(id => byId[id]).ToList();
-        // Anything the list didn't mention stays, at the end.
-        reordered.AddRange(_favorites.Where(f => !ids.Contains(f.Id)));
-        if (!reordered.SequenceEqual(_favorites))
-        {
-            SaveFavorites(reordered);
-        }
-    }
+    /// Manage Favorites' arrows: one place up (−1) or down (1).
+    public void MoveFavorite(string id, int by) => _favorites.Move(id, by);
 
-    /// Blank names fall back to the host rather than leaving an empty menu item.
-    public void RenameFavorite(string id, string name)
-    {
-        var index = _favorites.FindIndex(f => f.Id == id);
-        if (index < 0)
-        {
-            return;
-        }
-        var trimmed = name.Trim();
-        var renamed = _favorites[index] with { Name = trimmed.Length == 0 ? _favorites[index].HostPort : trimmed };
-        if (renamed == _favorites[index])
-        {
-            return;
-        }
-        if (_pickedStation?.Id == id)
-        {
-            PickedStation = _pickedStation with { Name = renamed.Name };
-        }
-        SaveFavorites(new List<WebSdrFavorite>(_favorites) { [index] = renamed });
-    }
+    public void RenameFavorite(string id, string name) => _favorites.Rename(id, name);
 
     // Session
 

@@ -3042,7 +3042,9 @@ Apps/Windows/FTX1RemoteWindows/
     AprsStore.cs                 decoded station/message history + aprs-history.json (APRSStore/APRSPersistence.swift)
     WebSdrFollowModel.cs         WebSDR window logic: follow, click-to-tune, record, mute (WebSDRFollowModel.swift)
     SdrPageBridge.cs             calls into the KiwiSDR/WebSDR page + the shared WebView2 environment (SDRPageBridge.swift)
-    KiwiSdrDirectory.cs          public KiwiSDR list from rx.linkfanel.net, cached (KiwiSDRDirectory.swift)
+    KiwiSdrDirectory.cs          (Core) public KiwiSDR list from rx.linkfanel.net, cached (KiwiSDRDirectory.swift)
+    SdrFavorites.cs              (Core) saved stations and the last pick
+    KiwiStationList.cs           (Core) the Stations list, filtered and sorted
     Recordings.cs                Recordings folder, file naming, list/rename/delete/export (AudioRecorder.swift's statics)
     AudioRecorder.cs             the CW page's RECORD: Main audio to a WAV (AudioRecorder.swift)
     RecordingPlayer.cs           plays a recording for the Recordings window (RecordingsListView.swift's RecordingPlayer)

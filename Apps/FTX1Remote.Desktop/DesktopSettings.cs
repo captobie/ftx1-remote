@@ -104,6 +104,13 @@ public sealed class DesktopSettings
     public LocalSdrData Sdr { get; set; } = new();
     /// With both a KiwiSDR and an RTL-SDR, the SDR window uses the latter.
     public bool SdrIsRtl { get; set; }
+    /// Another station than the operator's own, "" for theirs; the one last picked from the
+    /// list or Favorites; and the saved ones.
+    public string SdrStationHost { get; set; } = "";
+    public WebSdrFavorite? SdrPicked { get; set; }
+    public List<WebSdrFavorite> SdrFavorites { get; set; } = [];
+    public string? SdrDirectoryETag { get; set; }
+    public bool ShowsSdrStationsOnMap { get; set; }
     [JsonIgnore]
     public PrivateFile KiwiPassword => new(Path.Combine(Path.GetDirectoryName(_path) ?? "", "kiwi-password"));
 
@@ -204,6 +211,8 @@ public sealed class DesktopSettings
         }
         settings.Callsign ??= "";
         settings.GridSquare ??= "";
+        settings.SdrStationHost ??= "";
+        settings.SdrFavorites = [.. (settings.SdrFavorites ?? []).Where(f => f is { HostPort: not null, Name: not null, Location: not null })];
         settings.OutputDevice ??= "";
         settings.OutputDeviceName ??= "";
         settings.MicrophoneDevice ??= "";

@@ -66,7 +66,7 @@ public sealed class WebSdrStationsWindow : Window
     private WebView2? _mapView;
     private CoreWebView2? _mapCore;
     private bool _mapLoaded;
-    private List<Row> _rows = [];
+    private List<KiwiStationRow> _rows = [];
     /// Search + filters the map last fitted to; a change refits once typing
     /// pauses (_fitTimer).
     private string? _fittedKey;
@@ -74,37 +74,21 @@ public sealed class WebSdrStationsWindow : Window
 
     /// Sort column and direction. Nearest first when the operator's grid
     /// square is set; otherwise every distance is "—", so by name.
-    private Column _sortColumn;
+    private KiwiStationColumn _sortColumn;
     private bool _sortDescending;
     private HashSet<string> _favoriteIds = [];
 
-    private enum Column
-    {
-        Star,
-        Name,
-        Location,
-        Distance,
-        Users,
-        Snr,
-        Range,
-        Antenna,
-    }
-
-    private static readonly (Column Column, string Title, GridLength Width)[] Columns =
+    private static readonly (KiwiStationColumn Column, string Title, GridLength Width)[] Columns =
     [
-        (Column.Star, "", new GridLength(28)),
-        (Column.Name, Loc.S("common.name"), new GridLength(2.4, GridUnitType.Star)),
-        (Column.Location, Loc.S("webSdrStationsWindow.location"), new GridLength(1.6, GridUnitType.Star)),
-        (Column.Distance, Loc.S("webSdrStationsWindow.distance"), new GridLength(80)),
-        (Column.Users, Loc.S("webSdrStationsWindow.users"), new GridLength(56)),
-        (Column.Snr, "SNR", new GridLength(56)),
-        (Column.Range, Loc.S("webSdrStationsWindow.range"), new GridLength(110)),
-        (Column.Antenna, Loc.S("webSdrStationsWindow.antenna"), new GridLength(1.8, GridUnitType.Star)),
+        (KiwiStationColumn.Star, "", new GridLength(28)),
+        (KiwiStationColumn.Name, Loc.S("common.name"), new GridLength(2.4, GridUnitType.Star)),
+        (KiwiStationColumn.Location, Loc.S("webSdrStationsWindow.location"), new GridLength(1.6, GridUnitType.Star)),
+        (KiwiStationColumn.Distance, Loc.S("webSdrStationsWindow.distance"), new GridLength(80)),
+        (KiwiStationColumn.Users, Loc.S("webSdrStationsWindow.users"), new GridLength(56)),
+        (KiwiStationColumn.Snr, "SNR", new GridLength(56)),
+        (KiwiStationColumn.Range, Loc.S("webSdrStationsWindow.range"), new GridLength(110)),
+        (KiwiStationColumn.Antenna, Loc.S("webSdrStationsWindow.antenna"), new GridLength(1.8, GridUnitType.Star)),
     ];
-
-    /// One table row: the station plus its distance from the operator's
-    /// grid square, precomputed so it can be sorted.
-    private sealed record Row(KiwiSdrStation Station, double? DistanceKm);
 
     public WebSdrStationsWindow(WebSdrFollowModel model, KiwiSdrDirectory directory)
     {
@@ -113,7 +97,7 @@ public sealed class WebSdrStationsWindow : Window
         Title = Loc.S("webSdrStationsWindow.webSDRStations");
         var scale = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;
         AppWindow.Resize(new Windows.Graphics.SizeInt32((int)(1100 * scale), (int)(640 * scale)));
-        _sortColumn = Home is null ? Column.Name : Column.Distance;
+        _sortColumn = Home is null ? KiwiStationColumn.Name : KiwiStationColumn.Distance;
 
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         _root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -255,7 +239,7 @@ public sealed class WebSdrStationsWindow : Window
         _list.ItemTemplate = (DataTemplate)XamlReader.Load(
             "<DataTemplate xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\"><Grid ColumnSpacing=\"10\" /></DataTemplate>");
         _list.ContainerContentChanging += List_ContainerContentChanging;
-        _list.SelectionChanged += (_, _) => _useButton.IsEnabled = _list.SelectedItem is Row;
+        _list.SelectionChanged += (_, _) => _useButton.IsEnabled = _list.SelectedItem is KiwiStationRow;
         Grid.SetRow(_mapPanel, 1);
         Grid.SetRowSpan(_mapPanel, 2);
         _kiwiTab.Children.Add(_mapPanel);
@@ -450,7 +434,7 @@ public sealed class WebSdrStationsWindow : Window
         {
             type = "stations",
             home = Home is { } h ? new { lat = h.Latitude, lon = h.Longitude } : null,
-            selected = (_list.SelectedItem as Row)?.Station.Id,
+            selected = (_list.SelectedItem as KiwiStationRow)?.Station.Id,
             stations = _rows
                 .Where(r => r.Station.Latitude is not null && r.Station.Longitude is not null)
                 .Select(r => new
@@ -507,7 +491,7 @@ public sealed class WebSdrStationsWindow : Window
         for (var i = 0; i < Columns.Length; i++)
         {
             var (column, title, _) = Columns[i];
-            if (column == Column.Star)
+            if (column == KiwiStationColumn.Star)
             {
                 continue;
             }
@@ -541,62 +525,21 @@ public sealed class WebSdrStationsWindow : Window
     {
         var home = Home;
         _gridHint.Visibility = home is null ? Visibility.Visible : Visibility.Collapsed;
-        var query = _search.Text.Trim().ToLowerInvariant();
-        var filterFrequency = _coversBox.IsChecked == true ? RigFrequencyUsable : null;
-        var hideFull = _hideFullBox.IsChecked == true;
-        var favoritesOnly = _favoritesOnlyBox.IsChecked == true;
-        var rows = _directory.Stations
-            .Where(station =>
-            {
-                if (favoritesOnly && !IsFavorite(station))
-                {
-                    return false;
-                }
-                if (hideFull && station.IsFull)
-                {
-                    return false;
-                }
-                if (filterFrequency is { } hz && !station.Covers(hz))
-                {
-                    return false;
-                }
-                return query.Length == 0
-                    || new[] { station.Name, station.Location, station.Grid, station.Antenna, station.HostPort }
-                        .Any(s => s.Contains(query, StringComparison.OrdinalIgnoreCase));
-            })
-            .Select(station => new Row(station,
-                home is { } h && station.Latitude is { } lat && station.Longitude is { } lon
-                    ? Maidenhead.DistanceKm(h, (lat, lon))
-                    : null))
-            .ToList();
-        rows.Sort(Compare);
-        if (_sortDescending)
-        {
-            rows.Reverse();
-        }
-        var selectedId = (_list.SelectedItem as Row)?.Station.Id;
+        var filter = new KiwiStationFilter(_search.Text, _coversBox.IsChecked == true ? RigFrequencyUsable : null, _hideFullBox.IsChecked == true,
+                                           _favoritesOnlyBox.IsChecked == true ? IsFavorite : null);
+        var rows = KiwiStationList.Rows(_directory.Stations, filter, home, _sortColumn, _sortDescending);
+        var selectedId = (_list.SelectedItem as KiwiStationRow)?.Station.Id;
         _list.ItemsSource = rows;
         if (selectedId is not null && rows.FirstOrDefault(r => r.Station.Id == selectedId) is { } again)
         {
             _list.SelectedItem = again;
         }
-        _useButton.IsEnabled = _list.SelectedItem is Row;
+        _useButton.IsEnabled = _list.SelectedItem is KiwiStationRow;
         _rows = rows;
         UpdateEmptyState(rows.Count);
         UpdateFooter(rows.Count);
         PushMap();
     }
-
-    private int Compare(Row a, Row b) => _sortColumn switch
-    {
-        Column.Location => string.Compare(a.Station.Location, b.Station.Location, StringComparison.CurrentCultureIgnoreCase),
-        Column.Distance => (a.DistanceKm ?? double.PositiveInfinity).CompareTo(b.DistanceKm ?? double.PositiveInfinity),
-        Column.Users => a.Station.Users.CompareTo(b.Station.Users),
-        Column.Snr => (a.Station.Snr ?? -1).CompareTo(b.Station.Snr ?? -1),
-        Column.Range => a.Station.Bands.Max(r => r.High).CompareTo(b.Station.Bands.Max(r => r.High)),
-        Column.Antenna => string.Compare(a.Station.Antenna, b.Station.Antenna, StringComparison.CurrentCultureIgnoreCase),
-        _ => string.Compare(a.Station.Name, b.Station.Name, StringComparison.CurrentCultureIgnoreCase),
-    };
 
     private bool IsFavorite(KiwiSdrStation station) => _favoriteIds.Contains(WebSdrFavorite.Key(station.HostPort));
 
@@ -634,17 +577,7 @@ public sealed class WebSdrStationsWindow : Window
 
     private void UpdateFooter(int rowCount)
     {
-        var parts = new List<string> { Loc.P("webSdrStationsWindow.stationsShown", _directory.Stations.Count, rowCount) };
-        if (_directory.FetchedAt is { } fetchedAt)
-        {
-            parts.Add(Loc.F("webSdrStationsWindow.updatedX", Relative(DateTime.Now - fetchedAt)));
-        }
-        parts.Add(Loc.S("webSdrStationsWindow.listFromLinkfanel"));
-        if (ShowsMap)
-        {
-            parts.Add(Loc.S("webSdrStationsWindow.mapNoPositionNote"));
-        }
-        _summary.Text = string.Join(" · ", parts);
+        _summary.Text = KiwiStationList.Summary(rowCount, _directory.Stations.Count, _directory.FetchedAt, ShowsMap);
         var refreshFailed = _directory.State == KiwiSdrDirectory.LoadState.Failed && _directory.Stations.Count > 0;
         _failure.Text = refreshFailed ? _directory.FailureMessage ?? "" : "";
         _failure.Visibility = refreshFailed ? Visibility.Visible : Visibility.Collapsed;
@@ -654,17 +587,9 @@ public sealed class WebSdrStationsWindow : Window
         _refreshRing.Visibility = _refreshRing.IsActive ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private static string Relative(TimeSpan elapsed) => elapsed.TotalSeconds switch
-    {
-        < 60 => Loc.S("common.justNow"),
-        < 3600 => Loc.F("common.xMinAgo", (int)elapsed.TotalMinutes),
-        < 86400 => Loc.F("common.xHAgo", (int)elapsed.TotalHours),
-        _ => Loc.F("common.xDAgo", (int)elapsed.TotalDays),
-    };
-
     private void List_ContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
     {
-        if (args.InRecycleQueue || args.Item is not Row row || args.ItemContainer.ContentTemplateRoot is not Grid grid)
+        if (args.InRecycleQueue || args.Item is not KiwiStationRow row || args.ItemContainer.ContentTemplateRoot is not Grid grid)
         {
             return;
         }
@@ -678,10 +603,10 @@ public sealed class WebSdrStationsWindow : Window
         UpdateStar(grid);
         SetCell(grid, 1, s.Name);
         SetCell(grid, 2, s.Location);
-        SetCell(grid, 3, row.DistanceKm is { } km ? $"{Math.Round(km):0} km" : "—", tooltip: false);
-        var users = SetCell(grid, 4, $"{s.Users}/{s.UsersMax}", tooltip: false);
+        SetCell(grid, 3, row.Distance, tooltip: false);
+        var users = SetCell(grid, 4, row.Users, tooltip: false);
         users.Foreground = s.IsFull ? new SolidColorBrush(Colors.Red) : (Brush)Application.Current.Resources["TextFillColorPrimaryBrush"];
-        SetCell(grid, 5, s.Snr is { } snr ? $"{snr} dB" : "—", tooltip: false);
+        SetCell(grid, 5, row.Snr, tooltip: false);
         SetCell(grid, 6, s.BandsDescription);
         SetCell(grid, 7, s.Antenna);
     }
@@ -702,7 +627,7 @@ public sealed class WebSdrStationsWindow : Window
         };
         star.Click += (sender, _) =>
         {
-            if (((FrameworkElement)sender).Parent is Grid { Tag: Row row })
+            if (((FrameworkElement)sender).Parent is Grid { Tag: KiwiStationRow row })
             {
                 _model.ToggleFavorite(row.Station);
             }
@@ -726,7 +651,7 @@ public sealed class WebSdrStationsWindow : Window
 
     private void UpdateStar(Grid grid)
     {
-        if (grid.Tag is not Row row || grid.Children.Count == 0 || grid.Children[0] is not Button { Content: FontIcon icon } star)
+        if (grid.Tag is not KiwiStationRow row || grid.Children.Count == 0 || grid.Children[0] is not Button { Content: FontIcon icon } star)
         {
             return;
         }
@@ -755,7 +680,7 @@ public sealed class WebSdrStationsWindow : Window
 
     private void ChooseSelected()
     {
-        if (_list.SelectedItem is not Row row)
+        if (_list.SelectedItem is not KiwiStationRow row)
         {
             return;
         }

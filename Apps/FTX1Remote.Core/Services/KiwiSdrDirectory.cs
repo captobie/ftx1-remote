@@ -1,9 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Reflection;
 using System.Text.Json;
 using FTX1RemoteWindows.Models;
-using FTX1RemoteWindows.Settings;
 
 namespace FTX1RemoteWindows.Services;
 
@@ -20,9 +18,8 @@ namespace FTX1RemoteWindows.Services;
 /// **Etiquette**: fetched only when the Stations window opens (and only if
 /// the disk cache is older than StaleAfter) or on an explicit Refresh —
 /// never polled in the background. Conditional GET (`If-None-Match`), and
-/// a User-Agent naming the app. The raw file is cached in
-/// %LOCALAPPDATA%\FTX1RemoteWindows, so the list shows instantly and
-/// survives the mirror being down.
+/// a User-Agent naming the app. The raw file is cached in the app's folder,
+/// so the list shows instantly and survives the mirror being down.
 ///
 /// Used on the UI thread only; parsing runs on the thread pool.
 public sealed class KiwiSdrDirectory
@@ -37,7 +34,22 @@ public sealed class KiwiSdrDirectory
     public static readonly Uri SourceUrl = new("http://rx.linkfanel.net/kiwisdr_com.js");
     public static readonly TimeSpan StaleAfter = TimeSpan.FromMinutes(30);
 
-    private static readonly HttpClient Http = CreateClient();
+    private readonly Uri _source;
+    private readonly string _folder;
+    private readonly HttpClient _http;
+    private readonly Func<string?> _etag;
+    private readonly Action<string?> _saveETag;
+
+    /// folder: where the list is kept. app: this app's name and version, for
+    /// the User-Agent. etag: the setting that remembers the list's last ETag.
+    /// source: the tests' own server.
+    public KiwiSdrDirectory(string folder, ProductInfoHeaderValue app, Func<string?> etag, Action<string?> saveETag, Uri? source = null)
+    {
+        (_folder, _etag, _saveETag, _source) = (folder, etag, saveETag, source ?? SourceUrl);
+        _http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+        _http.DefaultRequestHeaders.UserAgent.Add(app);
+        _http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("(KiwiSDR station directory)"));
+    }
 
     public IReadOnlyList<KiwiSdrStation> Stations { get; private set; } = [];
     public LoadState State { get; private set; } = LoadState.Idle;
@@ -49,24 +61,7 @@ public sealed class KiwiSdrDirectory
     /// Any of the above changed.
     public event Action? Changed;
 
-    private static string CachePath
-    {
-        get
-        {
-            var dir = AppFolder.Path;
-            Directory.CreateDirectory(dir);
-            return Path.Combine(dir, "kiwisdr_com.js");
-        }
-    }
-
-    private static HttpClient CreateClient()
-    {
-        var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
-        var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0";
-        client.DefaultRequestHeaders.UserAgent.ParseAdd($"FTX1RemoteWindows/{version}");
-        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("(KiwiSDR station directory)"));
-        return client;
-    }
+    private string CachePath => Path.Combine(_folder, "kiwisdr_com.js");
 
     /// Called when the Stations window opens: shows the cached list
     /// immediately, then fetches only if it's stale (or there's no cache).
@@ -101,7 +96,7 @@ public sealed class KiwiSdrDirectory
         _ = FetchAsync();
     }
 
-    private static DateTime? CacheModificationDate()
+    private DateTime? CacheModificationDate()
     {
         try
         {
@@ -146,14 +141,14 @@ public sealed class KiwiSdrDirectory
     {
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, SourceUrl);
+            using var request = new HttpRequestMessage(HttpMethod.Get, _source);
             request.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true };
-            if (File.Exists(CachePath) && Stations.Count > 0 && AppSettings.WebSdrDirectoryETag is { Length: > 0 } etag
+            if (File.Exists(CachePath) && Stations.Count > 0 && _etag() is { Length: > 0 } etag
                 && EntityTagHeaderValue.TryParse(etag, out var tag))
             {
                 request.Headers.IfNoneMatch.Add(tag);
             }
-            using var response = await Http.SendAsync(request);
+            using var response = await _http.SendAsync(request);
             if (response.StatusCode == HttpStatusCode.NotModified)
             {
                 File.SetLastWriteTime(CachePath, DateTime.Now);
@@ -175,13 +170,14 @@ public sealed class KiwiSdrDirectory
             }
             try
             {
+                Directory.CreateDirectory(_folder);
                 await File.WriteAllBytesAsync(CachePath, bytes);
             }
             catch
             {
                 // Only the cache is lost.
             }
-            AppSettings.WebSdrDirectoryETag = response.Headers.ETag?.ToString();
+            _saveETag(response.Headers.ETag?.ToString());
             Stations = parsed;
             FetchedAt = DateTime.Now;
             State = LoadState.Idle;

@@ -53,7 +53,9 @@ public sealed class WebSdrWindow : Window
 
     /// Owned here (not per Stations window) so reopening it shows the
     /// already-loaded list; its disk cache outlives the window anyway.
-    private readonly KiwiSdrDirectory _directory = new();
+    private readonly KiwiSdrDirectory _directory = new(AppFolder.Path,
+        new System.Net.Http.Headers.ProductInfoHeaderValue("FTX1RemoteWindows", typeof(WebSdrWindow).Assembly.GetName().Version?.ToString(3) ?? "0"),
+        () => AppSettings.WebSdrDirectoryETag, etag => AppSettings.WebSdrDirectoryETag = etag);
     private WebSdrStationsWindow? _stationsWindow;
 
     private readonly Grid _root = new();

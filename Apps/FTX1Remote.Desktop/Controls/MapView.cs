@@ -7,10 +7,13 @@ using Avalonia.Media.Imaging;
 
 namespace FTX1Remote.Desktop.Controls;
 
-public readonly record struct MapMarker(string Name, double Latitude, double Longitude, bool Sub);
+/// <param name="Name">What it is known by; shown beside it unless there is a label.</param>
+/// <param name="Color">Instead of MAIN's or SUB's.</param>
+public readonly record struct MapMarker(string Name, double Latitude, double Longitude, bool Sub, string? Label = null, IBrush? Color = null, bool Starred = false);
 
 /// A map with named markers, in the usual web projection: drag to move, the wheel or
-/// + and - to zoom, a click picks a marker. The pictures come from <see cref="IMapTiles"/>.
+/// + and - to zoom, a click picks a marker. With Groups on, near ones are one circle with
+/// their number, and a click on it zooms to them. The pictures come from <see cref="IMapTiles"/>.
 public sealed class MapView : Control
 {
     internal const int MinZoom = 2, MaxZoom = 19;
@@ -19,12 +22,16 @@ public sealed class MapView : Control
     /// One station isn't shown closer than this, about 20 km across.
     private const int ClosestFit = 11;
     private const int KeptTiles = 200;
+    private const double GroupCell = 56;
     private static readonly TimeSpan RetryAfter = TimeSpan.FromSeconds(30);
 
     internal static readonly IBrush MainBrush = new SolidColorBrush(Color.FromRgb(0x1e, 0x6f, 0xd9));
     internal static readonly IBrush SubBrush = new SolidColorBrush(Color.FromRgb(0xe8, 0x77, 0x0e));
     private static readonly IBrush Land = new SolidColorBrush(Color.FromRgb(0xd8, 0xdc, 0xd8));
     private static readonly IBrush Plate = new SolidColorBrush(Colors.White, 0.85);
+    private static readonly IBrush GroupBrush = new SolidColorBrush(Color.FromArgb(0xe0, 0x3b, 0x4a, 0x5a));
+    private static readonly IBrush HomeBrush = new SolidColorBrush(Color.FromRgb(0xc2, 0x18, 0x5b));
+    private static readonly Geometry Star = Geometry.Parse("M0,-5 L1.5,-1.6 L5,-1.5 L2.2,0.8 L3.1,4.3 L0,2.3 L-3.1,4.3 L-2.2,0.8 L-5,-1.5 L-1.5,-1.6 Z");
     private static readonly Pen Edge = new(Brushes.White, 2);
     private static readonly Pen Picked = new(Brushes.Black, 3);
     private static readonly Pen Ruler = new(Brushes.Black, 1.5);
@@ -38,6 +45,7 @@ public sealed class MapView : Control
     private readonly Dictionary<(int Zoom, int X, int Y), DateTime> _failed = [];
     private readonly Dictionary<string, FormattedText> _names = [];
     private IReadOnlyList<MapMarker> _markers = [];
+    private (int Zoom, List<MarkerGroup> Of)? _groups;
     private Point _center = World(39, -98);
     private int _zoom = 4;
     private string? _selected;
@@ -58,6 +66,11 @@ public sealed class MapView : Control
     public event Action? SelectionChanged;
     /// Tiles couldn't be had, or can again.
     public event Action? TilesChanged;
+
+    /// On a map with many.
+    public bool Groups { get; init; }
+    /// The operator's own place.
+    public (double Latitude, double Longitude)? Home { get; set; }
 
     public int Zoom => _zoom;
     public (double Latitude, double Longitude) Center => Degrees(_center);
@@ -82,6 +95,7 @@ public sealed class MapView : Control
     public void Show(IReadOnlyList<MapMarker> markers)
     {
         _markers = markers;
+        _groups = null;
         if (_selected is not null && !markers.Any(m => m.Name == _selected))
         {
             Selected = null;
@@ -100,9 +114,11 @@ public sealed class MapView : Control
     }
 
     /// Every marker in view, with a margin.
-    public void Fit()
+    public void Fit() => Fit(_markers, ClosestFit);
+
+    private void Fit(IReadOnlyList<MapMarker> markers, int closest)
     {
-        if (_markers.Count == 0)
+        if (markers.Count == 0)
         {
             return;
         }
@@ -111,10 +127,10 @@ public sealed class MapView : Control
             _fitsLater = true;
             return;
         }
-        var points = _markers.Select(m => World(m.Latitude, m.Longitude)).ToList();
+        var points = markers.Select(m => World(m.Latitude, m.Longitude)).ToList();
         double left = points.Min(p => p.X), right = points.Max(p => p.X), top = points.Min(p => p.Y), bottom = points.Max(p => p.Y);
         _center = new Point((left + right) / 2, (top + bottom) / 2);
-        _zoom = ClosestFit;
+        _zoom = closest;
         while (_zoom > MinZoom && ((right - left) * 1.4 * Size(_zoom) > Bounds.Width || (bottom - top) * 1.4 * Size(_zoom) > Bounds.Height))
         {
             _zoom--;
@@ -156,11 +172,52 @@ public sealed class MapView : Control
     private Point Middle => new(Bounds.Width / 2, Bounds.Height / 2);
 
     /// On screen; round the world, the copy nearest the middle.
-    internal Point Place(MapMarker marker)
+    internal Point Place(MapMarker marker) => Place(World(marker.Latitude, marker.Longitude));
+
+    private Point Place(Point world)
     {
-        var world = World(marker.Latitude, marker.Longitude);
         var x = world.X - Math.Round(world.X - _center.X);
         return Middle + new Vector(x - _center.X, world.Y - _center.Y) * Size(_zoom);
+    }
+
+    internal sealed record MarkerGroup(Point World, IReadOnlyList<MapMarker> Of);
+
+    /// The first ones first. They stay the same while the map is moved.
+    internal IReadOnlyList<MarkerGroup> Grouped()
+    {
+        if (_groups is not { } have || have.Zoom != _zoom)
+        {
+            var cells = _markers.Select(m => (Marker: m, World: World(m.Latitude, m.Longitude)));
+            _groups = have = (_zoom, [.. Groups
+                ? cells.GroupBy(m => (Math.Floor(m.World.X * Size(_zoom) / GroupCell), Math.Floor(m.World.Y * Size(_zoom) / GroupCell)))
+                    .Select(g => new MarkerGroup(new Point(g.Average(m => m.World.X), g.Average(m => m.World.Y)), [.. g.Select(m => m.Marker)]))
+                : cells.Select(m => new MarkerGroup(m.World, [m.Marker]))]);
+        }
+        return have.Of;
+    }
+
+    private static double RadiusOf(MarkerGroup group) => group.Of.Count == 1 ? Radius : Math.Min(22, 10 + 2 * Math.Log2(group.Of.Count));
+
+    private void Pick(Point at)
+    {
+        var hit = Grouped().Select(g => (Group: g, Away: Distance(Place(g.World), at))).Where(g => g.Away <= Math.Max(Reach, RadiusOf(g.Group)))
+            .OrderBy(g => g.Away).Select(g => g.Group).FirstOrDefault();
+        if (hit is { Of.Count: > 1 })
+        {
+            var zoom = _zoom;
+            Fit(hit.Of, MaxZoom);
+            if (_zoom > zoom)
+            {
+                return;
+            }
+            // All in one place: one after the other.
+            _zoom = zoom;
+            Moved();
+            var next = (hit.Of.ToList().FindIndex(m => m.Name == _selected) + 1) % hit.Of.Count;
+            Selected = hit.Of[next].Name;
+            return;
+        }
+        Selected = hit?.Of[0].Name;
     }
 
     private void Moved()
@@ -272,19 +329,45 @@ public sealed class MapView : Control
             DrawTile(context, x, y, at);
         }
         var view = new Rect(Bounds.Size).Inflate(60);
-        var shown = _markers.Select(m => (Marker: m, At: Place(m))).Where(m => view.Contains(m.At)).ToList();
+        var shown = Grouped().Select(g => (Group: g, At: Place(g.World), Selected: g.Of.Any(m => m.Name == _selected))).Where(g => view.Contains(g.At)).ToList();
         for (var i = shown.Count - 1; i >= 0; i--)   // the first on top
         {
-            context.DrawEllipse(shown[i].Marker.Sub ? SubBrush : MainBrush, shown[i].Marker.Name == _selected ? Picked : Edge, shown[i].At, Radius, Radius);
+            var (group, at, selected) = shown[i];
+            var (first, radius) = (group.Of[0], RadiusOf(group));
+            context.DrawEllipse(group.Of.Count > 1 ? GroupBrush : first.Color ?? (first.Sub ? SubBrush : MainBrush), selected ? Picked : Edge, at, radius, radius);
+            if (group.Of.Count > 1)
+            {
+                var number = new FormattedText($"{group.Of.Count}", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Letters, 11, Brushes.White);
+                context.DrawText(number, at - new Point(number.Width / 2, number.Height / 2));
+            }
+            else if (first.Starred)
+            {
+                using (context.PushTransform(Matrix.CreateTranslation(at.X, at.Y)))
+                {
+                    context.DrawGeometry(Brushes.White, null, Star);
+                }
+            }
         }
         var taken = new List<Rect>();
-        foreach (var (marker, at) in shown.OrderByDescending(m => m.Marker.Name == _selected))
+        if (Home is { } home)
         {
-            if (!_names.TryGetValue(marker.Name, out var name))
+            var at = Place(World(home.Latitude, home.Longitude));
+            context.DrawRectangle(HomeBrush, Edge, new Rect(at.X - 6, at.Y - 6, 12, 12));
+            Label(FTX1RemoteWindows.Loc.S("webSdrStationsWindow.mapHome"), at, Radius);
+        }
+        foreach (var (group, at, _) in shown.Where(g => g.Group.Of.Count == 1 || g.Selected).OrderByDescending(g => g.Selected))
+        {
+            var named = group.Of.Count == 1 ? group.Of[0] : group.Of.First(m => m.Name == _selected);
+            Label(named.Label ?? named.Name, at, RadiusOf(group));
+        }
+
+        void Label(string text, Point at, double radius)
+        {
+            if (!_names.TryGetValue(text, out var name))
             {
-                name = _names[marker.Name] = new FormattedText(marker.Name, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Letters, 11, Brushes.Black);
+                name = _names[text] = new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Letters, 11, Brushes.Black);
             }
-            var plate = new Rect(at.X + Radius + 2, at.Y - name.Height / 2, name.Width + 6, name.Height);
+            var plate = new Rect(at.X + radius + 2, at.Y - name.Height / 2, name.Width + 6, name.Height);
             if (!taken.Any(plate.Intersects))
             {
                 taken.Add(plate);
@@ -378,8 +461,7 @@ public sealed class MapView : Control
         base.OnPointerReleased(e);
         if (_press is { Moved: false } press)
         {
-            Selected = _markers.Select(m => (m.Name, Away: Distance(Place(m), press.At))).Where(m => m.Away <= Reach)
-                .OrderBy(m => m.Away).Select(m => m.Name).FirstOrDefault();
+            Pick(press.At);
         }
         _press = null;
         e.Pointer.Capture(null);

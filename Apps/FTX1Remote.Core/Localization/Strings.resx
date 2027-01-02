@@ -945,11 +945,29 @@
   <data name="desktopSdr.help" xml:space="preserve">
     <value>Listen on your own KiwiSDR or RTL-SDR, which can follow the rig and tune it</value>
   </data>
+  <data name="desktopSdr.hostHelp" xml:space="preserve">
+    <value>A KiwiSDR's address (host:port). Enter takes it; Connect connects.</value>
+  </data>
+  <data name="desktopSdr.hostName" xml:space="preserve">
+    <value>KiwiSDR address</value>
+  </data>
+  <data name="desktopSdr.needsPassword" xml:space="preserve">
+    <value>Access denied: this KiwiSDR needs a password.</value>
+  </data>
   <data name="desktopSdr.noHost" xml:space="preserve">
-    <value>Set the address of your KiwiSDR or RTL-SDR in Settings → SDR.</value>
+    <value>Set the address of your KiwiSDR or RTL-SDR in Settings → SDR, or choose a station.</value>
+  </data>
+  <data name="desktopSdr.ownPinned" xml:space="preserve">
+    <value>Your own receiver (Settings → SDR), always first in Favorites</value>
   </data>
   <data name="desktopSdr.radioQuiet" xml:space="preserve">
     <value>The rig's {0} is silent while the SDR plays.</value>
+  </data>
+  <data name="desktopSdr.stationsTitle" xml:space="preserve">
+    <value>KiwiSDR Stations</value>
+  </data>
+  <data name="desktopSdr.stationsHelp" xml:space="preserve">
+    <value>Choose a public KiwiSDR</value>
   </data>
   <data name="desktopSettings.stationHelp" xml:space="preserve">
     <value>Your callsign and Maidenhead locator (4 or 6 characters), for messages and the log.</value>

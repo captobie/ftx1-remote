@@ -12,8 +12,11 @@ internal static class DesktopFolders
     public static string Data => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify), Name);
 
-    /// The map's pictures; they can be fetched again.
-    public static string Tiles => Path.Combine(
+    /// What can be fetched again.
+    public static string Cache => Path.Combine(
         Environment.GetEnvironmentVariable("XDG_CACHE_HOME") is { Length: > 0 } cache && Path.IsPathRooted(cache)
-            ? cache : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cache"), Name, "tiles");
+            ? cache : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cache"), Name);
+
+    /// The map's pictures.
+    public static string Tiles => Path.Combine(Cache, "tiles");
 }

@@ -23,6 +23,9 @@ public sealed class SdrTests : IDisposable
     private readonly string _folder = Directory.CreateTempSubdirectory("ftx1-desktop-test").FullName;
     private readonly FakeAudioStream _stream = new() { Left = 0.9f, Right = 0.9f };
     private readonly FakeOutput _output = new();
+    private readonly PaintedTiles _tiles = new();
+    private StandInDirectory _directory = null!;
+    private string[] _stations = [];
 
     public void Dispose()
     {
@@ -35,6 +38,7 @@ public sealed class SdrTests : IDisposable
     private Task RunAsync(Func<MainWindow, StandInKiwi, FakeRigctld, Task> test, bool radio = true, Action<DesktopSettings, StandInKiwi>? prepare = null) => Ui.RunAsync(async () =>
     {
         await using var kiwi = await StandInKiwi.StartAsync();
+        await using var directory = _directory = await StandInDirectory.StartAsync(_stations);
         using var rig = new FakeRigctld();
         rig.Rig.FrontPanel("main usb");
         var settings = DesktopSettings.Load(SettingsPath);
@@ -43,7 +47,8 @@ public sealed class SdrTests : IDisposable
         settings.Sdr.Host = kiwi.Host;
         settings.Sdr.Volume = 1;
         prepare?.Invoke(settings, kiwi);
-        var window = new MainWindow(settings, rig.Port, output: _output, audioPort: _stream.Port, dataFolder: _folder);
+        var window = new MainWindow(settings, rig.Port, output: _output, audioPort: _stream.Port, dataFolder: _folder) { MapTiles = _tiles };
+        window.KiwiDirectory = directory.Reader(Path.Combine(_folder, "cache"), () => settings.SdrDirectoryETag, etag => settings.SdrDirectoryETag = etag);
         window.Session.Options.PollIntervalMs = () => 50;
         window.Show();
         if (radio)
@@ -78,6 +83,10 @@ public sealed class SdrTests : IDisposable
         await Task.Delay(100);   // its first view
         return sdr;
     }
+
+    /// The stations in the Favorites menu, and one of them chosen.
+    private static string[] Menu(SdrWindow sdr) => [.. sdr.FavoritesMenu().Items.OfType<MenuItem>().Where(i => i.Header is TextBlock).Select(i => ((TextBlock)i.Header!).Text!)];
+    private static void Choose(SdrWindow sdr, string name) => Press(sdr.FavoritesMenu().Items.OfType<MenuItem>().Single(i => (i.Header as TextBlock)?.Text == name));
 
     private static string Tune(int hz, string mode = "usb", int low = 300, int high = 2700) =>
         $"SET mod={mode} low_cut={low} high_cut={high} freq={(hz / 1000.0).ToString("F3", CultureInfo.InvariantCulture)}";
@@ -299,7 +308,7 @@ public sealed class SdrTests : IDisposable
         Assert.Equal(kiwi.Host, settings.KiwiHost.Text);
         Assert.True(sdr.Connect.IsEnabled);
 
-        Assert.False(sdr.Receiver.IsVisible);
+        Assert.Equal(["MyKiwiSDR"], Menu(sdr));
 
         settings.RtlHost.Text = "not a host";
         settings.DxCluster.Text = "node:port";
@@ -315,7 +324,7 @@ public sealed class SdrTests : IDisposable
         settings.RtlPpm.Value = -12;
         settings.KiwiHost.Focus();
         Assert.False(settings.RtlError.IsVisible || settings.DxClusterError.IsVisible);
-        Assert.True(sdr.Receiver.IsVisible);
+        Assert.Equal(["MyKiwiSDR", "RTL-SDR"], Menu(sdr));
         Assert.Equal(-12, window.Sdr.RtlPpm);
         Assert.True(DesktopSettings.Load(SettingsPath).Sdr is { RtlHost: "raspberrypi", RtlPpm: -12, DxClusterHost: "node:7300" });
         settings.Picture("sdr-settings-set");
@@ -435,7 +444,7 @@ public sealed class SdrTests : IDisposable
     public Task TheReceiverIsSetAndRecorded() => RunAsync(async (window, kiwi, _) =>
     {
         var sdr = Open(window);
-        Assert.False(sdr.Record.IsEnabled || sdr.Receiver.IsVisible);
+        Assert.False(sdr.Record.IsEnabled);
         sdr.Click(sdr.Connect);
         await Ui.UntilAsync(() => sdr.Record.IsEnabled, "the Kiwi");
         sdr.Click(sdr.ReceiverButton);
@@ -491,12 +500,13 @@ public sealed class SdrTests : IDisposable
         {
             using var _ = rtl;
             var sdr = Open(window);
-            Assert.True(sdr.Receiver.IsVisible && sdr.Receiver.SelectedIndex == 0);
+            Assert.Equal(kiwi.Host, sdr.Host.Text);
             Assert.False(sdr.Modes[KiwiSdrMode.Wfm].IsVisible);
             await window.Session.SetMainFrequencyAsync(145_000_000);
             await window.Session.SetMainModeAsync(RigMode.Fm);
             await Ui.UntilAsync(() => window.Session.State is { FrequencyHz: 145_000_000, Mode: RigMode.Fm }, "2 m");
-            sdr.Receiver.SelectedIndex = 1;
+            Choose(sdr, "RTL-SDR");
+            Assert.Equal(RtlTcpProtocol.Scheme + rtl.Host, sdr.Host.Text);
             await Task.Delay(100);
             Assert.Equal(0, rtl.Clients);   // not by itself
             sdr.Click(sdr.Connect);
@@ -530,7 +540,7 @@ public sealed class SdrTests : IDisposable
             // To the Kiwi without another press.
             await window.Session.SetMainFrequencyAsync(14_074_000);
             await Ui.UntilAsync(() => window.Session.State.FrequencyHz == 14_074_000, "20 m");
-            sdr.Receiver.SelectedIndex = 0;
+            Choose(sdr, "MyKiwiSDR");
             await Ui.UntilAsync(() => rtl.Clients == 0 && kiwi.Tuned is not null && window.Sdr.State == LocalSdrModel.ConnectionState.Connected, "the Kiwi; " + sdr.Status.Text);
             Assert.True(!sdr.Modes[KiwiSdrMode.Wfm].IsVisible && sdr.DxLabels.IsEnabled && window.Sdr.FrequencyHz == 14_074_000);
         }, prepare: (settings, _) => (settings.Sdr.RtlHost, settings.SubAudio.Muted) = (rtl.Host, true));
@@ -617,6 +627,290 @@ public sealed class SdrTests : IDisposable
         await Ui.UntilAsync(() => !window.FreeDv.IsReceivingVoice && !window.FreeDv.Status.Sync, "its end");
     }, prepare: (settings, _) => (settings.Sdr.FrequencyHz, settings.Callsign, settings.GridSquare) = (14_074_000, "TE5T", "FN31"), radio: false);
 
+    [Fact]
+    public Task ThePicturesShareTheRoom() => RunAsync(async (window, kiwi, rig) =>
+    {
+        var sdr = await OpenConnectedAsync(window);
+        var (view, model) = (sdr.View, window.Sdr);
+        kiwi.CarrierHz = 14_100_000;
+        Point On(SdrPicture picture, double x, double y) => picture.TranslatePoint(new Point(x, y), sdr)!.Value;
+        void ClickAt(Point at)
+        {
+            sdr.MouseMove(at);
+            sdr.MouseDown(at, MouseButton.Left);
+            sdr.MouseUp(at, MouseButton.Left);
+        }
+
+        // 3D over the waterfall at first, as on Windows.
+        Assert.True(view.Panadapter.IsVisible && view.Waterfall.IsVisible && view.Divider.IsVisible && !view.Scope.IsVisible && sdr.Display.Shape.IsEnabled);
+        var drawn = view.Panadapter.Drawn;
+        await Task.Delay(1_200);
+        Assert.InRange(view.Panadapter.Drawn, drawn + 1, drawn + 40);
+        sdr.Picture("sdr-3d");
+        // A click far back is on the signal there, not straight below it.
+        var panadapter = view.Panadapter;
+        var (width, height) = (panadapter.Bounds.Width, panadapter.Bounds.Height);
+        var front = panadapter.XOf(14_110_000)!.Value;
+        var (x, y) = panadapter.Shape.Point(front / width, 0.8, width, height);
+        Assert.True(Math.Abs(x - front) > 5);
+        ClickAt(On(panadapter, x, y));
+        Assert.InRange(model.FrequencyHz, 14_109_500, 14_110_500);
+
+        // The divider is dragged, and that is kept.
+        var share = view.Waterfall.Bounds.Height;
+        var handle = view.Divider.TranslatePoint(new Point(200, 3), sdr)!.Value;
+        sdr.MouseMove(handle);
+        sdr.MouseDown(handle, MouseButton.Left);
+        sdr.MouseMove(handle + new Point(0, 20), RawInputModifiers.LeftMouseButton);
+        sdr.MouseMove(handle + new Point(0, 40), RawInputModifiers.LeftMouseButton);
+        sdr.MouseUp(handle + new Point(0, 40), MouseButton.Left);
+        await Task.Delay(50);
+        Assert.InRange(view.Waterfall.Bounds.Height, share - 45, share - 35);
+        Assert.InRange(DesktopSettings.Load(SettingsPath).Sdr.PanadapterFraction, 0.5, 0.75);
+
+        // Its shape.
+        sdr.Click(sdr.Display.Shape);
+        await Ui.UntilAsync(() => sdr.Display.Reset.IsEffectivelyVisible, "the shape");
+        sdr.Display.Knobs["depth"].Value = 120;
+        sdr.Display.Knobs["tilt"].Value = 0.6;
+        Assert.Equal((120, 0.6), (panadapter.Shape.Depth, Math.Round(panadapter.Shape.Rise, 2)));
+        await Task.Delay(600);
+        sdr.Picture("sdr-3d-shape");
+        sdr.Click(sdr.Display.Reset);
+        Assert.Equal(new KiwiPanadapterProjection(), panadapter.Shape);
+        sdr.Display.Shape.Flyout!.Hide();
+
+        // The scope over the waterfall, then each alone: the same mouse.
+        sdr.Display.Mode.SelectedIndex = 2;
+        await Task.Delay(400);
+        Assert.True(view.Scope.IsVisible && view.Waterfall.IsVisible && !view.Panadapter.IsVisible && !sdr.Display.Shape.IsEnabled);
+        sdr.Picture("sdr-scope");
+        ClickAt(On(view.Scope, view.Scope.XOf(14_090_000)!.Value, 20));
+        Assert.InRange(model.FrequencyHz, 14_089_500, 14_090_500);
+        // While the radio transmits the scope goes on and the waterfall doesn't.
+        rig.Rig.FrontPanel("key");
+        await Ui.UntilAsync(() => window.Session.State.Ptt, "the key");
+        await Task.Delay(150);
+        var (still, before) = (model.Bitmap!.Pixels.ToArray(), model.Scope.LevelsDbm.ToArray());
+        await Task.Delay(250);
+        Assert.Equal(still, model.Bitmap.Pixels);
+        Assert.NotEqual(before, model.Scope.LevelsDbm);
+        rig.Rig.FrontPanel("unkey");
+        foreach (var (index, alone) in new (int, SdrPicture)[] { (1, view.Scope), (3, panadapter), (0, view.Waterfall) })
+        {
+            sdr.Display.Mode.SelectedIndex = index;
+            await Task.Delay(300);
+            Assert.Equal(alone, view.Pictures.Children.OfType<SdrPicture>().Single(p => p.IsVisible));
+            Assert.False(view.Divider.IsVisible);
+            Assert.InRange(alone.Bounds.Height, view.Pictures.Bounds.Height - 1, view.Pictures.Bounds.Height);
+            sdr.Picture("sdr-alone-" + index);
+        }
+        Assert.Equal(KiwiDisplayMode.Waterfall, DesktopSettings.Load(SettingsPath).Sdr.Display);
+    }, prepare: (settings, _) => settings.Sdr.FrequencyHz = 14_074_000);
+
+    [Fact]
+    public void OnASlowComputerThe3DViewRests()
+    {
+        // A sixteenth of the time at most, however long a picture takes.
+        Assert.Equal(150, SdrPanadapter.RestMs(10), 3);
+        Assert.Equal(SdrPanadapter.Share, 10 / (10 + SdrPanadapter.RestMs(10)), 3);
+    }
+
+    private static string Entry(string id, string gps, int users = 0, string url = "", string bands = "0-30000000", string location = "Somewhere", string antenna = "Loop") =>
+        StandInDirectory.Entry(id, "Kiwi " + id, url.Length > 0 ? url : $"http://{id}.example:8073", location, gps, users, 4, bands, antenna, "25,20");
+
+    [Fact]
+    public async Task StationsAreChosenFromTheList()
+    {
+        await using var other = await StandInKiwi.StartAsync();
+        _stations =
+        [
+            Entry("near", "(41.5, -72.5)", url: "http://" + other.Host, location: "Connecticut"), Entry("full", "(48.1, 11.6)", users: 4, location: "Munich"),
+            Entry("air", "(50.0, 8.5)", bands: "110000000-142000000"), .. Enumerable.Range(0, 60).Select(i => Entry($"s{i:00}", $"({-60 + 2 * i}, {i * 5 - 150})")),
+        ];
+        await RunAsync(async (window, kiwi, rig) =>
+        {
+            kiwi.Password = "secret";   // and the other one takes none
+            var sdr = await OpenConnectedAsync(window);
+            Assert.Equal(0, _directory.Sent);
+            Assert.False(sdr.Star.IsEnabled);   // the own one
+            sdr.Click(sdr.Stations);
+            var list = sdr.StationsWindow!;
+            await Ui.UntilAsync(() => list.Rows.Count == 62, "the list; " + list.EmptyHint.Text);
+            Assert.Equal("near", list.Rows[0].Station.Id);   // nearest first; the converter's isn't there
+            Assert.False(list.Use.IsEnabled || list.GridHint.IsVisible);
+            await Task.Delay(300);
+            list.Picture("sdr-stations");
+            Assert.InRange(list.List.GetVisualDescendants().OfType<SdrStationsWindow.StationLine>().Count(), 5, 40);
+
+            list.Search.Text = "munich";
+            await Ui.UntilAsync(() => list.Rows is [{ Station.Id: "full" }], "the search");
+            list.HideFull.IsChecked = true;
+            Assert.True(list.Rows.Count == 0 && list.EmptyTitle.Text == Loc.S("webSdrStationsWindow.noResults"));
+            (list.Search.Text, list.HideFull.IsChecked) = ("", false);
+            await Ui.UntilAsync(() => list.Rows.Count == 62, "all of them");
+            Assert.True(list.Covers.IsEnabled && ((string)list.Covers.Content!).Contains("14."));
+            list.Click(list.Heading(KiwiStationColumn.Users));
+            list.Click(list.Heading(KiwiStationColumn.Users));
+            Assert.Equal("full", list.Rows[0].Station.Id);
+            list.Click(list.Heading(KiwiStationColumn.Distance));
+            await Task.Delay(100);
+
+            // A star in the list, and only those.
+            var line = list.List.GetVisualDescendants().OfType<SdrStationsWindow.StationLine>().First();
+            list.Click(line.Star);
+            Assert.True(window.Sdr.IsConnected && list.Rows.Count == 62);
+            list.FavoritesOnly.IsChecked = true;
+            Assert.Equal("near", Assert.Single(list.Rows).Station.Id);
+            list.FavoritesOnly.IsChecked = false;
+            Assert.Equal(["MyKiwiSDR", "Kiwi near"], Menu(sdr));
+
+            // Chosen: the address is taken, the own Kiwi let go, and nothing connected.
+            list.List.SelectedIndex = 0;
+            list.Click(list.Use);
+            Assert.Null(sdr.StationsWindow);
+            await Ui.UntilAsync(() => kiwi.Open == 0 && !window.Sdr.IsConnected, "the own one's end");
+            Assert.Equal(other.Host, sdr.Host.Text);
+            Assert.True(sdr.Star is { IsEnabled: true, Content: "★" });
+            await Task.Delay(200);
+            Assert.Equal(0, other.SoundStreams);
+            sdr.Click(sdr.Connect);
+            await Ui.UntilAsync(() => sdr.Waterfall.HasPicture && sdr.Status.Text!.Contains("Kiwi near"), "the other; " + sdr.Status.Text);
+            Assert.DoesNotContain(other.Sound, command => command.Contains("secret"));   // that is the own one's
+            Assert.False(window.Sdr.IsLoadingPassword);
+            await Task.Delay(300);
+            sdr.Picture("sdr-station");
+            Choose(sdr, "MyKiwiSDR");
+            await Ui.UntilAsync(() => other.Open == 0, "its end");
+            Assert.Equal((kiwi.Host, ""), (sdr.Host.Text, DesktopSettings.Load(SettingsPath).SdrStationHost));
+        }, prepare: (settings, _) =>
+        {
+            (settings.Callsign, settings.GridSquare, settings.Sdr.FrequencyHz) = ("TE5T", "FN31", 14_074_000);
+            settings.KiwiPassword.Write("secret");
+        });
+    }
+
+    [Fact]
+    public Task AnAddressCanBeTypedAndFavoritesManaged() => RunAsync(async (window, kiwi, _) =>
+    {
+        var sdr = Open(window);
+        Assert.Equal(Loc.S("desktopSdr.noHost"), sdr.Status.Text);
+        Assert.True(sdr.OpenSettings.IsVisible && !sdr.Star.IsEnabled);
+        void Type(string host)
+        {
+            sdr.Host.Focus();
+            sdr.Host.Text = host;
+            sdr.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        }
+        Type("not a host");
+        Assert.Equal("", sdr.Host.Text);
+        Type($"http://{kiwi.Host}/");
+        Assert.Equal(kiwi.Host, sdr.Host.Text);
+        Assert.False(sdr.OpenSettings.IsVisible);
+        Assert.Equal(0, kiwi.SoundStreams);
+        sdr.Click(sdr.Star);
+        Assert.Equal("★", sdr.Star.Content);
+        // Typed and Connect pressed at once.
+        sdr.Host.Focus();
+        sdr.Host.Text = "one.example:8073";
+        sdr.Click(sdr.Star);
+        Assert.Equal("one.example:8073", DesktopSettings.Load(SettingsPath).SdrStationHost);
+        Assert.Equal([kiwi.Host, "one.example:8073"], Menu(sdr));
+        sdr.Host.Focus();
+        sdr.Host.Text = kiwi.Host;
+        sdr.Click(sdr.Connect);
+        await Ui.UntilAsync(() => window.Sdr.State == LocalSdrModel.ConnectionState.Connected, "the Kiwi; " + sdr.Status.Text);
+        sdr.FavoritesMenu().ShowAt(sdr.FavoritesButton);
+        await Task.Delay(300);
+        sdr.Picture("sdr-favorites-menu");
+        sdr.MouseDown(new Point(5, 5), MouseButton.Left);
+        sdr.MouseUp(new Point(5, 5), MouseButton.Left);
+
+        Press(sdr.FavoritesMenu().Items.OfType<MenuItem>().Single(i => (i.Header as string) == Loc.S("webSdrWindow.manageFavorites")));
+        var manage = (SdrFavoritesWindow)sdr.OwnedWindows.Single(w => w is SdrFavoritesWindow);
+        await Task.Delay(300);
+        manage.Picture("sdr-favorites");
+        Assert.False(manage.Rows[0].Up.IsEnabled || manage.Rows[1].Down.IsEnabled);
+        manage.Rows[0].Name.Text = "First";
+        manage.Click(manage.Rows[0].Down);
+        Assert.Equal(["one.example:8073", "First"], manage.Rows.Select(r => r.Name.Text));
+        manage.Rows[1].Name.Text = "Mine";
+        manage.Close();   // without Enter
+        Assert.Equal(["one.example:8073", "Mine"], DesktopSettings.Load(SettingsPath).SdrFavorites.Select(f => f.Name));
+        Assert.Contains("Mine", sdr.Status.Text);
+
+        // One that wants a password isn't told to look in Settings.
+        kiwi.Password = "theirs";
+        sdr.Click(sdr.Connect);
+        sdr.Click(sdr.Connect);
+        await Ui.UntilAsync(() => sdr.Status.Text == Loc.S("desktopSdr.needsPassword"), "the refusal; " + sdr.Status.Text);
+    }, radio: false, prepare: (settings, _) => settings.Sdr.Host = "");
+
+    [Fact]
+    public Task StationsAreOnAMap()
+    {
+        _stations =
+        [
+            Entry("near", "(41.5, -72.5)"), Entry("full", "(48.1, 11.6)", users: 4), Entry("twin1", "(48.2, 11.7)"), Entry("twin2", "(48.2, 11.7)"), Entry("lost", ""),
+            Entry("south", "(-33.9, 151.2)"),
+        ];
+        return RunAsync(async (window, _, _) =>
+        {
+            var sdr = Open(window);
+            sdr.Click(sdr.Stations);
+            var list = sdr.StationsWindow!;
+            await Ui.UntilAsync(() => list.Rows.Count == 6, "the list");
+            list.Click(list.AsMap);
+            var map = list.Map!;
+            await Task.Delay(300);
+            Assert.False(list.List.IsVisible || list.Card!.IsVisible);
+            Assert.EndsWith(Loc.S("webSdrStationsWindow.mapNoPositionNote"), list.Summary.Text);
+            list.Picture("sdr-map");
+            // The three about Munich are one circle; a click goes there.
+            var group = map.Grouped().Single(g => g.Of.Count > 1);
+            Assert.Equal(3, group.Of.Count);
+            Assert.Equal(3, map.Grouped().Count);
+            void ClickOn(MapMarker marker)
+            {
+                var at = map.TranslatePoint(map.Place(marker), list)!.Value;
+                list.MouseMove(at);
+                list.MouseDown(at, MouseButton.Left);
+                list.MouseUp(at, MouseButton.Left);
+            }
+            var zoom = map.Zoom;
+            ClickOn(group.Of[1]);
+            Assert.True(map.Zoom > zoom && map.Selected is null);
+            // The two at one place can't be told apart: they take turns.
+            var twins = map.Grouped().Single(g => g.Of.Count == 2);
+            ClickOn(twins.Of[0]);
+            for (var i = 0; map.Selected is null && i < 5; i++)
+            {
+                ClickOn(twins.Of[0]);
+            }
+            var first = map.Selected!;
+            ClickOn(twins.Of[0]);
+            Assert.Equal(["twin1", "twin2"], new[] { first, map.Selected! }.Order());
+            Assert.True(list.Card!.IsVisible && list.Use.IsEnabled);
+            list.Click(list.CardStar!);
+            Assert.Equal(["MyKiwiSDR", "Kiwi " + map.Selected], Menu(sdr));
+            await Task.Delay(300);
+            list.Picture("sdr-map-card");
+            // A search moves the map once the typing pauses.
+            list.Search.Text = "south";
+            await Ui.UntilAsync(() => map.Selected is null, "the search");
+            await Ui.UntilAsync(() => map.Center.Longitude is > 150 and < 152, "the south");
+            _tiles.Gone = true;
+            map.ZoomBy(-3);
+            await Task.Delay(50);
+            list.Click(list.Use);   // nothing chosen
+            Assert.NotNull(sdr.StationsWindow);
+            ClickOn(map.Grouped()[0].Of[0]);
+            list.Click(list.Use);
+            Assert.Equal("south.example:8073", sdr.Host.Text);
+            Assert.True(DesktopSettings.Load(SettingsPath).ShowsSdrStationsOnMap);
+        }, radio: false, prepare: (settings, _) => settings.GridSquare = "FN31");
+    }
+
     [Theory]
     [InlineData("en"), InlineData("de"), InlineData("es"), InlineData("it"), InlineData("fr")]
     public async Task FitsAtItsSmallest(string language)
@@ -631,7 +925,7 @@ public sealed class SdrTests : IDisposable
                 (sdr.Width, sdr.Height) = (sdr.MinWidth, sdr.MinHeight);
                 await Task.Delay(600);
                 sdr.Picture("sdr-small-" + language);
-                Assert.True(sdr.Waterfall.Bounds.Height >= 100, $"the waterfall is {sdr.Waterfall.Bounds.Height} high");
+                Assert.True(sdr.View.Pictures.Bounds.Height >= 100, $"the pictures are {sdr.View.Pictures.Bounds.Height} high");
                 // What doesn't fit below it can be scrolled to.
                 sdr.PauseWaterfall.BringIntoView();
                 sdr.UpdateLayout();

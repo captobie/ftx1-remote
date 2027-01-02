@@ -16,7 +16,7 @@ using FTX1RemoteWindows.Services.DxCluster;
 
 namespace FTX1Remote.Desktop;
 
-/// The operator's own KiwiSDR or RTL-SDR: waterfall, sound, tuning and the link to the radio, over
+/// The operator's own KiwiSDR or RTL-SDR, or a public KiwiSDR: waterfall, sound, tuning and the link to the radio, over
 /// Core's LocalSdrModel. Nothing connects by itself; closing the window disconnects.
 public sealed class SdrWindow : Window
 {
@@ -33,12 +33,16 @@ public sealed class SdrWindow : Window
     internal Button Connect { get; } = new() { MinWidth = 110, HorizontalContentAlignment = HorizontalAlignment.Center };
     internal TextBlock Status { get; } = new() { TextWrapping = TextWrapping.Wrap, MaxLines = 2, VerticalAlignment = VerticalAlignment.Center };
     internal Button OpenSettings { get; } = new() { Content = Loc.S("integrated.openSettings") };
-    /// Which of the two, when the operator has both.
-    internal ComboBox Receiver { get; } = new() { ItemsSource = new[] { "KiwiSDR", "RTL-SDR" }, VerticalAlignment = VerticalAlignment.Center };
+    /// The operator's own receivers first, then the saved stations.
+    internal Button FavoritesButton { get; } = new() { Content = Loc.S("common.favorites") + " ▾" };
+    internal Button Stations { get; } = new() { Content = Loc.S("webSdrWindow.stations") };
+    internal TextBox Host { get; } = new() { PlaceholderText = "host:port", VerticalAlignment = VerticalAlignment.Center };
+    internal Button Star { get; } = SdrStationsWindow.StarButton(false);
     internal SdrView View { get; }
     internal KiwiWaterfall Waterfall => View.Waterfall;
     internal Button ZoomOut { get; } = Small("−", Loc.S("localSdr.zoomOut"));
     internal Button ZoomIn { get; } = Small("+", Loc.S("localSdr.zoomIn"));
+    internal SdrDisplayPanel Display { get; }
     internal TextBlock Span { get; } = Reading();
     internal TextBlock Passband { get; } = Reading();
     internal Button ResetPassband { get; } = new() { Content = Loc.S("localSdr.passband.reset") };
@@ -77,26 +81,37 @@ public sealed class SdrWindow : Window
     /// Pause waterfall on TX, which is in the settings too.
     public event Action? PauseChanged;
 
-    public SdrWindow(LocalSdrModel model, DesktopSettings settings, RigAudio audio)
+    private readonly SdrFavorites _favorites;
+    private readonly KiwiSdrDirectory _directory;
+    private readonly Func<IMapTiles> _tiles;
+    private readonly Func<long?> _radioHz;
+    private IReadOnlyList<KiwiSdrStation>? _filledFrom;
+    internal SdrStationsWindow? StationsWindow { get; private set; }
+
+    /// <paramref name="radioHz"/>: MAIN's frequency, null while it isn't known.
+    public SdrWindow(LocalSdrModel model, DesktopSettings settings, RigAudio audio, SdrFavorites favorites, KiwiSdrDirectory directory, Func<IMapTiles> tiles, Func<long?> radioHz)
     {
         (_model, _app, _settings, _audio) = (model, settings, settings.Sdr, audio);
+        (_favorites, _directory, _tiles, _radioHz) = (favorites, directory, tiles, radioHz);
         Title = "SDR";
         (Width, Height, MinWidth, MinHeight) = (1000, 740, 720, 420);
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         FormPanel.FitScreen(this);
         Spots = new DxSpotStore(() => _settings.DxClusterHost, () => _app.Callsign, work => Dispatcher.UIThread.Post(work), log: AppLog.Write);
-        View = new SdrView(model, Spots, Placeholder, () => KiwiBandBarLayout.ShowsTechnician(_app.License));
-        Waterfall.MinHeight = MinWaterfall;
+        View = new SdrView(model, _settings, _app.Save, Spots, Placeholder, () => KiwiBandBarLayout.ShowsTechnician(_app.License));
+        View.Pictures.MinHeight = MinPictures;
+        Display = new SdrDisplayPanel(_settings);
         ReceiverPanel = new SdrReceiverPanel(model);
 
-        var top = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*,Auto"), ColumnSpacing = 10 };
-        Add(top, 1, Receiver);
-        Add(top, 2, Status);
-        Add(top, 3, OpenSettings);
-        top.Children.Add(Connect);
+        // The address is a public one's, mostly long.
+        var top = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,Auto,1.2*,Auto,2*,Auto"), ColumnSpacing = 8 };
+        foreach (var (column, control) in new Control[] { Connect, FavoritesButton, Stations, Host, Star, Status, OpenSettings }.Index())
+        {
+            Add(top, column, control);
+        }
 
         var view = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 10 };
-        view.Children.Add(Line(ZoomOut, ZoomIn, Span, Passband, ResetPassband));
+        view.Children.Add(Line(ZoomOut, ZoomIn, Display, Span, Passband, ResetPassband));
         Add(view, 1, new StackPanel
         {
             Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Top,
@@ -164,6 +179,8 @@ public sealed class SdrWindow : Window
         _model.MeterChanged += ShowMeter;
         _audio.Changed += ShowNote;
         Spots.Changed += ShowSpots;
+        _favorites.Changed += Refresh;
+        _directory.Changed += FillIn;
         _timer.Tick += (_, _) => Tick();
         _timer.Start();
         Closed += (_, _) =>
@@ -171,39 +188,160 @@ public sealed class SdrWindow : Window
             _model.Changed -= Refresh;
             _model.MeterChanged -= ShowMeter;
             _audio.Changed -= ShowNote;
+            _favorites.Changed -= Refresh;
+            _directory.Changed -= FillIn;
             _timer.Stop();
             Spots.Dispose();
         };
     }
 
-    private const double MinWaterfall = 100;
+    private const double MinPictures = 100;
 
     private void ArrangeLower()
     {
         var others = _root.Children.Where(c => c != _lower && c != View && c.IsVisible).Sum(c => c.DesiredSize.Height + _root.RowSpacing);
-        var room = Math.Max(60, ClientSize.Height - others - _root.RowSpacing - _root.Margin.Top * 2 - View.StripsHeight - MinWaterfall);
+        var room = Math.Max(60, ClientSize.Height - others - _root.RowSpacing - _root.Margin.Top * 2 - View.StripsHeight - MinPictures);
         if (Math.Abs(_lower.MaxHeight - room) > 1)
         {
             _lower.MaxHeight = room;
         }
     }
 
-    private bool UsesRtl => _settings.HasOwnRtl && (!_settings.HasOwnKiwi || _app.SdrIsRtl);
-    private string HostPort => UsesRtl ? _settings.SavedRtlHostPort : _settings.SavedHostPort;
+    private string OwnHost => _settings.HasOwnRtl && (!_settings.HasOwnKiwi || _app.SdrIsRtl) ? _settings.SavedRtlHostPort : _settings.SavedHostPort;
 
-    private void Wire()
+    /// The station this window is for: a chosen one, else the operator's own.
+    internal string HostPort => _app.SdrStationHost.Length > 0 ? _app.SdrStationHost : OwnHost;
+
+    private bool IsRtl => LocalSdrModel.IsRtlHost(HostPort);
+
+    private WebSdrFavorite? Own(string host) => SdrFavorites.Own(_settings).FirstOrDefault(own => LocalSdrModel.IsSameHost(own.HostPort, host));
+
+    /// Takes a station for the next Connect, and ends the connection to another one. Only from
+    /// one own receiver to the other it goes over at once: there it takes nobody's place.
+    private void Select(WebSdrFavorite station)
     {
-        AutomationProperties.SetName(Receiver, "SDR");
-        Receiver.SelectionChanged += (_, _) => ByHand(() =>
+        var own = Own(station.HostPort);
+        var (wasOwn, before) = (Own(HostPort) is not null, HostPort);
+        if (own is not null)
         {
-            _app.SdrIsRtl = Receiver.SelectedIndex == 1;
-            _app.Save();
-            if (_model.IsConnected || _model.IsLoadingPassword)
+            (_app.SdrStationHost, _app.SdrIsRtl) = ("", LocalSdrModel.IsRtlHost(own.HostPort));
+        }
+        else
+        {
+            _app.SdrStationHost = station.HostPort;
+            _favorites.Picked = station;
+        }
+        _app.Save();
+        if ((_model.IsConnected || _model.IsLoadingPassword) && !LocalSdrModel.IsSameHost(before, HostPort))
+        {
+            if (own is not null && wasOwn)
             {
                 _model.Connect(HostPort);
             }
+            else
+            {
+                _model.Disconnect();
+            }
+        }
+        Refresh();
+    }
+
+    /// What was typed: an address, or nothing for the operator's own.
+    private void TakeHost()
+    {
+        var typed = (Host.Text ?? "").Trim();
+        if (typed.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
+        {
+            typed = WebSdrFavorite.HostPortFromUrl(typed);
+        }
+        if (typed.Length == 0 && OwnHost.Length > 0)
+        {
+            typed = OwnHost;
+        }
+        if (typed.Length > 0 && typed != HostPort && LocalSdrModel.IsValidHost(typed))
+        {
+            Select(_favorites.Known(typed) ?? WebSdrFavorite.Create(typed, typed));
+        }
+        else if (typed.Length == 0 && _app.SdrStationHost.Length > 0)
+        {
+            _app.SdrStationHost = "";
+            _app.Save();
             Refresh();
-        });
+        }
+        Host.Text = HostPort;
+    }
+
+    private string StationName => Own(HostPort) is null && _favorites.Known(HostPort) is { } known ? known.Name : _model.ConnectedHostPort;
+
+    /// The list has come: what it knows about saved stations that were typed in.
+    private void FillIn()
+    {
+        if (!ReferenceEquals(_filledFrom, _directory.Stations))
+        {
+            _filledFrom = _directory.Stations;
+            _favorites.FillIn(_directory.Stations);
+        }
+    }
+
+    internal MenuFlyout FavoritesMenu()
+    {
+        var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedLeft };
+        var all = _favorites.Menu(SdrFavorites.Own(_settings));
+        foreach (var favorite in all)
+        {
+            var item = new MenuItem { Header = new TextBlock { Text = favorite.Name }, ToggleType = MenuItemToggleType.Radio, IsChecked = LocalSdrModel.IsSameHost(favorite.HostPort, HostPort) };
+            item.Click += (_, _) => Select(favorite);
+            menu.Items.Add(item);
+        }
+        if (all.Count == 0)
+        {
+            menu.Items.Add(new MenuItem { Header = Loc.S("webSdrWindow.noFavoritesYetStar"), IsEnabled = false });
+        }
+        menu.Items.Add(new Separator());
+        var manage = new MenuItem { Header = Loc.S("webSdrWindow.manageFavorites"), IsEnabled = _favorites.Saved.Count > 0 };
+        manage.Click += (_, _) => new SdrFavoritesWindow(_favorites).ShowDialog(this);
+        menu.Items.Add(manage);
+        var open = new MenuItem { Header = Loc.S("integrated.openSettings") };
+        open.Click += (_, _) => SettingsRequested?.Invoke();
+        menu.Items.Add(open);
+        return menu;
+    }
+
+    private void ShowStations()
+    {
+        if (StationsWindow is null)
+        {
+            StationsWindow = new SdrStationsWindow(_app, _favorites, _directory, _radioHz, _tiles());
+            StationsWindow.Chosen += station => Select(WebSdrFavorite.FromStation(station));
+            StationsWindow.Closed += (_, _) => StationsWindow = null;
+            StationsWindow.Show(this);
+        }
+        StationsWindow.Activate();
+    }
+
+    private void Wire()
+    {
+        ToolTip.SetTip(FavoritesButton, Loc.S("webSdrWindow.chooseASavedStation"));
+        FavoritesButton.Click += (_, _) => FavoritesMenu().ShowAt(FavoritesButton);
+        ToolTip.SetTip(Stations, Loc.S("desktopSdr.stationsHelp"));
+        Stations.Click += (_, _) => ShowStations();
+        ToolTip.SetTip(Host, Loc.S("desktopSdr.hostHelp"));
+        AutomationProperties.SetName(Host, Loc.S("desktopSdr.hostName"));
+        Host.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter)
+            {
+                e.Handled = true;
+                TakeHost();
+            }
+        };
+        Host.LostFocus += (_, _) => TakeHost();
+        Star.Click += (_, _) => _favorites.Toggle(HostPort, _directory.Stations);
+        Display.Changed += () =>
+        {
+            _app.Save();
+            View.ShowPictures();
+        };
         ReceiverButton.Flyout = new Flyout
         {
             Placement = PlacementMode.Top,
@@ -293,9 +431,22 @@ public sealed class SdrWindow : Window
         Connect.Content = Loc.S(active ? "common.disconnect" : "common.connect");
         Connect.Classes.Set("accent", !active);
         Connect.IsEnabled = active || HostPort.Length > 0;
-        Receiver.IsVisible = _settings.HasOwnKiwi && _settings.HasOwnRtl;
-        Receiver.SelectedIndex = UsesRtl ? 1 : 0;
+        if (!Host.IsFocused)
+        {
+            Host.Text = HostPort;
+        }
+        var own = Own(HostPort) is not null;
+        SdrStationsWindow.ShowStar(Star, own || _favorites.Contains(HostPort));
+        Star.IsEnabled = HostPort.Length > 0 && !own;
+        if (own)
+        {
+            ToolTip.SetTip(Star, Loc.S("desktopSdr.ownPinned"));
+        }
+        ToolTip.SetShowOnDisabled(Star, true);
+        // It is in the Favorites menu too.
+        OpenSettings.IsVisible = HostPort.Length == 0 || (own && _model.State == LocalSdrModel.ConnectionState.Failed);
         Status.Text = StatusText();
+        ToolTip.SetTip(Status, Status.Text);
         Status.ClearValue(TextBlock.ForegroundProperty);
         if (_model.State == LocalSdrModel.ConnectionState.Failed)
         {
@@ -329,17 +480,18 @@ public sealed class SdrWindow : Window
         FollowedSide.Text = _model is { FollowSide: SdrFollowSide.Auto, IsConnected: true, FollowedSide: { } side } ? "→ " + SideName(side) : "";
         PauseWaterfall.IsChecked = _app.PausesWaterfallOnTransmit;
         DxLabels.IsChecked = _model.DxLabels.Enabled;
-        DxLabels.IsEnabled = !UsesRtl;
-        ReceiverPanel.Refresh(UsesRtl);
+        DxLabels.IsEnabled = !IsRtl;
+        ReceiverPanel.Refresh(IsRtl);
         _updating = false;
         ShowRecord();
         ShowNote();
         View.Refresh();
-        Waterfall.InvalidateVisual();
+        View.Redraw();
     }
 
     private void Tick()
     {
+        StationsWindow?.ShowRadio();
         ShowRecord();
         if (!Spots.Enabled)
         {
@@ -393,8 +545,8 @@ public sealed class SdrWindow : Window
 
     private string StatusText() => _model.State switch
     {
-        LocalSdrModel.ConnectionState.Connecting => Loc.F("localSdr.status.connecting", _model.ConnectedHostPort),
-        LocalSdrModel.ConnectionState.Connected => Loc.F("localSdr.status.connected", _model.ConnectedHostPort,
+        LocalSdrModel.ConnectionState.Connecting => Loc.F("localSdr.status.connecting", StationName),
+        LocalSdrModel.ConnectionState.Connected => Loc.F("localSdr.status.connected", StationName,
             _model.SampleRate.ToString("F1", CultureInfo.InvariantCulture)),
         LocalSdrModel.ConnectionState.Failed => Message(_model.Error),
         _ => HostPort.Length == 0 ? Loc.S("desktopSdr.noHost")
@@ -403,10 +555,10 @@ public sealed class SdrWindow : Window
     };
 
     /// Core's, but this app's settings have another name for the place.
-    private static string Message(KiwiSdrError? error) => error?.Kind switch
+    private string Message(KiwiSdrError? error) => error?.Kind switch
     {
         KiwiErrorKind.InvalidHost => Loc.S("desktopSdr.noHost"),
-        KiwiErrorKind.BadPassword => Loc.S("desktopSdr.badPassword"),
+        KiwiErrorKind.BadPassword => Loc.S(Own(HostPort) is null ? "desktopSdr.needsPassword" : "desktopSdr.badPassword"),
         _ => SdrTexts.Message(error),
     };
 

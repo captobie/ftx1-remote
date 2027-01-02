@@ -1,3 +1,4 @@
+using System.Net.Http.Headers;
 using FTX1RemoteWindows.Models;
 using FTX1RemoteWindows.Services;
 
@@ -12,11 +13,30 @@ public partial class MainWindow
     /// What it receives, for the windows of the Modes menu.
     private readonly LocalSdrAudioSource _sdrSource = new();
 
+    private SdrFavorites _sdrFavorites = null!;
+    /// The public KiwiSDRs; the tests bring their own.
+    internal KiwiSdrDirectory KiwiDirectory { get; set; } = null!;
+
     internal LocalSdrModel Sdr => _sdr;
     internal SdrWindow? SdrWindow => _sdrWindow;
 
     private void InitSdr()
     {
+        KiwiDirectory = new KiwiSdrDirectory(DesktopFolders.Cache, new ProductInfoHeaderValue("FTX1Remote-Linux", typeof(MainWindow).Assembly.GetName().Version?.ToString(3)),
+            () => _settings.SdrDirectoryETag, etag =>
+            {
+                _settings.SdrDirectoryETag = etag;
+                _settings.Save();
+            });
+        _sdrFavorites = new SdrFavorites(_settings.SdrFavorites, _settings.SdrPicked, saved =>
+        {
+            _settings.SdrFavorites = saved;
+            _settings.Save();
+        }, picked =>
+        {
+            _settings.SdrPicked = picked;
+            _settings.Save();
+        });
         _sdr = new LocalSdrModel(new LocalSdrRigLink
         {
             Current = SdrSnapshot,
@@ -53,7 +73,8 @@ public partial class MainWindow
         {
             if (_sdrWindow is null)
             {
-                _sdrWindow = new SdrWindow(_sdr, _settings, _audio);
+                _sdrWindow = new SdrWindow(_sdr, _settings, _audio, _sdrFavorites, KiwiDirectory, () => MapTiles,
+                    () => _session.IsConnected && _session.State.FrequencyHz is > 0 and var hz ? hz : null);
                 _sdrWindow.RecordingsRequested += ShowRecordings;
                 _sdrWindow.PauseChanged += () => _settingsWindow?.ShowPause();
                 _sdrWindow.SettingsRequested += () =>

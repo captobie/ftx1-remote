@@ -36,22 +36,6 @@ public sealed class AprsTests : IDisposable
         Directory.Delete(_folder, recursive: true);
     }
 
-    /// A gray tile with an edge.
-    private sealed class PaintedTiles : IMapTiles
-    {
-        public bool Gone;
-        public readonly HashSet<(int, int, int)> Asked = [];
-        private static readonly byte[] Png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAAAAAB5Gfe6AAABPElEQVR42u3QAQ0AAAgDoPdPYyxjuFnjEIHMdosAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECPiAcgfCYp3Ces/mTAAAAABJRU5ErkJggg==");
-
-        public Task<byte[]?> GetAsync(int zoom, int x, int y, CancellationToken cancellation)
-        {
-            Asked.Add((zoom, x, y));
-            return Task.FromResult(Gone ? null : Png);
-        }
-
-        public void Dispose() { }
-    }
-
     private DesktopSettings Saved() => DesktopSettings.Load(Path.Combine(_folder, "settings.json"));
 
     /// MAIN on 14.093 USB, SUB on the APRS frequency in FM, as on the user's radio.

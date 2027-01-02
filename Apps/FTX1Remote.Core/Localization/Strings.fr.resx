@@ -945,11 +945,29 @@
   <data name="desktopSdr.help" xml:space="preserve">
     <value>Écouter sur son propre KiwiSDR ou RTL-SDR, qui peut suivre le poste et l'accorder</value>
   </data>
+  <data name="desktopSdr.hostHelp" xml:space="preserve">
+    <value>Adresse d'un KiwiSDR (hôte:port). Entrée la valide ; Connecter établit la connexion.</value>
+  </data>
+  <data name="desktopSdr.hostName" xml:space="preserve">
+    <value>Adresse du KiwiSDR</value>
+  </data>
+  <data name="desktopSdr.needsPassword" xml:space="preserve">
+    <value>Accès refusé : ce KiwiSDR demande un mot de passe.</value>
+  </data>
   <data name="desktopSdr.noHost" xml:space="preserve">
-    <value>Définir l'adresse de son KiwiSDR ou RTL-SDR dans Paramètres → SDR.</value>
+    <value>Définir l'adresse de son KiwiSDR ou RTL-SDR dans Paramètres → SDR, ou choisir une station.</value>
+  </data>
+  <data name="desktopSdr.ownPinned" xml:space="preserve">
+    <value>Son propre récepteur (Paramètres → SDR), toujours en tête des Favoris</value>
   </data>
   <data name="desktopSdr.radioQuiet" xml:space="preserve">
     <value>{0} du poste est muet tant que le SDR est audible.</value>
+  </data>
+  <data name="desktopSdr.stationsTitle" xml:space="preserve">
+    <value>Stations KiwiSDR</value>
+  </data>
+  <data name="desktopSdr.stationsHelp" xml:space="preserve">
+    <value>Choisir un KiwiSDR public</value>
   </data>
   <data name="desktopSettings.stationHelp" xml:space="preserve">
     <value>L'indicatif personnel et le locator Maidenhead (4 ou 6 caractères), pour les messages et le log.</value>

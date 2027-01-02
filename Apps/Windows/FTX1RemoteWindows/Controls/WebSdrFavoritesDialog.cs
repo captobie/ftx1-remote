@@ -97,20 +97,7 @@ public sealed class WebSdrFavoritesDialog : ContentDialog
         _nameBoxes[favorite.Id] = name;
         fields.Children.Add(name);
 
-        var parts = new List<string>();
-        if (favorite.Platform is { } platform)
-        {
-            parts.Add(platform.DisplayName());
-        }
-        parts.Add(favorite.HostPort);
-        if (favorite.Location.Length > 0)
-        {
-            parts.Add(favorite.Location);
-        }
-        parts.Add(favorite.BandRanges is { } bands
-            ? FrequencyRange.Describe(bands)
-            : favorite.Platform is SdrPlatform.WebSdr or SdrPlatform.OpenWebRx ? Loc.S("webSdrFavoritesDialog.rangeReadOnNext") : Loc.S("webSdrFavoritesDialog.030MHzRange"));
-        var details = string.Join(" · ", parts);
+        var details = SdrFavorites.Details(favorite);
         var detailsText = new TextBlock
         {
             Text = details,
@@ -123,8 +110,8 @@ public sealed class WebSdrFavoritesDialog : ContentDialog
         fields.Children.Add(detailsText);
         row.Children.Add(fields);
 
-        AddButton(row, 1, "", Loc.S("common.moveUp"), index > 0, () => Move(index, index - 1));
-        AddButton(row, 2, "", Loc.S("common.moveDown"), index < _model.Favorites.Count - 1, () => Move(index, index + 1));
+        AddButton(row, 1, "", Loc.S("common.moveUp"), index > 0, () => Move(favorite.Id, -1));
+        AddButton(row, 2, "", Loc.S("common.moveDown"), index < _model.Favorites.Count - 1, () => Move(favorite.Id, 1));
         AddButton(row, 3, "", Loc.S("common.removeFromFavorites"), true, () =>
         {
             CommitAll();
@@ -149,14 +136,10 @@ public sealed class WebSdrFavoritesDialog : ContentDialog
         row.Children.Add(button);
     }
 
-    private void Move(int from, int to)
+    private void Move(string id, int by)
     {
         CommitAll();
-        var ids = _model.Favorites.Select(f => f.Id).ToList();
-        var id = ids[from];
-        ids.RemoveAt(from);
-        ids.Insert(to, id);
-        _model.ReorderFavorites(ids);
+        _model.MoveFavorite(id, by);
         Rebuild();
     }
 }

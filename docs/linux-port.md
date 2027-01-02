@@ -1344,6 +1344,41 @@ receivers have few places, so nothing automated connects to one.
   the Kiwi and 43% with the RTL-SDR (41% at 1000×740), once .NET has finished compiling; about
   120% in the first seconds. Measured without the radio connected and with no sound output.
 
+### Step 3: scope, 3D view, Favorites, station list and map (built 2027-01-01, version 0.20.0; not yet tried with a real SDR)
+
+- **Pictures**: flat, scope, scope + flat, 3D, 3D + flat, chosen under them (3D + flat at first,
+  as on Windows), with a divider to drag between two. All of them take the same mouse: click,
+  drag, scroll, the passband's edges, and in the 3D view a click on a trace far back is on that
+  signal. The scope goes on while the radio transmits; the others stand still. **3D…** has the
+  depth, tilt, height and perspective.
+- **The 3D view is held to a sixteenth of a core** (`SdrPanadapter.Share`), at most 1024 points
+  wide: after each picture it rests fifteen times as long as that one took, so a slow computer
+  shows fewer of them rather than falling behind.
+- **Favorites**: the user's own receivers first, then the saved stations, and Manage Favorites…
+  (names and order). The picker of step 2 is gone. An address can be typed too; the star saves it.
+- **Nothing connects by being chosen**, only by Connect: public receivers have few places. Only
+  from one own receiver to the other it still moves over at once. The saved Kiwi password goes
+  only to the user's own Kiwi.
+- **Stations…**: the public KiwiSDRs as a list (search, covers the radio's frequency, hide full,
+  favorites only, sorted by any column) or on the map, where close ones share a circle that a
+  click opens. Fetched only when that window opens and the kept list is over 30 minutes old, or
+  by Refresh.
+- **Not in the list**: KiwiSDRs behind a converter (above 30 MHz), which only their own web page
+  can tune (step 4).
+- **Shared code**: `KiwiSdrDirectory`, `SdrFavorites` and `KiwiStationList` are Core's, and the
+  Windows app's SDR window uses them too.
+- **Tests**: `StandInDirectory` for the station list and painted map tiles; no test asks the real
+  list, map, a KiwiSDR or an RTL-SDR.
+- **Results**: Linux app 224 passed and 1 skipped on WSL, 225 on the Pi; shared tests 1,095 on
+  WSL, Windows and the Pi; on Windows also the recordings and the Hub mode run with the real app.
+  After that the 3D view's share and the scope's line were changed, and only the SDR window's 22
+  tests were run again (WSL and Pi). Windows' Stations and Favorites were compiled but not opened.
+- **On the Pi 4**, filling the screen, with stand-in SDRs, no radio and no sound output, once
+  .NET has finished compiling (after about 40 seconds): Kiwi flat 24% of a core (0.19.0
+  measured the same way: 32%), scope + flat 36–39%, 3D + flat 34–37%; RTL-SDR 3D + flat 52%,
+  over the 40% aimed for, much of it working out the signal from the dongle's raw samples. The
+  3D view shows about six pictures a second there.
+
 ## Mac app as a hub client (started 2026-12-29)
 
 User request: the Mac app can connect to a hub. Settings → rigctld →
