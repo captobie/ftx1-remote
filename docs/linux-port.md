@@ -27,7 +27,7 @@ session can pick up the work. Update this file as phases finish.
 | 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | design approved 2026-12-30; all 6 steps built by 2026-12-31, not yet tried on the radio |
 | 5b | Hub mode for the Linux and Windows apps | steps 1 to 3 built by 2027-01-01 and tried on the radio by the user (tests 13g–21); step 4, the Windows app, built 2027-01-01, only a stand-in radio keyed so far |
 | 6 | SDR | design approved 2027-01-01; all five steps built the same day, not yet tried with a real SDR by the user |
-| 7 | Release: `.deb` for x64 and arm64, bundled rigctld 4.7 or later, updates, docs | design written 2027-01-02, waiting for approval |
+| 7 | Release: `.deb` for x64 and arm64, bundled rigctld 4.7 or later, updates, docs | design approved 2027-01-02; step 1 started |
 
 ### Phase 1 progress
 
@@ -1449,7 +1449,7 @@ receivers have few places, so nothing automated connects to one.
 - **On the Pi 4**, release build, maximized with 3D + flat and no radio connected: about 34% of a core,
   the same as the SDR window. With a radio connected it will take somewhat more; not measured.
 
-## Phase 7 design: the release (written 2027-01-02; not yet approved)
+## Phase 7 design: the release (approved by the user 2027-01-02)
 
 `ftx1-remote` and `ftx1-hub` as public downloads beside the Mac and Windows apps, for x64 and
 arm64, with a way to learn about updates, and docs for people who have only the download.
