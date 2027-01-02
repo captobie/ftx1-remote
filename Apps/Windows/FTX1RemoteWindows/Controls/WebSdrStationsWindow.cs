@@ -725,8 +725,6 @@ public sealed class WebSdrStationsWindow : Window
 /// window, and mailto:, go to the default browser.
 internal sealed class WebSdrOrgTab : IDisposable
 {
-    public static readonly string HomeUrl = "http://websdr.org/";
-
     public Grid Root { get; } = new() { RowSpacing = 8 };
     private readonly WebView2 _webView = new();
     private readonly StackPanel _errorPanel = new() { Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 460, Visibility = Visibility.Collapsed };
@@ -765,7 +763,7 @@ internal sealed class WebSdrOrgTab : IDisposable
         reload.Click += (_, _) =>
         {
             ShowError(null);
-            _core?.Navigate(HomeUrl);
+            _core?.Navigate(WebSdrOrg.HomeUrl);
         };
         left.Children.Add(reload);
         footer.Children.Add(left);
@@ -805,7 +803,7 @@ internal sealed class WebSdrOrgTab : IDisposable
                 WebSdrWindow.OpenExternally(args.Uri);
                 return;
             }
-            if ((url.Scheme == Uri.UriSchemeHttp || url.Scheme == Uri.UriSchemeHttps) && !IsDirectoryPage(url))
+            if ((url.Scheme == Uri.UriSchemeHttp || url.Scheme == Uri.UriSchemeHttps) && !WebSdrOrg.IsDirectoryPage(url))
             {
                 args.Cancel = true;
                 _onPick(url.AbsoluteUri);
@@ -829,7 +827,7 @@ internal sealed class WebSdrOrgTab : IDisposable
                 ShowError(Loc.F("webSdrStationsWindow.couldntLoadWebsdrOrg", args.WebErrorStatus));
             }
         };
-        _core.Navigate(HomeUrl);
+        _core.Navigate(WebSdrOrg.HomeUrl);
     }
 
     private void ShowError(string? message)
@@ -837,18 +835,6 @@ internal sealed class WebSdrOrgTab : IDisposable
         _errorText.Text = message ?? "";
         _errorPanel.Visibility = message is null ? Visibility.Collapsed : Visibility.Visible;
         _webView.Visibility = message is null ? Visibility.Visible : Visibility.Collapsed;
-    }
-
-    /// websdr.org is a frameset around websdr.ewi.utwente.nl/org/ (port 80;
-    /// the Twente receiver itself is on :8901, which is a station pick).
-    public static bool IsDirectoryPage(Uri url)
-    {
-        var host = url.Host.ToLowerInvariant();
-        if (host.Length == 0 || host is "websdr.org" or "www.websdr.org")
-        {
-            return true;
-        }
-        return host == "websdr.ewi.utwente.nl" && (url.IsDefaultPort || url.Port == 80);
     }
 
     public void Dispose() => _webView.Close();

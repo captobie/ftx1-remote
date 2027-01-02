@@ -14,6 +14,7 @@ The .NET and ASP.NET Core runtime, Copyright (c) .NET Foundation and
 
 Under the MIT License, whose text is the one in LICENSE:
   Avalonia, Copyright 2013-2026 (c) The AvaloniaUI Project
+  Avalonia.Controls.WebView, Copyright 2019-2026 (c) AvaloniaUI OÜ
   MicroCom, Copyright 2021 (c) Nikita Tsukanov
   Tmds.DBus.Protocol, Copyright (c) Tom Deseyn
   NAudio.Core, Copyright (c) Mark Heath 2023

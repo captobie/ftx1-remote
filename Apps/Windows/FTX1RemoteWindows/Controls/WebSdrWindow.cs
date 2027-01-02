@@ -106,7 +106,8 @@ public sealed class WebSdrWindow : Window
     public WebSdrWindow(WebSdrRigLink rig, LocalSdrRigLink kiwiRig)
     {
         var native = new LocalSdrModel(kiwiRig, MainWindow.MakeLocalSdrOptions());
-        Model = new WebSdrFollowModel(rig, native);
+        Model = new WebSdrFollowModel(rig, new WebSdrSettings(), new SdrFavorites(AppSettings.WebSdrFavorites, AppSettings.WebSdrPickedStation,
+            saved => AppSettings.WebSdrFavorites = saved, picked => AppSettings.WebSdrPickedStation = picked), native);
         _panel = new LocalSdrPanel(native, () => Model.StationName) { Visibility = Visibility.Collapsed };
         Title = "SDR";
         var scale = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;
@@ -437,9 +438,9 @@ public sealed class WebSdrWindow : Window
             return;
         }
         _core = _webView.CoreWebView2;
-        Model.Bridge.WebView = _core;
+        Model.Bridge.Script = js => _core.ExecuteScriptAsync(js).AsTask();
         _core.NavigationCompleted += Core_NavigationCompleted;
-        _core.DownloadStarting += (_, args) => Model.Bridge.OnDownloadStarting(args);
+        _core.DownloadStarting += (_, args) => SaveDownload(args);
         // Each recording's save is a script-made download, and Chromium holds
         // a page's second one behind a "download multiple files?" prompt that
         // WebView2 never shows — so without this only the first recording of
@@ -463,6 +464,20 @@ public sealed class WebSdrWindow : Window
             OpenExternally(args.Uri);
         };
         ApplyPage();
+    }
+
+    /// The page recorder's save, with WebView2's own download UI suppressed.
+    private void SaveDownload(CoreWebView2DownloadStartingEventArgs args)
+    {
+        args.ResultFilePath = Model.Bridge.DownloadPath();
+        args.Handled = true;
+        args.DownloadOperation.StateChanged += (operation, _) =>
+        {
+            if (operation.State != CoreWebView2DownloadState.InProgress)
+            {
+                Model.Bridge.DownloadFinished(operation.State == CoreWebView2DownloadState.Completed);
+            }
+        };
     }
 
     internal static void OpenExternally(string uri)

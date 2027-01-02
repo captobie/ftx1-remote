@@ -1,9 +1,8 @@
 using FTX1RemoteWindows.Models;
-using FTX1RemoteWindows.Settings;
 
 namespace FTX1RemoteWindows.Services;
 
-/// The WebSDR window's way back into MainWindow — the parts of the Mac's
+/// The WebSDR window's way back to the radio — the parts of the Mac's
 /// HubService that WebSDRFollowModel uses.
 public sealed class WebSdrRigLink
 {
@@ -15,6 +14,22 @@ public sealed class WebSdrRigLink
     /// The Mac's HubService.setWebSDRAudioActive: mutes the rig's Main
     /// playback while the WebSDR is audible, and undoes only a mute it made.
     public required Action<bool> SetAudioActive { get; init; }
+}
+
+/// What the SDR window remembers; each app keeps it in its own settings,
+/// saved as it is set.
+public interface IWebSdrSettings
+{
+    /// The station the window is for.
+    string HostPort { get; set; }
+    bool FollowRig { get; set; }
+    bool TuneRig { get; set; }
+    bool Muted { get; set; }
+    bool MuteOnTransmit { get; set; }
+    /// The native view rather than the web page for a Kiwi.
+    bool NativeKiwi { get; set; }
+    double TransmitHoldSeconds { get; }
+    LocalSdrData LocalSdr { get; }
 }
 
 /// Drives the WebSDR window — a port of the Mac's WebSDRFollowModel, same
@@ -65,25 +80,21 @@ public sealed class WebSdrFollowModel
 
     private readonly WebSdrRigLink _rig;
 
-    public SdrPageBridge Bridge { get; } = new();
+    public SdrPageBridge Bridge { get; }
+    private readonly IWebSdrSettings _settings;
 
     /// Anything the window shows changed.
     public event Action? Changed;
 
     /// rig: Follow, Tune rig, Mute on TX and MAIN's mute. native: the native
     /// Kiwi client for KiwiSDR stations (the old MyKiwiSDR window's model).
-    public WebSdrFollowModel(WebSdrRigLink rig, LocalSdrModel? native = null)
+    public WebSdrFollowModel(WebSdrRigLink rig, IWebSdrSettings settings, SdrFavorites favorites, LocalSdrModel? native = null, bool startsSound = false)
     {
         _rig = rig;
+        _settings = settings;
+        _favorites = favorites;
         Native = native;
-        _prefersNativeKiwi = AppSettings.WebSdrNativeKiwi;
-        _hostPort = AppSettings.WebSdrHostPort;
-        _followRig = AppSettings.WebSdrFollowRig;
-        _tuneRig = AppSettings.WebSdrTuneRig;
-        _isMuted = AppSettings.WebSdrMuted;
-        _muteOnTransmit = AppSettings.WebSdrMuteOnTransmit;
-        _favorites = new SdrFavorites(AppSettings.WebSdrFavorites, AppSettings.WebSdrPickedStation,
-                                      saved => AppSettings.WebSdrFavorites = saved, picked => AppSettings.WebSdrPickedStation = picked);
+        Bridge = new SdrPageBridge { StartsSound = startsSound };
         _favorites.Changed += Notify;
         Bridge.UnexpectedSave += KiwiEndedRecording;
         Evaluate();
@@ -109,7 +120,7 @@ public sealed class WebSdrFollowModel
 
     // State
 
-    private string _hostPort;
+    private string _hostPort => _settings.HostPort;
     /// Committed host (the text field commits on Return/Connect, not per
     /// keystroke, so a half-typed host never triggers a load). Setting it
     /// doesn't load anything by itself — Connect does.
@@ -118,8 +129,7 @@ public sealed class WebSdrFollowModel
         get => _hostPort;
         set
         {
-            _hostPort = value;
-            AppSettings.WebSdrHostPort = value;
+            _settings.HostPort = value;
             Notify();
         }
     }
@@ -156,20 +166,19 @@ public sealed class WebSdrFollowModel
     /// called when the window closes.
     public bool IsConnected { get; private set; }
 
-    private bool _followRig;
+    private bool _followRig => _settings.FollowRig;
     public bool FollowRig
     {
         get => _followRig;
         set
         {
-            _followRig = value;
-            AppSettings.WebSdrFollowRig = value;
+            _settings.FollowRig = value;
             Evaluate();
             Notify();
         }
     }
 
-    private bool _tuneRig;
+    private bool _tuneRig => _settings.TuneRig;
     /// Click-to-tune: tuning in the page tunes the rig's Main VFO (and its
     /// mode, where the two map — see SdrPlatformExtensions.RigModeForPageMode).
     /// Independent of FollowRig.
@@ -178,8 +187,7 @@ public sealed class WebSdrFollowModel
         get => _tuneRig;
         set
         {
-            _tuneRig = value;
-            AppSettings.WebSdrTuneRig = value;
+            _settings.TuneRig = value;
             Notify();
         }
     }
@@ -193,7 +201,7 @@ public sealed class WebSdrFollowModel
 
     // Mute
 
-    private bool _isMuted;
+    private bool _isMuted => _settings.Muted;
     /// The WebSDR window's Mute. While the page is audible — connected and
     /// not muted here — the rig's Main playback is muted so the two don't
     /// play over each other; muting here (or disconnecting) unmutes Main
@@ -205,7 +213,7 @@ public sealed class WebSdrFollowModel
     public bool IsMuted => _isMuted;
     private CancellationTokenSource? _muteCts;
 
-    private bool _muteOnTransmit;
+    private bool _muteOnTransmit => _settings.MuteOnTransmit;
     /// Mutes the page while the rig transmits, so the operator doesn't hear
     /// their own signal come back from the receiver, delayed. Only the page
     /// is muted: IsMuted (the user's Mute) and the rig's Main audio are left
@@ -217,8 +225,7 @@ public sealed class WebSdrFollowModel
         get => _muteOnTransmit;
         set
         {
-            _muteOnTransmit = value;
-            AppSettings.WebSdrMuteOnTransmit = value;
+            _settings.MuteOnTransmit = value;
             ApplyPageMute();
             Notify();
         }
@@ -234,8 +241,7 @@ public sealed class WebSdrFollowModel
 
     public void ToggleMuted()
     {
-        _isMuted = !_isMuted;
-        AppSettings.WebSdrMuted = _isMuted;
+        _settings.Muted = !_isMuted;
         UpdateMainAudio();
         ApplyPageMute();
         Notify();
@@ -266,7 +272,7 @@ public sealed class WebSdrFollowModel
     /// ends the session.
     public LocalSdrModel? Native { get; }
 
-    private bool _prefersNativeKiwi;
+    private bool _prefersNativeKiwi => _settings.NativeKiwi;
     /// The native view rather than the web page for a Kiwi. Changing it while
     /// connected to a Kiwi reconnects the other way.
     public bool PrefersNativeKiwi
@@ -278,8 +284,7 @@ public sealed class WebSdrFollowModel
             {
                 return;
             }
-            _prefersNativeKiwi = value;
-            AppSettings.WebSdrNativeKiwi = value;
+            _settings.NativeKiwi = value;
             if (IsConnected && IsNativeSession != NativeApplies)
             {
                 Run(async () =>
@@ -312,7 +317,7 @@ public sealed class WebSdrFollowModel
                 return true;
             }
             var known = KnownStation;
-            var isKiwi = known?.Platform == SdrPlatform.KiwiSdr || LocalSdrModel.IsSameHost(AppSettings.LocalSdr.SavedHostPort, _hostPort);
+            var isKiwi = known?.Platform == SdrPlatform.KiwiSdr || (known?.Platform is null && !HasPages) || LocalSdrModel.IsSameHost(_settings.LocalSdr.SavedHostPort, _hostPort);
             if (!isKiwi)
             {
                 return false;
@@ -322,7 +327,12 @@ public sealed class WebSdrFollowModel
         }
     }
 
-    private bool NativeApplies => NativeAvailable && (_prefersNativeKiwi || IsRtlHost);
+    /// Whether this computer can show web pages. Without them an address
+    /// nothing is known about is taken for a Kiwi, and a Kiwi is always native.
+    public bool HasPages { get; set; } = true;
+
+    /// The next connection is the native one, not a web page.
+    public bool NativeApplies => NativeAvailable && (_prefersNativeKiwi || IsRtlHost || !HasPages);
 
     /// The host is an RTL-SDR on rtl_tcp ("rtl_tcp://…"): native only, there's
     /// no web page to show.
@@ -342,7 +352,7 @@ public sealed class WebSdrFollowModel
 
     /// The operator's own Kiwi and RTL-SDR (Settings → Devices), pinned in
     /// the Favorites menu.
-    private IReadOnlyList<WebSdrFavorite> OwnStations => Native is null ? [] : SdrFavorites.Own(AppSettings.LocalSdr);
+    private IReadOnlyList<WebSdrFavorite> OwnStations => Native is null ? [] : SdrFavorites.Own(_settings.LocalSdr);
 
     private WebSdrFavorite? OwnStation => OwnStations.FirstOrDefault(own => LocalSdrModel.IsSameHost(_hostPort, own.HostPort));
 
@@ -451,7 +461,7 @@ public sealed class WebSdrFollowModel
         // seen transmitting.
         if (_txHold is null)
         {
-            _txHold = new TransmitHold(() => AppSettings.TransmitHoldSeconds);
+            _txHold = new TransmitHold(() => _settings.TransmitHoldSeconds);
             // Only called when the hold changes, so the page's mute does too
             // unless Mute already has it muted.
             _txHold.Changed += () =>
@@ -706,6 +716,7 @@ public sealed class WebSdrFollowModel
                 }
             }
             StartTuningPoll();
+            Run(() => Bridge.StartSoundAsync(cts.Token));
             if (platform != SdrPlatform.KiwiSdr && PageShouldBeMuted)
             {
                 ApplyPageMute();

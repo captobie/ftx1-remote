@@ -16,7 +16,7 @@ using FTX1RemoteWindows.Services;
 namespace FTX1Remote.Desktop;
 
 /// The public KiwiSDRs, as a list or on a map. Choosing one only fills the SDR window's
-/// address: it never connects. The list is fetched when this window opens, if the kept one
+/// address: it never connects. Beside them websdr.org, the WebSDRs' own directory, as the web page it is. The list is fetched when this window opens, if the kept one
 /// is older than half an hour, or with Refresh.
 public sealed class SdrStationsWindow : Window
 {
@@ -26,6 +26,7 @@ public sealed class SdrStationsWindow : Window
         Uncounted = new SolidColorBrush(Color.FromRgb(0x70, 0x70, 0x70));
 
     private readonly DesktopSettings _settings;
+    private readonly SdrPages _pages;
     private readonly SdrFavorites _favorites;
     private readonly KiwiSdrDirectory _directory;
     private readonly Func<long?> _radioHz;
@@ -60,10 +61,21 @@ public sealed class SdrStationsWindow : Window
     internal Button? CardStar { get; private set; }
     internal IReadOnlyList<KiwiStationRow> Rows { get; private set; } = [];
 
-    public event Action<KiwiSdrStation>? Chosen;
+    internal ToggleButton KiwiTab { get; } = new() { Content = "KiwiSDR" };
+    internal ToggleButton WebSdrTab { get; } = new() { Content = "WebSDR" };
+    internal ISdrPage? OrgPage { get; private set; }
+    internal TextBlock OrgProblem { get; } = new() { TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, MaxWidth = 460, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+    internal Button Reload { get; } = new() { Content = Loc.S("webSdrStationsWindow.reload"), VerticalAlignment = VerticalAlignment.Center };
+    private readonly Panel _orgArea = new() { ClipToBounds = true };
+    private readonly Grid _org, _kiwi;
 
-    public SdrStationsWindow(DesktopSettings settings, SdrFavorites favorites, KiwiSdrDirectory directory, Func<long?> radioHz, IMapTiles tiles)
+    public event Action<KiwiSdrStation>? Chosen;
+    /// A WebSDR's host:port.
+    public event Action<string>? WebSdrChosen;
+
+    public SdrStationsWindow(DesktopSettings settings, SdrPages pages, SdrFavorites favorites, KiwiSdrDirectory directory, Func<long?> radioHz, IMapTiles tiles)
     {
+        _pages = pages;
         (_settings, _favorites, _directory, _radioHz, _tiles) = (settings, favorites, directory, radioHz, tiles);
         Title = Loc.S("desktopSdr.stationsTitle");
         (Width, Height, MinWidth, MinHeight) = (1060, 620, 720, 380);
@@ -93,13 +105,32 @@ public sealed class SdrStationsWindow : Window
             Grid.SetColumn(button, column + 1);
         }
         var body = new Panel { Children = { List, _mapPanel, _empty } };
-        var root = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,Auto,*,Auto"), RowSpacing = 6, Margin = new Thickness(12) };
+        var root = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,Auto,*,Auto"), RowSpacing = 6 };
         foreach (var (row, control) in new Control[] { top, GridHint, _header, body, footer }.Index())
         {
             Grid.SetRow(control, row);
             root.Children.Add(control);
         }
-        Content = root;
+        _kiwi = root;
+        var close = new Button { Content = Loc.S("common.cancel"), VerticalAlignment = VerticalAlignment.Center };
+        close.Click += (_, _) => Close();
+        _orgArea.Children.Add(OrgProblem);
+        var orgFooter = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto"), ColumnSpacing = 8,
+            Children = { new TextBlock { Text = Loc.S("webSdrStationsWindow.clickAStationTo"), FontSize = 12, Opacity = 0.7, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center }, Reload, close },
+        };
+        (_org = new Grid { RowDefinitions = new RowDefinitions("*,Auto"), RowSpacing = 6, Children = { _orgArea, orgFooter } }).IsVisible = false;
+        Grid.SetRow(orgFooter, 1);
+        Grid.SetColumn(Reload, 1);
+        Grid.SetColumn(close, 2);
+        var tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { KiwiTab, WebSdrTab } };
+        var both = new Panel { Children = { _kiwi, _org } };
+        Grid.SetRow(both, 1);
+        Content = new Grid { RowDefinitions = new RowDefinitions("Auto,*"), RowSpacing = 8, Margin = new Thickness(12), Children = { tabs, both } };
+        KiwiTab.Click += (_, _) => ShowTab(webSdr: false);
+        WebSdrTab.Click += (_, _) => ShowTab(webSdr: true);
+        Reload.Click += (_, _) => LoadOrg();
 
         Search.TextChanged += (_, _) => Refresh();
         foreach (var box in new[] { Covers, HideFull, FavoritesOnly })
@@ -149,7 +180,72 @@ public sealed class SdrStationsWindow : Window
         };
         ShowRadio();
         ShowLayout(_settings.ShowsSdrStationsOnMap);
-        _directory.LoadIfNeeded();
+        ShowTab(_settings.ShowsWebSdrStations);
+    }
+
+    private void ShowTab(bool webSdr)
+    {
+        if (_settings.ShowsWebSdrStations != webSdr)
+        {
+            _settings.ShowsWebSdrStations = webSdr;
+            _settings.Save();
+        }
+        (KiwiTab.IsChecked, WebSdrTab.IsChecked, _kiwi.IsVisible, _org.IsVisible) = (!webSdr, webSdr, !webSdr, webSdr);
+        if (!webSdr)
+        {
+            _directory.LoadIfNeeded();
+        }
+        else if (OrgPage is null)
+        {
+            LoadOrg();
+        }
+    }
+
+    /// The site, never its list: see Core's WebSdrOrg.
+    private void LoadOrg()
+    {
+        Reload.IsEnabled = _pages.Available;
+        if (!_pages.Available)
+        {
+            OrgProblem.Text = Loc.F("desktopSdr.pagesNeed", SdrPages.Package);
+            return;
+        }
+        if (OrgPage is null)
+        {
+            OrgPage = _pages.Create();
+            OrgPage.Leaving = LeavesForStation;
+            OrgPage.Failed += why =>
+            {
+                OrgProblem.Text = Loc.F("webSdrStationsWindow.couldntLoadWebsdrOrg", why);
+                OrgPage.View.IsVisible = false;
+            };
+            _orgArea.Children.Add(OrgPage.View);
+        }
+        OrgPage.View.IsVisible = true;
+        OrgPage.Show(WebSdrOrg.HomeUrl);
+    }
+
+    private bool LeavesForStation(Uri url)
+    {
+        if (url.Scheme == "mailto")
+        {
+            _pages.OpenOutside(url);
+            return true;
+        }
+        if (url.Scheme is not ("http" or "https") || WebSdrOrg.IsDirectoryPage(url))
+        {
+            return false;
+        }
+        // Not from inside the page's own question: this closes its window.
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (IsVisible)
+            {
+                WebSdrChosen?.Invoke(WebSdrFavorite.HostPortFromUrl(url.AbsoluteUri));
+                Close();
+            }
+        });
+        return true;
     }
 
     private (double Latitude, double Longitude)? Home => Maidenhead.Coordinates(_settings.GridSquare);
@@ -213,7 +309,9 @@ public sealed class SdrStationsWindow : Window
         var home = Home;
         GridHint.IsVisible = home is null;
         var filter = new KiwiStationFilter(Search.Text ?? "", Covers.IsChecked == true ? _radioHz() : null, HideFull.IsChecked == true,
-            FavoritesOnly.IsChecked == true ? IsFavorite : null, LocalSdrModel.FrequencyRange.Max);
+            FavoritesOnly.IsChecked == true ? IsFavorite : null,
+            // One behind a converter is only for its web page.
+            _pages.Available ? null : LocalSdrModel.FrequencyRange.Max);
         var selected = Selected?.Station.Id;
         Rows = KiwiStationList.Rows(_directory.Stations, filter, home, _sort, _descending);
         _filling = true;

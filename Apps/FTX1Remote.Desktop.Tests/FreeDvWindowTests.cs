@@ -371,7 +371,10 @@ public sealed class FreeDvWindowTests : IDisposable
 
         Press(free, Key.T);
         await Ui.UntilAsync(() => site.Frames().Contains(FreeDvReporterProtocol.TransmitReport(true)), "TX there");
-        // Not while transmitting.
+        // Not while transmitting. The note about the pause moves the list, which must not
+        // happen between the two clicks.
+        await Ui.UntilAsync(() => free.Notes.IsEffectivelyVisible && free.Notes.Text?.Length > 0, "a note");
+        free.UpdateLayout();
         free.Click(row);
         free.Click(row);
         await Ui.UntilAsync(() => free.Notes.Text!.Contains(Loc.S("mainWindow.theRigIsTransmitting")), "why not");

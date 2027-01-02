@@ -26,6 +26,7 @@ public sealed class SdrTests : IDisposable
     private readonly PaintedTiles _tiles = new();
     private StandInDirectory _directory = null!;
     private string[] _stations = [];
+    private readonly StandInPages _pages = new();
 
     public void Dispose()
     {
@@ -47,7 +48,7 @@ public sealed class SdrTests : IDisposable
         settings.Sdr.Host = kiwi.Host;
         settings.Sdr.Volume = 1;
         prepare?.Invoke(settings, kiwi);
-        var window = new MainWindow(settings, rig.Port, output: _output, audioPort: _stream.Port, dataFolder: _folder) { MapTiles = _tiles };
+        var window = new MainWindow(settings, rig.Port, output: _output, audioPort: _stream.Port, dataFolder: _folder) { MapTiles = _tiles, SdrPages = _pages };
         window.KiwiDirectory = directory.Reader(Path.Combine(_folder, "cache"), () => settings.SdrDirectoryETag, etag => settings.SdrDirectoryETag = etag);
         window.Session.Options.PollIntervalMs = () => 50;
         window.Show();
@@ -846,6 +847,168 @@ public sealed class SdrTests : IDisposable
         await Ui.UntilAsync(() => sdr.Status.Text == Loc.S("desktopSdr.needsPassword"), "the refusal; " + sdr.Status.Text);
     }, radio: false, prepare: (settings, _) => settings.Sdr.Host = "");
 
+    private static void Type(SdrWindow sdr, string host)
+    {
+        sdr.Host.Focus();
+        sdr.Host.Text = host;
+        sdr.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+    }
+
+    [Fact]
+    public Task AWebSdrIsShownAsItsPage() => RunAsync(async (window, kiwi, rig) =>
+    {
+        var site = _pages.Sites["http://websdr.example:8901/"] = new StandInPage(SdrPlatform.WebSdr);
+        var sdr = await OpenConnectedAsync(window);
+        Assert.False(sdr.ViewChoice.SelectedIndex != 0 || !sdr.ViewChoice.IsVisible);
+        Type(sdr, "http://websdr.example:8901/");
+        await Ui.UntilAsync(() => kiwi.Open == 0, "the own one's end");
+        Assert.True(sdr.PageMute.IsEffectivelyVisible && sdr.PageHint.IsEffectivelyVisible && !sdr.View.IsVisible && !sdr.Record.IsEffectivelyVisible && sdr.Page is null);
+        await Task.Delay(300);
+        sdr.Picture("sdr-page-idle");
+        sdr.Click(sdr.Connect);
+        await Ui.UntilAsync(() => site.Tuned.Count > 0 && site.Sounds, "the page; " + sdr.Status.Text);
+        Assert.Equal(KiwiSdrUrlBuilder.KHzString(window.Session.State.FrequencyHz) + "usb", site.Tuned[0]);
+        Assert.Contains(KiwiSdrUrlBuilder.KHzString(window.Session.State.FrequencyHz), sdr.Status.Text);
+        Assert.Equal(Loc.S("common.disconnect"), sdr.Connect.Content);
+        Assert.False(sdr.ViewChoice.IsVisible);
+        Assert.True(sdr.Page!.View.IsEffectivelyVisible);
+        await Ui.UntilAsync(() => _output.Level < 0.01f, "MAIN's silence");
+        Assert.Equal(Loc.F("desktopSdr.radioQuiet", "MAIN"), sdr.Note.Text);
+        await Task.Delay(300);
+        sdr.Picture("sdr-page");
+
+        // Both ways.
+        await window.Session.SetMainFrequencyAsync(7_050_000);
+        await Ui.UntilAsync(() => site.FrequencyHz == 7_050_000, "the radio's frequency");
+        await Task.Delay(700);
+        site.FrequencyHz = 7_100_000;
+        await Ui.UntilAsync(() => window.Session.State.FrequencyHz == 7_100_000, "the page's");
+        sdr.Click(sdr.PageMute);
+        await Ui.UntilAsync(() => site.Muted && _output.Level > 0.1f, "the radio's sound");
+        Assert.True(DesktopSettings.Load(SettingsPath).SdrPageMuted);
+        Assert.False(window.Sdr.IsMuted);   // the other view's own
+        sdr.Click(sdr.PageMute);
+
+        // Let go, its view stays in the window; then the own Kiwi.
+        var view = sdr.Page.View;
+        sdr.Click(sdr.Connect);
+        Assert.Null(_pages.Made[0].Url);
+        Assert.True(!view.IsVisible && view.Parent is not null);
+        Choose(sdr, "MyKiwiSDR");
+        Assert.True(sdr.View.IsVisible && !sdr.PageMute.IsEffectivelyVisible);
+        sdr.Click(sdr.Connect);
+        await Ui.UntilAsync(() => sdr.Waterfall.HasPicture, "the Kiwi; " + sdr.Status.Text);
+
+        // Its page instead, without letting go by hand, and back.
+        _pages.Sites[$"http://{kiwi.Host}/"] = new StandInPage(SdrPlatform.KiwiSdr) { FrequencyHz = 7_100_000, Mode = "usb" };
+        sdr.ViewChoice.SelectedIndex = 1;
+        await Ui.UntilAsync(() => _pages.Made[0].Url?.Contains("?f=7100.00usb") == true && kiwi.Open == 0, "its page; " + sdr.Status.Text);
+        Assert.Single(_pages.Made);
+        sdr.ViewChoice.SelectedIndex = 0;
+        await Ui.UntilAsync(() => _pages.Made[0].Url is null && window.Sdr.State == LocalSdrModel.ConnectionState.Connected, "the other view; " + sdr.Status.Text);
+    }, prepare: (_, _) => _pages.Works = true);
+
+    [Fact]
+    public Task ATypedAddressShowsWhatItIs() => RunAsync(async (window, kiwi, _) =>
+    {
+        _pages.Sites[$"http://{kiwi.Host}/"] = new StandInPage(SdrPlatform.KiwiSdr);
+        var sdr = Open(window);
+        Type(sdr, kiwi.Host);
+        sdr.Click(sdr.Connect);
+        // A Kiwi: this app's view after all.
+        await Ui.UntilAsync(() => window.Sdr.State == LocalSdrModel.ConnectionState.Connected, "the Kiwi; " + sdr.Status.Text);
+        Assert.True(_pages.Made[0].Url is null && sdr.View.IsVisible && sdr.ViewChoice.IsVisible);
+        // Typed and Connect pressed at once, also with no address before it.
+        Type(sdr, "");
+        Assert.False(sdr.Connect.IsEnabled);
+        sdr.Host.Focus();
+        sdr.Host.Text = "nobody.example";
+        await Ui.UntilAsync(() => sdr.Connect.IsEnabled, "the button");
+        sdr.Click(sdr.Connect);
+        await Ui.UntilAsync(() => sdr.Status.Text!.Contains(Loc.S("webSdrWindow.couldntConnect")), "the failure; " + sdr.Status.Text);
+    }, radio: false, prepare: (settings, _) => (settings.Sdr.Host, _pages.Works) = ("", true));
+
+    [Fact]
+    public Task AWebSdrIsChosenOnItsDirectorysSite()
+    {
+        _stations = [Entry("air", "(50.0, 8.5)", bands: "110000000-142000000")];
+        return RunAsync(WebSdrIsChosenAsync, radio: false, prepare: (_, _) => _pages.Works = true);
+    }
+
+    private async Task WebSdrIsChosenAsync(MainWindow window, StandInKiwi kiwi, FakeRigctld rig)
+    {
+        _pages.Sites[WebSdrOrg.HomeUrl] = new StandInPage(null);
+        var sdr = Open(window);
+        sdr.Click(sdr.Stations);
+        var list = sdr.StationsWindow!;
+        await Ui.UntilAsync(() => list.Rows.Count == 1, "the Kiwis, one behind a converter");
+        list.Click(list.WebSdrTab);
+        var site = _pages.Made.Single();
+        Assert.Equal(WebSdrOrg.HomeUrl, site.Url);
+        Assert.True(list.Reload.IsEffectivelyVisible && !list.Search.IsEffectivelyVisible);
+        await Task.Delay(300);
+        list.Picture("sdr-websdr-org");
+        Assert.False(site.Leaving!(new Uri("http://websdr.ewi.utwente.nl/org/")));
+        Assert.True(site.Leaving(new Uri("mailto:someone@example")));
+        Assert.Single(_pages.Outside);
+        Assert.True(list.IsVisible);
+        Assert.True(site.Leaving(new Uri("http://websdr.example:8901/")));
+        await Ui.UntilAsync(() => sdr.StationsWindow is null, "the choice");
+        Assert.Equal("websdr.example:8901", sdr.Host.Text);
+        Assert.True(sdr.PageHint.IsEffectivelyVisible && sdr.Page is null);   // nothing connects by itself
+        sdr.Click(sdr.Stations);
+        Assert.True(sdr.StationsWindow!.WebSdrTab.IsChecked);
+        Assert.Equal(1, _directory.Sent);
+    }
+
+    /// On the radio's own computer a page would play into its transmit input.
+    [Fact]
+    public Task APageNeverPlaysIntoTheRadio() => RunAsync(async (window, _, _) =>
+    {
+        SdrWindow.SoundCheck = TimeSpan.FromMilliseconds(200);
+        _pages.Sites["http://websdr.example:8901/"] = new StandInPage(SdrPlatform.WebSdr);
+        window.Click(window.Find<Button>("SdrButton"));
+        var sdr = window.SdrWindow!;
+        Type(sdr, "websdr.example:8901");
+        sdr.ViewChoice.SelectedIndex = 1;
+        _pages.SoundAtRadio = true;
+        sdr.Click(sdr.Connect);
+        await Ui.UntilAsync(() => sdr.Status.Text == Loc.S("desktopSdr.pageSoundAtRadio"), "the refusal");
+        Assert.Empty(_pages.Made);
+        Assert.False(window.SdrStation.IsConnected);
+        Assert.Equal(Loc.S("common.connect"), sdr.Connect.Content);
+        await Task.Delay(600);
+        sdr.Picture("sdr-page-at-radio");
+
+        // Another default output: it plays, until the system goes back to the radio's.
+        _pages.SoundAtRadio = false;
+        sdr.Click(sdr.Connect);
+        await Ui.UntilAsync(() => _pages.Made is [{ Url: not null }], "the page");
+        Assert.NotEqual(Loc.S("desktopSdr.pageSoundAtRadio"), sdr.Status.Text);
+        _pages.SoundAtRadio = true;
+        await Ui.UntilAsync(() => _pages.Made[0].Url is null, "the page to go");
+        await Ui.UntilAsync(() => sdr.Status.Text == Loc.S("desktopSdr.pageSoundAtRadio"), "why");
+        Assert.False(window.SdrStation.IsConnected);
+    }, radio: false, prepare: (_, _) => _pages.Works = true);
+
+    [Fact]
+    public Task WithoutWebKitThePackageIsNamed() => RunAsync(async (window, _, _) =>
+    {
+        var sdr = Open(window);
+        sdr.Click(sdr.Stations);
+        sdr.StationsWindow!.Click(sdr.StationsWindow.WebSdrTab);
+        Assert.Contains(SdrPages.Package, sdr.StationsWindow.OrgProblem.Text);
+        sdr.StationsWindow.Close();
+        Choose(sdr, "A WebSDR");
+        Assert.Contains(SdrPages.Package, sdr.PageHint.Text);
+        Assert.False(sdr.Connect.IsEnabled);
+        await Task.Delay(300);
+        sdr.Picture("sdr-page-missing");
+        Choose(sdr, "MyKiwiSDR");
+        Assert.True(sdr.Connect.IsEnabled && !sdr.ViewChoice.IsVisible);
+        Assert.Empty(_pages.Made);
+    }, radio: false, prepare: (settings, _) => settings.SdrFavorites = [WebSdrFavorite.Create("websdr.example:8901", "A WebSDR", platform: SdrPlatform.WebSdr)]);
+
     [Fact]
     public Task StationsAreOnAMap()
     {
@@ -930,13 +1093,27 @@ public sealed class SdrTests : IDisposable
                 sdr.PauseWaterfall.BringIntoView();
                 sdr.UpdateLayout();
                 Assert.True(sdr.PauseWaterfall.TranslatePoint(new(0, sdr.PauseWaterfall.Bounds.Height), sdr)!.Value.Y <= sdr.Height);
-                foreach (var control in sdr.GetVisualDescendants().OfType<Control>().Where(c => c is Button or ComboBox or CheckBox or TextBlock && c.IsEffectivelyVisible && c.Bounds.Width > 0))
+                Fits();
+                // And the web page's side of the window.
+                _pages.Sites[$"http://{kiwi.Host}/"] = new StandInPage(SdrPlatform.KiwiSdr);
+                Assert.True(sdr.ViewChoice.IsVisible);
+                sdr.ViewChoice.SelectedIndex = 1;
+                await Ui.UntilAsync(() => sdr.Page?.View.IsEffectivelyVisible == true, "the page");
+                await Task.Delay(600);
+                sdr.Picture("sdr-small-page-" + language);
+                Assert.True(sdr.Page!.View.Bounds.Height > 250, $"the page is {sdr.Page.View.Bounds.Height} high");
+                Fits();
+
+                void Fits()
                 {
-                    var end = control.TranslatePoint(new(control.Bounds.Width, control.Bounds.Height), sdr)!.Value;
-                    var scrolls = control.FindAncestorOfType<ScrollViewer>() is not null;
-                    Assert.True(end.X <= sdr.Width + 0.5 && (scrolls || end.Y <= sdr.Height + 0.5), $"{language}: {control.GetType().Name} {(control as TextBlock)?.Text} reaches {end}");
+                    foreach (var control in sdr.GetVisualDescendants().OfType<Control>().Where(c => c is Button or ComboBox or CheckBox or TextBlock && c.IsEffectivelyVisible && c.Bounds.Width > 0))
+                    {
+                        var end = control.TranslatePoint(new(control.Bounds.Width, control.Bounds.Height), sdr)!.Value;
+                        var scrolls = control.FindAncestorOfType<ScrollViewer>() is not null;
+                        Assert.True(end.X <= sdr.Width + 0.5 && (scrolls || end.Y <= sdr.Height + 0.5), $"{language}: {control.GetType().Name} {(control as TextBlock)?.Text} reaches {end}");
+                    }
                 }
-            });
+            }, prepare: (_, _) => _pages.Works = true);
         }
         finally
         {

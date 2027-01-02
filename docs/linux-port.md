@@ -26,7 +26,7 @@ session can pick up the work. Update this file as phases finish.
 | 4 | Rig-control parity | design approved 2026-12-30; all seven steps built the same day, not yet tried on the radio |
 | 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | design approved 2026-12-30; all 6 steps built by 2026-12-31, not yet tried on the radio |
 | 5b | Hub mode for the Linux and Windows apps | steps 1 to 3 built by 2027-01-01 and tried on the radio by the user (tests 13g–21); step 4, the Windows app, built 2027-01-01, only a stand-in radio keyed so far |
-| 6 | SDR | design approved 2027-01-01 |
+| 6 | SDR | design approved 2027-01-01; steps 1 to 4 built the same day, not yet tried with a real SDR by the user |
 | 7 | Release: `.deb` for x64 and arm64, bundled rigctld 4.7 or later, updates, docs | |
 
 ### Phase 1 progress
@@ -1378,6 +1378,46 @@ receivers have few places, so nothing automated connects to one.
   measured the same way: 32%), scope + flat 36–39%, 3D + flat 34–37%; RTL-SDR 3D + flat 52%,
   over the 40% aimed for, much of it working out the signal from the dongle's raw samples. The
   3D view shows about six pictures a second there.
+
+### Step 4: web pages (built 2027-01-01, version 0.21.0; not yet tried by the user)
+
+- **A real page of each kind first**: a KiwiSDR, a WebSDR and an OpenWebRX, for some seconds
+  each on this PC. Without a click they stay silent; the script that does what the page's own
+  start button does works on all three. Tuning (WebSDR, OpenWebRX), reading and Mute work too,
+  through the app's own code.
+- **The web view** (`Controls/SdrPage.cs`, `Avalonia.Controls.WebView` over WebKitGTK) has
+  three traits the code works around: it calls a page loaded, and successfully so, before its
+  scripts have run and even when nobody answered, so the page itself is asked; taken out of a
+  living window it ends the whole program, so once made it stays, hidden; an error page of a web
+  server isn't told from a receiver's.
+- **The SDR window** shows a WebSDR or OpenWebRX as its page, with Mute, Follow rig, Tune rig
+  and Mute on TX under it (their own settings, not the native view's). A KiwiSDR has a **Native /
+  Web page** choice, native at first. An address nothing is known about opens as a page and, if
+  that turns out to be a KiwiSDR, goes over to the native view. A page follows and tunes MAIN.
+- **Limits**, as designed: no Record, and the decoders don't hear a page. Its sound goes to
+  the computer's default output, not the one chosen in Settings, and has no volume control here.
+- **Stations…** has a **WebSDR** side: websdr.org as the page it is. Clicking a station there is
+  the choice; the app doesn't read its list. With web pages available the KiwiSDR list has those
+  behind a converter too.
+- **Never into the radio**: on the computer the radio is plugged into, the system's default output
+  can be the radio's own USB audio, its transmit input. On `raspberrypi` it is. So there a page
+  opens only when the sound server says the default is another device, which is asked again every
+  3 seconds while it plays; otherwise the window says what to change, and nothing opens.
+- **Without WebKitGTK** (`Recommends: libwebkit2gtk-4.1-0`) the window names the package, and
+  everything native works as before.
+- **Shared code**: `WebSdrFollowModel`, `SdrPageBridge` and `WebSdrOrg` are Core's. What belongs to
+  an app comes in through `IWebSdrSettings` and the bridge's `Script`; the Windows app is rewired.
+- **Tests**: `WebSdrFollowTests` (the first for this model, for both apps) and the window's, on
+  `StandInPage`, which answers the page scripts; the real web view was run by hand against
+  local pages. No test opens a real receiver or websdr.org.
+- **Results**: Linux app 229 passed and 1 skipped on WSL; shared tests 1,103 on WSL, Windows and the
+  Pi; on Windows also the recordings and the Hub mode run with the real app. The Pi's full run, before
+  the radio's sound check was added, passed 227 of 229; the two that failed were tests that acted at an
+  instant they couldn't count on (FreeDV Reporter, an APRS message sent again). Both were corrected, and
+  the 79 tests of every changed class then passed there. Windows' web pages were compiled but not opened.
+- **On the Pi 4**, a local page with silent sound in the app's window: about 175 MB more memory and,
+  after a minute, about 9% of a core for app and page together. A real receiver's page draws a
+  waterfall and will take more; not measured. No WebKit process is left after closing.
 
 ## Mac app as a hub client (started 2026-12-29)
 

@@ -10,7 +10,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>ftx1-remote</AssemblyName>
     <RootNamespace>FTX1Remote.Desktop</RootNamespace>
-    <Version>0.20.0</Version>
+    <Version>0.21.0</Version>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -54,6 +54,8 @@
     <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
+    <!-- Web pages in the SDR window, through the system's WebKitGTK, which the package only recommends. -->
+    <PackageReference Include="Avalonia.Controls.WebView" Version="12.1.2" />
   </ItemGroup>
 
 </Project>

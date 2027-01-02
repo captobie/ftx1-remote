@@ -143,11 +143,21 @@ From 0.20.0 on, also without transmitting:
     Use Station, then Connect: it plays, and the radio follows it or not as set.
 21z. Favorites: back to MyKiwiSDR, Manage Favorites… (a name, the order). Type an address.
 
+From 0.21.0 on, also without transmitting:
+
+21aa. **Stations… → WebSDR**: click a station, then Connect. The page plays by itself, MAIN is
+    silent, and both tune each other. Mute brings MAIN back; so do Disconnect and closing.
+21ab. Your KiwiSDR with **Web page** instead of Native, and back. Type an OpenWebRX's address if
+    you have one. (A public one may change its band for everyone listening: leave Follow rig off there.)
+21ac. Dummy load: PTT with a WebSDR playing. It goes quiet until just after.
+21ad. On `raspberrypi` itself: a web page is refused at first, as the system's default output there is
+    the radio's USB audio. Choose Headphones or HDMI with a click on the desktop's loudspeaker; then it plays there.
+
 ## Windows app: a short look, as code was moved
 
 22. MENU pages, Filter, TUNE (dummy load), Deep Settings, Profiles, WPSD, the scope and a
     short recording; in the CW window decoding, sending a line and Log QSO; RTTY/PSK and FreeDV, receiving and sending; APRS lists, a beacon and a message; Wavelog; FT8 and FT4 with PSK Reporter. The SDR window with the Kiwi
-    (and the RTL-SDR, and Integrated View): sound, tuning both ways, the band bar, DX labels and spots, Stations (list and map) and Favorites. Local mode if the radio is ever on the PC again.
+    (and the RTL-SDR, and Integrated View): sound, tuning both ways, the band bar, DX labels and spots, Stations (list, map and websdr.org) and Favorites, and a web page of each kind: tuning both ways, Mute, a short Record. Local mode if the radio is ever on the PC again.
 
 ## Windows app through the hub
 

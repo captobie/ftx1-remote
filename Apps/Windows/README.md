@@ -1080,8 +1080,8 @@ the search or a filter changes. Clicking a station selects it in the table
 The Mac's version is `KiwiSDRDirectoryMap.swift` (MapKit).
 
 - Same logic and decisions as the Mac, file for file:
-  `Services/WebSdrFollowModel.cs` (WebSDRFollowModel), `Services/SdrPageBridge.cs`
-  (SDRPageBridge, with the page JavaScript copied unchanged),
+  `WebSdrFollowModel.cs` (WebSDRFollowModel) and `SdrPageBridge.cs` in
+  `Apps/FTX1Remote.Core/Services/`, shared with the Linux app (SDRPageBridge, with the page JavaScript copied unchanged),
   `Models/SdrUrls.cs` (SDRPlatform + both URL builders), `Models/SdrStations.cs`
   (KiwiSDRStation, WebSDRFavorite, Maidenhead), `Services/KiwiSdrDirectory.cs`
   (same rx.linkfanel.net mirror, 30 min cache, conditional GET; never the
@@ -3040,8 +3040,9 @@ Apps/Windows/FTX1RemoteWindows/
     AprsDecoder.cs               per-receiver decode worker (port of the Mac's APRSDecoder.swift)
     MemoryListStore.cs           memory channel scan + memory-channels.json (MemoryListStore.swift)
     AprsStore.cs                 decoded station/message history + aprs-history.json (APRSStore/APRSPersistence.swift)
-    WebSdrFollowModel.cs         WebSDR window logic: follow, click-to-tune, record, mute (WebSDRFollowModel.swift)
-    SdrPageBridge.cs             calls into the KiwiSDR/WebSDR page + the shared WebView2 environment (SDRPageBridge.swift)
+    WebSdrFollowModel.cs         (Core) WebSDR window logic: follow, click-to-tune, record, mute (WebSDRFollowModel.swift)
+    SdrPageBridge.cs             (Core) calls into the KiwiSDR/WebSDR/OpenWebRX page (SDRPageBridge.swift)
+    SdrWebViewEnvironment.cs     the shared WebView2 environment
     KiwiSdrDirectory.cs          (Core) public KiwiSDR list from rx.linkfanel.net, cached (KiwiSDRDirectory.swift)
     SdrFavorites.cs              (Core) saved stations and the last pick
     KiwiStationList.cs           (Core) the Stations list, filtered and sorted

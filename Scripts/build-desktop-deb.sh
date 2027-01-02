@@ -75,6 +75,7 @@ install -m 644 "$ROOT/Vendor/linux/$MACHINE"/LICENSE-{rade_c,opus,freedv-backend
 
 # ICU: .NET needs it for the languages, any version. X11 and fontconfig: Avalonia.
 # pipewire-alsa: without it ALSA's default device isn't the desktop's.
+# libwebkit2gtk: only for receivers' web pages; the app says so where it is missing.
 cat > "$T/DEBIAN/control" <<CONTROL
 Package: ftx1-remote
 Version: $VERSION
@@ -84,7 +85,7 @@ Section: hamradio
 Priority: optional
 Installed-Size: $(du -sk "$T" | cut -f1)
 Depends: libc6 (>= 2.35), libgcc-s1, libstdc++6, libicu78 | libicu77 | libicu76 | libicu74 | libicu72 | libicu70, libfontconfig1, libx11-6, libice6, libsm6, libxext6, libxi6, libxrandr2, libxcursor1, libasound2t64 | libasound2
-Recommends: pipewire-alsa | pulseaudio | libasound2-plugins
+Recommends: pipewire-alsa | pulseaudio | libasound2-plugins, libwebkit2gtk-4.1-0
 Homepage: https://github.com/captobie/ftx1-remote
 Description: Remote control for the Yaesu FTX-1
  Controls a Yaesu FTX-1 on this computer's USB, or connected to another

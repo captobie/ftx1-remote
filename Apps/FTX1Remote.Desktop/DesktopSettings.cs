@@ -110,6 +110,15 @@ public sealed class DesktopSettings
     public WebSdrFavorite? SdrPicked { get; set; }
     public List<WebSdrFavorite> SdrFavorites { get; set; } = [];
     public string? SdrDirectoryETag { get; set; }
+    /// The Stations window shows websdr.org rather than the KiwiSDRs.
+    public bool ShowsWebSdrStations { get; set; }
+    /// A KiwiSDR in this app's own view rather than as its web page, and what the pages' own
+    /// switches say; the other view's are in Sdr.
+    public bool SdrNativeKiwi { get; set; } = true;
+    public bool SdrPageFollowsRig { get; set; } = true;
+    public bool SdrPageTunesRig { get; set; } = true;
+    public bool SdrPageMuted { get; set; }
+    public bool SdrPageMutesOnTransmit { get; set; } = true;
     public bool ShowsSdrStationsOnMap { get; set; }
     [JsonIgnore]
     public PrivateFile KiwiPassword => new(Path.Combine(Path.GetDirectoryName(_path) ?? "", "kiwi-password"));

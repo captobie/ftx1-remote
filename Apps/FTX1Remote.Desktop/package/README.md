@@ -56,6 +56,12 @@ Connect.
   messages have their own switch there. They show your callsign and position to everyone, on
   public maps too. The map's pictures come from openstreetmap.org, which sees the area you look
   at; they are kept in `~/.cache/ftx1-remote`.
+- **SDR** plays your own KiwiSDR or RTL-SDR (Settings → SDR), a public KiwiSDR, or the web page of
+  a WebSDR or OpenWebRX; it can follow the radio and tune it, and nothing connects until you press
+  Connect. Web pages need the package `libwebkit2gtk-4.1-0`, which apt normally installs along.
+  They play on the system's default output, and not at all while that is the radio's USB audio.
+  The KiwiSDR list comes from rx.linkfanel.net and the
+  WebSDRs' from websdr.org, each only when you open it. A KiwiSDR sees your callsign, if set.
 - **Log QSO** adds to `~/.local/share/ftx1-remote/log.adi`, and to Wavelog if it is set up in
   Settings → Logbook.
 - Enable Transmit is off at every start.

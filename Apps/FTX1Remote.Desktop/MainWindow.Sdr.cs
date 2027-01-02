@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using FTX1Remote.Desktop.Controls;
 using FTX1RemoteWindows.Models;
 using FTX1RemoteWindows.Services;
 
@@ -10,6 +11,8 @@ public partial class MainWindow
 {
     private LocalSdrModel _sdr = null!;
     private SdrWindow? _sdrWindow;
+    /// Which station and how: this app's view over _sdr, or a web page.
+    private WebSdrFollowModel _sdrStation = null!;
     /// What it receives, for the windows of the Modes menu.
     private readonly LocalSdrAudioSource _sdrSource = new();
 
@@ -17,8 +20,12 @@ public partial class MainWindow
     /// The public KiwiSDRs; the tests bring their own.
     internal KiwiSdrDirectory KiwiDirectory { get; set; } = null!;
 
+    /// The web pages; the tests bring their own.
+    internal SdrPages SdrPages { get; set; } = new();
+
     internal LocalSdrModel Sdr => _sdr;
     internal SdrWindow? SdrWindow => _sdrWindow;
+    internal WebSdrFollowModel SdrStation => _sdrStation;
 
     private void InitSdr()
     {
@@ -55,7 +62,20 @@ public partial class MainWindow
             Callsign = () => _settings.Callsign,
             PausesWaterfallOnTransmit = () => _settings.PausesWaterfallOnTransmit,
         });
-        _session.Changed += _ => _sdr.OnRigState();
+        _sdrStation = new WebSdrFollowModel(new WebSdrRigLink
+        {
+            Current = SdrSnapshot,
+            Tune = (hz, mode) => _ = TuneFromSdrAsync(FilterSide.Main, hz, mode),
+            SetAudioActive = active => _audio.SetSdrHeard(active, sub: false),
+        }, new SdrPageSettings(_settings), _sdrFavorites, _sdr, startsSound: true);
+        _session.Changed += _ =>
+        {
+            _sdr.OnRigState();
+            if (_sdrWindow is not null)
+            {
+                _sdrStation.OnRigState(SdrSnapshot());
+            }
+        };
         string? recording = null;
         _sdr.Changed += () =>
         {
@@ -73,7 +93,9 @@ public partial class MainWindow
         {
             if (_sdrWindow is null)
             {
-                _sdrWindow = new SdrWindow(_sdr, _settings, _audio, _sdrFavorites, KiwiDirectory, () => MapTiles,
+                _sdrStation.HasPages = SdrPages.Available;
+                _sdrStation.OnRigState(SdrSnapshot());
+                _sdrWindow = new SdrWindow(_sdr, _sdrStation, SdrPages, _settings, _audio, _sdrFavorites, KiwiDirectory, () => MapTiles,
                     () => _session.IsConnected && _session.State.FrequencyHz is > 0 and var hz ? hz : null);
                 _sdrWindow.RecordingsRequested += ShowRecordings;
                 _sdrWindow.PauseChanged += () => _settingsWindow?.ShowPause();
@@ -85,6 +107,7 @@ public partial class MainWindow
                 _sdrWindow.Closed += (_, _) =>
                 {
                     _sdrWindow = null;
+                    _sdrStation.Disconnect();
                     _sdr.Disconnect();   // gives its channel back
                 };
                 _sdrWindow.Show(this);

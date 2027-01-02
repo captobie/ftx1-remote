@@ -17,13 +17,16 @@ using FTX1RemoteWindows.Services.DxCluster;
 namespace FTX1Remote.Desktop;
 
 /// The operator's own KiwiSDR or RTL-SDR, or a public KiwiSDR: waterfall, sound, tuning and the link to the radio, over
-/// Core's LocalSdrModel. Nothing connects by itself; closing the window disconnects.
+/// Core's LocalSdrModel; or the web page of a KiwiSDR, WebSDR or OpenWebRX. Core's WebSdrFollowModel knows the station and
+/// which of the two it gets. Nothing connects by itself; closing the window disconnects.
 public sealed class SdrWindow : Window
 {
     private static readonly int[] Steps = [100, 1_000, 5_000];
     private static readonly FontFamily Mono = new("DejaVu Sans Mono, Liberation Mono, monospace");
 
     private readonly LocalSdrModel _model;
+    private readonly WebSdrFollowModel _station;
+    private readonly SdrPages _pages;
     private readonly DesktopSettings _app;
     private readonly LocalSdrData _settings;
     private readonly RigAudio _audio;
@@ -38,6 +41,24 @@ public sealed class SdrWindow : Window
     internal Button Stations { get; } = new() { Content = Loc.S("webSdrWindow.stations") };
     internal TextBox Host { get; } = new() { PlaceholderText = "host:port", VerticalAlignment = VerticalAlignment.Center };
     internal Button Star { get; } = SdrStationsWindow.StarButton(false);
+    /// This app's own view of a KiwiSDR, or its web page.
+    internal ComboBox ViewChoice { get; } = new() { ItemsSource = new[] { Loc.S("webSdrWindow.kiwiView.native"), Loc.S("webSdrWindow.kiwiView.page") }, VerticalAlignment = VerticalAlignment.Center };
+    internal ISdrPage? Page { get; private set; }
+    internal static TimeSpan SoundCheck { get; set; } = TimeSpan.FromSeconds(3);
+    private WebSdrFollowModel.PageRequest? _shownPage;
+    /// The address whose page would have played into the radio.
+    private string? _soundAtRadio;
+    private readonly Panel _pageArea = new() { ClipToBounds = true, Background = Brushes.Transparent };
+    internal TextBlock PageHint { get; } = new()
+    {
+        TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, MaxWidth = 460, Opacity = 0.7,
+        HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+    };
+    private readonly WrapPanel _pageLine;
+    internal CheckBox PageFollowsRig { get; } = Box("webSdrWindow.followRig", "webSdrWindow.retuneTheWebSDRWhen");
+    internal CheckBox PageTunesRig { get; } = Box("webSdrWindow.tuneRig", "webSdrWindow.tuneTheRigsMain");
+    internal CheckBox PageMutesOnTransmit { get; } = Box("webSdrWindow.muteOnTX", "webSdrWindow.muteTheWebSDRWhile");
+    internal ToggleButton PageMute { get; } = new() { Content = Loc.S("webSdrWindow.mute") };
     internal SdrView View { get; }
     internal KiwiWaterfall Waterfall => View.Waterfall;
     internal Button ZoomOut { get; } = Small("−", Loc.S("localSdr.zoomOut"));
@@ -89,8 +110,9 @@ public sealed class SdrWindow : Window
     internal SdrStationsWindow? StationsWindow { get; private set; }
 
     /// <paramref name="radioHz"/>: MAIN's frequency, null while it isn't known.
-    public SdrWindow(LocalSdrModel model, DesktopSettings settings, RigAudio audio, SdrFavorites favorites, KiwiSdrDirectory directory, Func<IMapTiles> tiles, Func<long?> radioHz)
+    public SdrWindow(LocalSdrModel model, WebSdrFollowModel station, SdrPages pages, DesktopSettings settings, RigAudio audio, SdrFavorites favorites, KiwiSdrDirectory directory, Func<IMapTiles> tiles, Func<long?> radioHz)
     {
+        (_station, _pages) = (station, pages);
         (_model, _app, _settings, _audio) = (model, settings, settings.Sdr, audio);
         (_favorites, _directory, _tiles, _radioHz) = (favorites, directory, tiles, radioHz);
         Title = "SDR";
@@ -104,8 +126,8 @@ public sealed class SdrWindow : Window
         ReceiverPanel = new SdrReceiverPanel(model);
 
         // The address is a public one's, mostly long.
-        var top = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,Auto,1.2*,Auto,2*,Auto"), ColumnSpacing = 8 };
-        foreach (var (column, control) in new Control[] { Connect, FavoritesButton, Stations, Host, Star, Status, OpenSettings }.Index())
+        var top = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,Auto,1.2*,Auto,Auto,2*,Auto"), ColumnSpacing = 8 };
+        foreach (var (column, control) in new Control[] { Connect, FavoritesButton, Stations, Host, Star, ViewChoice, Status, OpenSettings }.Index())
         {
             Add(top, column, control);
         }
@@ -164,6 +186,11 @@ public sealed class SdrWindow : Window
         // In a low window the waterfall keeps some height and the rest scrolls.
         _lower = new ScrollViewer { Content = lower, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, AllowAutoHide = false };
         _root = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto,Auto"), RowSpacing = 8, Margin = new Thickness(12) };
+        _pageLine = Line(PageMute, PageFollowsRig, PageTunesRig, PageMutesOnTransmit);
+        _pageArea.Children.Add(PageHint);
+        Grid.SetRow(_pageArea, 1);
+        Grid.SetRow(_pageLine, 2);
+        _root.Children.AddRange([_pageArea, _pageLine]);
         foreach (var (row, control) in new Control[] { top, View, _lower, Note }.Index())
         {
             Grid.SetRow(control, row);
@@ -175,6 +202,7 @@ public sealed class SdrWindow : Window
         Refresh();
         ShowMeter();
 
+        _station.Changed += Refresh;
         _model.Changed += Refresh;
         _model.MeterChanged += ShowMeter;
         _audio.Changed += ShowNote;
@@ -185,7 +213,9 @@ public sealed class SdrWindow : Window
         _timer.Start();
         Closed += (_, _) =>
         {
+            _station.Changed -= Refresh;
             _model.Changed -= Refresh;
+            _station.Bridge.Script = null;
             _model.MeterChanged -= ShowMeter;
             _audio.Changed -= ShowNote;
             _favorites.Changed -= Refresh;
@@ -199,7 +229,7 @@ public sealed class SdrWindow : Window
 
     private void ArrangeLower()
     {
-        var others = _root.Children.Where(c => c != _lower && c != View && c.IsVisible).Sum(c => c.DesiredSize.Height + _root.RowSpacing);
+        var others = _root.Children.Where(c => c != _lower && c != View && c != _pageArea && c.IsVisible).Sum(c => c.DesiredSize.Height + _root.RowSpacing);
         var room = Math.Max(60, ClientSize.Height - others - _root.RowSpacing - _root.Margin.Top * 2 - View.StripsHeight - MinPictures);
         if (Math.Abs(_lower.MaxHeight - room) > 1)
         {
@@ -207,10 +237,14 @@ public sealed class SdrWindow : Window
         }
     }
 
-    private string OwnHost => _settings.HasOwnRtl && (!_settings.HasOwnKiwi || _app.SdrIsRtl) ? _settings.SavedRtlHostPort : _settings.SavedHostPort;
-
     /// The station this window is for: a chosen one, else the operator's own.
-    internal string HostPort => _app.SdrStationHost.Length > 0 ? _app.SdrStationHost : OwnHost;
+    internal string HostPort => _station.HostPort;
+
+    /// Connected or about to be, in either view.
+    private bool IsLive => _station.IsConnected && !_station.IsNativeSession || _model.IsConnected || _model.IsLoadingPassword;
+
+    /// The web page's side of the window, for a session or before one.
+    private bool ShowsPage => _station.IsConnected ? !_station.IsNativeSession : HostPort.Length > 0 && !_station.NativeApplies;
 
     private bool IsRtl => LocalSdrModel.IsRtlHost(HostPort);
 
@@ -220,28 +254,16 @@ public sealed class SdrWindow : Window
     /// one own receiver to the other it goes over at once: there it takes nobody's place.
     private void Select(WebSdrFavorite station)
     {
-        var own = Own(station.HostPort);
-        var (wasOwn, before) = (Own(HostPort) is not null, HostPort);
-        if (own is not null)
+        var toOther = !LocalSdrModel.IsSameHost(HostPort, station.HostPort);
+        var goesOn = IsLive && toOther && Own(station.HostPort) is not null && Own(HostPort) is not null;
+        if (toOther && IsLive)
         {
-            (_app.SdrStationHost, _app.SdrIsRtl) = ("", LocalSdrModel.IsRtlHost(own.HostPort));
+            _ = _station.Disconnect();
         }
-        else
+        _station.Select(Own(station.HostPort) ?? station);
+        if (goesOn)
         {
-            _app.SdrStationHost = station.HostPort;
-            _favorites.Picked = station;
-        }
-        _app.Save();
-        if ((_model.IsConnected || _model.IsLoadingPassword) && !LocalSdrModel.IsSameHost(before, HostPort))
-        {
-            if (own is not null && wasOwn)
-            {
-                _model.Connect(HostPort);
-            }
-            else
-            {
-                _model.Disconnect();
-            }
+            _station.Connect();
         }
         Refresh();
     }
@@ -254,19 +276,17 @@ public sealed class SdrWindow : Window
         {
             typed = WebSdrFavorite.HostPortFromUrl(typed);
         }
-        if (typed.Length == 0 && OwnHost.Length > 0)
+        if (typed.Length == 0 && _app.SdrStationHost.Length > 0)
         {
-            typed = OwnHost;
+            if (IsLive)
+            {
+                _ = _station.Disconnect();
+            }
+            _station.HostPort = "";
         }
-        if (typed.Length > 0 && typed != HostPort && LocalSdrModel.IsValidHost(typed))
+        else if (typed.Length > 0 && typed != HostPort && (LocalSdrModel.IsValidHost(typed) || WebSdrFollowModel.IsConnectable(typed)))
         {
             Select(_favorites.Known(typed) ?? WebSdrFavorite.Create(typed, typed));
-        }
-        else if (typed.Length == 0 && _app.SdrStationHost.Length > 0)
-        {
-            _app.SdrStationHost = "";
-            _app.Save();
-            Refresh();
         }
         Host.Text = HostPort;
     }
@@ -311,8 +331,9 @@ public sealed class SdrWindow : Window
     {
         if (StationsWindow is null)
         {
-            StationsWindow = new SdrStationsWindow(_app, _favorites, _directory, _radioHz, _tiles());
+            StationsWindow = new SdrStationsWindow(_app, _pages, _favorites, _directory, _radioHz, _tiles());
             StationsWindow.Chosen += station => Select(WebSdrFavorite.FromStation(station));
+            StationsWindow.WebSdrChosen += host => Select((_favorites.Known(host) ?? WebSdrFavorite.Create(host, host)) with { Platform = SdrPlatform.WebSdr });
             StationsWindow.Closed += (_, _) => StationsWindow = null;
             StationsWindow.Show(this);
         }
@@ -323,7 +344,7 @@ public sealed class SdrWindow : Window
     {
         ToolTip.SetTip(FavoritesButton, Loc.S("webSdrWindow.chooseASavedStation"));
         FavoritesButton.Click += (_, _) => FavoritesMenu().ShowAt(FavoritesButton);
-        ToolTip.SetTip(Stations, Loc.S("desktopSdr.stationsHelp"));
+        ToolTip.SetTip(Stations, Loc.S("webSdrWindow.chooseAPublicKiwiSDR"));
         Stations.Click += (_, _) => ShowStations();
         ToolTip.SetTip(Host, Loc.S("desktopSdr.hostHelp"));
         AutomationProperties.SetName(Host, Loc.S("desktopSdr.hostName"));
@@ -336,6 +357,7 @@ public sealed class SdrWindow : Window
             }
         };
         Host.LostFocus += (_, _) => TakeHost();
+        Host.TextChanged += (_, _) => ShowConnect();
         Star.Click += (_, _) => _favorites.Toggle(HostPort, _directory.Stations);
         Display.Changed += () =>
         {
@@ -363,15 +385,22 @@ public sealed class SdrWindow : Window
         });
         Connect.Click += (_, _) =>
         {
-            if (_model.IsConnected || _model.IsLoadingPassword)
+            if (IsLive)
             {
-                _model.Disconnect();
+                _ = _station.Disconnect();
             }
             else
             {
-                _model.Connect(HostPort);
+                _station.Connect();
             }
         };
+        ToolTip.SetTip(ViewChoice, Loc.S("webSdrWindow.kiwiViewHelp"));
+        AutomationProperties.SetName(ViewChoice, Loc.S("desktopSdr.view"));
+        ViewChoice.SelectionChanged += (_, _) => ByHand(() => _station.PrefersNativeKiwi = ViewChoice.SelectedIndex == 0);
+        PageMute.Click += (_, _) => _station.ToggleMuted();
+        PageFollowsRig.IsCheckedChanged += (_, _) => ByHand(() => _station.FollowRig = PageFollowsRig.IsChecked == true);
+        PageTunesRig.IsCheckedChanged += (_, _) => ByHand(() => _station.TuneRig = PageTunesRig.IsChecked == true);
+        PageMutesOnTransmit.IsCheckedChanged += (_, _) => ByHand(() => _station.MuteOnTransmit = PageMutesOnTransmit.IsChecked == true);
         OpenSettings.Click += (_, _) => SettingsRequested?.Invoke();
         ZoomOut.Click += (_, _) => _model.Zoom(-1);
         ZoomIn.Click += (_, _) => _model.Zoom(1);
@@ -427,10 +456,10 @@ public sealed class SdrWindow : Window
     internal void Refresh()
     {
         _updating = true;
-        var active = _model.IsConnected || _model.IsLoadingPassword;
+        var (active, page) = (IsLive, ShowsPage);
         Connect.Content = Loc.S(active ? "common.disconnect" : "common.connect");
         Connect.Classes.Set("accent", !active);
-        Connect.IsEnabled = active || HostPort.Length > 0;
+        ShowConnect();
         if (!Host.IsFocused)
         {
             Host.Text = HostPort;
@@ -444,14 +473,28 @@ public sealed class SdrWindow : Window
         }
         ToolTip.SetShowOnDisabled(Star, true);
         // It is in the Favorites menu too.
-        OpenSettings.IsVisible = HostPort.Length == 0 || (own && _model.State == LocalSdrModel.ConnectionState.Failed);
-        Status.Text = StatusText();
+        OpenSettings.IsVisible = HostPort.Length == 0 || (own && !page && _model.State == LocalSdrModel.ConnectionState.Failed);
+        if (active || HostPort != _soundAtRadio)
+        {
+            _soundAtRadio = null;
+        }
+        Status.Text = page ? _soundAtRadio is null ? _station.Status : Loc.S("desktopSdr.pageSoundAtRadio") : StatusText();
         ToolTip.SetTip(Status, Status.Text);
         Status.ClearValue(TextBlock.ForegroundProperty);
-        if (_model.State == LocalSdrModel.ConnectionState.Failed)
+        if (page ? _soundAtRadio is not null : _model.State == LocalSdrModel.ConnectionState.Failed)
         {
             Status.Foreground = Brushes.OrangeRed;
         }
+
+        ViewChoice.IsVisible = _station is { NativeAvailable: true, IsRtlHost: false, HasPages: true };
+        ViewChoice.SelectedIndex = _station.PrefersNativeKiwi ? 0 : 1;
+        (View.IsVisible, _lower.IsVisible, _pageArea.IsVisible, _pageLine.IsVisible) = (!page, !page, page, page);
+        PageMute.IsChecked = _station.IsMuted;
+        ToolTip.SetTip(PageMute, Loc.S(_station.IsMuted ? "webSdrWindow.unmuteTheWebSDRMutes" : "webSdrWindow.muteTheWebSDRAnd"));
+        (PageFollowsRig.IsChecked, PageTunesRig.IsChecked, PageMutesOnTransmit.IsChecked) = (_station.FollowRig, _station.TuneRig, _station.MuteOnTransmit);
+        PageHint.Text = !_station.HasPages ? Loc.F("desktopSdr.pagesNeed", SdrPages.Package)
+            : Loc.S(_soundAtRadio is null ? "webSdrWindow.pickAStationOr" : "desktopSdr.pageSoundAtRadio");
+        ApplyPage();
 
         (ZoomOut.IsEnabled, ZoomIn.IsEnabled) = (_model.CanZoomOut, _model.CanZoomIn);
         Span.Text = _model.View is { } view ? SdrTexts.Span(_model.Geometry.SpanHz(view.Zoom)) : "";
@@ -487,6 +530,75 @@ public sealed class SdrWindow : Window
         ShowNote();
         View.Refresh();
         View.Redraw();
+    }
+
+    /// Also for an address still being typed, which pressing Connect takes.
+    private void ShowConnect() => Connect.IsEnabled = IsLive || (Host.IsFocused && Host.Text != HostPort ? Host.Text?.Trim().Length > 0
+        : HostPort.Length > 0 && (!ShowsPage || _station.HasPages));
+
+    /// The web page follows what the station model wants to see. The view, once made, stays: see WebKitPage.
+    private void ApplyPage()
+    {
+        if (Page is not null)
+        {
+            Page.View.IsVisible = _station.Page is not null;
+        }
+        if (_shownPage == _station.Page)
+        {
+            return;
+        }
+        _shownPage = _station.Page;
+        if (_shownPage is { } wanted)
+        {
+            ShowPage(wanted);
+        }
+        else
+        {
+            Page?.Show(null);
+        }
+    }
+
+    /// Only while its sound doesn't go to the radio; the system's default output can change any time.
+    private async void ShowPage(WebSdrFollowModel.PageRequest wanted)
+    {
+        for (var shown = false; ; await Task.Delay(SoundCheck))
+        {
+            if (_shownPage != wanted)
+            {
+                return;
+            }
+            var safe = await Task.Run(_pages.SoundStaysOffTheRadio);
+            if (_shownPage != wanted)
+            {
+                return;
+            }
+            if (!safe)
+            {
+                AppLog.Write("web pages: the system's default output is the radio's USB audio, or isn't known");
+                _station.Disconnect();
+                _soundAtRadio = HostPort;
+                Refresh();
+                return;
+            }
+            if (!shown)
+            {
+                MakePage();
+                Page!.Show(wanted.Url);
+                shown = true;
+            }
+        }
+    }
+
+    private void MakePage()
+    {
+        if (Page is null)
+        {
+            Page = _pages.Create();
+            Page.Loaded += _station.PageDidLoad;
+            Page.Failed += _station.ReportLoadFailure;
+            _station.Bridge.Script = Page.RunAsync;
+            _pageArea.Children.Add(Page.View);
+        }
     }
 
     private void Tick()
@@ -572,6 +684,13 @@ public sealed class SdrWindow : Window
     /// A tune the radio didn't get, no sound, or why the radio is quiet: the worst first.
     private void ShowNote()
     {
+        if (ShowsPage)
+        {
+            // It plays by itself on the computer's default output, not through this app.
+            Note.Text = _station is { IsConnected: true, IsMuted: false } && _audio.IsRunning ? Loc.F("desktopSdr.radioQuiet", "MAIN") : "";
+            Note.Foreground = Brushes.Gray;
+            return;
+        }
         var connected = _model.State == LocalSdrModel.ConnectionState.Connected;
         var problem = _model.RigLinkNote
             ?? (connected && _audio.OutputProblem is { } output ? NoOutput(output) : null);

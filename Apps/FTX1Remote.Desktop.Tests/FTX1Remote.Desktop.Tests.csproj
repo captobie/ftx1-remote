@@ -24,6 +24,7 @@
     <Compile Include="..\Windows\FTX1RemoteWindows.Tests\StandInDirectory.cs" Link="Linked\StandInDirectory.cs" />
     <Compile Include="..\Windows\FTX1RemoteWindows.Tests\StandInRtl.cs" Link="Linked\StandInRtl.cs" />
     <Compile Include="..\Windows\FTX1RemoteWindows.Tests\StandInCluster.cs" Link="Linked\StandInCluster.cs" />
+    <Compile Include="..\Windows\FTX1RemoteWindows.Tests\StandInPage.cs" Link="Linked\StandInPage.cs" />
     <Content Include="..\..\Tests\FreeDVKitTests\Resources\rade_offair_50s.wav" Link="rade_offair_50s.wav" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\Tests\FT8KitTests\Resources\ft4_synthetic.wav" Link="ft4_synthetic.wav" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

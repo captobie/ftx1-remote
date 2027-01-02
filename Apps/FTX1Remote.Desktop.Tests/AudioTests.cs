@@ -276,5 +276,20 @@ public sealed class AudioTests : IDisposable
         Card(2, "Device_1", "usb1/1-1/1-1.4/1-1.4:1.0");
         Assert.Equal(["Device"], RadioSoundCard.Find(sys));
         Assert.Empty(RadioSoundCard.Find(Path.Combine(_folder, "nothing")));
+
+        // And whether the sound server's default output is that one. Not knowing counts as the radio.
+        bool Elsewhere(string? sink) => SoundServer.IsNot(sink, ["Device"], sys);
+        Assert.False(Elsewhere("id 48, type PipeWire:Interface:Node\n    alsa.card = \"1\"\n    alsa.card_name = \"USB Audio Device\"\n"));
+        Assert.True(Elsewhere("    alsa.card = \"0\"\n    api.alsa.pcm.card = \"0\"\n"));
+        Assert.True(Elsewhere("    alsa.card = \"2\"\n"));
+        Assert.False(Elsewhere("    alsa.card = \"7\"\n"));
+        Assert.False(Elsewhere("    api.alsa.pcm.card = \"0\"\n  * node.name = \"effect_output.something\"\n"));
+        Assert.True(Elsewhere("    device.api = \"bluez5\"\n"));
+        Assert.True(Elsewhere("  * node.name = \"auto_null\"\n"));
+        Assert.False(Elsewhere(null));
+        const string sinks = "Sink #1\n\tName: hdmi\n\tProperties:\n\t\talsa.card = \"0\"\n\nSink #2\n\tName: usb\n\tProperties:\n\t\talsa.card = \"1\"\n";
+        Assert.True(Elsewhere(SoundServer.SinkNamed("hdmi", sinks)));
+        Assert.False(Elsewhere(SoundServer.SinkNamed("usb", sinks)));
+        Assert.False(Elsewhere(SoundServer.SinkNamed("us", sinks)));
     }
 }

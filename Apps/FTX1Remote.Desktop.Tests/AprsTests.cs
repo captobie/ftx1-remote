@@ -230,6 +230,9 @@ public sealed class AprsTests : IDisposable
         Choose(Offer(list, received, Loc.F("aprsMessageList.reply", "W1AW-9")));
         Assert.Equal("W1AW-9", list.Compose!.To.Text);
         list.Compose.Close();
+        // While the rig still reads keyed from the ack this would be refused, and tried again only
+        // 30 s later.
+        await Ui.UntilAsync(() => !window.Session.State.Ptt, "the unkey");
         Choose(Offer(list, list.Items[1], Loc.S("aprsMessageList.sendAgain")));
         await Ui.UntilAsync(() => _sent.Count == 3, "it once more");
     });

@@ -1,33 +1,8 @@
 using System.Globalization;
 using System.Text.Json;
 using FTX1RemoteWindows.Models;
-using Microsoft.Web.WebView2.Core;
 
 namespace FTX1RemoteWindows.Services;
-
-/// The one WebView2 environment every web view in this app shares (the
-/// WebSDR page and the Stations window's websdr.org tab). WebView2 refuses
-/// a second environment with different options on the same profile folder,
-/// hence one shared instance.
-/// - Profile in %LOCALAPPDATA%\FTX1RemoteWindows\WebView2 (an unpackaged
-///   app's default is next to the .exe), persistent, so the Kiwi's own
-///   localStorage — its saved name/callsign, `last_mode`, `last_zoom`,
-///   volume — survives reloads and restarts, like WebKit's default store
-///   on the Mac.
-/// - Autoplay without a user gesture: Kiwis gate audio behind a "click to
-///   start" overlay for the browser's autoplay policy; lifting it is what
-///   lets a reload after a retune keep playing (the Mac's
-///   mediaTypesRequiringUserActionForPlayback = []).
-public static class SdrWebViewEnvironment
-{
-    private static Task<CoreWebView2Environment>? _environment;
-
-    public static Task<CoreWebView2Environment> GetAsync() =>
-        _environment ??= CoreWebView2Environment.CreateWithOptionsAsync(
-            null,
-            AppFolder.File("WebView2"),
-            new CoreWebView2EnvironmentOptions { AdditionalBrowserArguments = "--autoplay-policy=no-user-gesture-required" }).AsTask();
-}
 
 /// The WebSDR window's calls into the receiver page — the Mac's
 /// SDRPageBridge, with the same JavaScript: only ever the page's *own*
@@ -56,8 +31,9 @@ public static class SdrWebViewEnvironment
 /// *before* the page's volume/mute, and on stop "downloads" a WAV blob
 /// through a hidden `<a download>` click. The WebSDR's is `record_click()`;
 /// its stop only puts a "save" link in the page (`#reccontrol a`), which
-/// StopAsync then clicks. Either way WebView2 raises DownloadStarting,
-/// which WebSdrWindow hands to OnDownloadStarting here.
+/// StopAsync then clicks. Either way the web view announces a download,
+/// which the window asks DownloadPath a place for and reports to
+/// DownloadFinished.
 ///
 /// Stopping is asynchronous — the file exists only once the download
 /// finishes — so StopAsync waits for it (with a timeout) before the caller
@@ -65,7 +41,13 @@ public static class SdrWebViewEnvironment
 /// recording.
 public sealed class SdrPageBridge
 {
-    public CoreWebView2? WebView { get; set; }
+    /// Runs a script in the page and gives its result as JSON; null while
+    /// there is no web view.
+    public Func<string, Task<string>>? Script { get; set; }
+
+    /// The web view keeps a page silent until it is clicked, unless a script
+    /// starts its sound (WebKitGTK; WebView2 is told to let it play).
+    public bool StartsSound { get; init; }
 
     /// Which page's functions to call. Set per load by WebSdrFollowModel;
     /// DetectPlatformAsync overwrites it with what the page actually is.
@@ -88,13 +70,13 @@ public sealed class SdrPageBridge
     /// or a JS null/undefined.
     private async Task<JsonElement?> EvalAsync(string js)
     {
-        if (WebView is not { } webView)
+        if (Script is not { } script)
         {
             return null;
         }
         try
         {
-            var json = await webView.ExecuteScriptAsync(js);
+            var json = await script(js);
             using var doc = JsonDocument.Parse(json);
             return doc.RootElement.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined
                 ? null
@@ -339,7 +321,7 @@ public sealed class SdrPageBridge
             """;
         for (var i = 0; i < 60; i++)
         {
-            if (token.IsCancellationRequested || WebView is null)
+            if (token.IsCancellationRequested || Script is null)
             {
                 return false;
             }
@@ -448,7 +430,7 @@ public sealed class SdrPageBridge
     /// recorded, the page is gone, or the save didn't arrive in time.
     public async Task<string?> StopAsync()
     {
-        if (WebView is null)
+        if (Script is null)
         {
             return null;
         }
@@ -476,7 +458,7 @@ public sealed class SdrPageBridge
               })()
               """;
         // Armed before the script runs: the save can finish before
-        // ExecuteScriptAsync's reply is back.
+        // ExecuteScriptAsync's answer is back.
         var completion = new TaskCompletionSource<string?>();
         _stopCompletion = completion;
         if (await EvalStringAsync(js) != "stopped")
@@ -725,31 +707,70 @@ public sealed class SdrPageBridge
         return null;
     }
 
-    // Download plumbing (WebSdrWindow's DownloadStarting handler)
+    // Sound
 
-    /// The page recorder's save: goes to Recordings, named like the app's
-    /// own recordings (uniquified if the name is taken), with WebView2's own
-    /// download UI suppressed. It's the only download these pages are
-    /// expected to make.
-    public void OnDownloadStarting(CoreWebView2DownloadStartingEventArgs args)
+    /// What a click on the page's own "start" picture or button does, until
+    /// the sound runs (at most 30 s: the page makes its audio only once it is
+    /// connected). A Kiwi that wants a name first is left to the user, whose
+    /// answer starts the sound.
+    public async Task StartSoundAsync(CancellationToken token)
     {
-        var path = UniqueRecordingPath();
-        _pendingDestination = path;
-        args.ResultFilePath = path;
-        args.Handled = true;
-        args.DownloadOperation.StateChanged += (operation, _) =>
+        if (!StartsSound)
         {
-            switch (operation.State)
-            {
-                case CoreWebView2DownloadState.Completed:
-                    DownloadFinished(success: true);
-                    break;
-                case CoreWebView2DownloadState.Interrupted:
-                    DownloadFinished(success: false);
-                    break;
-            }
+            return;
+        }
+        var js = Platform switch
+        {
+            SdrPlatform.OpenWebRx => """
+                (function() {
+                  if (typeof audioEngine === 'undefined' || !audioEngine || !audioEngine.audioContext) return 'waiting';
+                  if (audioEngine.audioContext.state === 'running') return 'done';
+                  audioEngine.resume();
+                  return 'waiting';
+                })()
+                """,
+            SdrPlatform.KiwiSdr => """
+                (function() {
+                  if (document.getElementById('id-ident-input3')) return 'done';
+                  if (typeof audio_context === 'undefined' || !audio_context) return 'waiting';
+                  var cover = document.getElementById('id-play-button-container');
+                  var covered = cover && cover.style.opacity !== '0' && getComputedStyle(cover).display !== 'none';
+                  if (audio_context.state === 'running' && !covered) return 'done';
+                  if (covered && typeof play_button_click_cb === 'function') play_button_click_cb();
+                  else audio_context.resume();
+                  return 'waiting';
+                })()
+                """,
+            _ => """
+                (function() {
+                  var button = document.getElementById('audiostartbutton');
+                  if (!button || button.style.display === 'none' || typeof soundapplet === 'undefined' || !soundapplet
+                      || typeof soundapplet.audioresume !== 'function') return 'waiting';
+                  soundapplet.audioresume();
+                  return 'started';
+                })()
+                """,
         };
+        // One more look after "done": a Kiwi puts its cover up half a second in.
+        var done = 0;
+        for (var i = 0; i < 60 && done < 3 && !token.IsCancellationRequested; i++)
+        {
+            var state = await EvalStringAsync(js);
+            if (state == "started")
+            {
+                return;
+            }
+            done = state == "done" ? done + 1 : 0;
+            await Task.Delay(500, token).ContinueWith(_ => { }, TaskScheduler.Current);
+        }
     }
+
+    // The page recorder's save, the only download these pages are expected
+    // to make
+
+    /// Where it goes: Recordings, named like the app's own (uniquified if
+    /// the name is taken).
+    public string DownloadPath() => _pendingDestination = UniqueRecordingPath();
 
     private string UniqueRecordingPath()
     {
@@ -761,7 +782,7 @@ public sealed class SdrPageBridge
         return path;
     }
 
-    private void DownloadFinished(bool success)
+    public void DownloadFinished(bool success)
     {
         var saved = success ? _pendingDestination : null;
         _pendingDestination = null;

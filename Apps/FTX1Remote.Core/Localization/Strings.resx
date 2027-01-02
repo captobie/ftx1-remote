@@ -946,10 +946,10 @@
     <value>Listen on your own KiwiSDR or RTL-SDR, which can follow the rig and tune it</value>
   </data>
   <data name="desktopSdr.hostHelp" xml:space="preserve">
-    <value>A KiwiSDR's address (host:port). Enter takes it; Connect connects.</value>
+    <value>The address (host:port) of a KiwiSDR, WebSDR or OpenWebRX. Enter takes it; Connect connects.</value>
   </data>
   <data name="desktopSdr.hostName" xml:space="preserve">
-    <value>KiwiSDR address</value>
+    <value>Receiver address</value>
   </data>
   <data name="desktopSdr.needsPassword" xml:space="preserve">
     <value>Access denied: this KiwiSDR needs a password.</value>
@@ -960,14 +960,23 @@
   <data name="desktopSdr.ownPinned" xml:space="preserve">
     <value>Your own receiver (Settings → SDR), always first in Favorites</value>
   </data>
+  <data name="desktopSdr.pageEnded" xml:space="preserve">
+    <value>the web page stopped working</value>
+  </data>
+  <data name="desktopSdr.pageSoundAtRadio" xml:space="preserve">
+    <value>A web page plays on the system's default sound output. That is the radio's USB audio here, or could be, and would feed its transmitter. Choose another default in the system's sound settings, then connect.</value>
+  </data>
+  <data name="desktopSdr.pagesNeed" xml:space="preserve">
+    <value>Web pages need the package {0}. Install it, then restart this app.</value>
+  </data>
   <data name="desktopSdr.radioQuiet" xml:space="preserve">
     <value>The rig's {0} is silent while the SDR plays.</value>
   </data>
   <data name="desktopSdr.stationsTitle" xml:space="preserve">
-    <value>KiwiSDR Stations</value>
+    <value>SDR Stations</value>
   </data>
-  <data name="desktopSdr.stationsHelp" xml:space="preserve">
-    <value>Choose a public KiwiSDR</value>
+  <data name="desktopSdr.view" xml:space="preserve">
+    <value>View</value>
   </data>
   <data name="desktopSettings.stationHelp" xml:space="preserve">
     <value>Your callsign and Maidenhead locator (4 or 6 characters), for messages and the log.</value>

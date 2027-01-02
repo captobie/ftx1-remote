@@ -946,10 +946,10 @@
     <value>Écouter sur son propre KiwiSDR ou RTL-SDR, qui peut suivre le poste et l'accorder</value>
   </data>
   <data name="desktopSdr.hostHelp" xml:space="preserve">
-    <value>Adresse d'un KiwiSDR (hôte:port). Entrée la valide ; Connecter établit la connexion.</value>
+    <value>Adresse (hôte:port) d'un KiwiSDR, WebSDR ou OpenWebRX. Entrée la valide ; Connecter établit la connexion.</value>
   </data>
   <data name="desktopSdr.hostName" xml:space="preserve">
-    <value>Adresse du KiwiSDR</value>
+    <value>Adresse du récepteur</value>
   </data>
   <data name="desktopSdr.needsPassword" xml:space="preserve">
     <value>Accès refusé : ce KiwiSDR demande un mot de passe.</value>
@@ -960,14 +960,23 @@
   <data name="desktopSdr.ownPinned" xml:space="preserve">
     <value>Son propre récepteur (Paramètres → SDR), toujours en tête des Favoris</value>
   </data>
+  <data name="desktopSdr.pageEnded" xml:space="preserve">
+    <value>la page web a cessé de fonctionner</value>
+  </data>
+  <data name="desktopSdr.pageSoundAtRadio" xml:space="preserve">
+    <value>Une page web est lue sur la sortie son par défaut du système. Ici, c'est l'audio USB du poste, ou cela pourrait l'être, et il alimenterait son émetteur. Choisir une autre sortie par défaut dans les réglages de son du système, puis connecter.</value>
+  </data>
+  <data name="desktopSdr.pagesNeed" xml:space="preserve">
+    <value>Les pages web nécessitent le paquet {0}. L'installer, puis redémarrer l'application.</value>
+  </data>
   <data name="desktopSdr.radioQuiet" xml:space="preserve">
     <value>{0} du poste est muet tant que le SDR est audible.</value>
   </data>
   <data name="desktopSdr.stationsTitle" xml:space="preserve">
-    <value>Stations KiwiSDR</value>
+    <value>Stations SDR</value>
   </data>
-  <data name="desktopSdr.stationsHelp" xml:space="preserve">
-    <value>Choisir un KiwiSDR public</value>
+  <data name="desktopSdr.view" xml:space="preserve">
+    <value>Affichage</value>
   </data>
   <data name="desktopSettings.stationHelp" xml:space="preserve">
     <value>L'indicatif personnel et le locator Maidenhead (4 ou 6 caractères), pour les messages et le log.</value>

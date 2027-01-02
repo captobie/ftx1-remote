@@ -946,10 +946,10 @@
     <value>Escuchar en el propio KiwiSDR o RTL-SDR, que puede seguir al equipo y sintonizarlo</value>
   </data>
   <data name="desktopSdr.hostHelp" xml:space="preserve">
-    <value>Dirección de un KiwiSDR (host:puerto). Intro la acepta; Conectar conecta.</value>
+    <value>Dirección (host:puerto) de un KiwiSDR, WebSDR u OpenWebRX. Intro la acepta; Conectar conecta.</value>
   </data>
   <data name="desktopSdr.hostName" xml:space="preserve">
-    <value>Dirección del KiwiSDR</value>
+    <value>Dirección del receptor</value>
   </data>
   <data name="desktopSdr.needsPassword" xml:space="preserve">
     <value>Acceso denegado: este KiwiSDR pide una contraseña.</value>
@@ -960,14 +960,23 @@
   <data name="desktopSdr.ownPinned" xml:space="preserve">
     <value>El propio receptor (Ajustes → SDR), siempre el primero en Favoritos</value>
   </data>
+  <data name="desktopSdr.pageEnded" xml:space="preserve">
+    <value>la página web ha dejado de funcionar</value>
+  </data>
+  <data name="desktopSdr.pageSoundAtRadio" xml:space="preserve">
+    <value>Una página web suena por la salida de sonido predeterminada del sistema. Aquí es el audio USB del equipo, o podría serlo, y alimentaría su transmisor. Elegir otra salida predeterminada en los ajustes de sonido del sistema y luego conectar.</value>
+  </data>
+  <data name="desktopSdr.pagesNeed" xml:space="preserve">
+    <value>Las páginas web necesitan el paquete {0}. Instalarlo y reiniciar la aplicación.</value>
+  </data>
   <data name="desktopSdr.radioQuiet" xml:space="preserve">
     <value>{0} del equipo está en silencio mientras suena el SDR.</value>
   </data>
   <data name="desktopSdr.stationsTitle" xml:space="preserve">
-    <value>Estaciones KiwiSDR</value>
+    <value>Estaciones SDR</value>
   </data>
-  <data name="desktopSdr.stationsHelp" xml:space="preserve">
-    <value>Elegir un KiwiSDR público</value>
+  <data name="desktopSdr.view" xml:space="preserve">
+    <value>Vista</value>
   </data>
   <data name="desktopSettings.stationHelp" xml:space="preserve">
     <value>El indicativo propio y el localizador Maidenhead (4 o 6 caracteres), para los mensajes y el log.</value>
