@@ -101,6 +101,20 @@ public final class FreeDVSender: ObservableObject {
 
     public let micLevel = FreeDVMicLevelStore()
     public var isActive: Bool { state != .idle }
+
+    /// Points the sender at another route's link (the iPad's two), stopping
+    /// an over on the old one first.
+    public func use(_ newLink: FreeDVTransmitLink) {
+        guard newLink !== link else { return }
+        stop()
+        link = newLink
+    }
+
+    /// The microphone failed after it had started: unkey and say why.
+    public func microphoneFailed(_ message: String) {
+        guard state == .transmitting else { return }
+        stopNow(reason: message)
+    }
     /// Called whenever `state` changes (the receiver pauses while active).
     public var onStateChanged: ((State) -> Void)?
 
@@ -145,7 +159,7 @@ public final class FreeDVSender: ObservableObject {
 
     /// - Parameter callsign: the station callsign for the end-of-over, read
     ///   at each over's end (Settings → Station).
-    public init(link: FreeDVTransmitLink, microphone: FreeDVMicrophoneSource, logSubsystem: String,
+    public init(link: FreeDVTransmitLink?, microphone: FreeDVMicrophoneSource, logSubsystem: String,
                 callsign: @escaping () -> String = { StationSettings.callsign },
                 clock: FreeDVClock = SystemFreeDVClock()) {
         self.link = link

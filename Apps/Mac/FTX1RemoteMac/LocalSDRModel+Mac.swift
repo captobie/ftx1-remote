@@ -47,6 +47,8 @@ extension HubService: SDRRigHost {
         let holder: MainAudioOverride = switch source {
         case .localSDR: .localSDR
         case .webSDR: .webSDR
+        // The iPad's; the Mac's FreeDV window mutes through its own path.
+        case .freeDV: .freeDV
         }
         // Only the followed receiver's playback; the other is given back.
         setMainAudioOverride(holder, active: audible && side == .main)

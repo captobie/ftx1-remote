@@ -17,6 +17,7 @@ import SwiftUI
 /// frequency after the transmit gate checked it.
 public struct ClarifierControl<Controller: RigController>: View {
     @EnvironmentObject private var hub: Controller
+    @Environment(\.filterColumns) private var columns
     private let touchSized: Bool
     private let twoLines: Bool
     @State private var dragValue: Double?
@@ -37,7 +38,9 @@ public struct ClarifierControl<Controller: RigController>: View {
         // One line where it fits; in a narrow column (the iPad's SDR split
         // screen) the nudges and slider go on a second line.
         Group {
-            if twoLines {
+            if let columns {
+                columnLayout(clarifier, side: side, columns: columns)
+            } else if twoLines {
                 twoLineLayout(clarifier, side: side)
             } else {
                 ViewThatFits(in: .horizontal) {
@@ -74,19 +77,75 @@ public struct ClarifierControl<Controller: RigController>: View {
         }
     }
 
+    /// Name column, chips, then offset and CLEAR at the right edge; the
+    /// nudges and slider span the second line.
+    private func columnLayout(_ clarifier: ClarifierState?, side: FilterSide, columns: FilterColumns) -> some View {
+        VStack(spacing: 10) {
+            // Offset and CLEAR drop to their own line in a narrow column.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    title.frame(width: columns.label)
+                    chips(clarifier, side: side)
+                    Spacer(minLength: 0)
+                    readoutAndClear(clarifier, side: side)
+                }
+                VStack(spacing: 10) {
+                    HStack(spacing: 8) {
+                        title.frame(width: columns.label)
+                        chips(clarifier, side: side)
+                        Spacer(minLength: 0)
+                    }
+                    HStack(spacing: 8) {
+                        Spacer(minLength: 0)
+                        readoutAndClear(clarifier, side: side)
+                    }
+                }
+            }
+            // The slider gets its own line when the nudges would squeeze it.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    adjusters(clarifier, side: side)
+                }
+                .frame(minWidth: 420)
+                VStack(spacing: 10) {
+                    slider(clarifier, side: side)
+                        .disabled(!canShiftTransmit)
+                    HStack(spacing: 8) {
+                        nudge("−100", by: -100, from: clarifier, side: side)
+                        nudge("−10", by: -10, from: clarifier, side: side)
+                        Spacer(minLength: 0)
+                        nudge("+10", by: 10, from: clarifier, side: side)
+                        nudge("+100", by: 100, from: clarifier, side: side)
+                    }
+                    .disabled(!canShiftTransmit)
+                }
+            }
+        }
+    }
+
     private var spacing: CGFloat { touchSized ? 10 : 6 }
     private var canShiftTransmit: Bool { hub.rigState.canChangeClarifierTransmit }
 
     @ViewBuilder
     private func enables(_ clarifier: ClarifierState?, side: FilterSide) -> some View {
-        Text("clarifierControl.clar", bundle: .module)
-        if hub.rigState.activeFilterSide != Clarifier.side {
-            // The filter block is on SUB; CLAR still acts on MAIN.
-            Text(verbatim: "MAIN")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-        }
+        title
+        chips(clarifier, side: side)
+    }
 
+    private var title: some View {
+        VStack(spacing: 0) {
+            Text("clarifierControl.clar", bundle: .module)
+            if hub.rigState.activeFilterSide != Clarifier.side {
+                // The filter block is on SUB; CLAR still acts on MAIN.
+                Text(verbatim: "MAIN")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func chips(_ clarifier: ClarifierState?, side: FilterSide) -> some View {
         chip("clarifierControl.rx", isOn: clarifier?.rxOn ?? false, warn: false) {
             if let clarifier { hub.send(.setClarifierRX(side: side, on: !clarifier.rxOn)) }
         }
@@ -105,25 +164,30 @@ public struct ClarifierControl<Controller: RigController>: View {
             nudge("−100", by: -100, from: clarifier, side: side)
             nudge("−10", by: -10, from: clarifier, side: side)
 
-            Slider(
-                value: sliderValue(clarifier),
-                in: Double(-Clarifier.sliderMaxHz)...Double(Clarifier.sliderMaxHz),
-                step: Double(Clarifier.stepHz),
-                onEditingChanged: { editing in
-                    if !editing, let dragValue {
-                        send(Int(dragValue), side: side)
-                        self.dragValue = nil
-                    }
-                }
-            )
-            // Shrinks in a narrow column (the Mac's Integrated View) rather
-            // than squeezing the nudge buttons' labels onto several lines.
-            .frame(minWidth: 70, idealWidth: touchSized ? 200 : 150, maxWidth: touchSized ? 200 : 150)
+            slider(clarifier, side: side)
 
             nudge("+10", by: 10, from: clarifier, side: side)
             nudge("+100", by: 100, from: clarifier, side: side)
         }
         .disabled(!canShiftTransmit)
+    }
+
+    private func slider(_ clarifier: ClarifierState?, side: FilterSide) -> some View {
+        Slider(
+            value: sliderValue(clarifier),
+            in: Double(-Clarifier.sliderMaxHz)...Double(Clarifier.sliderMaxHz),
+            step: Double(Clarifier.stepHz),
+            onEditingChanged: { editing in
+                if !editing, let dragValue {
+                    send(Int(dragValue), side: side)
+                    self.dragValue = nil
+                }
+            }
+        )
+        // Shrinks in a narrow column (the Mac's Integrated View) rather
+        // than squeezing the nudge buttons' labels onto several lines.
+        .frame(minWidth: 70, idealWidth: touchSized ? 200 : 150,
+               maxWidth: columns != nil ? .infinity : touchSized ? 200 : 150)
     }
 
     @ViewBuilder

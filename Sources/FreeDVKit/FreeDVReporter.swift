@@ -45,6 +45,7 @@ public final class FreeDVReporter: ObservableObject {
 
     private let version: String
     private let host: String
+    private let os: String
     private let stationProvider: () -> (callsign: String, grid: String)
     private let logger: Logger
     private let defaults = SettingsStore.defaults
@@ -71,12 +72,15 @@ public final class FreeDVReporter: ObservableObject {
     /// - Parameters:
     ///   - version: what the site shows as our software ("FTX1Remote 0.14").
     ///   - station: our callsign and grid, read at each connect.
+    ///   - os: what the site shows as our system.
     public init(version: String, logSubsystem: String, host: String = FreeDVReporterProtocol.defaultHost,
+                os: String = "macOS",
                 station: @escaping () -> (callsign: String, grid: String) = {
                     (StationSettings.callsign, StationSettings.gridSquare)
                 }) {
         self.version = version
         self.host = host
+        self.os = os
         stationProvider = station
         logger = Logger(subsystem: logSubsystem, category: "freedv-reporter")
         session = URLSession(configuration: .ephemeral)
@@ -209,7 +213,7 @@ public final class FreeDVReporter: ObservableObject {
                 pingDeadline = Date().addingTimeInterval(interval + timeout)
                 pingAllowance = interval + timeout
                 write(FreeDVReporterProtocol.connectFrame(
-                    callsign: callsign, gridSquare: grid, version: version, receiveOnly: false, os: "macOS"), on: task)
+                    callsign: callsign, gridSquare: grid, version: version, receiveOnly: false, os: os), on: task)
             case .ping:
                 pingDeadline = Date().addingTimeInterval(pingAllowance)
                 write(FreeDVReporterProtocol.pong, on: task)

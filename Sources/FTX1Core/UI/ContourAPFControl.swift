@@ -76,6 +76,7 @@ private struct FilterToggleSlider: View {
     let onToggle: (Bool) -> Void
     let onCommit: (Int) -> Void
 
+    @Environment(\.filterColumns) private var columns
     @State private var dragValue: Double?
 
     var body: some View {
@@ -95,11 +96,17 @@ private struct FilterToggleSlider: View {
                     }
                 }
             )
-            .frame(width: 160)
+            .filterSliderWidth(160, columns: columns)
 
             Text(label(displayedHz))
                 .monospacedDigit()
-                .frame(minWidth: 58, alignment: .trailing)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(width: columns?.value, alignment: .trailing)
+                .frame(minWidth: columns == nil ? 58 : nil, alignment: .trailing)
+            if let columns {
+                Color.clear.frame(width: columns.trailing, height: 1)
+            }
         }
         .opacity(on ? 1 : 0.7)
     }
@@ -108,13 +115,17 @@ private struct FilterToggleSlider: View {
     /// on — `ThemedButtonStyle(isOn:)`.
     @ViewBuilder
     private func toggleButton(isOn on: Bool) -> some View {
-        let button = Button(title) { onToggle(!on) }
+        let button = Button { onToggle(!on) } label: {
+            Text(title)
+                .frame(maxWidth: columns == nil ? nil : .infinity)
+        }
             .disabled(isOn == nil)
             .help(help)
         // Fixed: a theme's face, unlike the system's bordered button,
         // would otherwise give up width to the slider beside it.
         button.buttonStyle(ThemedButtonStyle(isOn: on))
-            .fixedSize()
+            .fixedSize(horizontal: columns == nil, vertical: true)
+            .frame(width: columns?.label)
     }
 
     private var displayedHz: Int? {

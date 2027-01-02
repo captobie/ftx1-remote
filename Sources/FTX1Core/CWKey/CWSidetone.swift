@@ -1,7 +1,9 @@
-#if os(macOS)
+#if os(macOS) || os(iOS)
 import AudioToolbox
 import AVFoundation
+#if os(macOS)
 import CoreAudio
+#endif
 import os
 import Synchronization
 
@@ -24,14 +26,25 @@ public final class CWSidetone {
 
     private let gate = Gate()
     private var engine: AVAudioEngine?
+    #if os(macOS)
     private var deviceID: (() -> AudioDeviceID?)?
+    #else
+    /// This sidetone's share of `SharedAudioSession`, while the engine runs.
+    private var holdsSession = false
+    #endif
     private var configurationObserver: NSObjectProtocol?
     private let logger: Logger
 
+    #if os(macOS)
     public init(logSubsystem: String, deviceID: (() -> AudioDeviceID?)? = nil) {
         logger = Logger(subsystem: logSubsystem, category: "cw-sidetone")
         self.deviceID = deviceID
     }
+    #else
+    public init(logSubsystem: String) {
+        logger = Logger(subsystem: logSubsystem, category: "cw-sidetone")
+    }
+    #endif
 
     /// Key down or up. Any thread.
     public nonisolated func setKey(_ down: Bool) {
@@ -58,7 +71,19 @@ public final class CWSidetone {
 
     private func start() {
         stop()
+        #if os(iOS)
+        do {
+            try SharedAudioSession.acquire()
+        } catch {
+            logger.error("audio session: \(error.localizedDescription, privacy: .public)")
+            return
+        }
+        holdsSession = true
+        // Short buffers, so the tone follows the key closely.
+        try? AVAudioSession.sharedInstance().setPreferredIOBufferDuration(0.005)
+        #endif
         let engine = AVAudioEngine()
+        #if os(macOS)
         if var device = deviceID?(), let audioUnit = engine.outputNode.audioUnit {
             let status = AudioUnitSetProperty(
                 audioUnit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0,
@@ -70,6 +95,7 @@ public final class CWSidetone {
             AudioUnitSetProperty(audioUnit, kAudioDevicePropertyBufferFrameSize, kAudioUnitScope_Global, 0,
                                  &frames, UInt32(MemoryLayout<UInt32>.size))
         }
+        #endif
         // No usable output (e.g. a DarkWake): connecting a 0 Hz format raises.
         let rate = engine.outputNode.outputFormat(forBus: 0).sampleRate
         guard rate > 0, let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1) else {
@@ -102,6 +128,13 @@ public final class CWSidetone {
         configurationObserver = nil
         engine?.stop()
         engine = nil
+        #if os(iOS)
+        if holdsSession {
+            holdsSession = false
+            try? AVAudioSession.sharedInstance().setPreferredIOBufferDuration(0.023)
+            SharedAudioSession.release()
+        }
+        #endif
     }
 
     /// Outside the main actor: the render block runs on Core Audio's thread.

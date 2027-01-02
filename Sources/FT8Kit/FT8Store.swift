@@ -1,5 +1,4 @@
 import Combine
-import FT8Kit
 import Foundation
 import FTX1Core
 
@@ -18,54 +17,56 @@ import FTX1Core
 /// current-session state, not a cross-launch history, so there's nothing to
 /// load/save here.
 @MainActor
-final class FT8Store: ObservableObject {
+public final class FT8Store: ObservableObject {
     /// Generous enough to cover a long operating session's worth of spots
     /// without unbounded growth; APRS's `maxStations`/`maxMessages` default
     /// to 1,000 for the same "bound it, don't tune it precisely" reasoning.
     static let maxSpots = 2_000
 
-    let mode: FT8Kit.Mode
+    public let mode: FT8Kit.Mode
 
-    @Published private(set) var spots: [FT8Spot] = []
-    @Published private(set) var cycleStatus: FT8DecodeCoordinator.CycleStatus = .idle
-    @Published private(set) var lastCycleCompletedAt: Date?
+    @Published public private(set) var spots: [FT8Spot] = []
+    @Published public private(set) var cycleStatus: FT8DecodeCoordinator.CycleStatus = .idle
+    @Published public private(set) var lastCycleCompletedAt: Date?
 
-    /// The sources this window offers. The SDR window's web page has no
-    /// known dial frequency, so its spots carry none (and aren't reported).
-    static let offeredChannels: [ReceiveAudioChannel] = [.main, .sub, .sdr]
+    /// The sources this window offers: MAIN, SUB and, on the Mac, the SDR
+    /// window (whose web page has no known dial frequency, so its spots
+    /// carry none and aren't reported).
+    public let offeredChannels: [ReceiveAudioChannel]
 
     /// The decoded source, saved per mode (`ft8.channel`/`ft4.channel`).
     /// `HubService` passes changes to the coordinator via `onChannelChanged`.
-    @Published var channel: ReceiveAudioChannel {
+    @Published public var channel: ReceiveAudioChannel {
         didSet {
             guard channel != oldValue else { return }
-            UserDefaults.standard.set(channel.rawValue, forKey: channelKey)
+            SettingsStore.defaults.set(channel.rawValue, forKey: channelKey)
             onChannelChanged?(channel)
         }
     }
-    var onChannelChanged: ((ReceiveAudioChannel) -> Void)?
+    public var onChannelChanged: ((ReceiveAudioChannel) -> Void)?
 
     /// Whether the window is open and decoding — read per Kiwi frame by
     /// the MyKiwiSDR source's `isWanted`, so not published.
-    var isRunning = false
+    public var isRunning = false
 
     /// SUB audio arrived in the last 2 s (a mono input never has any).
-    @Published private(set) var isSubAudioAvailable = false
+    @Published public private(set) var isSubAudioAvailable = false
     private var lastSubAudioAt: Date?
     private static let subAudioTimeout: TimeInterval = 2
 
     private var channelKey: String { "\(mode.name.lowercased()).channel" }
 
-    init(mode: FT8Kit.Mode) {
+    public init(mode: FT8Kit.Mode, channels: [ReceiveAudioChannel] = [.main, .sub, .sdr]) {
         self.mode = mode
+        offeredChannels = channels
         channel = ReceiveAudioChannel.restored(
-            rawValue: UserDefaults.standard.string(forKey: "\(mode.name.lowercased()).channel"),
-            offered: Self.offeredChannels
+            rawValue: SettingsStore.defaults.string(forKey: "\(mode.name.lowercased()).channel"),
+            offered: channels
         )
     }
 
     /// Called for every MAIN and SUB chunk (main actor). Publishes only on a change.
-    func noteAudio(from source: ReceiveAudioChannel) {
+    public func noteAudio(from source: ReceiveAudioChannel) {
         let now = Date()
         switch source {
         case .sub:
@@ -80,7 +81,7 @@ final class FT8Store: ObservableObject {
         }
     }
 
-    func record(_ newSpots: [FT8Spot]) {
+    public func record(_ newSpots: [FT8Spot]) {
         guard !newSpots.isEmpty else { return }
         spots.append(contentsOf: newSpots)
         if spots.count > Self.maxSpots {
@@ -89,13 +90,13 @@ final class FT8Store: ObservableObject {
         lastCycleCompletedAt = Date()
     }
 
-    func updateCycleStatus(_ status: FT8DecodeCoordinator.CycleStatus) {
+    public func updateCycleStatus(_ status: FT8DecodeCoordinator.CycleStatus) {
         cycleStatus = status
     }
 
     /// Called when the Tools/FT8 (or FT4) window closes — clears the display but
     /// not any future persisted history, since there isn't one (see above).
-    func clear() {
+    public func clear() {
         spots = []
         cycleStatus = .idle
         lastCycleCompletedAt = nil

@@ -1,5 +1,7 @@
 import FTX1CW
 import FTX1Core
+import FTX1Digi
+import FreeDVKit
 import SwiftUI
 
 /// The iPad's Pi-direct proof-of-concept screen (see `PiDirectViewModel`):
@@ -21,8 +23,8 @@ import SwiftUI
 /// lock button beside it — this route's own Enable Transmit (off by
 /// default), since the Mac's toggle isn't in the path.
 ///
-/// The hub screen's `MenuPageView` (2026-10-09) sits at the bottom,
-/// running on `PiDirectViewModel` (a `RigController`): the same three
+/// The hub screen's `MenuPageView` (2026-10-09) is in a floating window
+/// opened by the top row's MENU button (`menuWindow`), running on `PiDirectViewModel` (a `RigController`): the same three
 /// pages, with MOX/ANT TUNE behind this route's lock and RECORD/PLAY
 /// unavailable as on the hub route; power is
 /// the grid's RF POWER, as on the hub screen. MAIN's frequency popover has
@@ -30,11 +32,11 @@ import SwiftUI
 /// `PiDirectViewModel.send`).
 ///
 /// APRS (2026-10-14): S.LIST/M.LIST show `APRSListPane` in place of the
-/// grid, with this iPad's own decode (`PiDirectViewModel.aprsStore`); its
+/// grid in that window, with this iPad's own decode (`PiDirectViewModel.aprsStore`); its
 /// gear button turns decoding on and sets the frequency.
 ///
-/// The filter block (`FilterPanel`, 2026-10-11) sits between the strips
-/// and the grid, as on the hub screen, with the spectrum computed from this
+/// The filter block (`FilterPanel`, 2026-10-11) sits is under the
+/// strips, as on the hub screen, with the spectrum computed from this
 /// route's own audio (`PiDirectViewModel.filterSpectrum`).
 ///
 /// Unlike the iPhone's `PiDirectView` (single focused VFO, Main audio
@@ -48,6 +50,8 @@ struct PiDirectView: View {
     /// The Demo Mode copy of this screen (`ContentView` hands it the
     /// demo's own objects).
     var isDemo = false
+    /// The app's FT8/FT4 decoders; nil in Demo Mode, which has no signals.
+    var digital: DigitalSessions?
     @EnvironmentObject private var viewModel: PiDirectViewModel
     @EnvironmentObject private var demo: DemoSession
     @AppStorage("piHost") private var host: String = "ftx1pi"
@@ -63,15 +67,31 @@ struct PiDirectView: View {
     @Environment(\.scenePhase) private var scenePhase
     /// S.LIST/M.LIST shown in place of the MENU grid (`APRSListPane`).
     @State private var aprsListKind: APRSListKind?
-    /// The CW decoder shown in place of the MENU grid (`CWPane`).
+    /// The FT8 and FT4 decoders' windows.
+    @State private var showingFT8 = false
+    @State private var showingFT4 = false
+    /// The RTTY/PSK window.
+    @State private var showingDigi = false
+    @State private var showingFreeDV = false
+    /// The WPSD window (the C4FM hotspot's control panel).
+    @State private var showingWPSD = false
+    /// The CW decoder's floating window.
     @State private var showingCW = false
-    /// MyKiwiSDR shown in place of the MENU grid (`SDRPane`); not in Demo
-    /// Mode (there's no simulated Kiwi).
+    /// The CW KEY window (a HaliKey), opened from the CW window.
+    @State private var showingCWKey = false
+    @EnvironmentObject private var cwKey: CWKeyController
+    /// The SDR's floating window (or split screen); not in Demo Mode
+    /// (there's no simulated Kiwi).
     @State private var showingSDR = false
     @EnvironmentObject private var sdrModels: SDRModels
     /// The SDR pane's split screen (`SDRSplitLayout`), shared with the hub
     /// screen.
     @AppStorage("ipad.sdrSplit") private var sdrSplit = false
+    /// The MENU grid's floating window (`menuWindow`).
+    @State private var showingMenu = false
+    @StateObject private var tune = TuneCarrier()
+    /// The filter block's floating window.
+    @State private var showingFilters = false
 
     private var isSplit: Bool {
         showingSDR && sdrSplit && viewModel.connectionState == .connected
@@ -86,8 +106,9 @@ struct PiDirectView: View {
                                                   isShowing: $showingSDR, isSplit: $sdrSplit)) { narrow in
                         vfoBoxes(stacked: narrow)
                         channelStrips(stacked: narrow)
+                        transmitRow(stacked: narrow)
+                        windowButtons
                         audioWaitingLine
-                        FilterPanel<PiDirectViewModel>(spectrumStore: viewModel.filterSpectrum, isActive: true)
                     }
                 }
                 .padding(32)
@@ -108,10 +129,88 @@ struct PiDirectView: View {
         }
         .sdrSession(isShowing: $showingSDR, routeConnected: viewModel.connectionState == .connected,
                     model: sdrModels.piDirect, webModel: sdrModels.piDirectWeb, sdrModels: sdrModels)
+        .floatingWindows {
+            FloatingWindow(title: "SDR", isShowing: $showingSDR,
+                           isConnected: viewModel.connectionState == .connected, height: 820,
+                           keepsContent: false, isSuppressed: sdrSplit) {
+                SDRPane(model: sdrModels.piDirect, webModel: sdrModels.piDirectWeb, directory: sdrModels.directory,
+                        isShowing: $showingSDR, isSplit: $sdrSplit, inWindow: true)
+            }
+            FloatingWindow(title: "CW", isShowing: $showingCW,
+                           isConnected: viewModel.connectionState == .connected, height: 700,
+                           keepsContent: false) {
+                CWPane(singleReceive: viewModel.rigState.singleReceive == true,
+                       showingKey: isDemo ? nil : $showingCWKey,
+                       sendSection: CWSendSection<PiDirectViewModel>())
+            }
+            FloatingWindow(title: "CW KEY", isShowing: $showingCWKey,
+                           isConnected: viewModel.connectionState == .connected, height: 620,
+                           keepsContent: false) {
+                CWKeyPanel()
+            }
+            FloatingWindow(title: "FT8", isShowing: $showingFT8,
+                           isConnected: viewModel.connectionState == .connected, height: 720,
+                           keepsContent: false) {
+                if let digital {
+                    FT8Pane(session: digital.ft8, mainHz: viewModel.rigState.frequencyHz,
+                            subHz: viewModel.rigState.secondaryFrequencyHz ?? 0,
+                            singleReceive: viewModel.rigState.singleReceive == true)
+                }
+            }
+            FloatingWindow(title: "FT4", isShowing: $showingFT4,
+                           isConnected: viewModel.connectionState == .connected, height: 720,
+                           keepsContent: false) {
+                if let digital {
+                    FT8Pane(session: digital.ft4, mainHz: viewModel.rigState.frequencyHz,
+                            subHz: viewModel.rigState.secondaryFrequencyHz ?? 0,
+                            singleReceive: viewModel.rigState.singleReceive == true)
+                }
+            }
+            FloatingWindow(title: "RTTY/PSK", isShowing: $showingDigi,
+                           isConnected: viewModel.connectionState == .connected, height: 960,
+                           keepsContent: false) {
+                DigiPane(controller: viewModel,
+                         rigInfo: DigiRigInfo(state: viewModel.rigState, connected: viewModel.connectionState == .connected))
+            }
+            FloatingWindow(title: "FreeDV", isShowing: $showingFreeDV,
+                           isConnected: viewModel.connectionState == .connected, height: 960,
+                           keepsContent: false) {
+                FreeDVPane(singleReceive: viewModel.rigState.singleReceive == true,
+                           rigInfo: FreeDVRigInfo(state: viewModel.rigState, connected: viewModel.connectionState == .connected),
+                           link: viewModel,
+                           muteRig: { viewModel.setSDRAudible($0, source: .freeDV, side: $1) })
+            }
+            FloatingWindow(title: "WPSD", isShowing: $showingWPSD,
+                           isConnected: viewModel.connectionState == .connected, height: 660,
+                           keepsContent: false) {
+                WPSDPane(onLinkChanged: { viewModel.refreshWPSDReflector() })
+            }
+            FloatingWindow(title: "FILTER", isShowing: $showingFilters,
+                           isConnected: viewModel.connectionState == .connected, lift: showingMenu ? 400 : 0) {
+                FilterPanel<PiDirectViewModel>(spectrumStore: viewModel.filterSpectrum,
+                    isActive: showingFilters && viewModel.connectionState == .connected)
+            }
+            FloatingWindow(title: "MENU", isShowing: $showingMenu,
+                           isConnected: viewModel.connectionState == .connected) { menuGrid }
+        }
+        .modifier(CWKeyRoute(key: cwKey, isDemo: isDemo, isOpen: showingCWKey && !isDemo && viewModel.connectionState == .connected,
+                             context: CWKeyContext(route: .pi(host: host), state: viewModel.rigState,
+                               connected: viewModel.connectionState == .connected,
+                               blockReason: viewModel.transmitBlockReason)))
+        .cwDecoding(isActive: showingCW && viewModel.connectionState == .connected,
+                    rigInfo: CWRigInfo(state: viewModel.rigState, connected: viewModel.connectionState == .connected,
+                                       transmitting: viewModel.isTransmitting))
         // A press can't be released from the background; don't stay keyed.
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active { viewModel.stopTransmit() }
+            if phase != .active {
+                viewModel.stopTransmit()
+                tune.stop()
+            }
         }
+        .onChange(of: viewModel.connectionState) { _, state in
+            if state != .connected { tune.stop() }
+        }
+        .onDisappear { tune.stop() }
     }
 
     /// The demo banner, the top row and the lines under it.
@@ -129,13 +228,6 @@ struct PiDirectView: View {
             }
             connectButton
             if viewModel.connectionState == .connected {
-                PTTButton(
-                    isTransmitting: viewModel.isTransmitting || viewModel.rigState.ptt,
-                    blockReason: viewModel.transmitBlockReason,
-                    onPress: viewModel.startTransmit,
-                    onRelease: viewModel.stopTransmit
-                )
-                transmitEnableButton
                 Spacer(minLength: 0)
                 rigButtonsFitting
             }
@@ -152,12 +244,6 @@ struct PiDirectView: View {
             demoButton
         }
 
-        if viewModel.connectionState == .connected, let problem = viewModel.transmitProblem {
-            Text(problem)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-        }
-
         if case .failed(let message) = viewModel.connectionState {
             Text(message)
                 .font(.footnote)
@@ -168,14 +254,9 @@ struct PiDirectView: View {
     /// This route's Enable Transmit: locked (gray) blocks PTT; unlocked
     /// (red) allows it. Persisted by the model, off on first use.
     private var transmitEnableButton: some View {
-        Button {
+        TransmitLockButton(isEnabled: viewModel.transmitEnabled) {
             viewModel.transmitEnabled.toggle()
-        } label: {
-            Image(systemName: viewModel.transmitEnabled ? "lock.open.fill" : "lock.fill")
-                .foregroundStyle(viewModel.transmitEnabled ? Color.white : Color.primary)
         }
-        .buttonStyle(.bordered)
-        .tint(viewModel.transmitEnabled ? .red : nil)
         .accessibilityLabel(viewModel.transmitEnabled ? "common.transmitEnabledTapTo" : "common.transmitDisabledTapTo")
     }
 
@@ -183,8 +264,10 @@ struct PiDirectView: View {
     private var connectedContent: some View {
         vfoBoxes(stacked: false)
         channelStrips(stacked: false)
+        transmitRow(stacked: false)
+        windowButtons
         audioWaitingLine
-        filterAndGrid
+        routeNote
     }
 
     /// SUB | MAIN, or stacked in the split screen's landscape column.
@@ -296,43 +379,83 @@ struct PiDirectView: View {
         }
     }
 
-    /// The filter block and MENU grid, under the APRS, CW and SDR panes.
+    /// The MENU window's content. S.LIST/M.LIST swap the APRS lists in for
+    /// the grid, inside the window.
     @ViewBuilder
-    private var filterAndGrid: some View {
-        Group {
-            if let store = viewModel.aprsStore {
-                ObservingAPRSStore(store: store) { store in
-                    // The APRS pane covers the filter block and the grid both.
-                    VStack(alignment: .leading, spacing: 16) {
-                        FilterPanel<PiDirectViewModel>(spectrumStore: viewModel.filterSpectrum, isActive: viewModel.connectionState == .connected && aprsListKind == nil && !showingCW && !showingSDR)
-                        MenuPageView<PiDirectViewModel>(showsPagePicker: false, onShowAPRSList: { aprsListKind = $0 })
-                    }
+    private var menuGrid: some View {
+        if let store = viewModel.aprsStore {
+            ObservingAPRSStore(store: store) { store in
+                MenuPageView<PiDirectViewModel>(showsPagePicker: false, onShowAPRSList: { aprsListKind = $0 })
+                    .frame(minHeight: aprsListKind == nil ? nil : 520, alignment: .top)
                     .aprsListPane(
                         kind: $aprsListKind,
                         stations: store.stations,
                         messages: store.messages,
                         onClearHistory: store.clearHistory
                     )
-                }
-            } else {
-                VStack(alignment: .leading, spacing: 16) {
-                    FilterPanel<PiDirectViewModel>(spectrumStore: viewModel.filterSpectrum, isActive: viewModel.connectionState == .connected && !showingCW && !showingSDR)
-                    MenuPageView<PiDirectViewModel>(showsPagePicker: false)
-                }
+            }
+        } else {
+            MenuPageView<PiDirectViewModel>(showsPagePicker: false)
+        }
+    }
+
+    /// The buttons for the floating windows, on their own line under PTT.
+    private var windowButtons: some View {
+        WindowButtonRow {
+            if !isDemo { CWKeyArmedButton(isShowing: $showingCWKey) }
+            WindowButton(title: "FILTER", isShowing: $showingFilters,
+                         showLabel: "filterWindow.show", hideLabel: "filterWindow.hide")
+            // The demo has no simulated Kiwi or hotspot.
+            if !isDemo {
+                WindowButton(title: "SDR", isShowing: $showingSDR,
+                             showLabel: "sdrPane.show", hideLabel: "sdrPane.hide")
+            }
+            WindowButton(title: "CW", isShowing: $showingCW,
+                         showLabel: "common.showTheCwDecoder", hideLabel: "common.hideTheCwDecoder")
+            if !isDemo {
+                WindowButton(title: "FT8", isShowing: $showingFT8,
+                             showLabel: "ft8Pane.show", hideLabel: "ft8Pane.hide")
+                WindowButton(title: "FT4", isShowing: $showingFT4,
+                             showLabel: "ft4Pane.show", hideLabel: "ft4Pane.hide")
+                WindowButton(title: "RTTY/PSK", isShowing: $showingDigi,
+                             showLabel: "digiPane.show", hideLabel: "digiPane.hide")
+                WindowButton(title: "FreeDV", isShowing: $showingFreeDV,
+                             showLabel: "freeDVPane.show", hideLabel: "freeDVPane.hide")
+                WindowButton(title: "WPSD", isShowing: $showingWPSD,
+                             showLabel: "wpsdPane.show", hideLabel: "wpsdPane.hide")
             }
         }
-        // Over the APRS pane's area too; the CW button closes the lists.
-        .cwPane(
-            isShowing: $showingCW,
-            isConnected: viewModel.connectionState == .connected,
-            rigInfo: CWRigInfo(state: viewModel.rigState, connected: viewModel.connectionState == .connected, transmitting: viewModel.isTransmitting),
-            singleReceive: viewModel.rigState.singleReceive == true
-        ) {
-            CWSendSection<PiDirectViewModel>()
-        }
-        .sdrPane(isShowing: $showingSDR, isSplit: $sdrSplit, model: sdrModels.piDirect, webModel: sdrModels.piDirectWeb,
-                 directory: sdrModels.directory)
+    }
 
+    @ViewBuilder
+    private func transmitRow(stacked: Bool) -> some View {
+        TransmitRow(stacked: stacked, state: viewModel.rigState) {
+            PTTButton(
+                isTransmitting: viewModel.isTransmitting || viewModel.rigState.ptt,
+                blockReason: tune.isTuning ? String(localized: "tuneButton.pressToStop") : viewModel.transmitBlockReason,
+                onPress: viewModel.startTransmit,
+                onRelease: viewModel.stopTransmit
+            )
+        } lock: {
+            transmitEnableButton
+        } tune: {
+            TuneButton(tune: tune, blockReason: tune.blockReason(for: viewModel)) {
+                tune.toggle(viewModel)
+            }
+        }
+        if let message = tune.message {
+            Text(message)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        if let problem = viewModel.transmitProblem {
+            Text(problem)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var routeNote: some View {
         Text(isDemo
              ? "piDirect.demoModeASimulated"
              : "piDirect.directToRigctldOn")
@@ -347,11 +470,8 @@ struct PiDirectView: View {
         let state = viewModel.rigState
         let scanning = state.memoryScan == .scanning || state.memoryScan == .paused
         return HStack(spacing: 8) {
-            if !isDemo {
-                SDRPaneButton(isShowing: $showingSDR, showingCW: $showingCW, aprsListKind: $aprsListKind)
-            }
-            CWPaneButton(isShowing: $showingCW, aprsListKind: $aprsListKind, showingSDR: $showingSDR)
-
+            WindowButton(title: "MENU", isShowing: $showingMenu,
+                         showLabel: "menuWindow.show", hideLabel: "menuWindow.hide")
             MemoryScanButtons(state: state, isConnected: true, send: viewModel.send)
 
             // V/M for either receiver: a MAIN/SUB menu, as on the Mac.
@@ -452,6 +572,12 @@ struct PiDirectView: View {
         Button {
             if viewModel.connectionState == .disconnected {
                 viewModel.connect(toHost: host, wpsdHost: wpsdHost)
+            } else if tune.isTuning {
+                tune.stop()
+                Task {
+                    try? await Task.sleep(for: .milliseconds(500))
+                    viewModel.disconnect()
+                }
             } else {
                 viewModel.disconnect()
             }

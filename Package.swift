@@ -17,10 +17,9 @@ let package = Package(
             name: "FTX1Core",
             targets: ["FTX1Core"]
         ),
-        // FT8/FT4 decode core. Mac-only in practice (audio-derived, like the
-        // waterfall) — kept separate from FTX1Core so the iOS/iPadOS targets
-        // (which also build FTX1Core) don't carry a C DSP library they never
-        // use.
+        // FT8/FT4 decoding, shared by the Mac and the iPad — kept separate
+        // from FTX1Core so the iPhone (which also builds FTX1Core) doesn't
+        // carry a C DSP library it never uses.
         .library(
             name: "FT8Kit",
             targets: ["FT8Kit"]
@@ -33,16 +32,17 @@ let package = Package(
             name: "FTX1CW",
             targets: ["FTX1CW"]
         ),
-        // RTTY and PSK31/63 decoding (Tools → RTTY/PSK on the Mac). Our own
+        // RTTY and PSK31/63, shared by the Mac and the iPad. Our own
         // demodulators (fldigi is GPL), separate from FTX1Core so the
         // iPhone doesn't carry them.
         .library(
             name: "FTX1Digi",
             targets: ["FTX1Digi"]
         ),
-        // FreeDV RADE V1 receive (Tools → FreeDV on the Mac). A prebuilt
-        // macOS-only static library (Vendor/rade, Scripts/build-rade.sh), so
-        // only the Mac app may link this product.
+        // FreeDV RADE V1 (the Mac's Tools → FreeDV and the iPad's FreeDV
+        // window). A prebuilt static library (Vendor/rade,
+        // Scripts/build-rade.sh) with macOS, iOS arm64 and arm64 Simulator
+        // slices only, so the iPhone app doesn't link it.
         .library(
             name: "FreeDVKit",
             targets: ["FreeDVKit"]
@@ -105,12 +105,12 @@ let package = Package(
         ),
         .target(
             name: "FT8Kit",
-            dependencies: ["CFT8Lib"]
+            dependencies: ["CFT8Lib", "FTX1Core"]
         ),
         // rade_c (BSD-2) + Opus's FARGAN (BSD-3) + freedv-backend's callsign
-        // decoder (BSD-2) behind Scripts/rade/ftx1_rade.h, universal static
-        // library built by Scripts/build-rade.sh (pinned commits, sha256s).
-        // Licences: Vendor/rade/LICENSE-*.txt. macOS only.
+        // decoder (BSD-2) behind Scripts/rade/ftx1_rade.h, static
+        // libraries built by Scripts/build-rade.sh (pinned commits, sha256s).
+        // Licences: Vendor/rade/LICENSE-*.txt. macOS, iOS arm64 and the arm64 Simulator.
         .binaryTarget(
             name: "CFTX1Rade",
             path: "Vendor/rade/FTX1Rade.xcframework"

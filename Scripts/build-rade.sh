@@ -1,7 +1,10 @@
 #!/bin/bash
 # Builds Vendor/rade/FTX1Rade.xcframework: FreeDV's RADE V1 receiver and
-# transmitter for the Mac app's Tools → FreeDV window, as one universal (arm64 + x86_64) static
-# library behind a single header (Scripts/rade/ftx1_rade.h).
+# transmitter for the Mac and iPad apps' FreeDV windows, as static libraries
+# behind a single header (Scripts/rade/ftx1_rade.h): macOS universal
+# (arm64 + x86_64), iOS arm64 and the arm64 iOS Simulator. No x86_64
+# Simulator slice, to keep the repository copy smaller (the iPad target
+# excludes that architecture).
 #
 # What goes in, all pinned by commit and checked by sha256:
 #   - rade_c (freedv/rade_c, BSD-2): the RADE V1 modem + neural decoder,
@@ -41,7 +44,10 @@ BACKEND_COMMIT="49006b029853061ca4e992f9632a51875aa3ecf1"         # 2026-11-12
 BACKEND_SHA256="d8d8e158f770c9dd26b870a40c6562affae9cd5cda7d87bb6ef21382470d7cc7"
 # Matches the Mac target's MACOSX_DEPLOYMENT_TARGET.
 DEPLOYMENT_TARGET="26.5"
-ARCHS=(arm64 x86_64)
+# The package's iOS minimum (Package.swift).
+IOS_DEPLOYMENT_TARGET="18.0"
+# <platform>:<arch>
+BUILDS=(macos:arm64 macos:x86_64 ios:arm64 sim:arm64)
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WRAPPER_DIR="$REPO_ROOT/Scripts/rade"
@@ -102,10 +108,25 @@ for f in "${TEXT_SOURCES[@]}" rade_text.h ldpc_encode.h ldpc_decode.h HRA_56_56.
   cp "$BACKEND/src/pipeline/$f" "$TEXT_DIR/"
 done
 
-export MACOSX_DEPLOYMENT_TARGET="$DEPLOYMENT_TARGET"
-for ARCH in "${ARCHS[@]}"; do
-  echo "==> Opus ($ARCH)"
-  OPUS="$WORK/opus-$ARCH"
+# Sets FLAGS (the compiler's platform options) and HOST for a <platform>:<arch>.
+platform_flags() {
+  local platform="${1%:*}" arch="${1#*:}"
+  HOST="$arch-apple-darwin"
+  case "$platform" in
+    macos) FLAGS="-arch $arch -mmacosx-version-min=$DEPLOYMENT_TARGET" ;;
+    ios)   FLAGS="-arch $arch -isysroot $(xcrun --sdk iphoneos --show-sdk-path) -miphoneos-version-min=$IOS_DEPLOYMENT_TARGET" ;;
+    sim)   FLAGS="-arch $arch -isysroot $(xcrun --sdk iphonesimulator --show-sdk-path) -mios-simulator-version-min=$IOS_DEPLOYMENT_TARGET" ;;
+  esac
+}
+
+for BUILD in "${BUILDS[@]}"; do
+  platform_flags "$BUILD"
+  ID="${BUILD/:/-}"
+  # iOS can't run here: naming a different build machine makes configure cross-compile.
+  CROSS=()
+  [ "${BUILD%:*}" = macos ] || CROSS=(--build=x86_64-apple-darwin)
+  echo "==> Opus ($ID)"
+  OPUS="$WORK/opus-$ID"
   mkdir -p "$OPUS"
   tar -xzf "$CACHE/opus-$OPUS_COMMIT.tar.gz" -C "$OPUS" --strip-components 1
   cp "$CACHE/opus_data-$OPUS_MODEL_SHA256.tar.gz" "$OPUS/"
@@ -117,19 +138,19 @@ for ARCH in "${ARCHS[@]}"; do
     ./autogen.sh > autogen.log 2>&1 || { tail -40 autogen.log >&2; exit 1; }
     ./configure --with-pic --enable-osce --enable-dred --disable-shared \
       --disable-doc --disable-extra-programs \
-      --host="$ARCH-apple-darwin" \
-      CC="clang -arch $ARCH" \
-      CFLAGS="-O2 -mmacosx-version-min=$DEPLOYMENT_TARGET" \
+      --host="$HOST" ${CROSS[@]+"${CROSS[@]}"} \
+      CC="clang $FLAGS" \
+      CFLAGS="-O2" \
       > configure.log 2>&1 || { tail -40 configure.log >&2; exit 1; }
     make -j"$JOBS" > make.log 2>&1 || { tail -40 make.log >&2; exit 1; }
   )
 
-  echo "==> rade_c + callsign + wrapper ($ARCH)"
-  OBJ="$WORK/obj-$ARCH"
+  echo "==> rade_c + callsign + wrapper ($ID)"
+  OBJ="$WORK/obj-$ID"
   mkdir -p "$OBJ"
   INC=(-I"$RADE/src" -I"$OPUS/include" -I"$OPUS/dnn" -I"$OPUS/celt" -I"$OPUS"
        -I"$TEXT_DIR" -I"$WRAPPER_DIR")
-  CFLAGS=(-arch "$ARCH" -O3 -DNDEBUG -mmacosx-version-min="$DEPLOYMENT_TARGET" -w)
+  CFLAGS=($FLAGS -O3 -DNDEBUG -w)
   pids=()
   for f in "${RADE_SOURCES[@]}"; do
     clang -std=c11 "${CFLAGS[@]}" "${INC[@]}" -c "$RADE/src/$f" -o "$OBJ/${f%.c}.o" & pids+=($!)
@@ -141,15 +162,16 @@ for ARCH in "${ARCHS[@]}"; do
   clang -std=c11 "${CFLAGS[@]}" -c "$WRAPPER_DIR/rade_v2_stubs.c" -o "$OBJ/rade_v2_stubs.o" & pids+=($!)
   for p in "${pids[@]}"; do wait "$p"; done
 
-  libtool -static -o "$WORK/libFTX1Rade-$ARCH.a" "$OBJ"/*.o "$OPUS/.libs/libopus.a" 2>/dev/null
+  libtool -static -o "$WORK/libFTX1Rade-$ID.a" "$OBJ"/*.o "$OPUS/.libs/libopus.a" 2>/dev/null
 done
 
 echo "==> Merging and packaging"
-SLICES=()
-for ARCH in "${ARCHS[@]}"; do SLICES+=("$WORK/libFTX1Rade-$ARCH.a"); done
-lipo -create "${SLICES[@]}" -output "$WORK/libFTX1Rade.a"
+mkdir -p "$WORK/macos" "$WORK/ios" "$WORK/sim"
+lipo -create "$WORK/libFTX1Rade-macos-arm64.a" "$WORK/libFTX1Rade-macos-x86_64.a" -output "$WORK/macos/libFTX1Rade.a"
+cp "$WORK/libFTX1Rade-ios-arm64.a" "$WORK/ios/libFTX1Rade.a"
+cp "$WORK/libFTX1Rade-sim-arm64.a" "$WORK/sim/libFTX1Rade.a"
 # Debug symbols only bloat the repo copy; the app's own link strips the rest.
-strip -S "$WORK/libFTX1Rade.a" 2>/dev/null
+strip -S "$WORK/macos/libFTX1Rade.a" "$WORK/ios/libFTX1Rade.a" "$WORK/sim/libFTX1Rade.a" 2>/dev/null
 
 HEADERS="$WORK/Headers"
 mkdir -p "$HEADERS"
@@ -181,27 +203,36 @@ int main(void) {
     return 0;
 }
 EOF
-for ARCH in "${ARCHS[@]}"; do
-  clang -arch "$ARCH" -mmacosx-version-min="$DEPLOYMENT_TARGET" -I"$HEADERS" \
-    "$WORK/check.c" "$WORK/libFTX1Rade.a" -lc++ -o "$WORK/check-$ARCH"
-  echo -n "    $ARCH: "
-  arch -"$ARCH" "$WORK/check-$ARCH"
+for BUILD in "${BUILDS[@]}"; do
+  platform_flags "$BUILD"
+  PLATFORM="${BUILD%:*}" ARCH="${BUILD#*:}"
+  clang $FLAGS -I"$HEADERS" "$WORK/check.c" "$WORK/$PLATFORM/libFTX1Rade.a" -lc++ -o "$WORK/check-$PLATFORM-$ARCH"
+  if [ "$PLATFORM" = macos ]; then
+    echo -n "    $ARCH: "
+    arch -"$ARCH" "$WORK/check-$PLATFORM-$ARCH"
+  else
+    echo "    $PLATFORM $ARCH: links"
+  fi
 done
 
 rm -rf "$OUT_DIR/FTX1Rade.xcframework"
 mkdir -p "$OUT_DIR"
-xcodebuild -create-xcframework -library "$WORK/libFTX1Rade.a" -headers "$HEADERS" \
+xcodebuild -create-xcframework \
+  -library "$WORK/macos/libFTX1Rade.a" -headers "$HEADERS" \
+  -library "$WORK/ios/libFTX1Rade.a" -headers "$HEADERS" \
+  -library "$WORK/sim/libFTX1Rade.a" -headers "$HEADERS" \
   -output "$OUT_DIR/FTX1Rade.xcframework" > /dev/null
 cp "$RADE/LICENSE" "$OUT_DIR/LICENSE-rade_c.txt"
-cp "$WORK/opus-arm64/COPYING" "$OUT_DIR/LICENSE-opus.txt"
+cp "$WORK/opus-macos-arm64/COPYING" "$OUT_DIR/LICENSE-opus.txt"
 cp "$BACKEND/LICENSE" "$OUT_DIR/LICENSE-freedv-backend.txt"
 cat > "$OUT_DIR/VERSIONS.txt" <<EOF
 Built by Scripts/build-rade.sh
 rade_c          $RADE_COMMIT
 opus            $OPUS_COMMIT (model data $OPUS_MODEL_SHA256)
 freedv-backend  $BACKEND_COMMIT
-deployment      macOS $DEPLOYMENT_TARGET, ${ARCHS[*]}
+deployment      macOS $DEPLOYMENT_TARGET, iOS $IOS_DEPLOYMENT_TARGET
+builds          ${BUILDS[*]}
 EOF
 
-lipo -info "$OUT_DIR/FTX1Rade.xcframework"/*/libFTX1Rade.a
+for lib in "$OUT_DIR/FTX1Rade.xcframework"/*/libFTX1Rade.a; do lipo -info "$lib"; done
 echo "Done: $OUT_DIR/FTX1Rade.xcframework ($(du -sh "$OUT_DIR/FTX1Rade.xcframework" | cut -f1))"

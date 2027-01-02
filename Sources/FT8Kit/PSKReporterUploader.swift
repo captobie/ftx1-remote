@@ -1,5 +1,4 @@
 import Combine
-import FT8Kit
 import FTX1Core
 import Foundation
 import Network
@@ -24,8 +23,8 @@ import os
 /// Its own object rather than `@Published` on `HubService` — only the FT8/
 /// FT4 windows observe it, and it changes about once per decode cycle.
 @MainActor
-final class PSKReporterUploader: ObservableObject {
-    static let enabledKey = "ft8.pskReporterEnabled"
+public final class PSKReporterUploader: ObservableObject {
+    public static let enabledKey = "ft8.pskReporterEnabled"
     /// Debug builds only: send to this host (port 4739) instead, e.g.
     /// "127.0.0.1" for a local listener.
     static let hostOverrideKey = "pskReporter.hostOverride"
@@ -36,7 +35,7 @@ final class PSKReporterUploader: ObservableObject {
     static let templateInterval: TimeInterval = 60 * 60
     static let templatePackets = 3
 
-    @Published var isEnabled: Bool {
+    @Published public var isEnabled: Bool {
         didSet {
             guard isEnabled != oldValue else { return }
             SettingsStore.defaults.set(isEnabled, forKey: Self.enabledKey)
@@ -54,20 +53,20 @@ final class PSKReporterUploader: ObservableObject {
         }
     }
 
-    @Published private(set) var pendingCount = 0
-    @Published private(set) var lastUploadAt: Date?
-    @Published private(set) var nextUploadAt: Date?
-    @Published private(set) var sentThisSession = 0
-    @Published private(set) var lastError: String?
+    @Published public private(set) var pendingCount = 0
+    @Published public private(set) var lastUploadAt: Date?
+    @Published public private(set) var nextUploadAt: Date?
+    @Published public private(set) var sentThisSession = 0
+    @Published public private(set) var lastError: String?
 
     /// Callsign and grid from Settings → Station; nothing is sent without both.
-    static var stationIsSet: Bool {
+    public static var stationIsSet: Bool {
         !StationSettings.callsign.trimmingCharacters(in: .whitespaces).isEmpty
             && !StationSettings.gridSquare.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
-    private let logger = Logger(subsystem: "com.ftx1remote.mac", category: "pskreporter")
-    private let queue = DispatchQueue(label: "com.ftx1remote.mac.pskreporter")
+    private let logger: Logger
+    private let queue = DispatchQueue(label: "com.ftx1remote.pskreporter")
     /// The modes whose windows are decoding; running while non-empty.
     private var activeModes: Set<FT8Kit.Mode> = []
     private var isRunning: Bool { !activeModes.isEmpty }
@@ -88,9 +87,10 @@ final class PSKReporterUploader: ObservableObject {
     private var lastPTTChangeAt: Date?
     private var pttCancellable: AnyCancellable?
 
-    init(rigState: Published<RigState>.Publisher) {
+    public init(ptt: AnyPublisher<Bool, Never>, logSubsystem: String = "com.ftx1remote.mac") {
+        logger = Logger(subsystem: logSubsystem, category: "pskreporter")
         isEnabled = SettingsStore.defaults.bool(forKey: Self.enabledKey)
-        pttCancellable = rigState.map(\.ptt).removeDuplicates().sink { [weak self] ptt in
+        pttCancellable = ptt.removeDuplicates().sink { [weak self] ptt in
             guard let self else { return }
             // The initial "not transmitting" isn't a change.
             if ptt || self.lastPTTChangeAt != nil || self.isTransmitting { self.lastPTTChangeAt = Date() }
@@ -98,7 +98,7 @@ final class PSKReporterUploader: ObservableObject {
         }
     }
 
-    func start(_ mode: FT8Kit.Mode) {
+    public func start(_ mode: FT8Kit.Mode) {
         let wasRunning = isRunning
         activeModes.insert(mode)
         if !wasRunning, isEnabled { scheduleFlush() }
@@ -106,7 +106,7 @@ final class PSKReporterUploader: ObservableObject {
 
     /// The last FT8/FT4 window closed (or the app quits): what's queued
     /// goes out now.
-    func stop(_ mode: FT8Kit.Mode) {
+    public func stop(_ mode: FT8Kit.Mode) {
         guard activeModes.remove(mode) != nil, !isRunning else { return }
         flushTask?.cancel()
         flushTask = nil
@@ -115,7 +115,7 @@ final class PSKReporterUploader: ObservableObject {
     }
 
     /// One decode cycle's spots, all from the slot starting `slotStart`.
-    func enqueue(_ spots: [FT8Spot]) {
+    public func enqueue(_ spots: [FT8Spot]) {
         guard isRunning, isEnabled, Self.stationIsSet, let first = spots.first else { return }
         let slotStart = first.utcTimestamp
         if isTransmitting || (lastPTTChangeAt.map { $0 >= slotStart } ?? false) {

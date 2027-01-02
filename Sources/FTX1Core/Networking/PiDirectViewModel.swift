@@ -177,6 +177,10 @@ public final class PiDirectViewModel: ObservableObject {
     /// playback meanwhile, so the rig's monitor audio can't feed back into
     /// the microphone.
     @Published public private(set) var isTransmitting = false
+    /// The audio stream of a transmission this app generates — a TUNE
+    /// carrier's silence, RTTY/PSK — non-nil while it's keyed. A stream,
+    /// so the chunks reach the connection in order.
+    private var tuneAudio: AsyncStream<Data>.Continuation?
     /// Why the last press didn't transmit (gate, microphone access, ...);
     /// cleared on the next press.
     @Published public private(set) var transmitProblem: String?
@@ -187,6 +191,12 @@ public final class PiDirectViewModel: ObservableObject {
             return String(localized: "piDirect.transmitDisabledWhileThe", bundle: .module)
         }
         return TransmitGate.blockReason(transmitEnabled: transmitEnabled, state: rigState)
+    }
+
+    /// Re-reads the hotspot's reflector now, after the WPSD window changed
+    /// the link (else it's picked up on the monitor's slow poll).
+    public func refreshWPSDReflector() {
+        wpsdMonitor.refreshReflector()
     }
 
     private var endpoint = PiEndpoint(host: "")
@@ -423,7 +433,9 @@ public final class PiDirectViewModel: ObservableObject {
     }
 
     public func disconnect() {
-        let wasTransmitting = isTransmitting
+        // A TUNE carrier counts too.
+        let wasTransmitting = isTransmitting || tuneAudio != nil
+        closeTuneAudio()
         let wasMox = rigState.moxEnabled == true
         let wasKeyerUsed = cwKeyerUsed
         cwKeyerUsed = false
@@ -540,7 +552,7 @@ public final class PiDirectViewModel: ObservableObject {
                     self.filterSpectrum.ingest(pcm: subPCM, side: .sub)
                     self.onReceiveAudio?(subPCM, .sub)
                 }
-                guard !self.isTransmitting else { return }
+                guard !self.isTransmitting, !self.holdsPlaybackForMicrophone else { return }
                 if !mainPCM.isEmpty, !self.isMainAudioMuted { self.mainAudioEngine.push(pcm: mainPCM) }
                 if !subPCM.isEmpty, !self.isSubAudioMuted { self.subAudioEngine.push(pcm: subPCM) }
             }
@@ -961,6 +973,10 @@ public final class PiDirectViewModel: ObservableObject {
     public func startTransmit() {
         guard connectionState == .connected else { return }
         transmitProblem = nil
+        if isCarrierKeyed {
+            transmitProblem = String(localized: "digiLink.alreadyTransmitting", bundle: .module)
+            return
+        }
         if let reason = transmitBlockReason {
             transmitProblem = reason
             return
@@ -1055,6 +1071,48 @@ public final class PiDirectViewModel: ObservableObject {
         unkeyTask?.cancel()
         unkeyTask = nil
         isTransmitting = false
+    }
+
+    // MARK: - TUNE (`TuneLink`)
+
+    public var isTuneLinkUp: Bool { connectionState == .connected }
+
+    public func tuneGateReason(for state: RigState) -> String? {
+        TransmitGate.blockReason(transmitEnabled: transmitEnabled, state: state)
+    }
+
+    public func tuneSend(_ command: RigCommand) { send(command) }
+
+    /// The FreeDV microphone is open: receive playback is held silent.
+    public var holdsPlaybackForMicrophone = false
+    /// Keyed for a generated transmission (TUNE, RTTY/PSK).
+    public var isCarrierKeyed: Bool { tuneAudio != nil }
+
+    public func tuneKey() {
+        closeTuneAudio()
+        let client = RemoteTXAudioClient(host: endpoint.host, port: endpoint.txAudioPort, logSubsystem: logSubsystem)
+        let (stream, continuation) = AsyncStream<Data>.makeStream()
+        tuneAudio = continuation
+        Task {
+            await client.start()
+            for await pcm in stream { await client.send(pcm) }
+            await client.finish()
+        }
+        send(.setPTT(true))
+    }
+
+    public func tuneFeed(_ pcm: Data) {
+        tuneAudio?.yield(pcm)
+    }
+
+    public func tuneUnkey() {
+        send(.setPTT(false))
+        closeTuneAudio()
+    }
+
+    private func closeTuneAudio() {
+        tuneAudio?.finish()
+        tuneAudio = nil
     }
 
     /// The manual override for `audioChannelsSwapped`, for when the tracked
@@ -1351,6 +1409,7 @@ public final class PiDirectViewModel: ObservableObject {
         let scanWasActive = state.memoryScan == .scanning || state.memoryScan == .paused
         let information = (try? await rigctld.getRadioInformation()).flatMap({ $0 })
         state.highSWR = information?.isHighSWR ?? state.highSWR
+        state.tunerTuning = information?.isTuning ?? state.tunerTuning
         if state.vfoMemoryMode == .memory || state.subVfoMemoryMode == .memory || scanWasActive {
             if let info = information,
                !(info.scan == .stopped && memoryScanStartedAt.map { ContinuousClock.now - $0 < .seconds(1) } == true) {
@@ -1379,8 +1438,8 @@ public final class PiDirectViewModel: ObservableObject {
     /// The fields `MenuPageView` shows, read the way `HubService.
     /// slowTierSteps()` reads them (see its comments for each command's
     /// quirks). Not here because `refreshVFODetails` reads them already:
-    /// "FR", "ST", "FT", "VM1"; not shown by the grid: the filter fields,
-    /// the CW MESSAGE status.
+    /// "FR", "ST", "FT", "VM1"; not shown by the grid: the filter fields.
+    /// The last ones are only for the status lamps.
     private static let menuSettingReads: [MenuSettingRead] = [
         { if let v = try? await $0.getLevel("RFPOWER") { $1.powerLevel = v } },
         { if let v = try? await $0.getRawBool("BI") { $1.breakIn = v } },
@@ -1434,6 +1493,26 @@ public final class PiDirectViewModel: ObservableObject {
         { if let v = try? await $0.getRawInt("CN00") { $1.ctcssToneIndex = v } },
         { if let v = try? await $0.getRawInt("CN01") { $1.dcsCodeIndex = v } },
         { if let v = try? await $0.getRawDigit("OS0") { $1.repeaterShiftMode = v } },
+        // The rest of the status lamps (`RigStatusItem`).
+        // "ML0" answers a three-digit 000/001, so not getRawBool.
+        { if let v = try? await $0.getRawInt("ML0") { $1.moniEnabled = v != 0 } },
+        { rigctld, state in
+            guard state.mode != .c4fm, let v = try? await rigctld.getRawInt("PR0") else { return }
+            state.procEnabled = v != 0
+        },
+        { if let v = try? await $0.getRawBool("LK") { $1.lockEnabled = v } },
+        { if let v = try? await $0.getRawInt("FN") { $1.fineTuningMode = v } },
+        { if let v = (try? await $0.getCWMessageStatus()).flatMap(CWMessageStatus.init(rawValue:)) { $1.cwMessageStatus = v } },
+        // The VHF and UHF preamps, only the one for MAIN's range.
+        { rigctld, state in
+            guard state.mainPreampRange == .vhf, let v = try? await rigctld.getRawBool("PA1") else { return }
+            state.vhfPreampEnabled = v
+        },
+        { rigctld, state in
+            guard state.mainPreampRange == .uhf, let v = try? await rigctld.getRawBool("PA2") else { return }
+            state.uhfPreampEnabled = v
+        },
+        { if let v = try? await $0.getRawBool("NA0") { $1.mainNarrowEnabled = v } },
         { if let v = (try? await $0.getMenuItem(p1: 7, p2: 1, p3: 1)).flatMap(Int.init) { $1.aprsBeaconType = v } },
         { if let v = (try? await $0.getMenuItem(p1: 3, p2: 6, p3: 6)).flatMap(Int.init) { $1.fmChannelStep = v } },
     ]
@@ -1526,6 +1605,8 @@ extension PiDirectViewModel {
         }
     }
 }
+
+extension PiDirectViewModel: TuneLink {}
 
 extension PiDirectViewModel: RigController {
     public var supportsDeepSettings: Bool { readsMenuSettings }

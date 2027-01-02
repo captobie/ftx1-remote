@@ -153,7 +153,7 @@ public final class RigClientViewModel: ObservableObject, RigController {
                     guard let self else { return }
                     self.filterSpectrum.ingest(pcm: data, side: .main)
                     self.onReceiveAudio?(data, .main)
-                    guard self.playsAudio, !self.isMainAudioMuted, !self.isTransmitting else { return }
+                    guard self.playsAudio, !self.isMainAudioMuted, !self.isTransmitting, !self.holdsPlaybackForMicrophone else { return }
                     self.audioEngine.push(pcm: data)
                 }
             }
@@ -162,7 +162,7 @@ public final class RigClientViewModel: ObservableObject, RigController {
                     guard let self else { return }
                     self.filterSpectrum.ingest(pcm: data, side: .sub)
                     self.onReceiveAudio?(data, .sub)
-                    guard self.playsAudio, !self.isSubAudioMuted, !self.isTransmitting else { return }
+                    guard self.playsAudio, !self.isSubAudioMuted, !self.isTransmitting, !self.holdsPlaybackForMicrophone else { return }
                     self.subAudioEngine.push(pcm: data)
                 }
             }
@@ -211,6 +211,10 @@ public final class RigClientViewModel: ObservableObject, RigController {
     }
 
     private var outbound: AsyncStream<OutboundItem>.Continuation?
+    /// The FreeDV microphone is open: receive playback is held silent.
+    public var holdsPlaybackForMicrophone = false
+    /// Keyed for a transmission this app generates (TUNE, RTTY/PSK).
+    public private(set) var isCarrierKeyed = false
 
     /// Sends in call order, one at a time (the Mac as a hub client): a key
     /// must arrive after the mode change before it and ahead of its audio,
@@ -383,6 +387,10 @@ public final class RigClientViewModel: ObservableObject, RigController {
     public func startTransmit() {
         guard let client, connectionState == .connected else { return }
         transmitProblem = nil
+        if isCarrierKeyed {
+            transmitProblem = String(localized: "digiLink.alreadyTransmitting", bundle: .module)
+            return
+        }
         guard TXAudioCapture.permissionGranted else {
             Task {
                 if await !TXAudioCapture.requestPermission() {
@@ -530,6 +538,27 @@ public final class RigClientViewModel: ObservableObject, RigController {
             audioEngine.stop()
             subAudioEngine.stop()
         }
+    }
+}
+
+/// TUNE on the hub route: ordered sends (the key after the mode change and
+/// ahead of its silent audio); the hub's transmit gate has the last word.
+extension RigClientViewModel: TuneLink {
+    public var isTuneLinkUp: Bool { connectionState == .connected }
+
+    public func tuneGateReason(for state: RigState) -> String? {
+        TransmitGate.blockReason(transmitEnabled: state.transmitEnabled, state: state)
+    }
+
+    public func tuneSend(_ command: RigCommand) { sendInOrder(.command(command)) }
+    public func tuneKey() {
+        isCarrierKeyed = true
+        sendInOrder(.command(.setPTT(true)))
+    }
+    public func tuneFeed(_ pcm: Data) { sendInOrder(.audio(pcm)) }
+    public func tuneUnkey() {
+        isCarrierKeyed = false
+        sendInOrder(.command(.setPTT(false)))
     }
 }
 

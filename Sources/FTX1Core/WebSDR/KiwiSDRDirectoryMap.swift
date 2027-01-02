@@ -1,7 +1,22 @@
-#if os(macOS)
-import AppKit
 import MapKit
 import SwiftUI
+#if os(macOS)
+import AppKit
+private typealias MapRepresentable = NSViewRepresentable
+private typealias MapEdgeInsets = NSEdgeInsets
+
+private func mapSymbol(_ name: String) -> NSImage? {
+    NSImage(systemSymbolName: name, accessibilityDescription: nil)
+}
+#else
+import UIKit
+private typealias MapRepresentable = UIViewRepresentable
+private typealias MapEdgeInsets = UIEdgeInsets
+
+private func mapSymbol(_ name: String) -> UIImage? {
+    UIImage(systemName: name)
+}
+#endif
 
 /// The Stations sheet's KiwiSDR list on a map (the sheet's List/Map
 /// switch): the same search and filter results, a pin per station with a
@@ -12,7 +27,7 @@ import SwiftUI
 /// pin selects the station, the same selection the table uses, so the
 /// sheet's Use Station and the card under the map work on it. Follows
 /// OutpostSDR's directory map.
-struct KiwiSDRDirectoryMap: NSViewRepresentable {
+struct KiwiSDRDirectoryMap: MapRepresentable {
     var stations: [KiwiSDRStation]
     var favoriteIDs: Set<String>
     @Binding var selection: KiwiSDRStation.ID?
@@ -23,12 +38,22 @@ struct KiwiSDRDirectoryMap: NSViewRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator(selection: $selection) }
 
-    func makeNSView(context: Context) -> MKMapView {
+    #if os(macOS)
+    func makeNSView(context: Context) -> MKMapView { makeMap(context) }
+    func updateNSView(_ map: MKMapView, context: Context) { update(map, context) }
+    #else
+    func makeUIView(context: Context) -> MKMapView { makeMap(context) }
+    func updateUIView(_ map: MKMapView, context: Context) { update(map, context) }
+    #endif
+
+    private func makeMap(_ context: Context) -> MKMapView {
         let map = MKMapView()
         map.delegate = context.coordinator
         map.pointOfInterestFilter = .excludingAll
         map.showsCompass = true
+        #if os(macOS)
         map.showsZoomControls = true
+        #endif
         map.register(KiwiStationMarkerView.self,
                      forAnnotationViewWithReuseIdentifier: KiwiStationMarkerView.reuseID)
         map.register(KiwiStationClusterView.self,
@@ -38,7 +63,7 @@ struct KiwiSDRDirectoryMap: NSViewRepresentable {
         return map
     }
 
-    func updateNSView(_ map: MKMapView, context: Context) {
+    private func update(_ map: MKMapView, _ context: Context) {
         let c = context.coordinator
         c.selection = $selection
         c.favoriteIDs = favoriteIDs
@@ -120,7 +145,7 @@ struct KiwiSDRDirectoryMap: NSViewRepresentable {
                 let rect = all.reduce(MKMapRect.null) { r, pin in
                     r.union(MKMapRect(origin: MKMapPoint(pin.coordinate), size: MKMapSize(width: 1, height: 1)))
                 }
-                map.setVisibleMapRect(rect, edgePadding: NSEdgeInsets(top: 40, left: 40, bottom: 40, right: 40),
+                map.setVisibleMapRect(rect, edgePadding: MapEdgeInsets(top: 40, left: 40, bottom: 40, right: 40),
                                       animated: true)
             }
         }
@@ -145,7 +170,7 @@ struct KiwiSDRDirectoryMap: NSViewRepresentable {
                 let view = map.dequeueReusableAnnotationView(withIdentifier: Self.homeReuseID, for: annotation)
                 if let marker = view as? MKMarkerAnnotationView {
                     marker.markerTintColor = .systemBlue
-                    marker.glyphImage = NSImage(systemSymbolName: "house.fill", accessibilityDescription: nil)
+                    marker.glyphImage = mapSymbol("house.fill")
                     marker.displayPriority = .required
                     marker.titleVisibility = .visible
                 }
@@ -212,10 +237,13 @@ final class KiwiStationMarkerView: MKMarkerAnnotationView {
     func configure(for pin: KiwiStationAnnotation) {
         let station = pin.station
         markerTintColor = station.usersMax == 0 ? .systemGray : (station.isFull ? .systemRed : .systemGreen)
-        glyphImage = NSImage(systemSymbolName: pin.isFavorite ? "star.fill" : "antenna.radiowaves.left.and.right",
-                             accessibilityDescription: nil)
+        glyphImage = mapSymbol(pin.isFavorite ? "star.fill" : "antenna.radiowaves.left.and.right")
         displayPriority = pin.isFavorite ? .required : .defaultHigh
+        #if os(macOS)
         setAccessibilityLabel(station.name)
+        #else
+        accessibilityLabel = station.name
+        #endif
     }
 }
 
@@ -241,4 +269,3 @@ final class KiwiStationClusterView: MKMarkerAnnotationView {
             ? .systemGreen : .systemRed
     }
 }
-#endif

@@ -623,6 +623,10 @@ The Mac and iPad CW decoder is CWKit from
 [captobie/cwdecode](https://github.com/captobie/cwdecode) (MIT), a Swift
 package dependency (of the Mac target and of `FTX1CW`) — not vendored.
 
+The iPad app ships these licences in its bundle
+(`Apps/iPad/FTX1RemoteiPad/ThirdPartyNotices.txt`); rebuild that file when one
+of the components is updated.
+
 The Mac app's FreeDV window (`FreeDVKit`) links
 `Vendor/rade/FTX1Rade.xcframework`, a static library built by
 `Scripts/build-rade.sh` from pinned, checksummed sources:

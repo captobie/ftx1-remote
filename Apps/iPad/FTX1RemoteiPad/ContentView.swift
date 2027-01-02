@@ -1,5 +1,7 @@
 import FTX1CW
 import FTX1Core
+import FTX1Digi
+import FreeDVKit
 import SwiftUI
 
 /// Top level: picks between the normal desktop-hub connection
@@ -8,6 +10,9 @@ import SwiftUI
 /// so only one link is ever live. The switch is hidden while the chosen
 /// route is connected — disconnect to get it back.
 struct ContentView: View {
+    /// The app's FT8/FT4 decoders; nil in previews.
+    var digital: DigitalSessions?
+
     enum ConnectionRoute: String, CaseIterable {
         // Raw value kept from when the hub was Mac-only, so a saved
         // `connectionRoute` still reads back.
@@ -44,7 +49,7 @@ struct ContentView: View {
             }
 
             switch route {
-            case .desktopHub: HubControlView()
+            case .desktopHub: HubControlView(digital: digital)
             case .piDirect:
                 // Demo Mode: the same screen on the demo's own objects;
                 // the real model stays as it was.
@@ -52,7 +57,7 @@ struct ContentView: View {
                     PiDirectView(isDemo: true)
                         .demoEnvironment(context)
                 } else {
-                    PiDirectView()
+                    PiDirectView(digital: digital)
                 }
             }
         }
@@ -81,12 +86,14 @@ struct ContentView: View {
 
 /// Dense multi-pane control UI, modeled on the Mac's `ContentView` rather
 /// than iPhone's single-focus flow (see repo root CLAUDE.md) — VFO A/B and
-/// meters visible together, plus the numbered `MenuPageView` grid (whose
-/// S.LIST/M.LIST swap in `APRSListPane` with the Mac's lists). Band
+/// meters visible together; the numbered `MenuPageView` grid is in a floating
+/// window behind the top row's MENU button (`menuWindow`; its S.LIST/M.LIST
+/// swap in `APRSListPane` with the Mac's lists). Band
 /// (MAIN only, VFO mode) and mode are picked in each VFO box's frequency
 /// popover. Unlike the Mac, this is a WebSocket client only
 /// (`RigClientViewModel`), never touches `RigctldClient` directly.
 struct HubControlView: View {
+    var digital: DigitalSessions?
     @EnvironmentObject private var viewModel: RigClientViewModel
     @AppStorage("hubHost") private var host: String = ""
     /// Hubs this iPad has connected to (`RecentHostField`).
@@ -98,14 +105,30 @@ struct HubControlView: View {
     @Environment(\.scenePhase) private var scenePhase
     /// S.LIST/M.LIST shown in place of the MENU grid (`APRSListPane`).
     @State private var aprsListKind: APRSListKind?
-    /// The CW decoder shown in place of the MENU grid (`CWPane`).
+    /// The FT8 and FT4 decoders' windows.
+    @State private var showingFT8 = false
+    @State private var showingFT4 = false
+    /// The RTTY/PSK window.
+    @State private var showingDigi = false
+    @State private var showingFreeDV = false
+    /// The WPSD window (the C4FM hotspot's control panel).
+    @State private var showingWPSD = false
+    /// The CW decoder's floating window.
     @State private var showingCW = false
-    /// MyKiwiSDR shown in place of the MENU grid (`SDRPane`).
+    /// The CW KEY window (a HaliKey), opened from the CW window.
+    @State private var showingCWKey = false
+    @EnvironmentObject private var cwKey: CWKeyController
+    /// The SDR's floating window (or split screen).
     @State private var showingSDR = false
     @EnvironmentObject private var sdrModels: SDRModels
     /// The SDR pane's split screen (`SDRSplitLayout`), shared with the
     /// Pi-direct screen.
     @AppStorage("ipad.sdrSplit") private var sdrSplit = false
+    /// The MENU grid's floating window (`menuWindow`).
+    @State private var showingMenu = false
+    @StateObject private var tune = TuneCarrier()
+    /// The filter block's floating window.
+    @State private var showingFilters = false
 
     private var isSplit: Bool {
         showingSDR && sdrSplit && viewModel.connectionState == .connected
@@ -120,7 +143,8 @@ struct HubControlView: View {
                                                   isShowing: $showingSDR, isSplit: $sdrSplit)) { narrow in
                         vfoBoxes(stacked: narrow)
                         channelStrips(stacked: narrow)
-                        FilterPanel<RigClientViewModel>(spectrumStore: viewModel.filterSpectrum, isActive: true)
+                        transmitRow(stacked: narrow)
+                        windowButtons
                     }
                 }
                 .padding(32)
@@ -133,7 +157,8 @@ struct HubControlView: View {
                         topSection
                         vfoBoxes(stacked: false)
                         channelStrips(stacked: false)
-                        filterAndGrid
+                        transmitRow(stacked: false)
+                        windowButtons
                     }
                     .padding(32)
                 }
@@ -141,13 +166,92 @@ struct HubControlView: View {
         }
         .sdrSession(isShowing: $showingSDR, routeConnected: viewModel.connectionState == .connected,
                     model: sdrModels.hub, webModel: sdrModels.hubWeb, sdrModels: sdrModels)
+        .floatingWindows {
+            FloatingWindow(title: "SDR", isShowing: $showingSDR,
+                           isConnected: viewModel.connectionState == .connected, height: 820,
+                           keepsContent: false, isSuppressed: sdrSplit) {
+                SDRPane(model: sdrModels.hub, webModel: sdrModels.hubWeb, directory: sdrModels.directory,
+                        isShowing: $showingSDR, isSplit: $sdrSplit, inWindow: true)
+            }
+            FloatingWindow(title: "CW", isShowing: $showingCW,
+                           isConnected: viewModel.connectionState == .connected, height: 700,
+                           keepsContent: false) {
+                CWPane(singleReceive: viewModel.rigState.singleReceive == true,
+                       showingKey: $showingCWKey,
+                       sendSection: CWSendSection<RigClientViewModel>())
+            }
+            FloatingWindow(title: "CW KEY", isShowing: $showingCWKey,
+                           isConnected: viewModel.connectionState == .connected, height: 620,
+                           keepsContent: false) {
+                CWKeyPanel()
+            }
+            FloatingWindow(title: "FT8", isShowing: $showingFT8,
+                           isConnected: viewModel.connectionState == .connected, height: 720,
+                           keepsContent: false) {
+                if let digital {
+                    FT8Pane(session: digital.ft8, mainHz: viewModel.rigState.frequencyHz,
+                            subHz: viewModel.rigState.secondaryFrequencyHz ?? 0,
+                            singleReceive: viewModel.rigState.singleReceive == true)
+                }
+            }
+            FloatingWindow(title: "FT4", isShowing: $showingFT4,
+                           isConnected: viewModel.connectionState == .connected, height: 720,
+                           keepsContent: false) {
+                if let digital {
+                    FT8Pane(session: digital.ft4, mainHz: viewModel.rigState.frequencyHz,
+                            subHz: viewModel.rigState.secondaryFrequencyHz ?? 0,
+                            singleReceive: viewModel.rigState.singleReceive == true)
+                }
+            }
+            FloatingWindow(title: "RTTY/PSK", isShowing: $showingDigi,
+                           isConnected: viewModel.connectionState == .connected, height: 960,
+                           keepsContent: false) {
+                DigiPane(controller: viewModel,
+                         rigInfo: DigiRigInfo(state: viewModel.rigState, connected: viewModel.connectionState == .connected))
+            }
+            FloatingWindow(title: "FreeDV", isShowing: $showingFreeDV,
+                           isConnected: viewModel.connectionState == .connected, height: 960,
+                           keepsContent: false) {
+                FreeDVPane(singleReceive: viewModel.rigState.singleReceive == true,
+                           rigInfo: FreeDVRigInfo(state: viewModel.rigState, connected: viewModel.connectionState == .connected),
+                           link: viewModel,
+                           muteRig: { viewModel.setSDRAudible($0, source: .freeDV, side: $1) })
+            }
+            FloatingWindow(title: "WPSD", isShowing: $showingWPSD,
+                           isConnected: viewModel.connectionState == .connected, height: 660,
+                           keepsContent: false) {
+                WPSDPane(onLinkChanged: {})
+            }
+            FloatingWindow(title: "FILTER", isShowing: $showingFilters,
+                           isConnected: viewModel.connectionState == .connected, lift: showingMenu ? 400 : 0) {
+                FilterPanel<RigClientViewModel>(spectrumStore: viewModel.filterSpectrum,
+                    isActive: showingFilters && viewModel.connectionState == .connected)
+            }
+            FloatingWindow(title: "MENU", isShowing: $showingMenu,
+                           isConnected: viewModel.connectionState == .connected) { menuGrid }
+        }
+        .cwKeying(cwKey, isOpen: showingCWKey && viewModel.connectionState == .connected,
+                  context: CWKeyContext(route: .hub(host: host.trimmingCharacters(in: .whitespaces), port: 8765),
+                               state: viewModel.rigState, connected: viewModel.connectionState == .connected,
+                               blockReason: TransmitGate.blockReason(transmitEnabled: viewModel.rigState.transmitEnabled,
+                                                                     state: viewModel.rigState)))
+        .cwDecoding(isActive: showingCW && viewModel.connectionState == .connected,
+                    rigInfo: CWRigInfo(state: viewModel.rigState, connected: viewModel.connectionState == .connected,
+                                       transmitting: viewModel.isTransmitting))
         // A press can't be released from the background; don't stay keyed.
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active { viewModel.stopTransmit() }
+            if phase != .active {
+                viewModel.stopTransmit()
+                tune.stop()
+            }
         }
+        .onChange(of: viewModel.connectionState) { _, state in
+            if state != .connected { tune.stop() }
+        }
+        .onDisappear { tune.stop() }
     }
 
-    /// The top row and the transmit problem line under it.
+    /// The top row.
     @ViewBuilder
     private var topSection: some View {
         HStack {
@@ -156,13 +260,6 @@ struct HubControlView: View {
             }
             connectButton
             if viewModel.connectionState == .connected {
-                PTTButton(
-                    isTransmitting: viewModel.isTransmitting || viewModel.rigState.ptt,
-                    blockReason: transmitBlockReason,
-                    onPress: viewModel.startTransmit,
-                    onRelease: viewModel.stopTransmit
-                )
-                transmitEnabledIndicator
                 Spacer(minLength: 0)
                 rigButtonsFitting
             }
@@ -172,12 +269,6 @@ struct HubControlView: View {
             if state == .connected {
                 recentHosts = RecentHosts.encode(RecentHosts.remember(host, in: RecentHosts.decode(recentHosts)))
             }
-        }
-
-        if let problem = viewModel.transmitProblem {
-            Text(problem)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
         }
     }
 
@@ -223,29 +314,68 @@ struct HubControlView: View {
         }
     }
 
-    /// The filter block and MENU grid, under the APRS, CW and SDR panes.
-    private var filterAndGrid: some View {
-        // The APRS pane covers the filter block and the grid both.
-        VStack(alignment: .leading, spacing: 16) {
-            FilterPanel<RigClientViewModel>(spectrumStore: viewModel.filterSpectrum, isActive: viewModel.connectionState == .connected && aprsListKind == nil && !showingCW && !showingSDR)
-            MenuPageView<RigClientViewModel>(showsPagePicker: false, onShowAPRSList: { aprsListKind = $0 })
+    /// The MENU window's content. S.LIST/M.LIST swap the Mac's APRS lists
+    /// in for the grid, inside the window.
+    private var menuGrid: some View {
+        MenuPageView<RigClientViewModel>(showsPagePicker: false, onShowAPRSList: { aprsListKind = $0 })
+            .frame(minHeight: aprsListKind == nil ? nil : 520, alignment: .top)
+            .aprsListPane(
+                kind: $aprsListKind,
+                stations: viewModel.aprsList?.stations ?? [],
+                messages: viewModel.aprsList?.messages ?? [],
+                onClearHistory: nil
+            )
+    }
+
+    /// The buttons for the floating windows, on their own line under PTT.
+    private var windowButtons: some View {
+        WindowButtonRow {
+            CWKeyArmedButton(isShowing: $showingCWKey)
+            WindowButton(title: "FILTER", isShowing: $showingFilters,
+                         showLabel: "filterWindow.show", hideLabel: "filterWindow.hide")
+            WindowButton(title: "SDR", isShowing: $showingSDR,
+                         showLabel: "sdrPane.show", hideLabel: "sdrPane.hide")
+            WindowButton(title: "CW", isShowing: $showingCW,
+                         showLabel: "common.showTheCwDecoder", hideLabel: "common.hideTheCwDecoder")
+            WindowButton(title: "FT8", isShowing: $showingFT8,
+                         showLabel: "ft8Pane.show", hideLabel: "ft8Pane.hide")
+            WindowButton(title: "FT4", isShowing: $showingFT4,
+                         showLabel: "ft4Pane.show", hideLabel: "ft4Pane.hide")
+            WindowButton(title: "RTTY/PSK", isShowing: $showingDigi,
+                         showLabel: "digiPane.show", hideLabel: "digiPane.hide")
+            WindowButton(title: "FreeDV", isShowing: $showingFreeDV,
+                         showLabel: "freeDVPane.show", hideLabel: "freeDVPane.hide")
+            WindowButton(title: "WPSD", isShowing: $showingWPSD,
+                         showLabel: "wpsdPane.show", hideLabel: "wpsdPane.hide")
         }
-        .aprsListPane(
-            kind: $aprsListKind,
-            stations: viewModel.aprsList?.stations ?? [],
-            messages: viewModel.aprsList?.messages ?? [],
-            onClearHistory: nil
-        )
-        .cwPane(
-            isShowing: $showingCW,
-            isConnected: viewModel.connectionState == .connected,
-            rigInfo: CWRigInfo(state: viewModel.rigState, connected: viewModel.connectionState == .connected, transmitting: viewModel.isTransmitting),
-            singleReceive: viewModel.rigState.singleReceive == true
-        ) {
-            CWSendSection<RigClientViewModel>()
+    }
+
+    @ViewBuilder
+    private func transmitRow(stacked: Bool) -> some View {
+        TransmitRow(stacked: stacked, state: viewModel.rigState) {
+            PTTButton(
+                isTransmitting: viewModel.isTransmitting || viewModel.rigState.ptt,
+                blockReason: tune.isTuning ? String(localized: "tuneButton.pressToStop") : transmitBlockReason,
+                onPress: viewModel.startTransmit,
+                onRelease: viewModel.stopTransmit
+            )
+        } lock: {
+            transmitEnabledIndicator
+        } tune: {
+            TuneButton(tune: tune, blockReason: tune.blockReason(for: viewModel)) {
+                tune.toggle(viewModel)
+            }
         }
-        .sdrPane(isShowing: $showingSDR, isSplit: $sdrSplit, model: sdrModels.hub, webModel: sdrModels.hubWeb,
-                 directory: sdrModels.directory)
+        if let message = tune.message {
+            Text(message)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        if let problem = viewModel.transmitProblem {
+            Text(problem)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
     }
 
     /// The Mac's Enable Transmit, where the Pi-direct screen has its own
@@ -255,14 +385,9 @@ struct HubControlView: View {
     /// and unlock both); the button follows the state the Mac echoes back.
     private var transmitEnabledIndicator: some View {
         let enabled = viewModel.rigState.transmitEnabled
-        return Button {
+        return TransmitLockButton(isEnabled: enabled) {
             viewModel.send(.setTransmitEnabled(!enabled))
-        } label: {
-            Image(systemName: enabled ? "lock.open.fill" : "lock.fill")
-                .foregroundStyle(enabled ? Color.white : Color.primary)
         }
-        .buttonStyle(.bordered)
-        .tint(enabled ? .red : nil)
         .accessibilityLabel(enabled ? "content.transmitEnabledOnThe" : "content.transmitDisabledOnThe")
     }
 
@@ -276,9 +401,8 @@ struct HubControlView: View {
         let state = viewModel.rigState
         let audioSwapped = state.audioChannelsSwapped == true
         return HStack(spacing: 8) {
-            SDRPaneButton(isShowing: $showingSDR, showingCW: $showingCW, aprsListKind: $aprsListKind)
-            CWPaneButton(isShowing: $showingCW, aprsListKind: $aprsListKind, showingSDR: $showingSDR)
-
+            WindowButton(title: "MENU", isShowing: $showingMenu,
+                         showLabel: "menuWindow.show", hideLabel: "menuWindow.hide")
             MemoryScanButtons(state: state, isConnected: true, send: viewModel.send)
 
             // V/M for either receiver: a MAIN/SUB menu, as on the Mac.
@@ -349,7 +473,13 @@ struct HubControlView: View {
     /// `connectionState`, same pattern as Mac's `ContentView`.
     private var connectButton: some View {
         Button {
-            if viewModel.connectionState == .connected {
+            if tune.isTuning {
+                tune.stop()
+                Task {
+                    try? await Task.sleep(for: .milliseconds(500))
+                    viewModel.disconnect()
+                }
+            } else if viewModel.connectionState == .connected {
                 viewModel.disconnect()
             } else {
                 viewModel.connect(toHost: host)

@@ -13,8 +13,7 @@ struct SDRSplitLayout<SDR: View, Side: View>: View {
     let sdr: SDR
     @ViewBuilder let side: (_ narrow: Bool) -> Side
 
-    /// Portrait: the SDR's share of the height (its waterfall, tuning,
-    /// meter and rig-link rows need about this much on an 11-inch iPad).
+    /// Portrait: the SDR's share of the height, at least (`SDROnTop`).
     private static var portraitSDRFraction: CGFloat { 0.56 }
     private static var portraitSDRMinHeight: CGFloat { 560 }
 
@@ -30,16 +29,38 @@ struct SDRSplitLayout<SDR: View, Side: View>: View {
                     sdr
                 }
             } else {
-                VStack(alignment: .leading, spacing: 16) {
+                SDROnTop(share: max(Self.portraitSDRMinHeight, size.height * Self.portraitSDRFraction),
+                         spacing: 16) {
                     sdr
-                        .frame(height: min(size.height, max(Self.portraitSDRMinHeight,
-                                                            size.height * Self.portraitSDRFraction)))
                     ScrollView {
                         VStack(alignment: .leading, spacing: 16) { side(false) }
                     }
                 }
             }
         }
+    }
+}
+
+/// Portrait: the SDR gets `share` of the height, or what its content needs
+/// if that's more (a fixed frame let a connected KiwiSDR's rows spill over
+/// the top row); the rig column scrolls in what's left.
+private struct SDROnTop: Layout {
+    let share: CGFloat
+    let spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count == 2 else { return }
+        // Offered no height, a view answers with its minimum.
+        let minimum = subviews[0].sizeThatFits(ProposedViewSize(width: bounds.width, height: 0)).height
+        let height = min(bounds.height, max(minimum, share))
+        subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: height))
+        subviews[1].place(at: CGPoint(x: bounds.minX, y: bounds.minY + height + spacing),
+                          proposal: ProposedViewSize(width: bounds.width,
+                                                     height: max(0, bounds.height - height - spacing)))
     }
 }
 

@@ -1036,6 +1036,126 @@ passes `"com.ftx1remote.ios"` and neither option, the iPad
   band picker (the hub screen's power slider is gone too, 2026-10-11 —
   RF POWER in the grid does it). Not yet tried on a real iPad or on air.
 
+## iPad MENU window (2026-12-30, Simulator-checked in Demo Mode; not on a real iPad or the hub route)
+
+First step of a user-led rethink of the iPad interface (some of it may
+move to the iPhone). The MENU grid left the screen: a **MENU** button,
+first of the top row's rig buttons on both routes, opens it in a floating
+window (`MenuWindow.swift`, `.menuWindow`), draggable by its title bar,
+with the screen behind still live. S.LIST/M.LIST now open inside that
+window. The filter block is in a second such window behind **FILTER**
+(`FloatingWindow.swift`, `.floatingWindow`, replacing `MenuWindow`). PTT and
+the lock sit below the meter strips with the status lamps (two rows,
+`RigStatusStrip(rows:)`) to their right (`TransmitRow`); Pi direct now reads
+the lamps' settings too. **TUNE** sits after the lock (`TuneCarrier` in
+`FTX1Core`, the Mac `TuneTone`'s rules on both iPad routes): CW carrier at
+15 W for 20 s, with silence streamed while keyed so a hub or the Pi's TX
+audio service unkeys if the iPad vanishes. Not yet keyed on the air.
+**CW and SDR are floating windows too** (2026-12-30): all four live in one
+layer (`.floatingWindows { FloatingWindow(…) }`), the last opened or
+touched on top; CW and SDR build their content only while open, have a set
+height shrunk to the screen, and can be open together. The SDR window is
+suppressed during the SDR split screen; portrait split now gives the SDR at
+least its content's height (`SDROnTop`; a connected Kiwi used to spill over
+the top row). Nothing opens in the area below the meter strips any more.
+Where sections below describe PTT in the top row or the filter block and
+grid on the screen, this replaces that.
+
+## iPad CW key — HaliKey MIDI (2026-12-30; built, window seen in the Simulator with no device; not yet tried with a HaliKey or keyed)
+
+A **Key** button in the CW window's header opens a **CW KEY** floating
+window (both routes, not Demo Mode): `CWKeyController`/`CWKeyPanel`
+(`Apps/iPad/`) over the Mac's `CWMIDIKeySource` and `CWSidetone` (both now
+build for iOS; the sidetone plays through `SharedAudioSession`) and
+`CWRemoteKeyingDriver` — Pi direct to `ftx1-cwkey.py` (8534), Desktop hub
+through the hub's `/cw-key` (`setRoute`; the Mac app's hub has none, so it
+reports the hub as too old). No Arduino (no serial ports on iPadOS).
+Armed stays on with the window closed (a red KEY ARMED button on the window
+buttons' line shows it) until switched off or the app quits (user request,
+2026-12-30); never remembered. The keying session ends while the app isn't
+in front, the rig is disconnected or transmit is blocked, and resumes after;
+a change of route, host, device, key type or line disarms. Gate: the route's `TransmitGate` (Pi direct's
+`transmitBlockReason`). Polarity normal, heartbeat 1 s and max key-down
+fixed; settings use the Mac's `cw.straightKey.*` names.
+
+## iPad window buttons and WPSD (2026-12-30; built; layout and WPSD window seen in the Simulator)
+
+The window buttons moved to their own line under PTT (`windowButtons`,
+`WindowButtonRow`): **FILTER, SDR, CW, WPSD** — MENU stays in the top row.
+User plan: port FT8, FT4, RTTY/PSK and FreeDV to the iPad one by one, each
+with a button there. **WPSD** (`WPSDPane.swift`) is the Mac's control panel
+(see "WPSD Control Panel") in a floating window on both routes, not in Demo
+Mode; `WPSDControlPanelModel` moved to `FTX1Core/WPSD/`. Its gear has the
+hotspot address (`wpsd.host`, shared with Pi direct's field), admin user and
+password (keychain). Supersedes "The iPad" under "Not yet" in that section.
+
+## iPad FT8 (2026-12-30; decoding live 20 m on the hub route seen in the Simulator; Pi direct, SUB and PSK Reporter upload not tried)
+
+An **FT8** button on the window-button line opens the decoder in a floating
+window on both routes (not Demo Mode): `FT8Pane.swift`. The Mac's
+`FT8DecodeCoordinator`, `FT8Resampler`, `FT8Store`, `FT8Spot` and
+`PSKReporterUploader` moved to `Sources/FT8Kit/` (which now depends on
+`FTX1Core`; the iPad target links it). Fed the route's 8 kHz MAIN/SUB relay
+audio; no SDR source on the iPad. Decodes only while the window is open; the
+list is kept. PSK Reporter upload with this iPad's own call/grid (the
+window's Station sheet, shared with the CW macros) and its own toggle — a
+Mac hub uploading the same band would report the same spots too. **FT4**
+(added the same day) is the same pane with its own button, window and
+store (`DigitalSessions`); one upload switch serves both. FT4 decoding live on 14.080 through the hub seen
+in the Simulator (DT +0.4 to +0.5); not on a real iPad. Paths under "Digital modes — FT8" for
+those files are out of date.
+
+## iPad RTTY/PSK, receive (2026-12-30; seen on the hub route in the Simulator, the browser decoding a live PSK31 CQ on 14.070; RTTY and SUB not tried)
+
+An **RTTY/PSK** button on the window-button line (both routes, not Demo
+Mode): `DigiPane.swift`, the Mac window's receive half (tuning strip, PSK
+browser, Rig Tones) on the shared `FTX1Digi`, now linked into the iPad.
+`WaterfallBitmap` moved to `FTX1Core/Audio/`. MAIN/SUB only; no file
+decode, logbook or callsign links. **Transmit** (added the same day; built and checked against Demo Mode's
+simulated rig only, **nothing keyed on the air**): `DigiSendSection.swift`
+on the shared `DigiSender` (one, `use(link)` per route). Both view models
+are its `DigiTransmitLink` through their TUNE carrier's methods
+(`FTX1Digi/ViewModels+DigiTransmitLink.swift`); Pi direct's generated audio
+now goes out as one ordered stream (TUNE too). Closing the window acts as
+RX; leaving the app stops.
+
+## iPad FreeDV, receive (2026-12-30; window seen on the hub route in the
+Simulator, and the Simulator slice decodes the off-air sample as the Mac
+does; not yet heard on air or run on a real iPad)
+
+A **FreeDV** button on the window-button line (both routes, not Demo Mode):
+`FreeDVPane.swift`, the Mac window's receive half on the shared
+`FreeDVReceiver`: MAIN/SUB, status line, volume/mute, heard list. No
+transmit, FreeDV Reporter, file decode or SDR source. While decoded speech
+plays, the rig's audio on that receiver is muted
+(`setSDRAudible(source: .freeDV)`). `Scripts/build-rade.sh` now also builds
+iOS arm64 and arm64-Simulator slices (the iPad target excludes x86_64
+Simulator; the committed macOS slice is unchanged). Supersedes "macOS only"
+under "Digital modes — FreeDV".
+
+**Transmit** (added the same day; one over sent through Demo Mode's
+simulated rig with the button shown temporarily, **nothing keyed on the
+air**): TX/RX in
+the same pane, `FreeDVSender` (`use(link)` per route) with
+`FreeDVDeviceMicrophone` (the iPad's mic at its own rate). Both view models
+are its `FreeDVTransmitLink` through the TUNE carrier's methods, with 200 ms
+of silence after keying and receive playback held silent while the mic is
+open (`holdsPlaybackForMicrophone`). No space-bar PTT.
+**FreeDV Reporter** (same day, `FreeDVReporterViews.swift`): the Mac's
+opt-in switch, status message and station list (double tap tunes MAIN,
+`TuneLink.tuneFromFreeDVReporter`), connected only while the window is open;
+this iPad's own call/grid, os "iPadOS". Checked against a local stand-in
+server only; never connected to qso.freedv.org from the iPad.
+
+## iPad filter window layout (2026-12-30, Simulator-checked in Demo Mode, then tested on a real iPad by the user the same day, working)
+
+`FilterPanel` is now three boxes (MAIN/SUB + a full-width display; the
+filter controls one per line; the clarifier), lined up by `FilterColumns`
+(`FTX1Core/UI/`, an environment value: name, value and trailing column
+widths). The shared Filter views only change when it's set, so the Mac is
+as it was. Narrower columns, and the CLAR row's parts wrapping, under
+~520 pt (the SDR split screen).
+
 ## iPad filter controls (2026-10-11, complete)
 
 The Mac's Filter block on the iPad, always visible between the meter
@@ -1495,7 +1615,9 @@ free Mac app and a radio".
   runs (`lsof -nP -iTCP -sTCP:LISTEN | grep FTX1Remot`, lowest port) —
   a second client can read the simulated rig's state directly.
 
-## iPad TestFlight prep (2026-10-15; 0.9 build 6 uploaded the same day, build 7 on 2026-10-16 with the PTT key-before-mic fix, build 8 the same day with the shared audio session, build 9 on 2026-10-26 with the CW Monitor sidetone and the 5 W RF POWER floor, build 10 on 2026-11-02 with split, Spanish and German, build 11 on 2026-11-26 with the SDR pane, build 12 on 2026-12-19 with the TX-on-SUB mode and frequency fixes)
+## iPad TestFlight prep (2026-10-15; 0.9 build 6 uploaded the same day, build 7 on 2026-10-16 with the PTT key-before-mic fix, build 8 the same day with the shared audio session, build 9 on 2026-10-26 with the CW Monitor sidetone and the 5 W RF POWER floor, build 10 on 2026-11-02 with split, Spanish and German, build 11 on 2026-11-26 with the SDR pane, build 12 on 2026-12-19 with the TX-on-SUB mode and frequency fixes;
+build 13 archived 2026-12-31 with the floating windows, FT8/FT4, RTTY/PSK,
+FreeDV, WPSD and the HaliKey key, uploaded the same day)
 
 App Store/TestFlight requirements on the iPad target: `PrivacyInfo.xcprivacy`
 in `Apps/iPad/FTX1RemoteiPad/` (picked up by the synchronized group as a
@@ -1510,7 +1632,9 @@ Sparkle lesson); `CFBundleDisplayName` "FTX1 Remote" and
 `NSLocalNetworkUsageDescription` are build settings. Bump
 `CURRENT_PROJECT_VERSION` for every upload. Beta review note: "Tap Pi
 direct → Demo Mode"; arbitrary loads are for user-owned Tailscale hosts.
-Upload: archive with `-destination 'generic/platform=iOS'
+Third-party licence notices ship in the app
+(`Apps/iPad/FTX1RemoteiPad/ThirdPartyNotices.txt`, a plain file built from
+each component's LICENSE; rebuild it when one changes). Upload: archive with `-destination 'generic/platform=iOS'
 -allowProvisioningUpdates` to `build/FTX1RemoteiPad.xcarchive`, then
 `xcodebuild -exportArchive -exportOptionsPlist Scripts/ExportOptions-iOS.plist
 -allowProvisioningUpdates` (method app-store-connect, destination upload —
@@ -4480,6 +4604,11 @@ WebSDR differences are in their own bullet at the end.
   56 px grid clustering — markercluster isn't vendored) driven by
   `WebSdrStationsWindow` (messages `strings`/`stations`/`fit` in,
   `select`/`choose`/`star` out).
+- **iPad stations map (2026-12-30, Simulator against the live list:
+  clusters, pin card)**: supersedes "iPad unchanged" above (user
+  request). `KiwiSDRDirectoryMap` builds for iOS too (UIViewRepresentable);
+  the iPad sheet has the same List/Map switch beside its search field and
+  opens as a full page (`.presentationSizing(.page)`).
 - **Record/Play (2026-09-24, `KiwiPageBridge`)**: Record drives the
   Kiwi page's *own* recorder, `toggle_or_set_rec(true/false)` (its "r"
   key), via `evaluateJavaScript` — the one place the app calls into the

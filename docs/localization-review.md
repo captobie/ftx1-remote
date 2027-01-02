@@ -252,3 +252,13 @@ New strings `desktopLog.*`, machine-written.
 |---|---|---|---|---|
 | Log file | Logdatei | Archivo del log | File del log | Fichier du log |
 | Import ADIF… | ADIF importieren… | Importar ADIF… | Importa ADIF… | Importer ADIF… |
+
+## iPad CW key (2026-12-30)
+
+| Key | German | Spanish | Italian | French |
+|---|---|---|---|---|
+| Key (button) | Taste | Manipulador | Tasto | Manip |
+| Sidetone | Mithörton | Tono local | Nota di ascolto | Tonalité locale |
+
+Also new: the button's VoiceOver label and the window's footer
+(`cwKey.open`, `cwKey.footer`). Rig menu names stay English.
