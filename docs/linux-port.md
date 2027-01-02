@@ -27,7 +27,7 @@ session can pick up the work. Update this file as phases finish.
 | 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | design approved 2026-12-30; all 6 steps built by 2026-12-31, not yet tried on the radio |
 | 5b | Hub mode for the Linux and Windows apps | steps 1 to 3 built by 2027-01-01 and tried on the radio by the user (tests 13g–21); step 4, the Windows app, built 2027-01-01, only a stand-in radio keyed so far |
 | 6 | SDR | design approved 2027-01-01; all five steps built the same day, not yet tried with a real SDR by the user |
-| 7 | Release: `.deb` for x64 and arm64, bundled rigctld 4.7 or later, updates, docs | design approved 2027-01-02; step 1 started |
+| 7 | Release: `.deb` for x64 and arm64, bundled rigctld 4.7 or later, updates, docs | design approved 2027-01-02; step 1 built the same day |
 
 ### Phase 1 progress
 
@@ -1514,6 +1514,26 @@ named as untested in the notes.
 
 **Not in this phase**: an apt repository, Flatpak, AppImage and RPM, 32-bit Pis, updates that
 install themselves, APRS transmit and Profiles through a hub.
+
+### Step 1: `main` merged, packages for older systems (built 2027-01-02, app 0.22.1 and hub 0.5.1)
+
+- `main` (to `d9eea8a`) is merged into `linux-port`: Swift, docs and the Mac's build script only, no
+  .NET, Pi or native source. **Not built here**: the Apple apps and `swift test` need the Mac.
+- **`Scripts/in-old-linux.sh <command>`** runs a build inside Ubuntu 22.04 (glibc 2.35), unpacked
+  into `~/.cache/ftx1-old-linux` and entered with bubblewrap, without administrator rights. `rigctld`,
+  `ft8lib.so` and `ftx1rade.so` for the packages are built with it, arm64 on `raspberrypi`:
+  `Scripts/in-old-linux.sh Scripts/build-rigctld-linux.sh releases/hamlib-4.7.2.tar.gz` and
+  `Scripts/in-old-linux.sh Scripts/build-native-linux.sh`.
+- **`Scripts/check-glibc.sh`** stops both package builds if a file needs more than the 2.35 they
+  declare. It refuses the old libraries.
+- **Hub install fixed**: `postinst` copied the example settings from `/usr/share/doc`, which
+  slimmed-down systems leave out, and failed there. They are in `/usr/lib/ftx1-hub` now.
+- **Clean installs** with apt, then rigctld, both libraries, the hub and the app's window (on a
+  virtual screen, no radio, no sound): all work on Ubuntu
+  22.04 and 24.04 and Debian 12 and 13 for x64, and on Ubuntu 22.04 and Debian 12 for arm64. The
+  web pages' WebKitGTK wasn't installed there.
+- Tests: Linux app 244 on WSL; shared 1,109 on WSL and on Windows, whose app builds; on the Pi the
+  FT8 and FreeDV ones, as only those libraries changed.
 
 ## Mac app as a hub client (started 2026-12-29)
 

@@ -1,11 +1,12 @@
 # ftx1-hub
 
-The hub for the FTX1 Remote iPad and iPhone apps, on a Raspberry Pi: 64-bit
-Raspberry Pi OS or Debian 13, with the FTX-1 on its USB. No PC or Mac has to run.
+The hub for the FTX1 Remote iPad and iPhone apps, on a Raspberry Pi or a PC
+with the FTX-1 on its USB: 64-bit Raspberry Pi OS, Debian 12 or 13, Ubuntu 22.04 or later.
+No other PC or Mac has to run.
 
 ## Install
 
-    sudo apt install ./ftx1-hub_VERSION_arm64.deb
+    sudo apt install ./ftx1-hub_VERSION_arm64.deb     # amd64 on a PC
     sudo nano /etc/ftx1-hub/hub.json        # set License, at least
     sudo systemctl restart ftx1-hub
 

@@ -7,6 +7,7 @@
 # Needs: the .NET 10 SDK (DOTNET=path, default ~/.dotnet/dotnet or dotnet), dpkg-deb.
 set -euo pipefail
 umask 022
+GLIBC=2.35   # Ubuntu 22.04, the oldest system the packages are for
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP="$ROOT/Apps/FTX1Remote.Desktop"; PKG="$APP/package"
@@ -73,6 +74,8 @@ install -m 644 "${NUGET_PACKAGES:-$HOME/.nuget/packages}/microsoft.ml.onnxruntim
 install -m 644 "$ROOT/Vendor/linux/$MACHINE"/LICENSE-{ft8lib,kissfft}.txt "$DOC/ft8lib/"
 install -m 644 "$ROOT/Vendor/linux/$MACHINE"/LICENSE-{rade_c,opus,freedv-backend}.txt "$DOC/freedv/"
 
+"$ROOT/Scripts/check-glibc.sh" "$T" "$GLIBC"
+
 # ICU: .NET needs it for the languages, any version. X11 and fontconfig: Avalonia.
 # pipewire-alsa: without it ALSA's default device isn't the desktop's.
 # libwebkit2gtk: only for receivers' web pages; the app says so where it is missing.
@@ -84,7 +87,7 @@ Maintainer: FTX1Remote <https://github.com/captobie/ftx1-remote>
 Section: hamradio
 Priority: optional
 Installed-Size: $(du -sk "$T" | cut -f1)
-Depends: libc6 (>= 2.35), libgcc-s1, libstdc++6, libicu78 | libicu77 | libicu76 | libicu74 | libicu72 | libicu70, libfontconfig1, libx11-6, libice6, libsm6, libxext6, libxi6, libxrandr2, libxcursor1, libasound2t64 | libasound2
+Depends: libc6 (>= $GLIBC), libgcc-s1, libstdc++6, libicu78 | libicu77 | libicu76 | libicu74 | libicu72 | libicu70, libfontconfig1, libx11-6, libice6, libsm6, libxext6, libxi6, libxrandr2, libxcursor1, libasound2t64 | libasound2
 Recommends: pipewire-alsa | pulseaudio | libasound2-plugins, libwebkit2gtk-4.1-0
 Homepage: https://github.com/captobie/ftx1-remote
 Description: Remote control for the Yaesu FTX-1

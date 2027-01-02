@@ -9,6 +9,7 @@
 # dpkg-deb, and Vendor/linux/<arch>/rigctld from build-rigctld-linux.sh.
 set -euo pipefail
 umask 022
+GLIBC=2.35   # Ubuntu 22.04, the oldest system the packages are for
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 HUB="$ROOT/Apps/FTX1Remote.Hub"; PKG="$HUB/package"
@@ -36,7 +37,9 @@ T="$WORK/deb"; LIB="$T/usr/lib/ftx1-hub"; DOC="$T/usr/share/doc/ftx1-hub"
 
 mkdir -p "$LIB" "$DOC/hamlib" "$DOC/dotnet" "$T/usr/bin" "$T/usr/lib/systemd/system" "$T/usr/lib/udev/rules.d" "$T/DEBIAN"
 cp -r "$WORK/hub" "$LIB/hub"
-mv "$LIB/hub/hub.example.json" "$DOC/"
+# Not only among the docs: slimmed-down systems install without those, and postinst copies it.
+mv "$LIB/hub/hub.example.json" "$LIB/"
+ln -s ../../../lib/ftx1-hub/hub.example.json "$DOC/"
 find "$LIB/hub" -type f -exec chmod 644 {} +
 chmod 755 "$LIB/hub/ftx1-hub"
 [ ! -e "$LIB/hub/createdump" ] || chmod 755 "$LIB/hub/createdump"
@@ -54,6 +57,8 @@ install -m 644 "$ROOT/Vendor/hamlib/COPYING" "$ROOT/Vendor/hamlib/COPYING.LIB" "
 install -m 644 "$(dirname "$(readlink -f "$DOTNET")")/LICENSE.txt" "$(dirname "$(readlink -f "$DOTNET")")/ThirdPartyNotices.txt" "$DOC/dotnet/"
 sed "s/@HAMLIB@/$(pin HAMLIB_VERSION)/g; s/@SHA256@/$(pin DEFAULT_SHA256)/" "$PKG/copyright" > "$DOC/copyright"
 install -m 755 "$PKG/postinst" "$PKG/prerm" "$PKG/postrm" "$T/DEBIAN/"
+"$ROOT/Scripts/check-glibc.sh" "$T" "$GLIBC"
+
 cat > "$T/DEBIAN/control" <<CONTROL
 Package: ftx1-hub
 Version: $VERSION
@@ -62,7 +67,7 @@ Maintainer: FTX1Remote <https://github.com/captobie/ftx1-remote>
 Section: hamradio
 Priority: optional
 Installed-Size: $(du -sk "$T" | cut -f1)
-Depends: libc6 (>= 2.36), libgcc-s1, libstdc++6, python3, python3-alsaaudio, libasound2t64 | libasound2, systemd, udev, init-system-helpers
+Depends: libc6 (>= $GLIBC), libgcc-s1, libstdc++6, python3, python3-alsaaudio, libasound2t64 | libasound2, systemd, udev, init-system-helpers
 Homepage: https://github.com/captobie/ftx1-remote
 Description: Hub for the FTX1 Remote iPad and iPhone apps
  Controls a Yaesu FTX-1 on this computer's USB and serves it, with its audio,

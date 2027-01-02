@@ -4,7 +4,7 @@ if [ "$1" = configure ] || [ "$1" = abort-upgrade ] || [ "$1" = abort-remove ]; 
     # The operator's file: made once, never replaced.
     if [ ! -e /etc/ftx1-hub/hub.json ]; then
         mkdir -p /etc/ftx1-hub
-        cp /usr/share/doc/ftx1-hub/hub.example.json /etc/ftx1-hub/hub.json
+        cp /usr/lib/ftx1-hub/hub.example.json /etc/ftx1-hub/hub.json
         chmod 644 /etc/ftx1-hub/hub.json
     fi
     # Debian's way: on after an install, but left off if the operator turned it off.
