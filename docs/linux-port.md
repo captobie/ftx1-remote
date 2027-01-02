@@ -27,7 +27,7 @@ session can pick up the work. Update this file as phases finish.
 | 5 | Audio modes (CW, RTTY/PSK, FT8/FT4, FreeDV, APRS) | design approved 2026-12-30; all 6 steps built by 2026-12-31, not yet tried on the radio |
 | 5b | Hub mode for the Linux and Windows apps | steps 1 to 3 built by 2027-01-01 and tried on the radio by the user (tests 13g–21); step 4, the Windows app, built 2027-01-01, only a stand-in radio keyed so far |
 | 6 | SDR | design approved 2027-01-01; all five steps built the same day, not yet tried with a real SDR by the user |
-| 7 | Release: `.deb` for x64 and arm64, bundled rigctld 4.7 or later, updates, docs | |
+| 7 | Release: `.deb` for x64 and arm64, bundled rigctld 4.7 or later, updates, docs | design written 2027-01-02, waiting for approval |
 
 ### Phase 1 progress
 
@@ -1448,6 +1448,72 @@ receivers have few places, so nothing automated connects to one.
   compiled but not opened.
 - **On the Pi 4**, release build, maximized with 3D + flat and no radio connected: about 34% of a core,
   the same as the SDR window. With a radio connected it will take somewhat more; not measured.
+
+## Phase 7 design: the release (written 2027-01-02; not yet approved)
+
+`ftx1-remote` and `ftx1-hub` as public downloads beside the Mac and Windows apps, for x64 and
+arm64, with a way to learn about updates, and docs for people who have only the download.
+
+**Checked first (2027-01-02)**
+- *The packages promise too much.* They claim Ubuntu 22.04 and Debian 12 (the hub: Debian 12),
+  but `rigctld` and FreeDV's `ftx1rade.so` were built on a newer system and need glibc 2.38.
+  Ubuntu 22.04 has 2.35, Debian 12 and the Raspberry Pi OS based on it 2.36. There the package
+  installs, and then Local mode, FreeDV and the whole hub don't work. Debian 13 and Ubuntu
+  24.04, all we have tested on, are fine. Everything else in the packages needs 2.28 or less.
+- *`main` has 18 commits this branch lacks* (the iPad's new windows, 2026-12-30 and 31), and this
+  branch 40 that `main` lacks. A trial merge conflicts only in `docs/localization-review.md`.
+- *Releases so far*: one a version (`v0.17`) with the Mac's and Windows' files, Hamlib's and
+  libusb's source and `build-rigctld.sh`. Windows looks there for a newer version and shows
+  the page; the Mac installs its updates itself.
+
+**Recommendations**
+1. *One release, one number.* The next one, `v0.18`, carries the Mac, Windows and Linux files,
+   and app and hub both become 0.18. Our test packages (0.22.0, hub 0.5.0) were never public;
+   only a computer with a test version of the app needs `--allow-downgrades`, once.
+2. *`linux-port` goes into `main` before the release.* `main` comes into this branch first, and
+   everything is tested here; `swift test` and the three Apple apps are built on the Mac.
+   The Mac and Windows apps changed much on this branch (Hub mode, the shared core), so 0.18
+   is a big release for them too.
+3. *Both programs are built against Ubuntu 22.04's C library*, in a throwaway copy of that
+   system that needs no administrator rights. Then the claim holds. The build stops if any
+   file needs more than the package says.
+4. *Updates: tell, don't install*, as on Windows. Settings → About shows the version and checks
+   GitHub at start (can be turned off); a newer release with a package for this kind of
+   computer shows its notes, the download page and the command to install it. The checker
+   moves to Core and Windows is rewired to it. The hub has no screen: its README says how to
+   update. An apt repository, which would bring updates with the system's own, needs a
+   signing key that you keep safe for years. It can come later without changing any of this.
+5. *Looks*, which phase 4 left for now: the color themes (Glossy Black, Dusty Rose, Icy Mint),
+   digit fonts and colors, the digital S-meter and the custom license table. The themes'
+   definitions are in Core already, and license files move between all three apps.
+6. *Linux is called "beta"* in the notes and on the website for its first release, as its
+   transmit modes have been on the air least.
+
+**Each release carries** the four `.deb` files, and, as now, Hamlib's source (the same 4.7.2 as
+on the Mac), now with `build-rigctld-linux.sh` too. `Scripts/release-linux.sh` builds the
+packages, checks them (versions, licenses, C library, rigctld's version and the FTX-1 in its
+list, a start of each program), and prints checksums and the files to upload. It uploads
+nothing; you publish the release, as before.
+
+**Docs**: the README and the website (Linux beside Mac and Windows, with pictures), and the two
+package READMEs: a Pi from nothing to an iPad connected, and the desktop app in Remote, Local
+and Hub mode. The website's change is pushed to `main` only once the release is up.
+
+**Steps**, each with all tests and a package:
+1. `main` into `linux-port`; the builds for older systems. Checked by starting rigctld, the
+   FreeDV library, the hub and the app inside Ubuntu 22.04 and Debian 12.
+2. Looks. Pictures in five languages.
+3. Settings → About and the update check. On Windows you open Settings → About once.
+4. `release-linux.sh` and the docs.
+5. A release candidate: installed from nothing and over a test version, on Debian 12 and 13 and
+   Ubuntu 22.04 and 24.04; your laptop and `raspberrypi`. Then into `main`, and you publish.
+
+**Before step 5, from you**: the open tests that transmit (dummy load) and those with a real SDR
+in `docs/linux-phase4-tests.md`, and a look at the Windows app. What hasn't been tried by then is
+named as untested in the notes.
+
+**Not in this phase**: an apt repository, Flatpak, AppImage and RPM, 32-bit Pis, updates that
+install themselves, APRS transmit and Profiles through a hub.
 
 ## Mac app as a hub client (started 2026-12-29)
 
